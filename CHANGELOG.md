@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * docs: removed the "What is merged" and "Rules the feature keeps" sections from the feature pages under `docs/`.
 * docs: removed `docs/data-masking.md` and `docs/guardrails.md`, which only said the features are not configurable yet. The designs stay in `docs/rfc/data-masking.md` and `docs/rfc/guardrails.md`; the pages come back when rules can be configured.
 * docs: removed the `kubernetes-target`, `ssh-credential-injection` and `ssh-session-recording` pages, which had no CLI, API, SDK or UI example (their designs are in `docs/rfc`), and moved `ssh-host-key-policy` to `docs/rfc/` (it had no RFC).
+* storage: `plugin.Repository.LookupStorageBucket` reads a storage bucket by id and `LookupStorageBucketSecret` returns its decrypted secret through the scope database KMS wrapper as a redacting `BucketSecret` value; unknown bucket, missing secret and decrypt failure return fixed errors naming only the bucket id. Nothing new is configurable: targets still reject `storage_bucket_id`. (Refs #560)
 
 ## 0.22.1 (2026/12/18)
 
