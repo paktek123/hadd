@@ -19,6 +19,7 @@ fork, which is independent of HashiCorp.
 * docs: removed the `kubernetes-target`, `ssh-credential-injection` and `ssh-session-recording` pages, which had no CLI, API, SDK or UI example (their designs are in `docs/rfc`), and moved `ssh-host-key-policy` to `docs/rfc/` (it had no RFC).
 * storage: `plugin.Repository.LookupStorageBucket` reads a storage bucket by id and `LookupStorageBucketSecret` returns its decrypted secret through the scope database KMS wrapper as a redacting `BucketSecret` value; unknown bucket, missing secret and decrypt failure return fixed errors naming only the bucket id. Nothing new is configurable: targets still reject `storage_bucket_id`. (Refs #560)
 * docs: `docs/access-requests.md` rewritten to the documentation standard: business case, use cases, CLI examples for every command, refusals, configuration reference, security and audit, limits; the status banner and the "Not yet available" section are removed. (Refs #18)
+* docs: `docs/policy-engine.md` rewritten to the documentation standard: business case, use cases, request and response format, refusals, walk-through, configuration reference, security and audit, limits.
 * docs: `docs/notifier.md` rewritten to the documentation standard: business case, use cases, examples for webhook, slack, teams and email, refusals, configuration reference, security and audit, limits; the status paragraph is removed. (Refs #90, #346)
 
 ## 0.22.1 (2026/12/18)
