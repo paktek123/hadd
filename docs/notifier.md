@@ -1,45 +1,146 @@
 # `notifier` controller configuration
 
-Destinations for approval notifications (Slack, Teams, generic webhook). One
-labelled block per destination:
+The `notifier` stanza tells a controller where to send approval notifications
+for just-in-time access requests: a signed webhook, Slack, Microsoft Teams or
+email. Each destination is one labelled block in the controller configuration
+file. Notifications are sent after a request transition has been committed, and
+delivery is best-effort: a failed notification never changes the request.
+
+## Business case
+
+Access requests only help if the people who must review them see them quickly.
+Without notifications, an approver has to poll the console or the CLI, requests
+wait for hours, engineers work around the process, and the audit trail shows
+approvals that happened long after the need. With notifications, the review
+channel the team already watches receives a message when a request is created,
+and the requester's team hears when it is approved, denied, expired or
+cancelled.
+
+- Security and compliance teams get a prompt, reviewable approval step, which
+  supports an access-approval control, without asking approvers to learn a new
+  tool.
+- Platform and SRE teams on call can approve access during an incident from the
+  chat channel or the inbox they already use.
+- Engineering managers see the flow of requests for their teams.
+- Auditors can match a notification to the request id in the audit log.
+
+The messages carry only the event kind, the request id, the scope id and a
+timestamp (webhook, Slack, Teams) or the kind and the request id (email). They
+never carry the justification, the user or the target, so a chat channel or
+mailbox does not become a second copy of sensitive request data.
+
+## What an organisation uses it for
+
+1. **Small team, one approver.** A five-person platform team uses a Slack
+   channel. When an engineer requests production access, the lead sees the
+   message, opens the console and approves. The outcome is minutes, not hours,
+   of waiting.
+2. **Large organisation, several channels.** A security team sends only
+   `requested` events to a Teams channel for reviewers, while a second
+   destination sends only `approved` and `denied` events to a team channel so
+   requesters know the result.
+3. **Ticketing or SIEM integration.** An operations group points a generic
+   `webhook` destination at an internal service. The service verifies the
+   HMAC signature and creates a ticket for each `requested` event.
+4. **Incident response.** During an outage the on-call engineer requests
+   access. An `email` destination notifies the incident commander's mailbox, who
+   approves from a phone.
+5. **Audit review.** An auditor asks for evidence that approvers were told about
+   each request. The notification message contains the request id, which is
+   matched against the access request audit events.
+6. **Noise control.** A busy organisation sets `events = ["requested"]` on the
+   shared channel so approvals and expirations do not flood it.
+
+## Examples
+
+All examples are controller configuration (HCL). The controller needs no grant
+for this: it is read at startup.
+
+### Webhook
 
 ```hcl
-notifier "ops-slack" {
-  type   = "slack"                    # webhook | slack | teams
-  url    = "https://hooks.slack.com/services/..."
-  secret = "env://NOTIFY_SECRET"      # or file:///abs/path; inline secrets are rejected
-  events = ["requested", "approved"]  # optional; omit to receive every kind
+notifier "ticketing" {
+  type   = "webhook"
+  url    = "https://tickets.example.com/hooks/boundary"
+  secret = "env://NOTIFY_SECRET"
 }
 ```
 
-`events` is an optional allow-list of notification kinds: `requested`,
-`approved`, `denied`, `expired`, `cancelled`. The destination receives only
-those kinds; the fan-out enforces this per destination. An unknown or duplicate
-kind, or an empty list, stops the controller from starting. Omit the key to
-receive all kinds.
+Each delivery is an HTTPS POST with a JSON body of the event fields `type`,
+`request_id`, `scope_id`, `timestamp` and `summary`, and two headers:
+`X-Boundary-Timestamp` (unix seconds) and `X-Boundary-Signature`
+(`v1=<hex hmac-sha256>` over `v1:<timestamp>.<body>`, keyed with the secret).
+A receiver recomputes the HMAC and rejects stale timestamps. Redirects are not
+followed.
 
-The controller refuses to start (error text never contains the URL or secret) when:
+### Slack and Teams
 
-- the URL is not https or contains userinfo;
-- `secret` is not an `env://NAME` or absolute `file://` reference;
-- the type is unknown, the name is duplicated, or a block has any other key
-  (there is deliberately no `skip_verify` or TLS option);
-- the resolved secret is shorter than 16 bytes or cannot be read.
+```hcl
+notifier "ops-slack" {
+  type   = "slack"
+  url    = "https://hooks.slack.com/services/<path>"
+  secret = "file:///etc/hadd/notify-secret"
+}
 
-Senders use the guarded dialer: destinations resolving to loopback, private,
-link-local or metadata addresses are refused at dial time.
+notifier "reviewers-teams" {
+  type   = "teams"
+  url    = "https://example.webhook.office.com/<path>"
+  secret = "env://TEAMS_SECRET"
+  events = ["requested"]
+}
+```
 
-Status: **accepted.** At controller startup the validated destinations are built
-into one fan-out (`sender.BuildFanOut`) and handed to the access-request service,
-which notifies on committed transitions (Refs #346). Delivery is best-effort: a
-failed notification never changes request state. If the fan-out cannot be built,
-the access-request API is not registered (fail closed) and a fixed-reason system
-event is written.
+Slack receives a header, the summary, request, scope and type fields and a
+timestamp; Teams receives an adaptive card with the same content. Text is
+escaped so a summary cannot inject mentions or markdown.
+
+### Choosing events
+
+```hcl
+notifier "results" {
+  type   = "webhook"
+  url    = "https://results.example.com/hook"
+  secret = "env://NOTIFY_SECRET"
+  events = ["approved", "denied"]   # requested, approved, denied, expired, cancelled
+}
+```
+
+Omitting `events` sends every kind. The filter is applied per destination.
+
+### Refusals (fail closed)
+
+Each of these stops the controller from starting, and the error text never
+contains the URL or the secret (for example
+`notifier "ops-slack": unknown or unsupported keys [skip_verify]`):
+
+```hcl
+notifier "bad" { type = "slack", url = "http://hooks.example.com/x", secret = "env://S" }   # not https
+notifier "bad" { type = "slack", url = "https://hooks.example.com/x", secret = "inline-secret-value" }  # inline secret
+notifier "bad" { type = "slack", url = "https://hooks.example.com/x", secret = "env://S", skip_verify = true }  # unknown key
+notifier "bad" { type = "slack", url = "https://hooks.example.com/x", secret = "env://S", events = [] }  # empty list
+```
+
+An empty list gives `notifier "bad": events must not be empty; omit it to receive all kinds`.
+A duplicate label gives `duplicate notifier "<name>"`.
+
+### Walk-through: Slack approvals
+
+1. Put the shared secret (at least 16 bytes) in the controller environment:
+   `export NOTIFY_SECRET=<token>`.
+2. Add the `ops-slack` block above to the controller configuration and start the
+   controller. Expected result: the controller starts and the access request API
+   is registered. If the destination is invalid the API is not registered and a
+   fixed-reason system event is written.
+3. A user runs `hadd access-requests create ...`. Expected result: the request is
+   created and the channel shows a message of type `access_request.created`
+   with the request id.
+4. An approver approves the request. Expected result: the channel shows the
+   approval message for the same request id (if `events` allows `approved`).
 
 ## Email
 
 `type = "email"` sends a fixed-content message over SMTP for each access
-request notification (design: [docs/rfc/notifications-email.md](rfc/notifications-email.md)).
+request notification .
 
 ```hcl
 notifier "mail" {
@@ -79,3 +180,60 @@ Operator checklist:
   API and writes a fixed-reason system event (fail closed). The controller
   itself keeps running; it does not refuse to start.
 - Email is configured only here: there is no API, CLI or database setting.
+
+An email message has one of five fixed subjects, for example
+`Boundary access request: review needed` (kind `requested`),
+`Boundary access request: approved`, `... denied`, `... expired` and
+`... cancelled`, a one-sentence body such as
+`An access request was approved.`, and a `Link:` line built from
+`controller_address`. At most 10 recipients are allowed in `to`.
+
+### Email walk-through
+
+1. Store the SMTP password where the controller can read it:
+   `export SMTP_PASSWORD=<password>`.
+2. Add the `mail` block above and start the controller. Expected result: the
+   controller starts and the access request API is registered.
+3. Create a request. Expected result: each address in `to` receives
+   `Boundary access request: review needed` with a link to the request on
+   `controller_address`.
+4. Misconfigure `tls_mode` (leave it out). Expected result: the destination
+   cannot be built, the access request API is not registered and a fixed-reason
+   system event is written.
+
+## Configuration reference
+
+| Key | Types | Default | Limits | Example |
+|---|---|---|---|---|
+| `type` | string | none (required) | `webhook`, `slack`, `teams`, `email` | `"slack"` |
+| `url` | string | none (required, not for email) | https, no userinfo | `"https://hooks.example.com/x"` |
+| `secret` | string | none (required, not for email) | `env://NAME` or absolute `file://`; at least 16 bytes | `"env://NOTIFY_SECRET"` |
+| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`; no empty list, no duplicates | `["requested"]` |
+| `host` | string | none (email) | valid DNS host, at most 253 bytes | `"smtp.example.com"` |
+| `port` | number | none (email) | 1 to 65535 | `465` |
+| `tls_mode` | string | none (email, required) | `implicit` or `starttls` | `"implicit"` |
+| `from` | string | none (email) | one address, at most 254 bytes | `"boundary@example.com"` |
+| `to` | list of string | none (email) | 1 to 10 distinct addresses | `["ops@example.com"]` |
+| `username` | string | none (email, optional) | | `"mailer"` |
+| `password` | string | none (email) | `env://NAME` or absolute `file://` | `"env://SMTP_PASSWORD"` |
+| `controller_address` | string | none (email) | https URL | `"https://boundary.example.com"` |
+
+## Security and audit
+
+- Destinations are dialled through the guarded dialer: loopback, private,
+  link-local and metadata addresses are refused, and redirects are not followed.
+- TLS is always verified; there is no option to turn that off.
+- Secrets are only references (`env://`, `file://`); error text, logs and
+  events never contain the URL, secret, host or recipient addresses.
+- Webhook bodies are signed (`X-Boundary-Signature`).
+- A repeated email failure writes a system event with the destination index and
+  recipient count only. Failure to build the destinations writes a fixed-reason
+  system event and the access request API is not registered.
+
+## Limits
+
+- Webhook defaults: 10 s timeout (hard maximum 30 s), 3 attempts (hard maximum
+  5), 16 KiB body (hard maximum 64 KiB).
+- Email: 30 messages per minute per destination (burst 10) and 60 messages per
+  minute across all email destinations (burst 20); excess messages are dropped.
+- Delivery is best-effort. A failed notification never changes request state.
