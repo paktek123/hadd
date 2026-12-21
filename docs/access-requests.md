@@ -1,36 +1,183 @@
-# Just-in-time access requests (status and operator notes)
+# Just-in-time access requests
 
-Tracking: epic #3, issue #18. Design: [docs/rfc/access-requests.md](rfc/access-requests.md).
+Just-in-time (JIT) access requests let a person ask for a specific, time-boxed
+set of grants instead of holding them all the time. A requester names the
+scope, the grants they need, how long they need them and why. A different
+person who holds the approve grant for that scope approves or denies the
+request. While a request is approved and unexpired, its grants are available
+to the requester; afterwards they are not. Everything is driven through the
+`hadd access-requests` commands, the Go SDK package `api/accessrequests` and
+the controller's access-request API.
 
-> **Status: opt-in.** The access-request API is registered by the controller
-> only when the `access_requests` stanza is present, `enabled = true` and the
-> policy and notifier (if configured) build; otherwise it stays unregistered
-> (fail closed). Every RPC requires an explicit `access_requests:*` grant.
-> Revoke is not supported. This page records what exists and the rules the
-> feature keeps.
+## Business case
 
-## CLI and Go SDK
+**The problem.** Standing access is the default way people end up with more
+privilege than they use. Engineers keep production grants "just in case", and
+the people who must answer for that access (security and compliance teams,
+auditors, engineering managers) have no record of why a given person held a
+grant on a given day. Handing access out ad hoc over chat avoids standing
+access but leaves no reviewable trail and depends on whoever is online.
 
-The `hadd access-requests` commands (`create`, `read`, `list`, `approve`,
-`deny`, `cancel`, `revoke`) and the Go SDK package `api/accessrequests` talk to
-the access-request API. Against a controller where `access_requests` is absent
-or disabled the API is not registered and the commands report a server error.
-The CLI makes no authorization decision: the controller enforces explicit
-`access-request` grants on every RPC, refuses self-approval and hides other
-users' requests. `revoke` is refused by the server (not supported).
+**Who benefits.**
 
-* `create` takes `-scope-id`, `-grant` (repeatable), `-duration-seconds` (an
-  integer or a duration such as `1h`) and `-justification`. It has no name or
-  description. Its generated `-h` usage example still mentions name and
-  description; ignore it.
-* `approve`, `deny`, `cancel` and `revoke` take `-id` and an optional
-  `-version`; without it the command reads the request first (check-and-set).
-  `revoke` may be refused by the server until it is supported.
+* Security and compliance teams get least-privilege access with an expiry that
+  the system enforces, and audit events for every decision.
+* Platform and SRE teams get a short path from an incident to the access they
+  need, without a permanent grant.
+* Engineering managers and auditors can see who asked for what, who decided and
+  when, from identifiers and timestamps rather than from chat history.
+* Developers get a defined way to ask, with a justification, instead of
+  waiting for a manual grant change.
 
-## Configuration stanza (`access_requests`)
+**Cost of not having it.** Grants accumulate and are rarely removed, access
+decisions live in chat threads, and nobody can show afterwards that a specific
+grant was approved by a specific second person for a bounded time. The feature
+supports the kind of control that frameworks such as SOC 2, ISO 27001 or PCI DSS
+ask for around least privilege and approval of access; using it does not make
+an organisation compliant with any of them.
+
+**Outcome.** Access is requested, approved by someone else, time-limited and
+recorded. A requester can never approve their own request.
+
+## What an organisation uses it for
+
+1. **Incident response (small team).** A two-person SRE team gets paged. The
+   on-call engineer creates a request for `authorize-session` on the production
+   targets for one hour with the incident number as the justification. The
+   other engineer approves. The grant lapses by itself when the hour ends.
+2. **Routine production change (large organisation).** A developer needs read
+   access to a production database for a change window. They request four
+   hours; the owning team's lead approves. The change ticket and the
+   `access-request.approve` audit event point at the same request id.
+3. **Access review preparation (audit).** An auditor lists the requests in the
+   production scope and reads each one: requester, approver, grants, duration,
+   decision time and state, without needing the content of any session.
+4. **Mistaken or abandoned request.** A requester asks for the wrong grant,
+   cancels the request before it is decided and submits a corrected one. The
+   cancelled request stays in the list as `cancelled`.
+5. **Separation of duties.** A team lead files a request for themselves. The
+   service refuses to let them approve it; a peer with the approve grant must.
+   This is the same refusal an attacker who stole one account would meet.
+6. **Contractor access.** A contractor asks for a single target for two hours
+   with a justification naming the ticket. A manager denies the first request
+   because the grant is too broad; the contractor files a narrower one.
+
+## Examples
+
+All examples assume `HADD_ADDR` and a token are already set up, and that the
+controller runs with the `access_requests` stanza shown under
+[Configuration reference](#configuration-reference). Ids are placeholders.
+
+### Grants each role needs
+
+Every access-request RPC needs a grant that names the `access-request` type and the action. The approve decision additionally requires an explicit
+`approve` grant of the form shown below; wildcard type or action grants never
+qualify as approver.
+
+| Role | Grant string | Allows |
+|---|---|---|
+| Requester | `ids=*;type=access-request;actions=create,read,list,cancel` | create, read, list and cancel own requests |
+| Approver | `ids=*;type=access-request;actions=read,list,approve,deny` | see requests in the scope, approve and deny them |
+
+### Create
+
+```
+$ hadd access-requests create -scope-id p_1234567890 \
+    -grant 'ids=*;type=target;actions=authorize-session' \
+    -duration-seconds 3600 \
+    -justification 'incident 42'
+```
+
+The duration can also be a duration string:
+
+```
+$ hadd access-requests create -scope-id p_1234567890 \
+    -grant 'ids=ttcp_1234567890;type=target;actions=authorize-session' \
+    -grant 'ids=ttcp_0987654321;type=target;actions=authorize-session' \
+    -duration-seconds 2h \
+    -justification 'change window, ticket 1234'
+```
+
+`-grant` may be repeated. `create` has no `-name` or `-description`; its
+generated `-h` example mentions them and should be ignored. With
+`-format json` the response carries these fields: `id`, `scope_id`,
+`requester_id`, `grants`, `justification`, `duration_seconds`, `state`
+(`pending`), `decided_by`, `version`, `created_time` and, once decided,
+`decided_time` and `expiration_time`.
+
+### Read and list
+
+```
+$ hadd access-requests read -id ar_1234567890
+$ hadd access-requests read -id ar_1234567890 -format json
+$ hadd access-requests list -scope-id p_1234567890
+$ hadd access-requests list -scope-id p_1234567890 -format json
+```
+
+A requester sees only their own requests. A caller who holds the approve grant
+for the scope sees every request in it. A request the caller may not see
+is reported as `access request not found`. `list` takes exactly one scope;
+`-recursive` is refused with `a single scope id is required`.
+
+### Approve, deny and cancel
+
+```
+$ hadd access-requests approve -id ar_1234567890
+$ hadd access-requests deny    -id ar_1234567890
+$ hadd access-requests cancel  -id ar_1234567890
+$ hadd access-requests approve -id ar_1234567890 -version 1
+```
+
+Without `-version` the command reads the request first and sends the version
+it read (check and set). With `-version`, the value must equal the current
+version or the server answers `version conflict`. `approve` and `deny` are for
+approvers; `cancel` is for the requester.
+
+### Revoke
+
+```
+$ hadd access-requests revoke -id ar_1234567890
+```
+
+The server refuses with `revoking an access request is not yet supported`.
+
+### Refusals
+
+| Situation | Result |
+|---|---|
+| Caller holds no explicit grant for the action | `forbidden` |
+| Requester approves their own request | `forbidden` |
+| Approver does not hold the requested grants (or only via wildcard) | `forbidden` |
+| Missing grants, justification, scope or duration, or duration above the policy maximum | `invalid request` |
+| Request already decided, cancelled or expired | `invalid request` |
+| Stale or missing version on approve, deny or cancel | `version conflict` |
+| Unknown id, or a request the caller may not see | `access request not found` |
+| `access_requests` absent or `enabled = false` | the API is not registered; the commands report a server error |
+
+### Walk-through: incident access
+
+1. Dana, on call, creates the request:
+   `hadd access-requests create -scope-id p_1234567890 -grant 'ids=*;type=target;actions=authorize-session' -duration-seconds 1h -justification 'incident 42'`.
+   The result has `state` `pending`.
+2. Sam, who holds the approve grant, lists requests in the scope:
+   `hadd access-requests list -scope-id p_1234567890`. The request is listed.
+3. Dana tries `hadd access-requests approve -id <id>`: `forbidden`.
+4. Sam approves: `hadd access-requests approve -id <id>`. The result has
+   `state` `approved`, `decided_by` Sam's id, and an `expiration_time` one hour
+   on.
+5. When the time passes, the request moves to `expired` and its grants stop
+   applying.
+
+### Walk-through: abandoned request
+
+1. A requester creates a request, then notices the grant is wrong.
+2. `hadd access-requests cancel -id <id>` moves it to `cancelled`.
+3. A later `approve` on it returns `invalid request`.
+
+## Configuration reference
 
 The optional `access_requests` block is parsed at startup
-(`internal/cmd/config/access_requests.go`). It is disabled by default.
+(`internal/cmd/config/access_requests.go`) and is disabled by default.
 
 ```hcl
 access_requests {
@@ -39,27 +186,41 @@ access_requests {
 }
 ```
 
-| Key | Meaning |
-|---|---|
-| `enabled` | `false` by default. When `false` nothing is built and the API stays unregistered. |
-| `max_ttl` | Caps the approved duration. Required, and must be greater than zero, when `enabled` is `true`. |
+| Key | Type | Default | Limits | Example |
+|---|---|---|---|---|
+| `enabled` | bool | `false` | When `false`, nothing is built and the API is not registered. | `true` |
+| `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the approved duration. | `"1h"` |
 
-`default_ttl` and `require_justification` are rejected with a
-"not yet supported" error. No approval code enforces them yet, so accepting them
-would silently do nothing. Setting `enabled = true` registers the API (see the
-status above).
+Refusals at startup: `access_requests: unknown keys [...]`,
+`access_requests: max_ttl is required when enabled`,
+`access_requests: max_ttl must be greater than zero`,
+`access_requests: max_ttl must not exceed 168h0m0s`, and
+`access_requests: keys [...] are not yet supported (no enforcement exists)` for
+`default_ttl` and `require_justification`.
 
-## Not yet available
+Request limits applied by the service: at most 64 grants, a justification of
+at most 1024 bytes, a positive duration, and a pending request that is not
+decided within 24 hours expires.
 
-The adapter relies on an `ActorResolver`. `VerifiedActorResolver`
-(`internal/daemon/controller/handlers/accessrequests/verified_actor.go`, issue
-#338) implements it over `auth.Verify`: the actor id comes from the verified
-result, anonymous and recovery-token callers are refused with one fixed error,
-and `CanApprove` is true only when the verified ACL holds an explicit `approve`
-grant of the form `ids=*;type=access-request;actions=approve` on the request's
-stored scope (wildcard type or action grants never qualify). It is the
-resolver the registered service uses.
+## Security and audit
 
-Not available: revoke and any UI. The grant overlay is merged as a library; this
-page does not claim it is applied at `authorize-session` in the running
-controller.
+* Every RPC requires an `access-request` grant for the action; approving requires an explicit `approve` grant (`ids=*;type=access-request;actions=approve`), and wildcard type or action grants never qualify.
+* The actor id comes from the verified authentication result. Anonymous and
+  recovery-token callers are refused with one fixed error.
+* A requester cannot approve their own request, and an approver must hold the
+  requested grants themselves.
+* Requests the caller may not see are reported as not found.
+* Audit events: `access-request.create`, `access-request.approve`,
+  `access-request.deny`, `access-request.cancel`, `access-request.expire`,
+  `access-request.overlay-authorized` and `access-request.notify-failed`.
+  Event fields are `Type`, `RequestId`, `RequesterId`, `ApproverId`, `Grants`,
+  `At` and `NotAfter`.
+* The justification is untrusted text. It is never placed in an audit event or
+  an error.
+
+## Limits
+
+* `revoke` is refused with `revoking an access request is not yet supported`.
+* `list` takes a single scope; `-recursive` is refused.
+* At most 64 grants per request, a justification of at most 1024 bytes.
+* `default_ttl` and `require_justification` are refused at startup.

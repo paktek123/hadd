@@ -46,6 +46,7 @@ func (r *Repository) LookupStorageBucketSecret(ctx context.Context, id string) (
 	if err := r.reader.SearchWhere(ctx, &creds, "storage_bucket_id = ?", []any{id}, db.WithLimit(2)); err != nil {
 		return BucketSecret{}, errors.New(ctx, errors.Internal, op, "storage bucket secret lookup failed: "+id)
 	}
+	// Zero rows (no secret) and more than one row are both treated as not found so the lookup fails closed.
 	if len(creds) != 1 || len(creds[0].CtSecrets) == 0 {
 		return BucketSecret{}, errors.New(ctx, errors.RecordNotFound, op, "storage bucket secret not found: "+id)
 	}

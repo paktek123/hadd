@@ -17,8 +17,8 @@ func TestBucketSecretRedacted(t *testing.T) {
 	s := NewBucketSecret([]byte(canary))
 	for _, out := range []string{
 		s.String(), s.GoString(),
-		fmt.Sprintf("%v", s), fmt.Sprintf("%+v", s), fmt.Sprintf("%#v", s), fmt.Sprintf("%s", s),
-		fmt.Sprintf("%v", &s), fmt.Sprintf("%+v", struct{ S BucketSecret }{s}),
+		fmt.Sprintf("%v", s), fmt.Sprintf("%+v", s), fmt.Sprintf("%#v", s),
+		fmt.Sprint(s), fmt.Sprintf("%v", &s), fmt.Sprintf("%+v", struct{ S BucketSecret }{s}),
 	} {
 		assert.NotContains(t, out, canary)
 	}
