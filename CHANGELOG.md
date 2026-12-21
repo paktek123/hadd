@@ -18,6 +18,7 @@ fork, which is independent of HashiCorp.
 * docs: removed `docs/data-masking.md` and `docs/guardrails.md`, which only said the features are not configurable yet. The designs stay in `docs/rfc/data-masking.md` and `docs/rfc/guardrails.md`; the pages come back when rules can be configured.
 * docs: removed the `kubernetes-target`, `ssh-credential-injection` and `ssh-session-recording` pages, which had no CLI, API, SDK or UI example (their designs are in `docs/rfc`), and moved `ssh-host-key-policy` to `docs/rfc/` (it had no RFC).
 * docs: `docs/access-requests.md` rewritten to the documentation standard: business case, use cases, CLI examples for every command, refusals, configuration reference, security and audit, limits; the status banner and the "Not yet available" section are removed. (Refs #18)
+* docs: `docs/policy-engine.md` rewritten to the documentation standard: business case, use cases, request and response format, refusals, walk-through, configuration reference, security and audit, limits.
 
 ## 0.22.1 (2026/12/18)
 
