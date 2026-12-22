@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * docs: `docs/access-requests.md` rewritten to the documentation standard: business case, use cases, CLI examples for every command, refusals, configuration reference, security and audit, limits; the status banner and the "Not yet available" section are removed. (Refs #18)
 * docs: `docs/policy-engine.md` rewritten to the documentation standard: business case, use cases, request and response format, refusals, walk-through, configuration reference, security and audit, limits.
 * docs: `docs/notifier.md` rewritten to the documentation standard: business case, use cases, examples for webhook, slack, teams and email, refusals, configuration reference, security and audit, limits; the status paragraph is removed. (Refs #90, #346)
+* controller: add a repository-backed `recordingBucketSource` (`internal/daemon/cluster/handlers/recording_bucket_repo_source.go`) that reads the storage bucket, the requesting worker's credential state and the KMS-decrypted secret. Nothing calls it yet, so no behaviour changes and targets still reject `storage_bucket_id`. Refs #528.
 
 ## 0.22.1 (2026/12/18)
 
