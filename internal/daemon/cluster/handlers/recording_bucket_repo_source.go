@@ -46,7 +46,7 @@ func newRepoRecordingBucketSource(ctx context.Context, buckets storageBucketRead
 // once the bucket exists. Every failure returns a fixed error that carries no
 // bucket or secret data; recordingBucketForWorker drops it anyway.
 func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, bucketId string) (*RecordingBucketData, error) {
-	const op = "handlers.(repoRecordingBucketSource).LookupRecordingBucket"
+	const op = "handlers.(*repoRecordingBucketSource).LookupRecordingBucket"
 	if bucketId == "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing storage bucket id")
 	}
