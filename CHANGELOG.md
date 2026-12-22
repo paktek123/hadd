@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * docs: `docs/access-requests.md` rewritten to the documentation standard: business case, use cases, CLI examples for every command, refusals, configuration reference, security and audit, limits; the status banner and the "Not yet available" section are removed. (Refs #18)
 * docs: `docs/policy-engine.md` rewritten to the documentation standard: business case, use cases, request and response format, refusals, walk-through, configuration reference, security and audit, limits.
 * docs: `docs/notifier.md` rewritten to the documentation standard: business case, use cases, examples for webhook, slack, teams and email, refusals, configuration reference, security and audit, limits; the status paragraph is removed. (Refs #90, #346)
+* docs: `docs/event-sinks.md` brought up to the documentation standard: business case, use cases, examples for the `http`, `syslog` and `otlp` sinks with the exact refusal texts, a configuration reference and security and limits sections; the stale "still to come" and "not yet supported" notes were removed (Refs #54, #431).
 
 ## 0.22.1 (2026/12/18)
 

@@ -1,19 +1,184 @@
-# SIEM event sink transports (http, syslog and otlp)
+# SIEM event sinks (http, syslog and otlp)
 
-Refs #54, #55, #56, #57.
+Event sinks stream hadd audit and system events to the tools a security team
+already uses. Besides the file and stderr sinks, an `events` stanza can define
+`http` (Splunk HEC or a generic JSON webhook), `syslog` (RFC 5424 over TLS, TCP
+or UDP) and `otlp` (OTLP/HTTP JSON to an OpenTelemetry collector) sinks. The
+sinks are validated strictly when the configuration loads, deliver in bounded,
+best-effort batches, and fail closed: a configuration that cannot be built (for
+example an unresolvable secret reference) is refused at startup instead of
+silently dropping audit data.
 
-Three transport libraries stream audit events to a SIEM. The `http`, `syslog`
-and `otlp` sink types are delivered: the config parser validates them strictly,
-`event.NewEventer` builds the bounded, best-effort pipeline of `internal/event/netsink` through the
-registered network sink factory (linked into `cmd/hadd`), and
-`Eventer.FlushNodes` drains the queues at shutdown. The wiring is fail closed:
-if no factory is registered, or building a sink fails (for example the secret
-reference cannot be resolved), the configuration is refused with
-`event.ErrNetworkSinkNotSupported` or a startup error instead of silently
-dropping audit data. This page documents what the libraries enforce.
+## Business case
 
-All three implement `sinkqueue.Sender` and deliver best-effort batches. Errors never
-contain entry contents, URLs, tokens or response bodies.
+Audit events that only live in a file on each controller are hard to search,
+easy to lose with the host and invisible to the people who watch for abuse.
+Security and compliance teams need access, session and approval events in one
+searchable place, retained under their own policy. Platform and SRE teams need
+the same stream to build alerts. Auditors need evidence that events leave the
+system through a protected channel. Without a sink, every investigation starts
+with logging in to individual hosts, and an event on a lost host is gone. With
+sinks, events reach the SIEM or collector over TLS with secrets kept out of the
+configuration file. These controls support audit-logging and monitoring
+requirements in common security frameworks; they do not by themselves make an
+organisation compliant with any of them.
+
+## What an organisation uses it for
+
+1. **Central search (small team).** A five-person platform team runs one
+   controller. They add an `otlp` sink to their collector so access events appear
+   next to application logs and they can search one place during an incident.
+2. **Splunk retention (large organisation).** The security team adds an `http`
+   sink with `format = "hec"` so session and authentication events land in the
+   Splunk index that has the retention their policy requires.
+3. **Legacy syslog infrastructure.** A bank with an existing log relay adds a
+   `syslog` sink over `tls` with a private CA, so events enter the relay through
+   the channel the network team already approved.
+4. **Incident response.** After a suspected credential misuse, the responder
+   filters the sink's stream by event type and time to rebuild who connected to
+   which target, without access to controller hosts.
+5. **Audit evidence.** An auditor asks how events leave the system. The team
+   shows the sink stanza (https or TLS only, secret references, no skip-verify
+   option) and the event stream received at the SIEM.
+6. **Collector outage.** The collector is down for maintenance. The sink queue
+   retries, then drops and counts the batches; the controller keeps serving.
+   The file sink (the only one with `delivery_guarantee = enforced`) still has
+   the full record.
+
+## Examples
+
+Every `sink` block below goes inside an `events { ... }` stanza of the
+controller configuration. Secrets are references only: `env://NAME` or an
+absolute `file:///path`.
+
+Splunk HEC:
+
+```hcl
+events {
+  sink {
+    name        = "splunk"
+    event_types = ["audit"]
+    format      = "cloudevents-json"
+    type        = "http"
+    http {
+      url    = "https://splunk.example.com:8088/services/collector"
+      token  = "env://SPLUNK_HEC_TOKEN"
+      format = "hec"
+    }
+  }
+}
+```
+
+Generic JSON webhook (body is a JSON array, `Authorization: Bearer <token>`):
+
+```hcl
+http {
+  url    = "https://events.example.com/ingest"
+  token  = "file:///etc/hadd/webhook.token"
+  format = "json"
+}
+```
+
+Syslog over TLS with a private CA, and with mutual TLS:
+
+```hcl
+syslog {
+  address = "logs.example.com:6514"
+  ca_file = "file:///etc/hadd/log-ca.pem"
+}
+
+syslog {
+  address          = "logs.example.com:6514"
+  client_cert_file = "file:///etc/hadd/client.pem"
+  client_key_file  = "file:///etc/hadd/client.key"
+}
+```
+
+Plaintext syslog is allowed only on an explicit opt-in:
+
+```hcl
+syslog {
+  network            = "udp"
+  address            = "10.0.0.5:514"
+  insecure_plaintext = true
+}
+```
+
+Sending to a private address needs an explicit allow-list (default is empty):
+
+```hcl
+http {
+  url                 = "https://siem.internal.example.com/ingest"
+  token               = "env://SIEM_TOKEN"
+  format              = "json"
+  allow_private_cidrs = ["10.20.0.0/16"]
+}
+```
+
+Refusals (the configuration fails to load; messages never contain the URL,
+address or secret reference):
+
+| Configuration | Error text (after `invalid parameter: `) |
+|---|---|
+| `url = "http://..."` | `http url must use https` |
+| `token = "abc12345"` | `http token must be an env:// or file:// reference, inline values are not allowed` |
+| `format = "xml"` | `http format must be "hec" or "json"` |
+| `delivery_guarantee = "enforced"` | `network sinks are best-effort and cannot satisfy delivery_guarantee = enforced` |
+| `network = "udp"` without opt-in | `plaintext syslog (tcp, udp) requires insecure_plaintext = true` |
+| `ca_file` with `network = "tcp"` and `insecure_plaintext = true` | `tls options require network tls` |
+| `client_cert_file` without `client_key_file` | `client_cert_file and client_key_file must be set together` |
+| `allow_private_cidrs = ["0.0.0.0/0"]` | `allow_private_cidrs must not contain a wildcard prefix` |
+| `otlp` with `batch_size = 5000` | `otlp batch_size must be between 1 and 1000` |
+| unknown key such as `skip_verify` | the configuration fails to parse |
+
+End-to-end walk-through (use case 1): add the `otlp` sink from the example in
+the configuration section, export `OTLP_TOKEN` in the controller environment and
+start the controller. If the variable is unset, startup fails and no events are
+sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
+and each event is one log record whose `event.type` attribute is the event type.
+
+## Configuration reference
+
+| Key | Applies to | Type | Default | Limits | Example |
+|---|---|---|---|---|---|
+| `url` | http, otlp | string | required | https only, no userinfo or fragment | `https://otel.example.com:4318` |
+| `token` | http | string | required | `env://NAME` or absolute `file://` | `env://SPLUNK_HEC_TOKEN` |
+| `format` | http | string | required | `hec` or `json` | `hec` |
+| `headers` | otlp | map | empty | at most 16, names `[A-Za-z0-9-]+`, values are secret references | `{ "Authorization" = "env://OTLP_TOKEN" }` |
+| `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
+| `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
+| `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
+| `address` | syslog | string | required | `host:port` | `logs.example.com:6514` |
+| `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
+| `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
+| `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
+| `delivery_guarantee` | all network sinks | string | best-effort | `enforced` refused | `best-effort` |
+
+## Security and audit
+
+- TLS 1.2 or later, with no option to skip verification and no proxy or
+  redirect following. Private, loopback, link-local and metadata destinations
+  are refused unless allow-listed per sink.
+- Tokens and header values are secret references resolved at startup; the
+  config types print as `redacted`.
+- Errors, logs and system events never contain entry contents, URLs, tokens or
+  collector response bodies. Dropped batches are counted (`Dropped`) and
+  `Close` returns an error wrapping `ErrDropped` when anything was lost.
+- What the sinks carry is the event stream selected by `event_types`; the sink
+  itself adds no new audit event.
+
+## Limits
+
+- Network sinks are best-effort and can never satisfy `delivery_guarantee =
+  enforced`; entries still queued when the process is killed are lost.
+- Requests are bounded: the `http` body is at most 8 MiB and the response read
+  at most 4 KiB; `http` and `syslog` timeouts default to 10s and 5s.
+- The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
+  resolvable hostname.
+
+## How the transports behave
+
+The sections below describe each transport library in detail.
 
 ## `internal/event/httpsink` (Splunk HEC and generic JSON webhook)
 
@@ -103,13 +268,12 @@ network sink (`internal/event/sinkqueue`) is bounded in entries and bytes:
   audit events silently (this mode is not used for network sinks);
 - `Close` returns an error wrapping `ErrDropped` when anything was ever lost.
 
-## Configuration rules
+## Configuration rules and examples
 
 `internal/event` parses `type = "http"`, `type = "syslog"` and `type = "otlp"` with an
 `http { ... }`, `syslog { ... }` or `otlp { ... }` block and validates it strictly
 (`sink_network_config.go`, `sink_otlp_config.go`).
-Without a registered delivery factory a valid block is refused with "not yet
-supported". The rules it applies (security decision on #55):
+The rules it applies:
 
 - `http`: `url` (https only, no userinfo), `token` as `env://NAME` or an
   absolute `file://` reference (inline tokens refused), `format` of `hec` or
@@ -147,5 +311,4 @@ events {
 ```
 
 Delivery is best-effort: entries still queued when the process is killed
-(rather than shut down normally) are lost. Still to come: the rate-limited
-counts-only system event for drops.
+(rather than shut down normally) are lost.
