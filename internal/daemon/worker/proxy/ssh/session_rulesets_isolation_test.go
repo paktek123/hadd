@@ -50,12 +50,13 @@ func TestApplySessionRuleSets_RefusalCarriesNoRuleData(t *testing.T) {
 	sets, _ := maskingSets(t)
 	badHash := strings.Repeat("a", 64)
 	sets.RuleSets[0].SetHash = badHash
+	sets.RuleSets[0].RuleIds = []string{"rule-canary-1"}
 	cfg := SessionConfig{TargetId: "tssh_1"}
 	err := applySessionRuleSets(context.Background(), &cfg, sets, "")
 	require.Error(t, err)
 	msg := err.Error()
 	require.NotContains(t, msg, badHash)
 	require.NotContains(t, msg, string(sets.RuleSets[0].CompiledSet))
-	require.NotContains(t, msg, "r1")
+	require.NotContains(t, msg, "rule-canary-1")
 	require.Nil(t, cfg.Masking)
 }
