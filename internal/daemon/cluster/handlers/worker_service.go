@@ -748,7 +748,13 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
 
+	recordingBucket, err := lookupSessionRecordingBucket(ctx, sessionRecordingBucketFn, sessionInfo.GetPublicId(), req.WorkerId)
+	if err != nil {
+		return nil, err
+	}
+
 	resp := &pbs.LookupSessionResponse{
+		RecordingBucket: recordingBucket,
 		SessionRuleSets: ruleSets,
 		Authorization: &targets.SessionAuthorizationData{
 			SessionId:   sessionInfo.GetPublicId(),
