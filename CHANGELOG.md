@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * docs: `docs/access-requests.md` rewritten to the documentation standard: business case, use cases, CLI examples for every command, refusals, configuration reference, security and audit, limits; the status banner and the "Not yet available" section are removed. (Refs #18)
 * docs: `docs/policy-engine.md` rewritten to the documentation standard: business case, use cases, request and response format, refusals, walk-through, configuration reference, security and audit, limits.
 * docs: `docs/notifier.md` rewritten to the documentation standard: business case, use cases, examples for webhook, slack, teams and email, refusals, configuration reference, security and audit, limits; the status paragraph is removed. (Refs #90, #346)
+* controller: `LookupSession` now sets `recording_bucket` through a seam (`sessionRecordingBucketFn`) whose default returns nothing, so the response is unchanged. The real source is wired once targets can require recording; errors are fixed and carry no bucket or secret text. Refs #528.
 
 ## 0.22.1 (2026/12/18)
 
