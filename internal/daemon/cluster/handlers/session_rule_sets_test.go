@@ -8,6 +8,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
+
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -79,8 +81,21 @@ func TestSessionRuleSetsForWorker(t *testing.T) {
 // holder and no requirement source, LookupSession adds nothing.
 func TestDefaultRuleSetWiringIsInert(t *testing.T) {
 	t.Parallel()
-	assert.Nil(t, sessionRuleSetsSourceFn())
+	ws := &workerServiceServer{}
+	ws.SetRuleSetSource(nil)
+	assert.True(t, ws.ruleSetSource == nil, "a nil holder must not become a typed nil source")
 	req, err := sessionRuleSetsRequirementFn(context.Background(), "tssh_1234567890")
 	require.NoError(t, err)
 	assert.Empty(t, req)
+}
+
+func TestSetRuleSetSource(t *testing.T) {
+	t.Parallel()
+	h, err := rulesource.NewHolder(func(services.SessionRuleSet_Kind, []byte) ([]byte, string, error) {
+		return []byte("c"), "h", nil
+	})
+	require.NoError(t, err)
+	ws := &workerServiceServer{}
+	ws.SetRuleSetSource(h)
+	assert.Same(t, h, ws.ruleSetSource)
 }

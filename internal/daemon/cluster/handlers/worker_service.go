@@ -43,6 +43,8 @@ type workerServiceServer struct {
 	kms                 *kms.Kms
 	livenessTimeToStale *atomic.Int64
 	controllerExt       intglobals.ControllerExtension
+	// ruleSetSource is nil unless the controller installed a holder.
+	ruleSetSource sessionRuleSetsSource
 }
 
 var (
@@ -743,7 +745,7 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error determining session rule set requirements.")
 	}
-	ruleSets, err := sessionRuleSetsForWorker(ctx, sessionRuleSetsSourceFn(), requiredRuleSets)
+	ruleSets, err := sessionRuleSetsForWorker(ctx, ws.ruleSetSource, requiredRuleSets)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
