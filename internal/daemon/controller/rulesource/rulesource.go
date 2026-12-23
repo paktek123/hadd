@@ -53,8 +53,8 @@ type Holder struct {
 	// the last accepted audit event.
 	reloadMu sync.Mutex
 	mu       sync.RWMutex
-	cur     *snapshot
-	compile Compiler
+	cur      *snapshot
+	compile  Compiler
 }
 
 // NewHolder returns an empty holder that compiles with compile.
