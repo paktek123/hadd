@@ -5,13 +5,19 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
+	"github.com/paktek123/hadd/internal/db/timestamp"
+	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestSshSessionTargetSource(t *testing.T) {
@@ -41,12 +47,63 @@ func TestSshSessionTargetSource(t *testing.T) {
 	}
 }
 
-// Without a target repository, or for a session that is not ssh, the default
-// hook is unchanged.
-func TestProtocolContextForDefault(t *testing.T) {
+// Only a session that is not ssh keeps the default hook. An ssh session with no
+// usable target repository, and a missing session, are refused.
+func TestProtocolContextFor(t *testing.T) {
 	t.Parallel()
-	ws := &workerServiceServer{}
-	pc, err := ws.protocolContextFor(&session.Session{TargetId: "tssh_1"})(context.Background(), nil, nil, nil, nil, nil, "", nil)
+	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
+	sshSess := &session.Session{PublicId: "s_1", TargetId: "tssh_1", Endpoint: "tcp://example.com:22"}
+	call := func(ws *workerServiceServer, sess *session.Session) (*anypb.Any, error) {
+		return ws.protocolContextFor(sess)(context.Background(), nil, nil, nil, req, nil, "sc_1", nil)
+	}
+
+	pc, err := call(&workerServiceServer{}, &session.Session{PublicId: "s_1", TargetId: "ttcp_1"})
 	require.NoError(t, err)
 	assert.Nil(t, pc)
+
+	failing := &workerServiceServer{targetRepoFn: func(...target.Option) (*target.Repository, error) {
+		return nil, errors.New("canary-secret")
+	}}
+	for name, tc := range map[string]struct {
+		ws   *workerServiceServer
+		sess *session.Session
+	}{
+		"no repository": {&workerServiceServer{}, sshSess},
+		"factory error": {failing, sshSess},
+		"nil session":   {&workerServiceServer{}, nil},
+	} {
+		pc, err := call(tc.ws, tc.sess)
+		require.Error(t, err, name)
+		assert.Nil(t, pc, name)
+		assert.NotContains(t, err.Error(), "canary-secret", name)
+	}
+}
+
+func TestSshSessionProtocolContext(t *testing.T) {
+	t.Parallel()
+	sess := &session.Session{PublicId: "s_1", TargetId: "tssh_1234567890", Endpoint: "tcp://example.com:22",
+		ExpirationTime: &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))}}
+	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
+	call := func(tg target.Target, lookupErr error) (*anypb.Any, error) {
+		return sshSessionProtocolContext(sess, func(context.Context, string) (target.Target, error) {
+			return tg, lookupErr
+		})(context.Background(), nil, nil, nil, req, nil, "sc_1234567890", nil)
+	}
+
+	pc, err := call(lookupTarget(true, fakeHostKey(t)), nil)
+	require.NoError(t, err)
+	assert.NotNil(t, pc, "recording with a host key policy")
+
+	pc, err = call(lookupTarget(false, ""), nil)
+	require.NoError(t, err)
+	assert.Nil(t, pc, "features off is unchanged")
+
+	pc, err = call(lookupTarget(true, ""), nil)
+	require.Error(t, err, "recording with no host key policy")
+	assert.Nil(t, pc)
+
+	pc, err = call(nil, errors.New("canary-secret"))
+	require.Error(t, err)
+	assert.Nil(t, pc)
+	assert.NotContains(t, err.Error(), "canary-secret")
 }

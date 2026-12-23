@@ -24,19 +24,33 @@ func (ws *workerServiceServer) SetTargetRepo(fn target.RepositoryFactory) {
 
 // protocolContextFor returns the protocol context hook for a session. Ssh
 // sessions use the stored ssh target, so injection and recording targets get
-// the host key policy or are refused. Every other session keeps
-// getProtocolContext.
+// the host key policy or are refused. An ssh session is also refused when no
+// target repository is installed, and so is a missing session. Every other
+// session keeps getProtocolContext.
 func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProtocolContextFunc {
-	if ws.targetRepoFn == nil || sess == nil || target.SubtypeFromId(sess.TargetId) != ssh.Subtype {
+	// A nil lookup always refuses.
+	if sess == nil {
+		return NewSshProtocolContext(nil)
+	}
+	if target.SubtypeFromId(sess.TargetId) != ssh.Subtype {
 		return getProtocolContext
 	}
-	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, func(ctx context.Context, id string) (target.Target, error) {
+	if ws.targetRepoFn == nil {
+		return NewSshProtocolContext(nil)
+	}
+	return sshSessionProtocolContext(sess, func(ctx context.Context, id string) (target.Target, error) {
 		repo, err := ws.targetRepoFn()
-		if err != nil {
+		if err != nil || repo == nil {
 			return nil, errSshSessionTarget
 		}
 		return repo.LookupTarget(ctx, id)
-	})))
+	})
+}
+
+// sshSessionProtocolContext builds the hook for one ssh session from a stored
+// target lookup.
+func sshSessionProtocolContext(sess *session.Session, lookup func(context.Context, string) (target.Target, error)) SshProtocolContextFunc {
+	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, lookup)))
 }
 
 // sshSessionTargetSource builds an SshTargetSource for one session. The target
