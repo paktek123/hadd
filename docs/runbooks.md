@@ -1,60 +1,251 @@
-# Runbooks (status and operator notes)
+# Runbooks
 
-Tracking: epic #89, issues #260 and #279. Design: [docs/rfc/runbooks.md](rfc/runbooks.md).
+A runbook definition is a named, scoped pointer to one script in your source
+repository: the full commit SHA, the path of the script inside that commit and
+the interpreter. You manage definitions with the `hadd` CLI, the HTTP API or
+the Go SDK. Every action needs an explicit `runbook` grant and every write is
+audited. The controller stores the reference only, never the script text.
 
-> **Status: definitions only, no execution.** The controller serves
-> `GetRunbook`, `ListRunbooks`, `DeleteRunbook` and pin-only `CreateRunbook`
-> and `UpdateRunbook`, each behind an explicit `runbooks` grant resolved
-> through `auth.Verify`. Definitions created or updated this way are stored as
-> `unverified` and script bodies are never returned. The CLI has
-> `hadd runbooks create|read|list|update|delete` (see below). There is no
-> worker execution, and running a runbook always returns "not yet supported".
-> If the repository, audit emitter or caller resolver cannot be built at
-> startup the API is not registered and a system event with a fixed reason is
-> written. Design and tracking: issue #320.
+## Business case
 
-## CLI
+Operational scripts tend to live in wikis, chat threads and personal folders.
+Nobody can say which version is the approved one, who may change the list, or
+when it changed. That slows down incident response and makes review by
+security, compliance or audit teams guesswork.
 
-All five commands call the runbooks API with the caller's token; every action
-needs an explicit grant.
+A catalogue of pinned definitions gives platform and SRE teams one list of
+operational scripts per scope. Each entry names an exact commit, so a later
+push to a branch or a moved tag does not change what the entry points at.
+Administrators decide who may see or change the list, and auditors get an event
+for every create, update and delete. It supports change-management and access
+control reviews; it does not by itself make an organisation compliant with any
+standard.
 
-| Command | Flags |
+## What an organisation uses it for
+
+1. **A small team's restart script.** A developer records the script that
+   restarts a service at a reviewed commit. Colleagues with read access find
+   the same commit and path during an outage instead of searching chat.
+2. **Platform catalogue per project.** A platform team creates definitions in
+   each project scope and grants read access to that project's engineers. Each
+   project sees its own scripts.
+3. **Reviewed change of version.** After a pull request merges, an operator
+   moves a definition to the new commit with `update`. The version number
+   increases and the audit event records who did it.
+4. **Incident review.** A responder reads the definition to find the exact
+   commit and path, then reviews that file in the source repository.
+5. **Audit of the catalogue.** An auditor with `list` and `read` grants lists a
+   scope and compares the commits with approved pull requests.
+6. **Retiring a script.** A maintainer deletes the definition of an obsolete
+   procedure so it no longer appears in the list.
+
+## Grants
+
+Runbooks are opt-in. A wildcard type grant (`type=*`) never covers them.
+
+| Action | Grant string |
 |---|---|
-| `hadd runbooks create` | `-scope-id` (required), `-name`, `-description`, `-interpreter`, `-commit-sha`, `-script-path` |
-| `hadd runbooks update` | `-id` and `-version` (both required), plus any of `-name`, `-description`, `-interpreter`, `-commit-sha`, `-script-path`; flags you leave out keep their current value |
-| `hadd runbooks read` | `-id` |
-| `hadd runbooks list` | `-scope-id` (default `global`) |
-| `hadd runbooks delete` | `-id` |
-
-* `-commit-sha` must be a full-length lowercase hex commit (40 characters, or 64 for a SHA-256 repository). The
-  SDK refuses an unpinned or abbreviated reference before anything is sent.
-* `create` and `update` accept the pinned reference only. There is no flag for
-  a script body, parameters or a selector, so none can be sent from the CLI.
-* A definition created or updated through the CLI is stored as `unverified`
-  (no `script_sha256`), and changing the pin resets it to `unverified`.
-* `read` and `list` show the pinned reference and metadata, never a script body.
-* Running a runbook is not supported: there is no `run` command.
-
-Example (fake values):
+| create, list | `type=runbook;actions=create,list` |
+| read, update, delete | `ids=*;type=runbook;actions=read,update,delete` |
 
 ```
-hadd runbooks create -scope-id global -name restart-service \
-  -interpreter bash -commit-sha 0123456789abcdef0123456789abcdef01234567 \
+hadd roles add-grants -id r_1234567890 \
+  -grant 'type=runbook;actions=create,list' \
+  -grant 'ids=*;type=runbook;actions=read,update,delete'
+```
+
+`list` returns only the definitions the caller may also `read`.
+
+## Examples
+
+All ids, commit SHAs and names below are made up.
+
+### Create
+
+```
+hadd runbooks create -scope-id p_1234567890 -name restart-service \
+  -description "Restart the example service" -interpreter sh \
+  -commit-sha 0123456789abcdef0123456789abcdef01234567 \
   -script-path scripts/restart.sh
+```
+
+```
+Runbook information:
+  Commit SHA:   0123456789abcdef0123456789abcdef01234567
+  Description:  Restart the example service
+  ID:           rb_1234567890
+  Interpreter:  sh
+  Name:         restart-service
+  Scope ID:     p_1234567890
+  Script Path:  scripts/restart.sh
+  Version:      1
+```
+
+`-name`, `-interpreter`, `-commit-sha` and `-script-path` are all needed. The
+scope can also come from `HADD_SCOPE_ID`. Add `-format json` for JSON output.
+
+### Read and list
+
+```
+hadd runbooks read -id rb_1234567890
+hadd runbooks list -scope-id p_1234567890
+hadd runbooks list -scope-id p_1234567890 -format json
+```
+
+`read` prints the same fields as `create`. `list` shows one scope (default
+`global`). There is no recursive or paginated listing.
+
+### Update
+
+`update` takes the id and the version you are replacing. Flags you leave out
+keep their current value.
+
+```
+# move to a new commit
 hadd runbooks update -id rb_1234567890 -version 1 \
   -commit-sha 89abcdef0123456789abcdef0123456789abcdef
+
+# change the script path only
+hadd runbooks update -id rb_1234567890 -version 2 -script-path scripts/restart-v2.sh
+
+# rename and re-describe
+hadd runbooks update -id rb_1234567890 -version 3 -name restart-api \
+  -description "Restart the example API"
 ```
 
-## Not yet available
+Each success prints the definition with the next version.
+`-interpreter` can also be passed; `sh` is the only accepted value.
 
-The gRPC adapter
-(`internal/daemon/controller/handlers/runbooks/grpc.go`) implements get, list,
-delete and pin-only `CreateRunbook` and `UpdateRunbook`. The controller
-registers all of them (`runbook_wiring.go`) and create and update are gated by
-explicit `runbook` create and update grants; a wildcard grant does not cover
-them. The adapter never returns script bodies. Create and update accept only the pin
-(`commit_sha`, a full 40 hex character commit, and `script_path`) plus
-metadata and parameter definitions; the stored definition is `unverified` (no
-`script_sha256`), changing the pin resets it to `unverified`, and
-`Service.Run` always returns "not yet supported", so an unverified definition
-can never be run. No production script fetcher exists (#279, #321). Still missing: worker execution and approval-gated runs.
+### Delete
+
+```
+hadd runbooks delete -id rb_1234567890
+```
+
+```
+The delete operation completed successfully.
+```
+
+### HTTP API
+
+```
+curl -H "Authorization: Bearer <token>" -X POST https://boundary.example.com/v1/runbooks \
+  -d '{"scope_id":"p_1234567890","name":"restart-service","interpreter":"sh",
+       "commit_sha":"0123456789abcdef0123456789abcdef01234567",
+       "script_path":"scripts/restart.sh"}'
+curl -H "Authorization: Bearer <token>" "https://boundary.example.com/v1/runbooks?scope_id=p_1234567890"
+curl -H "Authorization: Bearer <token>" https://boundary.example.com/v1/runbooks/rb_1234567890
+curl -H "Authorization: Bearer <token>" -X PATCH https://boundary.example.com/v1/runbooks/rb_1234567890 \
+  -d '{"name":"restart-api","interpreter":"sh",
+       "commit_sha":"0123456789abcdef0123456789abcdef01234567",
+       "script_path":"scripts/restart.sh","version":1}'
+curl -H "Authorization: Bearer <token>" -X DELETE https://boundary.example.com/v1/runbooks/rb_1234567890
+```
+
+A `PATCH` replaces the whole definition, so send every field. `update_mask` is
+refused.
+
+### Go SDK
+
+```go
+rc := runbooks.NewClient(client) // github.com/paktek123/hadd/api/runbooks
+created, err := rc.Create(ctx, &runbooks.Runbook{
+	ScopeId: "p_1234567890", Name: "restart-service", Interpreter: "sh",
+	CommitSha:  "0123456789abcdef0123456789abcdef01234567",
+	ScriptPath: "scripts/restart.sh",
+})
+if err != nil {
+	return err
+}
+id := created.GetItem().Id
+
+_, err = rc.Read(ctx, id)
+_, err = rc.List(ctx, "p_1234567890")
+next := *created.GetItem()
+next.ScriptPath = "scripts/restart-v2.sh"
+_, err = rc.Update(ctx, id, &next) // next.Version must be the version replaced
+_, err = rc.Delete(ctx, id)
+```
+
+Check `err` after each call. `Create` and `Update` send only the scope, name,
+description, interpreter, commit SHA, script path and version.
+
+## Walk-throughs
+
+**Record a restart script (use cases 1 and 2).**
+1. Add the two grants above to the team's role. Result: the role lists them.
+2. Run `create` with the reviewed commit. Result: `Version: 1`.
+3. A colleague runs `list -scope-id p_1234567890`. Result: the entry appears.
+
+**Move to a reviewed commit (use case 3).**
+1. `read -id rb_1234567890`. Result: note the `Version`.
+2. `update -id rb_1234567890 -version 1 -commit-sha <new sha>`. Result: `Version: 2`.
+3. Repeat step 2 with `-version 1`. Result: refused with `conflict`.
+
+**Incident review (use case 4).**
+1. `list -scope-id p_1234567890 -format json`. Result: ids, names and pins.
+2. `read -id rb_1234567890`. Result: `Commit SHA` and `Script Path`.
+3. Open that file at that commit in your source repository.
+
+**Audit the catalogue (use case 5).**
+1. Grant the auditor `type=runbook;actions=list` and `ids=*;type=runbook;actions=read`.
+2. `list` each scope. Result: every definition with its commit.
+3. Compare the commits with approved pull requests.
+
+**Retire a script (use case 6).**
+1. `delete -id rb_1234567890`. Result: the success line above.
+2. `read -id rb_1234567890`. Result: `forbidden`.
+
+## Refusals
+
+| Situation | What you see |
+|---|---|
+| `create` without a scope | `Scope ID must be passed in via -scope-id or HADD_SCOPE_ID` |
+| `update` without `-id` | `ID must be passed in via -id` |
+| `update` without `-version` | `-version is required for update and must be the version being replaced` |
+| Branch, tag, short or uppercase commit | `commit_sha must be a full-length lowercase hex commit SHA` |
+| Empty script path | `script_path is required` |
+| 64-character commit SHA, interpreter other than `sh`, or an invalid name or path | `invalid request` |
+| Duplicate name in a scope, or stale `-version` | `conflict` |
+| Missing grant, or an id that does not exist | `forbidden` (the two look the same) |
+| Recursive list | `a single scope id is required` |
+| `update` of a definition with parameters or a selector (set through the API) | `refusing to update: this runbook has parameters or a target selector, which this command cannot preserve` |
+
+The CLI and SDK prefix some of these with their own context text.
+
+## Configuration reference
+
+There are no controller configuration keys. The controller registers the API
+at startup using its database and KMS.
+
+| Field | Required | Limits | Example |
+|---|---|---|---|
+| `scope_id` | yes (create) | existing scope | `p_1234567890` |
+| `name` | yes | 1 to 64 bytes, printable, unique in the scope | `restart-service` |
+| `description` | no | up to 4096 bytes | `Restart the example service` |
+| `interpreter` | yes | `sh` | `sh` |
+| `commit_sha` | yes | 40 lowercase hex characters | `0123456789abcdef0123456789abcdef01234567` |
+| `script_path` | yes | up to 512 bytes, relative, no `.`, `..`, backslash, `.git` or `hooks` element | `scripts/restart.sh` |
+| `version` | yes (update) | the stored version | `1` |
+
+## Security and audit
+
+- Each call checks the caller's grants. A missing definition and a forbidden
+  one give the same answer, so ids cannot be probed.
+- Script bodies are not accepted, stored or returned.
+- Each create, update and delete writes a system event from
+  `controller.runbookAudit`. Its fields are the operation, `runbook_id`,
+  `scope_id`, `principal_id`, `version` and `at`. Names, descriptions, paths
+  and parameters are not written.
+- A create or update that cannot be audited is undone, and a delete that cannot
+  be audited is not performed.
+- If the runbook service cannot be built at startup, the API is not registered
+  and the event `runbook API not registered` is written with a fixed reason.
+
+## Limits
+
+- Definitions are references. hadd does not fetch or check the script, so a
+  definition carries no script hash.
+- Runbooks cannot be run: there is no run command, and `execute` is never
+  authorized by a grant.
+- The CLI and SDK have no way to set parameters or a target selector.
