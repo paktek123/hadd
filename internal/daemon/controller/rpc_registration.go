@@ -52,6 +52,7 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
+	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn)
 	pbs.RegisterServerCoordinationServiceServer(server, workerService)
 	return nil
 }
@@ -79,6 +80,7 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
+	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn)
 	pbs.RegisterSessionServiceServer(server, workerService)
 	return nil
 }
