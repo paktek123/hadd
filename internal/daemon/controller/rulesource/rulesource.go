@@ -49,7 +49,10 @@ type snapshot struct {
 
 // Holder keeps the last good snapshot. It is safe for concurrent use.
 type Holder struct {
-	mu      sync.RWMutex
+	// reloadMu serializes reloads, so the published snapshot always matches
+	// the last accepted audit event.
+	reloadMu sync.Mutex
+	mu       sync.RWMutex
 	cur     *snapshot
 	compile Compiler
 }
@@ -66,6 +69,8 @@ func NewHolder(compile Compiler) (*Holder, error) {
 // current snapshot. Any failure keeps the previous snapshot and returns
 // ErrReloadRefused. The returned error never includes a source.
 func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte) error {
+	h.reloadMu.Lock()
+	defer h.reloadMu.Unlock()
 	next, err := h.build(sources)
 	if err != nil {
 		return err

@@ -35,11 +35,14 @@ type ReloadEvent struct {
 // ReloadAudited is Reload with an audit event. A new snapshot is published only
 // after emit has accepted the event (fail closed). A refused reload is also
 // emitted, with no sets. Rule ids are read from the compiled wire encoding, so
-// the holder must use WireCompiler. Nothing calls it yet.
+// the holder must use WireCompiler. Reloads are serialized, so emit must not
+// reload the same holder. Nothing calls it yet.
 func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[services.SessionRuleSet_Kind][]byte, emit func(context.Context, ReloadEvent) error) error {
 	if emit == nil || actor == "" {
 		return ErrAudit
 	}
+	h.reloadMu.Lock()
+	defer h.reloadMu.Unlock()
 	refuse := func() error {
 		if emit(ctx, ReloadEvent{Actor: actor}) != nil {
 			return ErrAudit
