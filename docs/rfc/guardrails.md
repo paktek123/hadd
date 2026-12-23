@@ -240,16 +240,26 @@ epic #88. These replace the former "Open security questions".
 
 ## Rule set delivery status
 
-What exists on main today. Nothing here changes behaviour: no session receives a
-guardrails rule set yet, so a session that requires guardrails is refused.
+What exists on main today. No session receives a guardrails rule set yet, because
+the controller installs no rule set holder and no target requires a set.
 
 - Wire format: `guardrails.EncodeRules`, `DecodeRules` and `HashRules`
   (`internal/guardrails/wire.go`), versioned, bounded and strict.
-- Controller holder: `internal/daemon/controller/rulesource` and its
-  `SessionRuleSets` builder; not called from `AuthorizeSession` yet.
-- Proto: `session_rule_sets` on `LookupSessionResponse`; nothing populates it.
-- Worker verifier: `internal/daemon/worker/proxy/rulesets`.
+- Controller holder: `internal/daemon/controller/rulesource` keeps the compiled
+  snapshot, and `SessionRuleSets` builds the payload for the required kinds,
+  failing closed.
+- Controller delivery: `LookupSession` fills `session_rule_sets` through a seam
+  (`internal/daemon/cluster/handlers/session_rule_sets.go`). The default source
+  is nil and the default requirement is empty, so the field stays unset.
+- Worker: the worker passes delivered sets to the proxy handler, and the ssh
+  handler verifies them and applies them before dialing
+  (`internal/daemon/worker/proxy/ssh/session_rulesets.go`). A bad set refuses
+  the session. The handler cannot yet tell whether a set is required, so an
+  absent set means no guardrails.
+  A delivered guardrails set is refused when the controller reported no user id
+  for the session.
 - Config: a `guardrail_rules` stanza is rejected with "not yet supported".
 
-Not done: delivering the set to the worker and building `WithGuardrails` from it
-in the registered ssh handler.
+Not done: installing the holder in the controller, deriving the requirement from
+stored state, telling the worker that a set is required, and accepting the
+configuration stanza.
