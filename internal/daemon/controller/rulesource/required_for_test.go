@@ -31,6 +31,9 @@ func TestParseRequiredFor_Invalid(t *testing.T) {
 		"one bad entry":  {[]string{"tssh_123", "bad"}, 1, ErrRequiredForInvalid},
 		"all, no rules":  {"all-targets", 0, ErrRequiredForNoRules},
 		"list, no rules": {[]any{"tssh_123"}, 0, ErrRequiredForNoRules},
+		"empty strings":  {[]string{}, 1, ErrRequiredForInvalid},
+		"nil strings":    {[]string(nil), 1, ErrRequiredForInvalid},
+		"negative rules": {"all-targets", -1, ErrRequiredForNoRules},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := ParseRequiredFor(tc.raw, tc.rules)
@@ -54,6 +57,16 @@ func TestRequiredFor_Matches(t *testing.T) {
 	assert.False(t, list.Matches("tssh_1234"))
 	assert.False(t, list.Matches("tssh_12"))
 	assert.False(t, list.Matches("TSSH_123"))
+
+	dup, err := ParseRequiredFor([]string{"tssh_123", "tssh_123"}, 1)
+	require.NoError(t, err)
+	assert.True(t, dup.Matches("tssh_123"))
+
+	// Pins the accepted prefixes: a new target type must be added on purpose.
+	for _, id := range []string{"ttcp_1", "tssh_1", "trdp_1", "tkube_1"} {
+		_, err := ParseRequiredFor([]string{id}, 1)
+		assert.NoError(t, err, id)
+	}
 
 	unset, err := ParseRequiredFor(nil, 0)
 	require.NoError(t, err)
