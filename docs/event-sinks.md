@@ -162,7 +162,10 @@ events {
 }
 ```
 
-`OTLP_AUTHORIZATION` holds the whole header value, `Bearer <token>`.
+These variables belong to different processes. The controller reads
+`OTLP_AUTHORIZATION`, which holds the whole header value, `Bearer <token>`. The
+collector reads `OTLP_TOKEN` in its own environment, which holds only the same
+`<token>`, without `Bearer`.
 
 A collector configuration for Datadog:
 
@@ -192,7 +195,8 @@ service:
       exporters: [datadog]
 ```
 
-For Elasticsearch, keep the same file and replace the exporter:
+For Elasticsearch, keep the `extensions` and `receivers` blocks and replace the
+`exporters` and `service` blocks:
 
 ```yaml
 exporters:
@@ -209,7 +213,8 @@ service:
 
 The `bearertokenauth` extension and the `datadog` and `elasticsearch` exporters
 are part of the collector's contrib distribution. Check their settings against
-the documentation of the collector version you run.
+the documentation of the collector version you run. The Datadog exporter also has
+an `api.site` setting; set it if your account is not on the default US site.
 
 ## Configuration reference
 
