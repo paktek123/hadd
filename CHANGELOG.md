@@ -25,6 +25,7 @@ fork, which is independent of HashiCorp.
 * controller: `LookupSession` now sets `recording_bucket` through a seam (`sessionRecordingBucketFn`) whose default returns nothing, so the response is unchanged. The real source is wired once targets can require recording; errors are fixed and carry no bucket or secret text. Refs #528.
 * worker: tests that each ssh session snapshots its own masking rule set (a later session with a different set does not change a running one) and that a refused set leaves no hash or rule data in the error (test only, no behaviour change). Refs #497.
 * controller: add a repository-backed `recordingBucketSource` (`internal/daemon/cluster/handlers/recording_bucket_repo_source.go`) that reads the storage bucket, the requesting worker's credential state and the KMS-decrypted secret. Nothing calls it yet, so no behaviour changes and targets still reject `storage_bucket_id`. Refs #528.
+* cli: the help examples of `hadd runbooks` and `hadd access-requests` show ids with their prefix (`rb_`, `ar_`) instead of `_1234567890`. Refs #89.
 
 ## 0.22.1 (2026/12/18)
 
