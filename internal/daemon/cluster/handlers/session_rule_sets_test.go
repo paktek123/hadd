@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
-
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
