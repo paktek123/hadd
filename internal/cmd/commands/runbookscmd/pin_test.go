@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
@@ -147,6 +148,23 @@ func TestPinUpdate(t *testing.T) {
 		assert.Equal(t, "fedcba9876543210fedcba9876543210fedcba98", body["commit_sha"])
 		assert.Equal(t, "scripts/new.sh", body["script_path"])
 		assert.Equal(t, float64(2), body["version"])
+	})
+
+	t.Run("an empty selector object from the controller does not block an update", func(t *testing.T) {
+		withEmpty := strings.Replace(currentRunbookJSON, "{", `{"selector":{},`, 1)
+		srv, seen := fakeRunbookServer(t, withEmpty, http.StatusOK, itemJSON)
+		code, ui := runPin(t, "update", srv.URL, "-id", "rb_fake1", "-version", "2", "-script-path", "scripts/new.sh")
+		assert.Equal(t, base.CommandSuccess, code, ui.ErrorWriter.String())
+		require.Len(t, seen(), 2)
+	})
+
+	t.Run("update of a runbook with a selector is refused with nothing patched", func(t *testing.T) {
+		withSelector := strings.Replace(currentRunbookJSON, "{", `{"selector":{"all_targets":true},`, 1)
+		srv, seen := fakeRunbookServer(t, withSelector, http.StatusOK, itemJSON)
+		code, ui := runPin(t, "update", srv.URL, "-id", "rb_fake1", "-version", "2", "-script-path", "scripts/new.sh")
+		assert.Equal(t, base.CommandUserError, code)
+		assert.Contains(t, ui.ErrorWriter.String(), "cannot preserve")
+		assert.Len(t, seen(), 1)
 	})
 
 	t.Run("update of a runbook with parameters is refused with nothing patched", func(t *testing.T) {
