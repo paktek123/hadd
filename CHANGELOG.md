@@ -25,6 +25,7 @@ fork, which is independent of HashiCorp.
 * controller: `LookupSession` now sets `recording_bucket` through a seam (`sessionRecordingBucketFn`) whose default returns nothing, so the response is unchanged. The real source is wired once targets can require recording; errors are fixed and carry no bucket or secret text. Refs #528.
 * worker: tests that each ssh session snapshots its own masking rule set (a later session with a different set does not change a running one) and that a refused set leaves no hash or rule data in the error (test only, no behaviour change). Refs #497.
 * controller: add a repository-backed `recordingBucketSource` (`internal/daemon/cluster/handlers/recording_bucket_repo_source.go`) that reads the storage bucket, the requesting worker's credential state and the KMS-decrypted secret. Nothing calls it yet, so no behaviour changes and targets still reject `storage_bucket_id`. Refs #528.
+* docs: add an implementation status section to the kubernetes target and ssh session recording RFCs, which said nothing was merged (Refs #339, #2).
 * docs: correct the masking and guardrails rule set delivery status in the RFCs: the worker ssh handler now applies delivered sets, and no session receives one yet (Refs #497).
 * docs: add Datadog and Elastic recipes (through an OpenTelemetry Collector) to `docs/event-sinks.md`. Refs #57.
 
