@@ -2,7 +2,24 @@
 
 Status: Draft  
 Tracking: epic #2, issue #10  
-Implemented by: #11, #12, #13, #14 (none merged yet)
+Implemented by: #11, #12, #13, #14 (partly merged, see Implementation status)
+
+## Implementation status
+
+What exists on main today. No ssh session is recorded yet, because ssh targets
+still refuse `enable_session_recording`
+(`internal/daemon/controller/handlers/targets/ssh/ssh.go`).
+
+- Worker: the recording factory is installed only when the recording storage
+  path, finalizer, BSR KMS wrapper and reporter are all present
+  (`internal/daemon/worker/ssh_recording_install.go`). Otherwise a session that
+  requires recording is refused.
+- Export: the ssh to asciicast converter (`internal/bsr/convert/ssh.go`) has no
+  caller outside its package.
+- CLI: `session-recordings download` and `export` commands exist.
+
+Not done: accepting recording on ssh targets (#11) and export of ssh recordings
+(#14).
 
 ## Summary
 
