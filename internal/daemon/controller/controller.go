@@ -36,6 +36,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/downstream"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/health"
 	"github.com/paktek123/hadd/internal/daemon/controller/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
@@ -167,6 +168,10 @@ type Controller struct {
 	HealthService *health.Service
 
 	downstreamConnManager *cluster.DownstreamManager
+
+	// ruleSetHolder holds the masking and guardrail rule sets. It stays nil
+	// until the masking_rules and guardrail_rules stanzas are accepted (#411).
+	ruleSetHolder *rulesource.Holder
 
 	// ControllerExtension defines a std way to extend the controller
 	ControllerExtension intglobals.ControllerExtension
