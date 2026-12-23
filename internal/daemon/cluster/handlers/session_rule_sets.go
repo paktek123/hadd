@@ -6,6 +6,7 @@ package handlers
 import (
 	"context"
 
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/errors"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 )
@@ -16,22 +17,25 @@ type sessionRuleSetsSource interface {
 	SessionRuleSets(required []services.SessionRuleSet_Kind) (*services.SessionRuleSets, error)
 }
 
-var (
-	// sessionRuleSetsSourceFn returns the controller's rule set holder, or nil
-	// when none is configured. No holder is installed on main (the
-	// masking_rules and guardrail_rules stanzas are still refused), so this
-	// returns nil.
-	sessionRuleSetsSourceFn = func() sessionRuleSetsSource { return nil }
-
-	// sessionRuleSetsRequirementFn returns the rule set kinds the session's
-	// target requires. There is no target option that requires masking or
-	// guardrails yet, so nothing is required and LookupSession is unchanged.
-	// The requirement must come from stored target state, never from the
-	// request.
-	sessionRuleSetsRequirementFn = func(context.Context, string) ([]services.SessionRuleSet_Kind, error) {
-		return nil, nil
+// SetRuleSetSource installs the controller's rule set holder. It is called
+// once, before the service is registered. A nil holder leaves no source, so a
+// required rule set is then refused.
+func (ws *workerServiceServer) SetRuleSetSource(h *rulesource.Holder) {
+	// Keep the interface nil for a nil holder.
+	if h == nil {
+		return
 	}
-)
+	ws.ruleSetSource = h
+}
+
+// sessionRuleSetsRequirementFn returns the rule set kinds the session's
+// target requires. There is no target option that requires masking or
+// guardrails yet, so nothing is required and LookupSession is unchanged.
+// The requirement must come from stored target state, never from the
+// request.
+var sessionRuleSetsRequirementFn = func(context.Context, string) ([]services.SessionRuleSet_Kind, error) {
+	return nil, nil
+}
 
 // sessionRuleSetsForWorker returns the payload for LookupSession. It fails
 // closed:
