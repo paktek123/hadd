@@ -2,7 +2,25 @@
 
 Status: Draft  
 Tracking: epic #22, issue #23  
-Implemented by: #24, #25, #26, #27 (none merged yet)
+Implemented by: #24, #25, #26, #27 (partly merged, see Implementation status)
+
+## Implementation status
+
+What exists on main today. A kubernetes session is still refused by the worker,
+because the controller sends it no session input.
+
+- Target type: `internal/target/kubernetes` with stored TLS trust material, and
+  the controller handler in
+  `internal/daemon/controller/handlers/targets/kubernetes`.
+- Controller: `BuildSessionInput` and the hook that reads the stored target
+  exist. `AuthorizeConnection` does not call the hook.
+- Worker: the handler in `internal/daemon/worker/proxy/kube` is registered and
+  refuses a session whose input is missing or incomplete.
+- CLI: `hadd connect kube` exists
+  (`internal/cmd/commands/connect/kube.go`).
+
+Not done: the controller wiring (#397), the `ca_certificate` and
+`tls_server_name` API attributes (#406), and an end-to-end test (#339).
 
 ## Summary
 

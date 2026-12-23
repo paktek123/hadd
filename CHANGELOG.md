@@ -27,6 +27,11 @@ fork, which is independent of HashiCorp.
 * controller: add a repository-backed `recordingBucketSource` (`internal/daemon/cluster/handlers/recording_bucket_repo_source.go`) that reads the storage bucket, the requesting worker's credential state and the KMS-decrypted secret. Nothing calls it yet, so no behaviour changes and targets still reject `storage_bucket_id`. Refs #528.
 * cli: `hadd runbooks update` no longer refuses every runbook. The controller always returns a `selector` object, and the command treated an empty one as a selector it could not preserve. Refs #89.
 * docs: `docs/runbooks.md` rewritten to the documentation standard (business case, use cases, examples, refusals, limits); the status banner and "Not yet available" section are gone, and the example that used the unsupported `bash` interpreter is fixed. Refs #89.
+* controller: the worker service takes its session rule set source from a holder installed by the controller instead of a stub. No holder is built yet (the `masking_rules` and `guardrail_rules` stanzas are still refused), so behaviour is unchanged. Refs #570.
+* controller: add `rulesource.RequiredFor`, the validated `required_for` selector (`all-targets` or an exact list of target ids; every other form is refused). Configuration still refuses the `masking_rules` and `guardrail_rules` stanzas, so no behaviour changes. Closes #571.
+* docs: add an implementation status section to the kubernetes target and ssh session recording RFCs, which said nothing was merged (Refs #339, #2).
+* docs: correct the masking and guardrails rule set delivery status in the RFCs: the worker ssh handler now applies delivered sets, and no session receives one yet (Refs #497).
+* docs: add Datadog and Elastic recipes (through an OpenTelemetry Collector) to `docs/event-sinks.md`. Refs #57.
 
 ## 0.22.1 (2026/12/18)
 
