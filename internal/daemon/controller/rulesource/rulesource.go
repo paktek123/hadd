@@ -49,9 +49,12 @@ type snapshot struct {
 
 // Holder keeps the last good snapshot. It is safe for concurrent use.
 type Holder struct {
-	mu      sync.RWMutex
-	cur     *snapshot
-	compile Compiler
+	// reloadMu serializes reloads, so the published snapshot always matches
+	// the last accepted audit event.
+	reloadMu sync.Mutex
+	mu       sync.RWMutex
+	cur      *snapshot
+	compile  Compiler
 }
 
 // NewHolder returns an empty holder that compiles with compile.
@@ -66,19 +69,31 @@ func NewHolder(compile Compiler) (*Holder, error) {
 // current snapshot. Any failure keeps the previous snapshot and returns
 // ErrReloadRefused. The returned error never includes a source.
 func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte) error {
+	h.reloadMu.Lock()
+	defer h.reloadMu.Unlock()
+	next, err := h.build(sources)
+	if err != nil {
+		return err
+	}
+	h.publish(next)
+	return nil
+}
+
+// build compiles sources into a snapshot without publishing it.
+func (h *Holder) build(sources map[services.SessionRuleSet_Kind][]byte) (*snapshot, error) {
 	// An empty reload would drop every previously loaded kind, so refuse it
 	// and keep the last good snapshot.
 	if len(sources) == 0 {
-		return ErrReloadRefused
+		return nil, ErrReloadRefused
 	}
 	next := &snapshot{sets: make(map[services.SessionRuleSet_Kind]Set, len(sources))}
 	for kind, src := range sources {
 		if len(src) == 0 {
-			return ErrReloadRefused
+			return nil, ErrReloadRefused
 		}
 		compiled, hash, err := h.compile(kind, src)
 		if err != nil || len(compiled) == 0 || hash == "" {
-			return ErrReloadRefused
+			return nil, ErrReloadRefused
 		}
 		next.sets[kind] = Set{
 			Kind:     kind,
@@ -86,10 +101,13 @@ func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte) error {
 			Hash:     hash,
 		}
 	}
+	return next, nil
+}
+
+func (h *Holder) publish(next *snapshot) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.cur = next
-	return nil
 }
 
 // Get returns a copy of the set for kind. It returns ErrNoSnapshot when no
