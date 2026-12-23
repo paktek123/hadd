@@ -137,6 +137,80 @@ start the controller. If the variable is unset, startup fails and no events are
 sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
 and each event is one log record whose `event.type` attribute is the event type.
 
+## Recipes: Datadog and Elastic
+
+The `http` sink authenticates only with `Authorization: Splunk <token>` or
+`Authorization: Bearer <token>`. To reach Datadog or Elasticsearch, send `otlp`
+to an OpenTelemetry Collector that you run and let the collector forward. The
+collector needs a publicly resolvable hostname and a TLS certificate the
+controller trusts.
+
+In the controller configuration (the same block serves both recipes):
+
+```hcl
+events {
+  sink {
+    name        = "otel-forwarder"
+    event_types = ["audit"]
+    format      = "cloudevents-json"
+    type        = "otlp"
+    otlp {
+      url     = "https://collector.example.com:4318"
+      headers = { "Authorization" = "env://OTLP_AUTHORIZATION" }
+    }
+  }
+}
+```
+
+`OTLP_AUTHORIZATION` holds the whole header value, `Bearer <token>`.
+
+A collector configuration for Datadog:
+
+```yaml
+extensions:
+  bearertokenauth:
+    token: ${env:OTLP_TOKEN}
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /etc/otel/tls.crt
+          key_file: /etc/otel/tls.key
+        auth:
+          authenticator: bearertokenauth
+exporters:
+  datadog:
+    api:
+      key: ${env:DD_API_KEY}
+service:
+  extensions: [bearertokenauth]
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [datadog]
+```
+
+For Elasticsearch, keep the same file and replace the exporter:
+
+```yaml
+exporters:
+  elasticsearch:
+    endpoints: ["https://elastic.example.com:9200"]
+    api_key: ${env:ELASTIC_API_KEY}
+service:
+  extensions: [bearertokenauth]
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [elasticsearch]
+```
+
+The `bearertokenauth` extension and the `datadog` and `elasticsearch` exporters
+are part of the collector's contrib distribution. Check their settings against
+the documentation of the collector version you run.
+
 ## Configuration reference
 
 | Key | Applies to | Type | Default | Limits | Example |
