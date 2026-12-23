@@ -35,6 +35,9 @@ type workerServiceServer struct {
 	pbs.UnsafeServerCoordinationServiceServer
 	pbs.UnsafeSessionServiceServer
 
+	// recordingBucketFn is nil unless the controller installed the repositories.
+	recordingBucketFn func(context.Context, string, string) (*pbs.RecordingBucket, error)
+
 	serversRepoFn       common.ServersRepoFactory
 	workerAuthRepoFn    common.WorkerAuthRepoStorageFactory
 	sessionRepoFn       session.RepositoryFactory
@@ -753,7 +756,11 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
 
-	recordingBucket, err := lookupSessionRecordingBucket(ctx, sessionRecordingBucketFn, sessionInfo.GetPublicId(), req.WorkerId)
+	bucketFn := sessionRecordingBucketFn
+	if ws.recordingBucketFn != nil {
+		bucketFn = ws.recordingBucketFn
+	}
+	recordingBucket, err := lookupSessionRecordingBucket(ctx, bucketFn, sessionInfo.GetPublicId(), req.WorkerId)
 	if err != nil {
 		return nil, err
 	}

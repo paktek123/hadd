@@ -33,6 +33,7 @@ fork, which is independent of HashiCorp.
 * docs: correct the masking and guardrails rule set delivery status in the RFCs: the worker ssh handler now applies delivered sets, and no session receives one yet (Refs #497).
 * docs: add Datadog and Elastic recipes (through an OpenTelemetry Collector) to `docs/event-sinks.md`. Refs #57.
 * controller: `AuthorizeConnection` now reads the stored target of an ssh session. A target with credential injection or recording on gets the ssh session input with its host key policy, or the connection is refused. Other ssh targets and all other target types are unchanged. Refs #347.
+* controller: `LookupSession` now reads the recording bucket from stored state for the session's assigned worker, only when the target requires recording and the bucket's write state is OK. No target accepts `enable_session_recording` yet, so responses are unchanged. Closes #528.
 
 ## 0.22.1 (2026/12/18)
 
