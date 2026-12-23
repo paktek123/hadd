@@ -23,6 +23,7 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -42,7 +43,9 @@ type workerServiceServer struct {
 	updateTimes         *sync.Map
 	kms                 *kms.Kms
 	livenessTimeToStale *atomic.Int64
-	controllerExt       intglobals.ControllerExtension
+	// kubernetesTargetRepoFn is nil unless the controller installed it.
+	kubernetesTargetRepoFn target.RepositoryFactory
+	controllerExt          intglobals.ControllerExtension
 }
 
 var (
@@ -894,6 +897,13 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	); err != nil {
 		return nil, err
 	} else {
+		ret.ProtocolContext = pc
+	}
+	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
+		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
+		if err != nil {
+			return nil, err
+		}
 		ret.ProtocolContext = pc
 	}
 	if ret.ConnectionsLeft != -1 {
