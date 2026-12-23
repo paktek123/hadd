@@ -32,6 +32,7 @@ fork, which is independent of HashiCorp.
 * docs: add an implementation status section to the kubernetes target and ssh session recording RFCs, which said nothing was merged (Refs #339, #2).
 * docs: correct the masking and guardrails rule set delivery status in the RFCs: the worker ssh handler now applies delivered sets, and no session receives one yet (Refs #497).
 * docs: add Datadog and Elastic recipes (through an OpenTelemetry Collector) to `docs/event-sinks.md`. Refs #57.
+* controller: `AuthorizeConnection` now reads the stored target of an ssh session. A target with credential injection or recording on gets the ssh session input with its host key policy, or the connection is refused. Other ssh targets and all other target types are unchanged. Refs #347.
 
 ## 0.22.1 (2026/12/18)
 

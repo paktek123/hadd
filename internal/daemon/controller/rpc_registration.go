@@ -52,6 +52,7 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
+	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	pbs.RegisterServerCoordinationServiceServer(server, workerService)
 	return nil
@@ -80,6 +81,7 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
+	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	pbs.RegisterSessionServiceServer(server, workerService)
 	return nil

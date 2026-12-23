@@ -23,6 +23,7 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -43,6 +44,8 @@ type workerServiceServer struct {
 	kms                 *kms.Kms
 	livenessTimeToStale *atomic.Int64
 	controllerExt       intglobals.ControllerExtension
+	// targetRepoFn is nil unless the controller installed it.
+	targetRepoFn target.RepositoryFactory
 	// ruleSetSource is nil unless the controller installed a holder.
 	ruleSetSource sessionRuleSetsSource
 }
@@ -884,7 +887,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ConnectionsLeft: authzSummary.ConnectionLimit,
 		Route:           route,
 	}
-	if pc, err := getProtocolContext(
+	if pc, err := ws.protocolContextFor(sessInfo)(
 		ctx,
 		sessionRepo,
 		serversRepo,
