@@ -22,17 +22,25 @@ func (ws *workerServiceServer) SetKubernetesTargetRepo(fn target.RepositoryFacto
 }
 
 // kubernetesContextFor returns the kubernetes protocol context hook for a
-// session, or nil when the session is not for a kubernetes target or no target
-// repository is installed.
+// session, or nil when the session is not for a kubernetes target. A
+// kubernetes session with no target repository installed, and a missing
+// session, get a hook that always refuses.
 func (ws *workerServiceServer) kubernetesContextFor(sess *session.Session) KubernetesProtocolContextFunc {
-	if ws.kubernetesTargetRepoFn == nil || sess == nil || target.SubtypeFromId(sess.TargetId) != kubernetes.Subtype {
+	// A nil lookup always refuses.
+	if sess == nil {
+		return NewKubernetesProtocolContext(nil)
+	}
+	if target.SubtypeFromId(sess.TargetId) != kubernetes.Subtype {
 		return nil
+	}
+	if ws.kubernetesTargetRepoFn == nil {
+		return NewKubernetesProtocolContext(nil)
 	}
 	return NewKubernetesProtocolContext(&kubernetesSessionLookup{
 		sess: sess,
 		lookup: func(ctx context.Context, id string) (target.Target, error) {
 			repo, err := ws.kubernetesTargetRepoFn()
-			if err != nil {
+			if err != nil || repo == nil {
 				return nil, errKubernetesSessionTarget
 			}
 			return repo.LookupTarget(ctx, id)
@@ -58,7 +66,7 @@ func (l *kubernetesSessionLookup) LookupKubernetesTarget(ctx context.Context, se
 		return fail()
 	}
 	u, err := url.Parse(l.sess.Endpoint)
-	if err != nil || u.Host == "" {
+	if err != nil || u.Scheme != "tcp" || u.User != nil || u.Host == "" {
 		return fail()
 	}
 	t, err := l.lookup(ctx, l.sess.TargetId)
