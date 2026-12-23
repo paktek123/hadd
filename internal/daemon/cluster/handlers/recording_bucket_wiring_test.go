@@ -85,3 +85,63 @@ func TestRecordingBucketDepsLookup(t *testing.T) {
 	assert.Nil(t, got)
 	assert.NotContains(t, err.Error(), "canary-secret")
 }
+
+func TestRecordingBucketDepsLookupRefusals(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	writeErr := &plugin.StorageBucketCredentialState{State: &plugin.Permissions{Write: &plugin.Permission{State: plugin.StateType_STATE_TYPE_ERROR}}}
+	ok := &plugin.StorageBucketCredentialState{State: &plugin.Permissions{Write: &plugin.Permission{State: plugin.StateType_STATE_TYPE_OK}}}
+	sess := func(status session.Status, worker string, err error) func(context.Context, string) (*session.Session, error) {
+		return func(context.Context, string) (*session.Session, error) {
+			s := &session.Session{TargetId: "tssh_1", ProtocolWorkerId: worker}
+			if status != "" {
+				s.States = []*session.State{{Status: status}}
+			}
+			return s, err
+		}
+	}
+	tgt := func(bucket string, err error) func(context.Context, string) (target.Target, error) {
+		return func(context.Context, string) (target.Target, error) {
+			return recordingTarget{record: true, bucket: bucket}, err
+		}
+	}
+	states := func(st *plugin.StorageBucketCredentialState, err error) workerBucketStateLister {
+		return func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
+			return map[string]*plugin.StorageBucketCredentialState{"sb_1": st}, err
+		}
+	}
+	boom := errors.New("canary-secret")
+
+	cases := map[string]func(d *recordingBucketDeps){
+		"canceling":        func(d *recordingBucketDeps) { d.session = sess(session.StatusCanceling, "w_1", nil) },
+		"terminated":       func(d *recordingBucketDeps) { d.session = sess(session.StatusTerminated, "w_1", nil) },
+		"no states":        func(d *recordingBucketDeps) { d.session = sess("", "w_1", nil) },
+		"no worker":        func(d *recordingBucketDeps) { d.session = sess(session.StatusActive, "", nil) },
+		"session error":    func(d *recordingBucketDeps) { d.session = sess(session.StatusActive, "w_1", boom) },
+		"target error":     func(d *recordingBucketDeps) { d.target = tgt("sb_1", boom) },
+		"no bucket":        func(d *recordingBucketDeps) { d.target = tgt("", nil) },
+		"states error":     func(d *recordingBucketDeps) { d.states = states(ok, boom) },
+		"write not usable": func(d *recordingBucketDeps) { d.states = states(writeErr, nil) },
+	}
+	for name, change := range cases {
+		d := recordingBucketDeps{
+			session: sess(session.StatusActive, "w_1", nil),
+			target:  tgt("sb_1", nil),
+			states:  states(ok, nil),
+			source: func(context.Context, string) (recordingBucketSource, error) {
+				return fixedBucketSource{state: ok}, nil
+			},
+		}
+		change(&d)
+		got, err := d.lookup(ctx, "s_1", "w_1")
+		require.NoError(t, err, name)
+		assert.Nil(t, got, name)
+	}
+}
+
+func TestSetRecordingBucketReposMissingFactory(t *testing.T) {
+	t.Parallel()
+	ws := &workerServiceServer{}
+	ws.SetRecordingBucketRepos(nil, nil)
+	assert.Nil(t, ws.recordingBucketFn)
+}

@@ -6,7 +6,6 @@ package handlers
 import (
 	"context"
 
-	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
@@ -25,7 +24,8 @@ type recordingBucketDeps struct {
 // input comes from stored state; only the worker id comes from the request and
 // it is compared with the session's assigned worker. A session or target that
 // cannot be read gives nil: the worker then refuses a session that requires
-// recording. A failure after the gate allowed is an error.
+// recording. A failure after the gate allowed is an error. The read errors are
+// not logged, because repository error text can carry ids.
 func (d recordingBucketDeps) lookup(ctx context.Context, sessionId, workerId string) (*pbs.RecordingBucket, error) {
 	if d.session == nil || d.target == nil || d.source == nil || d.states == nil || sessionId == "" || workerId == "" {
 		return nil, nil
@@ -38,8 +38,8 @@ func (d recordingBucketDeps) lookup(ctx context.Context, sessionId, workerId str
 	if err != nil || t == nil || !t.GetEnableSessionRecording() || t.GetStorageBucketId() == "" {
 		return nil, nil
 	}
-	var states map[string]*plugin.StorageBucketCredentialState
-	if states, err = d.states(ctx, workerId); err != nil {
+	states, err := d.states(ctx, workerId)
+	if err != nil {
 		return nil, nil
 	}
 	status := s.States[0].Status
