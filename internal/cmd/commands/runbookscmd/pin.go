@@ -197,7 +197,7 @@ func (c *PinCommand) Run(args []string) int {
 			c.PrintCliError(fmt.Errorf("Error reading runbook %q before update", c.flagId))
 			return base.CommandCliError
 		}
-		if len(cur.Parameters) > 0 || cur.Selector != nil {
+		if len(cur.Parameters) > 0 || hasSelector(cur.Selector) {
 			c.PrintCliError(fmt.Errorf("refusing to update: this runbook has parameters or a target selector, which this command cannot preserve"))
 			return base.CommandUserError
 		}
@@ -257,4 +257,10 @@ func (c *PinCommand) checkPinError(err error) int {
 	}
 	c.PrintCliError(fmt.Errorf("Error trying to %s runbooks: %s", c.Func, err.Error()))
 	return base.CommandCliError
+}
+
+// hasSelector reports whether s selects anything. The controller always sends
+// a selector object, empty when the runbook has none.
+func hasSelector(s *runbooks.RunbookTargetSelector) bool {
+	return s != nil && (s.AllTargets || len(s.TargetIds) > 0 || len(s.ScopeIds) > 0)
 }
