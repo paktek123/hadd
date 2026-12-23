@@ -25,6 +25,7 @@ fork, which is independent of HashiCorp.
 * controller: `LookupSession` now sets `recording_bucket` through a seam (`sessionRecordingBucketFn`) whose default returns nothing, so the response is unchanged. The real source is wired once targets can require recording; errors are fixed and carry no bucket or secret text. Refs #528.
 * worker: tests that each ssh session snapshots its own masking rule set (a later session with a different set does not change a running one) and that a refused set leaves no hash or rule data in the error (test only, no behaviour change). Refs #497.
 * controller: add a repository-backed `recordingBucketSource` (`internal/daemon/cluster/handlers/recording_bucket_repo_source.go`) that reads the storage bucket, the requesting worker's credential state and the KMS-decrypted secret. Nothing calls it yet, so no behaviour changes and targets still reject `storage_bucket_id`. Refs #528.
+* controller: `AuthorizeConnection` now reads the stored target of an ssh session. A target with credential injection or recording on gets the ssh session input with its host key policy, or the connection is refused. Other ssh targets and all other target types are unchanged. Refs #347.
 
 ## 0.22.1 (2026/12/18)
 
