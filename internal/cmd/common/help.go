@@ -48,6 +48,9 @@ func HelpMap(resType string) map[string]func() string {
 		resource.StorageBucket.String():    "sb",
 		resource.Policy.String():           "p",
 		resource.Alias.String():            "alt",
+		resource.Runbook.String():          "rb",
+		// access request commands pass the type with a space.
+		"access request": "ar",
 	}
 	return map[string]func() string{
 		"base": func() string {
