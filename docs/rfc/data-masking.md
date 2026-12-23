@@ -212,19 +212,24 @@ Not resisted (residual risks):
 
 ## Rule set delivery status
 
-What exists on main today, and what does not. Nothing here changes behaviour:
-no session receives a masking rule set yet, so a session that requires masking
-is refused.
+What exists on main today. No session receives a masking rule set yet, because
+the controller installs no rule set holder and no target requires a set.
 
 - Wire format: `masking.EncodeRules`, `DecodeRules` and `HashRules`
   (`internal/masking/wire.go`), versioned, bounded and strict.
 - Controller holder: `internal/daemon/controller/rulesource` keeps the compiled
-  snapshot and `SessionRuleSets` builds the payload for the kinds a target
-  requires, failing closed. Nothing calls it from `AuthorizeSession` yet.
-- Proto: `session_rule_sets` on `LookupSessionResponse`; nothing populates it.
-- Worker verifier: `internal/daemon/worker/proxy/rulesets` checks caps, required
-  kinds and the recomputed hash.
+  snapshot, and `SessionRuleSets` builds the payload for the required kinds,
+  failing closed.
+- Controller delivery: `LookupSession` fills `session_rule_sets` through a seam
+  (`internal/daemon/cluster/handlers/session_rule_sets.go`). The default source
+  is nil and the default requirement is empty, so the field stays unset.
+- Worker: the worker passes delivered sets to the proxy handler, and the ssh
+  handler verifies them and applies them before dialing
+  (`internal/daemon/worker/proxy/ssh/session_rulesets.go`). A bad set refuses
+  the session. The handler cannot yet tell whether a set is required, so an
+  absent set means no masking.
 - Config: a `masking_rules` stanza is rejected with "not yet supported".
 
-Not done: delivering the set to the worker, building `WithMasking` from it in the
-registered ssh handler, and recording the set hash in the recording record.
+Not done: installing the holder in the controller, deriving the requirement from
+stored state, telling the worker that a set is required, and accepting the
+configuration stanza.
