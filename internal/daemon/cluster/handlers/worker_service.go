@@ -35,6 +35,9 @@ type workerServiceServer struct {
 	pbs.UnsafeServerCoordinationServiceServer
 	pbs.UnsafeSessionServiceServer
 
+	// recordingBucketFn is nil unless the controller installed the repositories.
+	recordingBucketFn func(context.Context, string, string) (*pbs.RecordingBucket, error)
+
 	serversRepoFn       common.ServersRepoFactory
 	workerAuthRepoFn    common.WorkerAuthRepoStorageFactory
 	sessionRepoFn       session.RepositoryFactory
@@ -43,9 +46,13 @@ type workerServiceServer struct {
 	updateTimes         *sync.Map
 	kms                 *kms.Kms
 	livenessTimeToStale *atomic.Int64
+	controllerExt       intglobals.ControllerExtension
+	// targetRepoFn is nil unless the controller installed it.
+	targetRepoFn target.RepositoryFactory
 	// kubernetesTargetRepoFn is nil unless the controller installed it.
 	kubernetesTargetRepoFn target.RepositoryFactory
-	controllerExt          intglobals.ControllerExtension
+	// ruleSetSource is nil unless the controller installed a holder.
+	ruleSetSource sessionRuleSetsSource
 }
 
 var (
@@ -746,12 +753,16 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error determining session rule set requirements.")
 	}
-	ruleSets, err := sessionRuleSetsForWorker(ctx, sessionRuleSetsSourceFn(), requiredRuleSets)
+	ruleSets, err := sessionRuleSetsForWorker(ctx, ws.ruleSetSource, requiredRuleSets)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
 
-	recordingBucket, err := lookupSessionRecordingBucket(ctx, sessionRecordingBucketFn, sessionInfo.GetPublicId(), req.WorkerId)
+	bucketFn := sessionRecordingBucketFn
+	if ws.recordingBucketFn != nil {
+		bucketFn = ws.recordingBucketFn
+	}
+	recordingBucket, err := lookupSessionRecordingBucket(ctx, bucketFn, sessionInfo.GetPublicId(), req.WorkerId)
 	if err != nil {
 		return nil, err
 	}
@@ -885,7 +896,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ConnectionsLeft: authzSummary.ConnectionLimit,
 		Route:           route,
 	}
-	if pc, err := getProtocolContext(
+	if pc, err := ws.protocolContextFor(sessInfo)(
 		ctx,
 		sessionRepo,
 		serversRepo,
