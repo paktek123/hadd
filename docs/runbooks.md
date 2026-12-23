@@ -129,17 +129,17 @@ The delete operation completed successfully.
 ### HTTP API
 
 ```
-curl -H "Authorization: Bearer <token>" -X POST https://boundary.example.com/v1/runbooks \
+curl -H "Authorization: Bearer <token>" -X POST https://hadd.example.com/v1/runbooks \
   -d '{"scope_id":"p_1234567890","name":"restart-service","interpreter":"sh",
        "commit_sha":"0123456789abcdef0123456789abcdef01234567",
        "script_path":"scripts/restart.sh"}'
-curl -H "Authorization: Bearer <token>" "https://boundary.example.com/v1/runbooks?scope_id=p_1234567890"
-curl -H "Authorization: Bearer <token>" https://boundary.example.com/v1/runbooks/rb_1234567890
-curl -H "Authorization: Bearer <token>" -X PATCH https://boundary.example.com/v1/runbooks/rb_1234567890 \
+curl -H "Authorization: Bearer <token>" "https://hadd.example.com/v1/runbooks?scope_id=p_1234567890"
+curl -H "Authorization: Bearer <token>" https://hadd.example.com/v1/runbooks/rb_1234567890
+curl -H "Authorization: Bearer <token>" -X PATCH https://hadd.example.com/v1/runbooks/rb_1234567890 \
   -d '{"name":"restart-api","interpreter":"sh",
        "commit_sha":"0123456789abcdef0123456789abcdef01234567",
        "script_path":"scripts/restart.sh","version":1}'
-curl -H "Authorization: Bearer <token>" -X DELETE https://boundary.example.com/v1/runbooks/rb_1234567890
+curl -H "Authorization: Bearer <token>" -X DELETE https://hadd.example.com/v1/runbooks/rb_1234567890
 ```
 
 A `PATCH` replaces the whole definition, so send every field. `update_mask` is
