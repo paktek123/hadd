@@ -49,6 +49,8 @@ type workerServiceServer struct {
 	controllerExt       intglobals.ControllerExtension
 	// targetRepoFn is nil unless the controller installed it.
 	targetRepoFn target.RepositoryFactory
+	// kubernetesTargetRepoFn is nil unless the controller installed it.
+	kubernetesTargetRepoFn target.RepositoryFactory
 	// ruleSetSource is nil unless the controller installed a holder.
 	ruleSetSource sessionRuleSetsSource
 }
@@ -906,6 +908,13 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	); err != nil {
 		return nil, err
 	} else {
+		ret.ProtocolContext = pc
+	}
+	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
+		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
+		if err != nil {
+			return nil, err
+		}
 		ret.ProtocolContext = pc
 	}
 	if ret.ConnectionsLeft != -1 {

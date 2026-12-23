@@ -34,6 +34,7 @@ fork, which is independent of HashiCorp.
 * docs: add Datadog and Elastic recipes (through an OpenTelemetry Collector) to `docs/event-sinks.md`. Refs #57.
 * controller: `AuthorizeConnection` now reads the stored target of an ssh session. A target with credential injection or recording on gets the ssh session input with its host key policy, or the connection is refused. Other ssh targets and all other target types are unchanged. Refs #347.
 * controller: `LookupSession` now reads the recording bucket from stored state for the session's assigned worker, only when the target requires recording and the bucket's write state is OK. No target accepts `enable_session_recording` yet, so responses are unchanged. Closes #528.
+* controller: `AuthorizeConnection` now builds the kubernetes session input for a kubernetes target from the stored target. Without a valid stored CA and TLS server name the connection is refused; the worker already refused such a session. Closes #397.
 
 ## 0.22.1 (2026/12/18)
 
