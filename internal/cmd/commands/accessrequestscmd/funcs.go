@@ -124,7 +124,7 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 	case "approve", "deny", "cancel", "revoke":
 		note := ""
 		if c.Func == "revoke" {
-			note = " Revoking may be refused by the server until it is supported."
+			note = " Revoking ends an approved request before it expires."
 		}
 		helpStr = base.WrapForHelpText([]string{
 			fmt.Sprintf("Usage: hadd access-requests %s [options] [args]", c.Func),
@@ -240,7 +240,7 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 	if len(item.Grants) > 0 {
 		ret = append(ret, "", "  Grants:")
 		for _, g := range item.Grants {
-			ret = append(ret, fmt.Sprintf("    %s", g))
+			ret = append(ret, fmt.Sprintf("    %s", stripControlChars(g)))
 		}
 	}
 	return base.WrapForHelpText(ret)
@@ -251,7 +251,7 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 // be injected into an approver's output.
 func stripControlChars(in string) string {
 	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return -1
 		}
 		return r

@@ -29,7 +29,8 @@ func applySessionRuleSets(ctx context.Context, cfg *SessionConfig, sets *service
 	}
 	if cfg.Masking == nil {
 		in, err := MaskingInputFromRuleSets(ctx, sets, false, MaskingInput{
-			Session: masking.SessionInfo{TargetID: cfg.TargetId},
+			PrincipalID: principalId,
+			Session:     masking.SessionInfo{TargetID: cfg.TargetId},
 		})
 		if err != nil {
 			return errors.Wrap(ctx, err, op, errors.WithMsg("masking rule set refused"), errors.WithCode(errors.InvalidParameter))
