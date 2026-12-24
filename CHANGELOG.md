@@ -35,6 +35,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd connect kube` removes its temporary kubeconfig, which holds the token or client key, when the terminal is closed (SIGHUP). Refs [#398](https://github.com/paktek123/hadd/issues/398)
 * fix: one slow session recording upload no longer blocks finishing every other recording on the worker. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 * fix: finishing a session recording now syncs every recording file to disk before marking it finished, so a power loss cannot leave a finished marker on truncated data. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* security: the runbook script lint checks the `RB_` variables that a run actually exports, and parameters nested in another expansion. Before, an unquoted `$RB_HOST` passed. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.2 (2026/12/23)
 
