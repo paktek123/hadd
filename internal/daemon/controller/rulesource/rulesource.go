@@ -3,10 +3,9 @@
 
 // Package rulesource holds the controller's in-memory, immutable snapshot of
 // compiled session rule sets (masking and guardrails). It is the controller
-// half of #410. Nothing calls it yet: AuthorizeSession does not read a snapshot,
-// so no session receives a rule set from here (enforcement-first). Until the
-// config feeds it, Get reports that no snapshot exists, which is the fail-closed
-// state for targets that require a rule set.
+// half of #410. LookupSession reads a Holder when one is installed, but no
+// configuration feeds one yet (enforcement-first), so no session receives a
+// rule set from here.
 //
 // Rules come from static controller configuration only, never from a request.
 // Events and errors carry kinds and fixed reasons, never rule sources.
@@ -14,6 +13,7 @@ package rulesource
 
 import (
 	"errors"
+	"maps"
 	"sync"
 
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -101,6 +101,12 @@ func (h *Holder) build(sources map[services.SessionRuleSet_Kind][]byte, opts ...
 			Compiled: append([]byte(nil), compiled...),
 			Hash:     hash,
 		}
+	}
+	// Selectors carry forward from the published snapshot, so that a reload
+	// that names none cannot silently stop requiring a rule set. A selector is
+	// removed only by passing WithRequiredFor with an empty RequiredFor.
+	if cur := h.current(); cur != nil && len(cur.required) > 0 {
+		next.required = maps.Clone(cur.required)
 	}
 	for _, opt := range opts {
 		if err := opt(next); err != nil {

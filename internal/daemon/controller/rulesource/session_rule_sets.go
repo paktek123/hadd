@@ -23,8 +23,8 @@ var ErrInvalidRequirement = errors.New("rulesource: invalid required rule set ki
 //     payload is returned.
 //
 // The returned payload holds copies of the compiled bytes. Errors never carry
-// compiled bytes, hashes or rule sources. Nothing calls this yet:
-// AuthorizeSession does not fill the field (enforcement-first, #443).
+// compiled bytes, hashes or rule sources. LookupSession
+// calls it through View for the kinds whose selector matches the target.
 func (h *Holder) SessionRuleSets(required []services.SessionRuleSet_Kind) (*services.SessionRuleSets, error) {
 	return h.current().sessionRuleSets(required)
 }
@@ -32,9 +32,10 @@ func (h *Holder) SessionRuleSets(required []services.SessionRuleSet_Kind) (*serv
 // ReloadOption sets part of a snapshot that is published with its rule sets.
 type ReloadOption func(*snapshot) error
 
-// WithRequiredFor sets the targets that require the rule set of kind. Without
-// it no target requires that kind. An unknown kind refuses the reload. No
-// configuration passes it yet.
+// WithRequiredFor sets the targets that require the rule set of kind. A reload
+// without it keeps the selector of the previous snapshot; pass an empty
+// RequiredFor to remove one. A kind that never had a selector is required by no
+// target. An unknown kind refuses the reload. No configuration passes it yet.
 func WithRequiredFor(kind services.SessionRuleSet_Kind, sel RequiredFor) ReloadOption {
 	return func(s *snapshot) error {
 		if !knownKind(kind) {
