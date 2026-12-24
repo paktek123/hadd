@@ -162,6 +162,15 @@ func (l *emailLimiter) take() bool {
 	return true
 }
 
+// refund returns the token of a message that was not sent.
+func (l *emailLimiter) refund() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.tokens = l.tokens + 1; l.tokens > float64(l.cfg.Burst) {
+		l.tokens = float64(l.cfg.Burst)
+	}
+}
+
 func (l *emailLimiter) record(err error) {
 	l.mu.Lock()
 	var ev *EmailFailureEvent
@@ -191,6 +200,7 @@ func (l *emailLimiter) Send(ctx context.Context, msg []byte) error {
 		return ErrEmailRateLimited
 	}
 	if l.cfg.Cap != nil && !l.cfg.Cap.take() {
+		l.refund()
 		return ErrEmailRateLimited
 	}
 	err := l.next.Send(ctx, msg)

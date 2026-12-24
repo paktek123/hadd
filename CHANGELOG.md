@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* fix: an email refused by the shared cap no longer uses up its destination's rate limit. Refs #90
 
 ## 0.22.2 (2026/12/23)
 
