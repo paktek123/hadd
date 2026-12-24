@@ -177,3 +177,21 @@ func TestGRPC_CreateUpdatePinned(t *testing.T) {
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 }
+
+func TestIsFullReplacement(t *testing.T) {
+	t.Parallel()
+	full := []string{"name", "interpreter", "commit_sha", "script_path"}
+	for name, tc := range map[string]struct {
+		paths []string
+		want  bool
+	}{
+		"no mask":              {nil, true},
+		"gateway full body":    {full, true},
+		"with optional fields": {append([]string{"scope_id", "description", "version", "selector.scope_id"}, full...), true},
+		"partial":              {[]string{"name"}, false},
+		"missing the commit":   {[]string{"name", "interpreter", "script_path"}, false},
+		"unknown field":        {append([]string{"id"}, full...), false},
+	} {
+		assert.Equal(t, tc.want, isFullReplacement(tc.paths), name)
+	}
+}

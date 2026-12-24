@@ -6,6 +6,7 @@ package runbooks
 import (
 	"context"
 	"errors"
+	"strings"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
@@ -127,8 +128,8 @@ func (g *GRPCService) CreateRunbook(ctx context.Context, req *services.CreateRun
 	return &services.CreateRunbookResponse{Item: toPB(d)}, nil
 }
 
-// UpdateRunbook replaces the definition with the item (the update mask is not
-// supported) at the item's version. Changing commit or path resets it to
+// UpdateRunbook replaces the definition with the item at the item's version; a
+// partial update is not supported. Changing commit or path resets it to
 // unverified.
 func (g *GRPCService) UpdateRunbook(ctx context.Context, req *services.UpdateRunbookRequest) (*services.UpdateRunbookResponse, error) {
 	c, err := g.caller(ctx)
@@ -138,14 +139,36 @@ func (g *GRPCService) UpdateRunbook(ctx context.Context, req *services.UpdateRun
 	if req.GetItem() == nil || req.GetId() == "" || req.GetItem().GetVersion() == 0 {
 		return nil, status.Error(codes.InvalidArgument, "id, item and item.version are required")
 	}
-	if len(req.GetUpdateMask().GetPaths()) > 0 {
-		return nil, status.Error(codes.InvalidArgument, "update_mask is not supported; the item replaces the definition")
+	if !isFullReplacement(req.GetUpdateMask().GetPaths()) {
+		return nil, status.Error(codes.InvalidArgument, "partial updates are not supported; send the whole definition, which replaces the stored one")
 	}
 	d, err := g.svc.UpdatePinned(ctx, c, req.GetId(), fromPB("", req.GetItem(), req.GetItem().GetVersion()))
 	if err != nil {
 		return nil, grpcErr(err)
 	}
 	return &services.UpdateRunbookResponse{Item: toPB(d)}, nil
+}
+
+// isFullReplacement reports whether an update mask is compatible with replacing
+// the whole definition. The HTTP gateway fills the mask of a PATCH with the
+// fields present in the body, so it is accepted only when it is empty or names
+// known item fields including every required one. Anything else is a partial
+// update.
+func isFullReplacement(paths []string) bool {
+	if len(paths) == 0 {
+		return true
+	}
+	seen := map[string]bool{}
+	for _, p := range paths {
+		field, _, _ := strings.Cut(p, ".")
+		switch field {
+		case "scope_id", "name", "description", "interpreter", "commit_sha", "script_path", "parameters", "selector", "version":
+			seen[field] = true
+		default:
+			return false
+		}
+	}
+	return seen["name"] && seen["interpreter"] && seen["commit_sha"] && seen["script_path"]
 }
 
 // GetRunbook implements services.RunbookServiceServer.
