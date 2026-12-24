@@ -16,3 +16,12 @@ func TestPrefixRuleSeesEveryLine(t *testing.T) {
 	}
 	assert.Equal(t, VerdictAllow, c.Evaluate([]byte("echo rm -rf")).Verdict)
 }
+
+func TestReviewAndAnchoredRegexpRulesSeeEveryLine(t *testing.T) {
+	review := compileRules(t, rule("reboot", MatchPrefix, "reboot", ActionRequireReview))
+	assert.Equal(t, VerdictReview, review.Evaluate([]byte("true\n  reboot now")).Verdict)
+
+	anchored := compileRules(t, rule("dd", MatchRegexp, "^dd ", ActionDeny))
+	assert.Equal(t, VerdictBlock, anchored.Evaluate([]byte("true\n  dd if=/dev/zero")).Verdict)
+	assert.Equal(t, VerdictAllow, anchored.Evaluate([]byte("echo dd ")).Verdict)
+}
