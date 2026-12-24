@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/paktek123/hadd/internal/accessrequest"
+	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
@@ -56,11 +57,16 @@ func newAccessRequestOverlay(repo accessrequest.Repository, clock accessrequest.
 	}
 }
 
-// buildAccessRequestOverlay builds the DB-backed provider. A repository that
+// buildAccessRequestOverlay builds the DB-backed provider, only when the
+// access_requests stanza is enabled: turning the feature off also stops
+// approved requests from granting anything. A repository that
 // cannot be built is reported as a system event and leaves the overlay unset
 // (no extra grants), never an error that blocks startup.
-func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms) targets.GrantOverlayProvider {
+func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig) targets.GrantOverlayProvider {
 	const op = "controller.buildAccessRequestOverlay"
+	if ar == nil || !ar.Enabled {
+		return nil
+	}
 	repo, err := accessrequest.NewDBRepository(ctx, rw, rw, k)
 	if err != nil {
 		// Log a fixed reason only: the underlying error is never printed so a
