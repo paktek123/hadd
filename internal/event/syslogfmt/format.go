@@ -11,6 +11,8 @@
 package syslogfmt
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -168,6 +170,29 @@ func escape(s string, extra string) string {
 	return sb.String()
 }
 
+// body makes the MSG part safe. A JSON document stays valid JSON: it is
+// compacted onto one line and the runes escape would hide are written as JSON
+// \u escapes, which can only occur inside its strings. Other text goes through
+// escape.
+func body(s string) string {
+	var compact bytes.Buffer
+	if !json.Valid([]byte(s)) || json.Compact(&compact, []byte(s)) != nil {
+		return escape(s, "")
+	}
+	var sb strings.Builder
+	for _, r := range compact.String() {
+		switch {
+		case (r >= 0x7f && r <= 0x9f) || r == 0x2028 || r == 0x2029 ||
+			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069):
+			fmt.Fprintf(&sb, "\\u%04x", r)
+		default:
+			// Invalid UTF-8 decodes as U+FFFD.
+			sb.WriteRune(r)
+		}
+	}
+	return sb.String()
+}
+
 // Format returns the RFC 5424 frame for msg with no transport framing.
 func Format(msg Message) ([]byte, error) {
 	return format(msg, MaxFrameSize)
@@ -245,7 +270,7 @@ func format(msg Message, maxSize int) ([]byte, error) {
 		sb.WriteString("]")
 	}
 	if msg.Msg != "" {
-		sb.WriteString(" " + escape(msg.Msg, ""))
+		sb.WriteString(" " + body(msg.Msg))
 	}
 	if sb.Len() > maxSize {
 		return nil, ErrFrameTooLarge
