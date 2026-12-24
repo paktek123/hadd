@@ -155,7 +155,7 @@ The server refuses with `revoking an access request is not yet supported`.
 | Request already decided, cancelled or expired | `invalid request` |
 | Stale or missing version on approve, deny or cancel | `version conflict` |
 | Unknown id, or a request the caller may not see | `access request not found` |
-| `access_requests` absent or `enabled = false` | the API is not registered; the commands report a server error |
+| `access_requests` absent or `enabled = false` | the API is not registered and the commands report a server error; requests approved earlier grant nothing |
 
 ### Walk-through: incident access
 
@@ -191,7 +191,7 @@ access_requests {
 
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
-| `enabled` | bool | `false` | When `false`, nothing is built and the API is not registered. | `true` |
+| `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
 | `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the approved duration. | `"1h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
