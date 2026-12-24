@@ -118,6 +118,10 @@ for the scope sees every request in it. A request the caller may not see
 is reported as `access request not found`. `list` takes exactly one scope;
 `-recursive` is refused with `a single scope id is required`.
 
+`list` accepts `-filter`, an expression over the fields of each item, for
+example `-filter '"/item/state" == "pending"'`. An expression that cannot be
+parsed is refused with `invalid filter`.
+
 ### Approve, deny and cancel
 
 ```

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks"
+	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/runbook"
 	"google.golang.org/grpc/codes"
@@ -194,13 +195,20 @@ func (g *GRPCService) ListRunbooks(ctx context.Context, req *services.ListRunboo
 	if err != nil {
 		return nil, err
 	}
+	filter, err := handlers.NewFilter(ctx, req.GetFilter())
+	if err != nil {
+		// The parse error is not returned: it echoes the expression.
+		return nil, status.Error(codes.InvalidArgument, "invalid filter")
+	}
 	ds, err := g.svc.List(ctx, c, req.GetScopeId())
 	if err != nil {
 		return nil, grpcErr(err)
 	}
 	out := &services.ListRunbooksResponse{ResponseType: "complete"}
 	for _, d := range ds {
-		out.Items = append(out.Items, toPB(d))
+		if item := toPB(d); filter.Match(item) {
+			out.Items = append(out.Items, item)
+		}
 	}
 	return out, nil
 }
