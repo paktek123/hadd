@@ -55,6 +55,7 @@ fork, which is independent of HashiCorp.
 * security: with `policy_engine` configured, the decision audit event no longer replaces the original `authorize-session` request in the audit log. Refs [#64](https://github.com/paktek123/hadd/issues/64)
 * fix: `access-request` grants made by an org role on its child projects are honoured. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: access request audit events are written to the audit log, and a request, decision or overlay grant is refused when the record cannot be written. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: worker ssh releases the recording scratch reservation of a session that is never connected to the target, so failed handshakes no longer use up the recording quota. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
 ## 0.22.2 (2026/12/23)
 
