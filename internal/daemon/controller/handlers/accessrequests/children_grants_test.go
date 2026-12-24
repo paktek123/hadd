@@ -36,3 +36,23 @@ func TestVerifiedActorResolver_ChildrenGrants(t *testing.T) {
 		assert.Equal(t, want, r.Allowed(context.Background(), project, action.Approve), parent)
 	}
 }
+
+// A verify result for another scope than the requested one gives no parent, so
+// the children grant is ignored.
+func TestVerifiedActorResolver_ChildrenGrants_ScopeMismatch(t *testing.T) {
+	const org, project = "o_1234567890", "p_1234567890"
+	g, err := perms.Parse(context.Background(), perms.GrantTuple{
+		RoleScopeId: org, GrantScopeId: "children", Grant: "ids=*;type=access-request;actions=approve",
+	})
+	require.NoError(t, err)
+	acl := perms.NewACL(g)
+
+	r := &VerifiedActorResolver{
+		verify: fake(auth.VerifyResults{UserId: "u_1234567890", Scope: &scopes.ScopeInfo{Id: "p_0987654321", ParentScopeId: org}}),
+		aclOf:  func(*auth.VerifyResults) perms.ACL { return acl },
+	}
+	actor, err := r.Actor(context.Background(), project)
+	require.NoError(t, err)
+	assert.False(t, actor.CanApprove)
+	assert.False(t, r.Allowed(context.Background(), project, action.Approve))
+}
