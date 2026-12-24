@@ -235,7 +235,7 @@ at startup using its database and KMS.
 - Script bodies are not accepted, stored or returned.
 - Each create, update and delete writes a system event from
   `controller.runbookAudit`. Its fields are the operation, `runbook_id`,
-  `scope_id`, `principal_id`, `version` and `at`; a create or update also
+  `scope_id`, `principal_id`, `version` and `at`; a pin-only create or update also
   records `commit_sha` and, if the runbook has parameters, `param_names`.
   Runbook names, descriptions, paths and parameter values are not written.
 - A create or update that cannot be audited is undone, and a delete that cannot
