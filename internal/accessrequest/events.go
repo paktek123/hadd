@@ -21,6 +21,7 @@ const (
 	EventApprove           EventType = "access-request.approve"
 	EventDeny              EventType = "access-request.deny"
 	EventCancel            EventType = "access-request.cancel"
+	EventRevoke            EventType = "access-request.revoke"
 	EventExpire            EventType = "access-request.expire"
 	EventOverlayAuthorized EventType = "access-request.overlay-authorized"
 	// EventNotifyFailed records that a lifecycle notification could not be
@@ -148,6 +149,15 @@ func NewCancelEvent(r Request) (Event, error) {
 		return Event{}, fmt.Errorf("%w: request is not cancelled", ErrInvalidTransition)
 	}
 	return newEvent(EventCancel, r, r.DecidedBy, r.DecidedAt, r.Grants, time.Time{})
+}
+
+// NewRevokeEvent builds the event for a revoked request. ApproverId is the
+// user who revoked it.
+func NewRevokeEvent(r Request) (Event, error) {
+	if r.State != StateRevoked || strings.TrimSpace(r.DecidedBy) == "" {
+		return Event{}, fmt.Errorf("%w: request is not revoked", ErrInvalidTransition)
+	}
+	return newEvent(EventRevoke, r, r.DecidedBy, r.DecidedAt, r.Grants, r.ExpiresAt)
 }
 
 // NewExpireEvent builds the event for an expired request, observed at now.
