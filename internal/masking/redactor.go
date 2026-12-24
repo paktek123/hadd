@@ -7,9 +7,11 @@
 package masking
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -203,6 +205,18 @@ type named struct {
 	name string
 }
 
+var csiRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
+
+// blankControlSequences returns a copy of b with every CSI escape sequence
+// overwritten by NUL bytes.
+func blankControlSequences(b []byte) []byte {
+	out := bytes.Clone(b)
+	for _, loc := range csiRe.FindAllIndex(out, -1) {
+		clear(out[loc[0]:loc[1]])
+	}
+	return out
+}
+
 // scan returns merged spans (earliest start wins, overlaps merge, name of the
 // first span), the offset of the earliest unterminated construct or -1, and the
 // name of the detector that reported it.
@@ -213,6 +227,13 @@ func (r *Redactor) scan(b []byte) (spans []named, partial int, partialName strin
 		}
 	}()
 	partial = -1
+	// Detectors rely on word boundaries, which the final letter of a terminal
+	// colour code removes. They see a same-length copy with those codes blanked,
+	// so their offsets apply to b.
+	if bytes.IndexByte(b, 0x1b) >= 0 {
+		b = blankControlSequences(b)
+		defer clear(b)
+	}
 	var all []named
 	for _, d := range r.opt.detectors {
 		for _, s := range d.Find(b) {
