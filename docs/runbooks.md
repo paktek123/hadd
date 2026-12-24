@@ -94,6 +94,9 @@ hadd runbooks list -scope-id p_1234567890 -format json
 
 `read` prints the same fields as `create`. `list` shows one scope (default
 `global`). There is no recursive or paginated listing.
+`-filter` narrows the result, for example
+`-filter '"/item/name" == "restart-service"'`; an expression that cannot be
+parsed is refused with `invalid filter`.
 
 ### Update
 
@@ -142,8 +145,11 @@ curl -H "Authorization: Bearer <token>" -X PATCH https://hadd.example.com/v1/run
 curl -H "Authorization: Bearer <token>" -X DELETE https://hadd.example.com/v1/runbooks/rb_1234567890
 ```
 
-A `PATCH` replaces the whole definition, so send every field. `update_mask` is
-refused.
+A `PATCH` replaces the whole definition, so send every field. A partial update is
+refused with `partial updates are not supported; send the whole definition, which
+replaces the stored one`: the body, or an `update_mask`, must include `name`,
+`interpreter`, `commit_sha` and `script_path`. An optional field you leave out,
+such as `description`, is cleared.
 
 ### Go SDK
 
@@ -235,8 +241,9 @@ at startup using its database and KMS.
 - Script bodies are not accepted, stored or returned.
 - Each create, update and delete writes a system event from
   `controller.runbookAudit`. Its fields are the operation, `runbook_id`,
-  `scope_id`, `principal_id`, `version` and `at`. Names, descriptions, paths
-  and parameters are not written.
+  `scope_id`, `principal_id`, `version` and `at`; a pin-only create or update also
+  records `commit_sha` and, if the runbook has parameters, `param_names`.
+  Runbook names, descriptions, paths and parameter values are not written.
 - A create or update that cannot be audited is undone, and a delete that cannot
   be audited is not performed.
 - If the runbook service cannot be built at startup, the API is not registered
@@ -248,4 +255,7 @@ at startup using its database and KMS.
   definition carries no script hash.
 - Runbooks cannot be run: there is no run command, and `execute` is never
   authorized by a grant.
-- The CLI and SDK have no way to set parameters or a target selector.
+- The CLI and SDK have no way to set parameters or a target selector. The SDK
+  refuses a `Create` or `Update` of an item that holds them with
+  `this client cannot send parameters or a target selector`, before anything is
+  sent, so that they are not silently lost.
