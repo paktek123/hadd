@@ -14,6 +14,7 @@ fork, which is independent of HashiCorp.
 * worker ssh: fix upstream host key verification failures and refused sessions not being recorded. The event reporter was never installed on the registered ssh handler; it now writes the `ssh_upstream_host_key_verification_failed` and `ssh_session_rejected` events. (Refs [#243](https://github.com/paktek123/hadd/issues/243))
 * worker ssh: recorded sessions are now always masked with the built-in detectors, as the data masking RFC requires, and are refused when masking cannot be audited. Also fix delivered masking rule sets carrying no user id, which refused every such session. (Refs [#87](https://github.com/paktek123/hadd/issues/87))
 * tests: an end-to-end test pins that kubernetes target sessions are still refused and the API server is never dialled; the Kubernetes target RFC records why. (Refs [#339](https://github.com/paktek123/hadd/issues/339), [#26](https://github.com/paktek123/hadd/issues/26))
+* worker: the tcp proxy now refuses a session that carries masking or guardrail rule sets, which it cannot enforce, instead of relaying it unmasked. No configuration delivers rule sets yet. (Refs [#497](https://github.com/paktek123/hadd/issues/497), [#411](https://github.com/paktek123/hadd/issues/411))
 
 ## 0.22.2 (2026/12/23)
 
