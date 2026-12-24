@@ -75,7 +75,9 @@ func BuildEmailMessage(p EmailMessageParams, kind notify.Kind, requestID string,
 	var b strings.Builder
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	h("From", p.From)
-	h("To", strings.Join(p.To, ", "))
+	// One recipient per line: joined on one line they can pass the SMTP
+	// limit of 998 octets, which strict servers reject.
+	h("To", strings.Join(p.To, ",\r\n "))
 	h("Subject", tmpl.subject)
 	h("Date", at.Format(time.RFC1123Z))
 	h("Message-ID", msgID)
