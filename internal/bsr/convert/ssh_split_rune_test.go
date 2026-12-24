@@ -6,6 +6,7 @@ package convert
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"os"
 	"strings"
@@ -64,5 +65,10 @@ func Test_sshChannelToAsciicast_splitCharacter(t *testing.T) {
 	require.Len(t, lines, 3)
 	assert.Equal(t, `[0,"o","a"]`, lines[0])
 	assert.Equal(t, `[0,"o","€b"]`, lines[1])
-	assert.Contains(t, lines[2], "\ufffd")
+	// Decode first: Go versions differ on whether invalid bytes are written
+	// as the character or as its escape.
+	var last []any
+	require.NoError(t, json.Unmarshal([]byte(lines[2]), &last))
+	require.Len(t, last, 3)
+	assert.Contains(t, last[2], "\ufffd")
 }
