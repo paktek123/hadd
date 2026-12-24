@@ -2,9 +2,12 @@
 
 Status: Draft (security decision recorded)  
 Tracking: epic #3, issue #15  
-Implemented by: groundwork libraries only (`internal/accessrequest`, the
-`access_request` migration 114, `internal/notify`); no API, CLI or controller
-wiring exists yet
+Implemented by: `internal/accessrequest` (domain and database repository,
+migration 114), `internal/notify`, the API service in
+`internal/daemon/controller/handlers/accessrequests`, the CLI in
+`internal/cmd/commands/accessrequestscmd` and the controller wiring. The API is
+registered only when the `access_requests` configuration stanza is enabled and
+valid. See [the feature page](../access-requests.md).
 
 ## Summary
 
@@ -153,8 +156,7 @@ enforced.
 ## API authorization model (binding security decision on #322)
 
 This section records the security decision taken on #322 for the API that will
-serve access requests. It describes what the API must enforce; the API is not
-registered in the controller yet.
+serve access requests. It describes what the API must enforce.
 
 * **Resource type and grants.** Grants are written
   `type=access-request;actions=create,list,read,cancel,approve,deny,revoke`.
