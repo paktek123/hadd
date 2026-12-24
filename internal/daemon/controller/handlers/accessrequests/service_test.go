@@ -132,6 +132,23 @@ func TestListOnlyVisible(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, code(err))
 }
 
+func TestListFilter(t *testing.T) {
+	s := newTestService(t)
+	create(t, s)
+	list := func(filter string) (*pbs.ListAccessRequestsResponse, error) {
+		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1", Filter: filter})
+	}
+	resp, err := list(`"/item/state" == "pending"`)
+	require.NoError(t, err)
+	assert.Len(t, resp.Items, 1)
+	resp, err = list(`"/item/state" == "approved"`)
+	require.NoError(t, err)
+	assert.Empty(t, resp.Items)
+	_, err = list(`CANARY ==`)
+	assert.Equal(t, codes.InvalidArgument, code(err))
+	assert.NotContains(t, err.Error(), "CANARY")
+}
+
 func TestApproveRules(t *testing.T) {
 	s := newTestService(t)
 	it := create(t, s)

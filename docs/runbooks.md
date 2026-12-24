@@ -94,6 +94,9 @@ hadd runbooks list -scope-id p_1234567890 -format json
 
 `read` prints the same fields as `create`. `list` shows one scope (default
 `global`). There is no recursive or paginated listing.
+`-filter` narrows the result, for example
+`-filter '"/item/name" == "restart-service"'`; an expression that cannot be
+parsed is refused with `invalid filter`.
 
 ### Update
 
