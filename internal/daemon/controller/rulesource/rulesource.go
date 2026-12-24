@@ -44,7 +44,8 @@ type Set struct {
 
 // snapshot is immutable once published.
 type snapshot struct {
-	sets map[services.SessionRuleSet_Kind]Set
+	sets     map[services.SessionRuleSet_Kind]Set
+	required map[services.SessionRuleSet_Kind]RequiredFor
 }
 
 // Holder keeps the last good snapshot. It is safe for concurrent use.
@@ -68,10 +69,10 @@ func NewHolder(compile Compiler) (*Holder, error) {
 // Reload compiles every source and, only when all of them compile, replaces the
 // current snapshot. Any failure keeps the previous snapshot and returns
 // ErrReloadRefused. The returned error never includes a source.
-func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte) error {
+func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte, opts ...ReloadOption) error {
 	h.reloadMu.Lock()
 	defer h.reloadMu.Unlock()
-	next, err := h.build(sources)
+	next, err := h.build(sources, opts...)
 	if err != nil {
 		return err
 	}
@@ -80,7 +81,7 @@ func (h *Holder) Reload(sources map[services.SessionRuleSet_Kind][]byte) error {
 }
 
 // build compiles sources into a snapshot without publishing it.
-func (h *Holder) build(sources map[services.SessionRuleSet_Kind][]byte) (*snapshot, error) {
+func (h *Holder) build(sources map[services.SessionRuleSet_Kind][]byte, opts ...ReloadOption) (*snapshot, error) {
 	// An empty reload would drop every previously loaded kind, so refuse it
 	// and keep the last good snapshot.
 	if len(sources) == 0 {
@@ -101,6 +102,11 @@ func (h *Holder) build(sources map[services.SessionRuleSet_Kind][]byte) (*snapsh
 			Hash:     hash,
 		}
 	}
+	for _, opt := range opts {
+		if err := opt(next); err != nil {
+			return nil, err
+		}
+	}
 	return next, nil
 }
 
@@ -113,9 +119,16 @@ func (h *Holder) publish(next *snapshot) {
 // Get returns a copy of the set for kind. It returns ErrNoSnapshot when no
 // snapshot is loaded or the kind is absent.
 func (h *Holder) Get(kind services.SessionRuleSet_Kind) (Set, error) {
+	return h.current().get(kind)
+}
+
+func (h *Holder) current() *snapshot {
 	h.mu.RLock()
-	cur := h.cur
-	h.mu.RUnlock()
+	defer h.mu.RUnlock()
+	return h.cur
+}
+
+func (cur *snapshot) get(kind services.SessionRuleSet_Kind) (Set, error) {
 	if cur == nil {
 		return Set{}, ErrNoSnapshot
 	}

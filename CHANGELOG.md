@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* controller: the masking and guardrails rule sets a session needs are now decided by `required_for` selectors held in the rule set holder and matched against the stored target id, replacing a stub that required nothing. No configuration sets a selector yet, so behaviour is unchanged. (Refs [#569](https://github.com/paktek123/hadd/issues/569), [#570](https://github.com/paktek123/hadd/issues/570))
 
 ## 0.22.2 (2026/12/23)
 

@@ -37,7 +37,7 @@ type ReloadEvent struct {
 // emitted, with no sets. Rule ids are read from the compiled wire encoding, so
 // the holder must use WireCompiler. Reloads are serialized, so emit must not
 // reload the same holder. Nothing calls it yet.
-func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[services.SessionRuleSet_Kind][]byte, emit func(context.Context, ReloadEvent) error) error {
+func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[services.SessionRuleSet_Kind][]byte, emit func(context.Context, ReloadEvent) error, opts ...ReloadOption) error {
 	if emit == nil || actor == "" {
 		return ErrAudit
 	}
@@ -49,7 +49,7 @@ func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[se
 		}
 		return ErrReloadRefused
 	}
-	next, err := h.build(sources)
+	next, err := h.build(sources, opts...)
 	if err != nil {
 		return refuse()
 	}
