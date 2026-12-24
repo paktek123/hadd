@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
 ## 0.22.2 (2026/12/23)
 
