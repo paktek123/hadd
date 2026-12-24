@@ -92,9 +92,11 @@ func TestHandleProxyRelays(t *testing.T) {
 	require.NoError(t, err)
 	done := make(chan struct{})
 	go func() { fn(); close(done) }()
-	_, err = server.Write([]byte("GET / HTTP/1.0\r\nHost: example.com\r\n\r\n"))
+	tc := clientTLS(t, server, ca, "example.com")
+	_, err = tc.Write([]byte("GET / HTTP/1.0\r\nHost: example.com\r\n\r\n"))
 	require.NoError(t, err)
-	b, _ := io.ReadAll(server)
+	b, _ := io.ReadAll(tc)
 	assert.Contains(t, string(b), "ok")
+	_ = server.Close()
 	<-done
 }

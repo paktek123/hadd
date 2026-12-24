@@ -24,10 +24,13 @@ func init() {
 // handleProxy creates a tcp proxy between the incoming conn and the
 // connection created by the ProxyDialer.
 //
+// A tcp relay cannot mask or guard a session, so a session that carries rule
+// sets is refused before anything is dialled.
+//
 // handleProxy returns a ProxyConnFn which starts the copy between the
 // connections and blocks until an error (EOF on happy path) is received on
 // either connection.
-func handleProxy(controlCtx context.Context, _ context.Context, _ proxy.DecryptFn, conn net.Conn, out *proxy.ProxyDialer, connId string, _ *anypb.Any, _ proxy.RecordingManager, _ ...proxy.Option) (proxy.ProxyConnFn, error) {
+func handleProxy(controlCtx context.Context, _ context.Context, _ proxy.DecryptFn, conn net.Conn, out *proxy.ProxyDialer, connId string, _ *anypb.Any, _ proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
 	const op = "tcp.HandleProxy"
 	switch {
 	case conn == nil:
@@ -36,6 +39,8 @@ func handleProxy(controlCtx context.Context, _ context.Context, _ proxy.DecryptF
 		return nil, errors.New(controlCtx, errors.InvalidParameter, op, "proxy dialer is nil")
 	case len(connId) == 0:
 		return nil, errors.New(controlCtx, errors.InvalidParameter, op, "connection id is empty")
+	case len(proxy.GetOpts(popts...).WithSessionRuleSets.GetRuleSets()) > 0:
+		return nil, errors.New(controlCtx, errors.InvalidParameter, op, "session requires rule sets that a tcp relay cannot enforce")
 	}
 	remoteConn, err := out.Dial(controlCtx)
 	if err != nil {

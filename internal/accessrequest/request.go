@@ -74,6 +74,8 @@ type Request struct {
 	State     State
 	CreatedAt time.Time
 	// DecidedAt and DecidedBy are set by Approve, Deny, Cancel and Revoke.
+	// DBRepository does not store the revoker or canceller: it reports the
+	// approver of a revoked request and nothing for a cancelled one.
 	DecidedAt time.Time
 	DecidedBy string
 	// ExpiresAt is set on approval; zero while pending.
