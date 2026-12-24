@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/runbooks"
@@ -20,10 +21,10 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 		fields["ID"] = item.Id
 	}
 	if item.Name != "" {
-		fields["Name"] = item.Name
+		fields["Name"] = stripControlChars(item.Name)
 	}
 	if item.Description != "" {
-		fields["Description"] = item.Description
+		fields["Description"] = stripControlChars(item.Description)
 	}
 	if item.ScopeId != "" {
 		fields["Scope ID"] = item.ScopeId
@@ -35,7 +36,7 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 		fields["Commit SHA"] = item.CommitSha
 	}
 	if item.ScriptPath != "" {
-		fields["Script Path"] = item.ScriptPath
+		fields["Script Path"] = stripControlChars(item.ScriptPath)
 	}
 	if item.ScriptSha256 != "" {
 		fields["Script SHA256"] = item.ScriptSha256
@@ -81,7 +82,7 @@ func (c *Command) printListTable(items []*runbooks.Runbook) string {
 		}
 		fmt.Fprintf(&b, "  ID:           %s\n", id)
 		if item.Name != "" {
-			fmt.Fprintf(&b, "    Name:       %s\n", item.Name)
+			fmt.Fprintf(&b, "    Name:       %s\n", stripControlChars(item.Name))
 		}
 		if item.ScopeId != "" {
 			fmt.Fprintf(&b, "    Scope ID:   %s\n", item.ScopeId)
@@ -90,8 +91,20 @@ func (c *Command) printListTable(items []*runbooks.Runbook) string {
 			fmt.Fprintf(&b, "    Commit SHA: %s\n", item.CommitSha)
 		}
 		if item.ScriptPath != "" {
-			fmt.Fprintf(&b, "    Script Path: %s\n", item.ScriptPath)
+			fmt.Fprintf(&b, "    Script Path: %s\n", stripControlChars(item.ScriptPath))
 		}
 	}
 	return b.String()
+}
+
+// stripControlChars removes control and bidirectional override characters from
+// stored text before it is printed, so it cannot rewrite the rest of the
+// output.
+func stripControlChars(in string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
+			return -1
+		}
+		return r
+	}, in)
 }
