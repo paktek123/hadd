@@ -194,8 +194,8 @@ func Lint(script []byte, paramNames []string) (out []Finding) {
 	return out
 }
 
-// paramAt parses $NAME or ${NAME...} at src[i] and returns the name and the
-// number of bytes consumed. name is empty for other expansions ($1, $?, ...).
+// paramAt parses $NAME or ${NAME at src[i] and returns the name and the number
+// of bytes consumed. The rest of a braced expansion is left to the caller. name is empty for other expansions ($1, $?, ...).
 func paramAt(src string, i int) (string, int) {
 	j := i + 1
 	if j >= len(src) {

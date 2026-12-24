@@ -17,6 +17,8 @@ func TestLintSeesExportedAndNestedNames(t *testing.T) {
 		"sh -c \"$RB_HOST\"\n",
 		"rm -rf ${X:-$RB_HOST}\n",
 		"rm -rf ${X:-$HOST}\n",
+		"rm -rf ${X:-$(cat $RB_HOST)}\n",
+		"rm -rf ${X:-`cat $RB_HOST`}\n",
 	} {
 		assert.NotEmpty(t, Lint([]byte(script), []string{"HOST"}), script)
 	}
