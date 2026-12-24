@@ -6,9 +6,8 @@ package sessionrecordingscmd
 import (
 	"errors"
 	"fmt"
-	"io"
+	"io/fs"
 	"os"
-	"strconv"
 
 	"github.com/mitchellh/cli"
 	"github.com/mitchellh/go-wordwrap"
@@ -137,70 +136,34 @@ func (c *DownloadCommand) Run(args []string) int {
 	}
 
 	var outFile *os.File
-	switch {
-	case c.FlagOutputFile == "-":
+	var created bool
+	switch c.FlagOutputFile {
+	case "-":
 		outFile = os.Stdout
-	case c.FlagOutputFile != "" && c.FlagNoClobber:
-		_, err := os.Stat(c.FlagOutputFile)
-		switch {
-		case os.IsNotExist(err):
-			outFile, err = os.Create(c.FlagOutputFile)
-			if err != nil {
-				c.PrintCliError(fmt.Errorf("Unable to create download file %q when \"-nc\" was provided: %w", c.FlagOutputFile, err))
-				return base.CommandCliError
-			}
-			defer outFile.Close()
-		case err != nil:
-			c.PrintCliError(fmt.Errorf("Error trying to check if file %q exists when \"-nc\" was provided: %w", c.FlagOutputFile, err))
-			return base.CommandCliError
-		default:
-			c.PrintCliError(fmt.Errorf("Error trying to overwrite to an existing file %q when \"-nc\" was provided", c.FlagOutputFile))
+	case "":
+		outFile, err = createNextFile(c.FlagId, c.flagMimeType)
+		if err != nil {
+			c.PrintCliError(fmt.Errorf("Unable to create download file: %w", err))
 			return base.CommandCliError
 		}
-	case c.FlagOutputFile != "":
-		outFile, err = os.Create(c.FlagOutputFile)
-		if err != nil {
+		created = true
+		defer outFile.Close()
+	default:
+		outFile, created, err = createOutputFile(c.FlagOutputFile, c.FlagNoClobber)
+		switch {
+		case errors.Is(err, fs.ErrExist):
+			c.PrintCliError(fmt.Errorf("Error trying to overwrite to an existing file %q when \"-nc\" was provided", c.FlagOutputFile))
+			return base.CommandCliError
+		case err != nil:
 			c.PrintCliError(fmt.Errorf("Unable to create requested download file %q: %w", c.FlagOutputFile, err))
 			return base.CommandCliError
 		}
 		defer outFile.Close()
-	default:
-		fileName := getNextFileName(c.FlagId, c.flagMimeType)
-		outFile, err = os.Create(fileName)
-		if err != nil {
-			c.PrintCliError(fmt.Errorf("Unable to create download file %q: %w", fileName, err))
-			return base.CommandCliError
-		}
-		defer outFile.Close()
 	}
 
-	if _, err := io.Copy(outFile, result); err != nil {
+	if err := copyDownload(outFile, result, created); err != nil {
 		c.PrintCliError(fmt.Errorf("Error reading download stream: %w", err))
 		return base.CommandCliError
 	}
 	return base.CommandSuccess
-}
-
-func getNextFileName(baseName, mimeType string) string {
-	var ext string
-	switch mimeType {
-	case api.AsciiCastMimeType:
-		ext = castExt
-	case api.VideoMimeType:
-		ext = webmExt
-	default:
-		ext = castExt // Allow for backwards compatibility
-	}
-
-	if _, err := os.Stat(baseName + ext); os.IsNotExist(err) {
-		return baseName + ext
-	}
-	startIndex := 1
-	for {
-		fileName := baseName + ext + "." + strconv.Itoa(startIndex)
-		if _, err := os.Stat(fileName); os.IsNotExist(err) {
-			return fileName
-		}
-		startIndex++
-	}
 }
