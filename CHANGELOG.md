@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* security: guardrail rules whose id cannot be written to an audit event are refused, so a block is never left unrecorded. Refs #88
 
 ## 0.22.2 (2026/12/23)
 
