@@ -119,9 +119,11 @@ request time.
 * ALLOW is **never** cached. This is deliberate: a cached ALLOW would let a stale
   decision outlive a changed principal, grant or target.
 * DENY may be cached, only because it can only make the system stricter and it
-  limits load on a failing service. The key is a hash of the full input
-  document, the TTL is at most 5 seconds, the cache is size-bounded, and it is
-  **off by default** in the first release.
+  limits load on a failing service. The key is a SHA-256 of the full input
+  document with `request_time` zeroed; every other field stays in the key. A
+  time-based policy can therefore keep denying for up to the TTL. The TTL is
+  at most 5 seconds, the cache is size-bounded, and it is **off by default** in
+  the first release.
 
 ## Audit
 
