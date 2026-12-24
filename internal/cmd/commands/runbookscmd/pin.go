@@ -57,12 +57,33 @@ func (c *PinCommand) Synopsis() string {
 }
 
 func (c *PinCommand) Help() string {
-	helpMap := common.HelpMap("runbook")
-	if fn, ok := helpMap[c.Func]; ok {
-		return fn() + c.Flags().Help()
+	switch c.Func {
+	case "create":
+		return base.WrapForHelpText([]string{
+			"Usage: hadd runbooks create [options] [args]",
+			"",
+			"  Create a pinned runbook definition. Example:",
+			"",
+			"    $ " + pinCreateExample,
+			"",
+			"",
+		}) + c.Flags().Help()
+	case "update":
+		return base.WrapForHelpText([]string{
+			"Usage: hadd runbooks update [options] [args]",
+			"",
+			"  Replace the pinned reference of a runbook. Flags left out keep their current value. Example:",
+			"",
+			"    $ hadd runbooks update -id rb_1234567890 -version 1 -commit-sha 89abcdef0123456789abcdef0123456789abcdef",
+			"",
+			"",
+		}) + c.Flags().Help()
 	}
-	return helpMap["base"]()
+	return common.HelpMap("runbook")["base"]()
 }
+
+// pinCreateExample is the create command shown in the help texts.
+const pinCreateExample = "hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter sh -commit-sha 0123456789abcdef0123456789abcdef01234567 -script-path scripts/restart.sh"
 
 // Flags returns the flags for the command. Update also takes the runbook id
 // and the version it replaces.
