@@ -31,6 +31,7 @@ fork, which is independent of HashiCorp.
 * fix: a pinned runbook definition whose parameter default breaks the parameter's own rules is refused at create and update, instead of being stored and failing every later run. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: the syslog event sink sends JSON events as valid JSON. It used to double every backslash and turn line breaks into `\x0a`, so collectors could not parse them. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: access requests show who approved or denied them and when. Reading one request never filled `decided_by` or `decided_time`, and listing lost them once a request expired or was revoked. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: the worker's SSH proxy closes the client's channel when the target closes it, so an interactive session no longer hangs on `exit`, and it forwards the target's error output, which was dropped. Refs [#6](https://github.com/paktek123/hadd/issues/6)
 
 ## 0.22.2 (2026/12/23)
 
