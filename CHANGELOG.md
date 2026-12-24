@@ -43,6 +43,7 @@ fork, which is independent of HashiCorp.
 * security: the worker's kubernetes relay copies raw bytes and no longer opens its own TLS connection to the API server, so it never sees the client's credentials or API traffic. No worker selects the handler yet. Refs [#26](https://github.com/paktek123/hadd/issues/26)
 * worker: add the fail-closed rule that will pick the proxy handler from the session input, endpoint and rule sets. Nothing calls it yet. Refs [#411](https://github.com/paktek123/hadd/issues/411)
 * fix: an email notifier `controller_address` with a query, fragment or whitespace is refused at startup; before, it loaded and every email failed. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: approval notifications answered with HTTP 429 or 408 are retried instead of being dropped after one attempt. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 
 ## 0.22.2 (2026/12/23)
 
