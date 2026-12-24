@@ -4,6 +4,7 @@
 package ssh
 
 import (
+	"bytes"
 	"context"
 	"net"
 	"sync/atomic"
@@ -90,6 +91,54 @@ func TestHandler_RecordingEnabledUsesFactory(t *testing.T) {
 		t.Fatal("handler did not return")
 	}
 	assert.EqualValues(t, 1, f.wraps.Load())
+}
+
+// A recorded session with no rule set reaches the recording factory through a
+// masking upstream whose built-in detectors redact.
+func TestHandler_RecordingWithoutRuleSetRedactsBuiltins(t *testing.T) {
+	ctx := context.Background()
+	var inner atomic.Pointer[maskingUpstream]
+	InstallRecordingFactory(fnFactory(func(_ context.Context, _ Authorization, in Upstream) (Upstream, error) {
+		if m, ok := in.(*maskingUpstream); ok {
+			inner.Store(m)
+		}
+		return in, nil
+	}))
+	t.Cleanup(func() { InstallRecordingFactory(nil) })
+	InstallMaskingEmitter(&masking.RecordingEmitter{})
+	t.Cleanup(func() { InstallMaskingEmitter(nil) })
+	pt := newPasswordTarget(t)
+	clientKey := newSigner(t)
+	withDecoder(t, recDecoder(t, pt.addr, clientKey, pt.hostKey, true))
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+
+	c1, c2 := tcpPair(t)
+	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil, proxy.WithSessionPrincipalId("u_1234567890"))
+	require.NoError(t, err)
+	done := make(chan struct{})
+	go func() { fn(); close(done) }()
+	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
+		User: "anyone", HostKeyCallback: ssh.FixedHostKey(clientKey.PublicKey()), Timeout: 5 * time.Second,
+	})
+	require.NoError(t, err)
+	ssh.NewClient(sc, chans, reqs).Close()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("handler did not return")
+	}
+
+	m := inner.Load()
+	require.NotNil(t, m, "the recording factory must wrap a masking upstream")
+	var buf bytes.Buffer
+	r, err := m.policy.NewRedactor(&buf)
+	require.NoError(t, err)
+	_, err = r.Write([]byte("key " + canaryKey + " end"))
+	require.NoError(t, err)
+	require.NoError(t, r.Close())
+	assert.NotContains(t, buf.String(), canaryKey)
+	assert.Contains(t, buf.String(), "[REDACTED:")
 }
 
 // A recorded session with no rule set is still masked with the built-ins, so

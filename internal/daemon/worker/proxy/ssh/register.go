@@ -74,7 +74,8 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	}
 	// A recorded session is always masked with the built-in detectors, even
 	// with no rule set (docs/rfc/data-masking.md). Without the audit emitter or
-	// the principal it is refused.
+	// the principal it is refused, by maskingOptions and the audit aggregator
+	// (maskingwire.go).
 	if cfg.RecordingEnabled && cfg.Masking == nil {
 		cfg.Masking = &MaskingInput{
 			PrincipalID: po.WithSessionPrincipalId,
