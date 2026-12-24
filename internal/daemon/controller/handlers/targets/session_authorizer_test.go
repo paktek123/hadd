@@ -35,6 +35,15 @@ func TestExternalAuthorize(t *testing.T) {
 	tgt := &targettest.Target{Target: &store.Target{PublicId: "ttcp_1234567890", ProjectId: "p_1234567890"}}
 	scope := &scopes.ScopeInfo{Id: "p_1234567890"}
 
+	noIP := ctx
+	ctx, err := event.NewRequestInfoContext(ctx, &event.RequestInfo{Id: "i", EventId: "e", ClientIp: "203.0.113.1"})
+	require.NoError(t, err)
+
+	t.Run("no client address is forbidden without asking", func(t *testing.T) {
+		f := &fakeAuthorizer{d: policyhook.Allow}
+		require.Error(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(noIP, "req", "u_1", nil, scope, tgt, ""))
+		assert.Zero(t, f.called)
+	})
 	t.Run("no authorizer configured is a no-op", func(t *testing.T) {
 		require.NoError(t, Service{}.externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "hst_1"))
 		require.NoError(t, Service{}.WithSessionAuthorizer(nil).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "hst_1"))

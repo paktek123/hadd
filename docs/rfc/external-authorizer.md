@@ -60,7 +60,7 @@ is a reviewed change to this RFC and to the code.
 | --- | --- |
 | `principal_id` | id of the authenticated user or token owner |
 | `user_id`, `account_id` | ids only |
-| `group_ids`, `role_ids` | ids only (not sent yet; the keys are omitted) |
+| `group_ids`, `role_ids` | ids only (sent as `null`; not filled in yet) |
 | `target_id`, `target_type` | the requested target |
 | `scope_ids` | the target's project and ancestor org/global scope ids |
 | `host_id` | the selected host, when known |

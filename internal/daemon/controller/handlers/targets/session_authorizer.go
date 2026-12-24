@@ -58,7 +58,7 @@ func (s Service) externalAuthorize(ctx context.Context, requestID, userID string
 	}
 	// The organization of the target's project, so that a policy keyed on an
 	// organization id matches.
-	if oid := scope.GetParentScopeId(); oid != "" {
+	if oid := scope.GetParentScopeId(); oid != "" && (len(in.ScopeIDs) == 0 || in.ScopeIDs[0] != oid) {
 		in.ScopeIDs = append(in.ScopeIDs, oid)
 	}
 	if accountID != nil {
@@ -66,9 +66,13 @@ func (s Service) externalAuthorize(ctx context.Context, requestID, userID string
 	}
 	// The controller resolves this from the connection, honouring
 	// X-Forwarded-For only from the listener's trusted proxies.
-	if ri, ok := event.RequestInfoFromContext(ctx); ok && ri != nil {
-		in.SourceIP = ri.ClientIp
+	// Fail closed without it: a policy that denies listed addresses would
+	// allow an empty one.
+	ri, ok := event.RequestInfoFromContext(ctx)
+	if !ok || ri == nil || ri.ClientIp == "" {
+		return handlers.ForbiddenError()
 	}
+	in.SourceIP = ri.ClientIp
 	d, _ := s.sessionAuthorizer.Authorize(ctx, requestID, true, in)
 	if d != policyhook.Allow {
 		return handlers.ForbiddenError()

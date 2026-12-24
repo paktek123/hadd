@@ -66,6 +66,8 @@ type Input struct {
 	PrincipalID string    `json:"principal_id"`
 	UserID      string    `json:"user_id"`
 	AccountID   string    `json:"account_id"`
+	GroupIDs    []string  `json:"group_ids"`
+	RoleIDs     []string  `json:"role_ids"`
 	TargetID    string    `json:"target_id"`
 	TargetType  string    `json:"target_type"`
 	ScopeIDs    []string  `json:"scope_ids"`

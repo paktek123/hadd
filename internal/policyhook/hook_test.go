@@ -5,8 +5,11 @@ package policyhook
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -43,7 +46,7 @@ func (r *recEmitter) events() []Event {
 func input() Input {
 	return Input{
 		PrincipalID: "u_1234567890", UserID: "u_1234567890", AccountID: "acctpw_1234567890",
-		TargetID: "ttcp_1234567890", TargetType: "tcp",
+		GroupIDs: []string{"g_1"}, RoleIDs: []string{"r_1"}, TargetID: "ttcp_1234567890", TargetType: "tcp",
 		ScopeIDs: []string{"p_1", "o_1", "global"}, HostID: "hst_1", Action: "authorize-session",
 		RequestTime: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), SourceIP: "198.51.100.7",
 	}
@@ -243,4 +246,21 @@ func TestZeroDecisionIsDeny(t *testing.T) {
 	if d, _ := h.Authorize(context.Background(), "r", true, input()); d != Deny {
 		t.Fatal("nil hook must deny")
 	}
+}
+
+// The key set is the reviewed input document of the RFC: adding or removing a
+// field is a change to the RFC too.
+func TestInput_JSONKeys(t *testing.T) {
+	b, err := json.Marshal(Input{})
+	require.NoError(t, err)
+	var doc map[string]any
+	require.NoError(t, json.Unmarshal(b, &doc))
+	keys := make([]string, 0, len(doc))
+	for k := range doc {
+		keys = append(keys, k)
+	}
+	assert.ElementsMatch(t, []string{
+		"principal_id", "user_id", "account_id", "group_ids", "role_ids", "target_id",
+		"target_type", "scope_ids", "host_id", "action", "request_time", "source_ip",
+	}, keys)
 }
