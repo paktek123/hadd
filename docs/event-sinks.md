@@ -252,6 +252,9 @@ an `api.site` setting; set it if your account is not on the default US site.
   enforced`; entries still queued when the process is killed are lost.
 - Requests are bounded: the `http` body is at most 8 MiB and the response read
   at most 4 KiB; `http` and `syslog` timeouts default to 10s and 5s.
+- At shutdown the controller or worker waits at most 10 seconds for network
+  sinks to drain; the limit is not configurable. What is left is counted as
+  dropped and reported as an error.
 - The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
   resolvable hostname.
 
