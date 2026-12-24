@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* worker ssh: recorded sessions are now always masked with the built-in detectors, as the data masking RFC requires, and are refused when masking cannot be audited. Also fix delivered masking rule sets carrying no user id, which refused every such session. (Refs [#87](https://github.com/paktek123/hadd/issues/87))
 
 ## 0.22.2 (2026/12/23)
 

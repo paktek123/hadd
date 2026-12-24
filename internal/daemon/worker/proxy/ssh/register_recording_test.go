@@ -13,6 +13,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh/injectauth"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
+	"github.com/paktek123/hadd/internal/masking"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
@@ -64,6 +65,9 @@ func TestHandler_RecordingEnabledUsesFactory(t *testing.T) {
 	f := &countingFactory{}
 	InstallRecordingFactory(f)
 	t.Cleanup(func() { InstallRecordingFactory(nil) })
+	em := &masking.RecordingEmitter{}
+	InstallMaskingEmitter(em)
+	t.Cleanup(func() { InstallMaskingEmitter(nil) })
 	pt := newPasswordTarget(t)
 	clientKey := newSigner(t)
 	withDecoder(t, recDecoder(t, pt.addr, clientKey, pt.hostKey, true))
@@ -71,7 +75,7 @@ func TestHandler_RecordingEnabledUsesFactory(t *testing.T) {
 	require.NoError(t, err)
 
 	c1, c2 := tcpPair(t)
-	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil)
+	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil, proxy.WithSessionPrincipalId("u_1234567890"))
 	require.NoError(t, err)
 	done := make(chan struct{})
 	go func() { fn(); close(done) }()
@@ -86,6 +90,26 @@ func TestHandler_RecordingEnabledUsesFactory(t *testing.T) {
 		t.Fatal("handler did not return")
 	}
 	assert.EqualValues(t, 1, f.wraps.Load())
+}
+
+// A recorded session with no rule set is still masked with the built-ins, so
+// it is refused when masking cannot be audited.
+func TestHandler_RecordingRequiresBuiltinMasking(t *testing.T) {
+	ctx := context.Background()
+	f := &countingFactory{}
+	InstallRecordingFactory(f)
+	t.Cleanup(func() { InstallRecordingFactory(nil) })
+	InstallMaskingEmitter(nil)
+	pt := newPasswordTarget(t)
+	withDecoder(t, recDecoder(t, pt.addr, newSigner(t), pt.hostKey, true))
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+	c1, c2 := net.Pipe()
+	defer c1.Close()
+	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil, proxy.WithSessionPrincipalId("u_1234567890"))
+	require.Error(t, err)
+	assert.Nil(t, fn)
+	assert.Zero(t, pt.authTrys.Load(), "upstream must never be dialled")
 }
 
 func TestHandler_RecordingDisabledIgnoresFactory(t *testing.T) {

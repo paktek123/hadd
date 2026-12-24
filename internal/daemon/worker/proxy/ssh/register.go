@@ -10,6 +10,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/masking"
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
@@ -70,6 +71,15 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	po := proxy.GetOpts(popts...)
 	if err := applySessionRuleSets(controlCtx, &cfg, po.WithSessionRuleSets, po.WithSessionPrincipalId); err != nil {
 		return refuse(err)
+	}
+	// A recorded session is always masked with the built-in detectors, even
+	// with no rule set (docs/rfc/data-masking.md). Without the audit emitter or
+	// the principal it is refused.
+	if cfg.RecordingEnabled && cfg.Masking == nil {
+		cfg.Masking = &MaskingInput{
+			PrincipalID: po.WithSessionPrincipalId,
+			Session:     masking.SessionInfo{TargetID: cfg.TargetId},
+		}
 	}
 	if cfg.RecordingEnabled {
 		// Fail closed: a session that must be recorded is never relayed
