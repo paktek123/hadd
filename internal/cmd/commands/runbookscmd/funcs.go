@@ -59,6 +59,7 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 	for _, k := range keys {
 		fmt.Fprintf(&b, "  %s:%s%v\n", k, strings.Repeat(" ", maxLen-len(k)+2), fields[k])
 	}
+	writeInputs(&b, item)
 	return b.String()
 }
 

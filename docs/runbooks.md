@@ -95,6 +95,18 @@ hadd runbooks list -scope-id p_1234567890 -format json
 `read` prints the same fields as `create`. `list` shows one scope (default
 `global`). There is no recursive or paginated listing.
 
+For a definition that has parameters or a target selector (set through the API),
+`read` also shows them:
+
+```
+  Parameters:
+    SERVICE: enum, required, one of "api" "web"
+    LINES: int, default "10", 1 to 100
+
+  Target Selector:
+    Target IDs: ttcp_1234567890
+```
+
 ### Update
 
 `update` takes the id and the version you are replacing. Flags you leave out
