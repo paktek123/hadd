@@ -809,6 +809,10 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			// the credential, so no --server flag is passed and the
 			// credential is not printed.
 			defer func() { _ = kubeIn.Cleanup() }()
+			// Closing the terminal would otherwise kill this process before
+			// the deferred cleanup removes the credential file.
+			stopHangup := cancelOnHangup(c.proxyCancel)
+			defer stopHangup()
 			envs = append(envs, kubeIn.Env...)
 			kept := creds.Unspecified[:0:0]
 			for _, u := range creds.Unspecified {
