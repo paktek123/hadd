@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* controller: add a fail-closed parser that validates masking and guardrail rule stanzas and their `required_for` value. The `masking_rules` and `guardrail_rules` configuration blocks are still refused. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
 
 ## 0.22.2 (2026/12/23)
 
