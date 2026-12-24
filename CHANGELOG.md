@@ -57,6 +57,8 @@ fork, which is independent of HashiCorp.
 * security: access request audit events are written to the audit log, and a request, decision or overlay grant is refused when the record cannot be written. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * fix: worker ssh releases the recording scratch reservation of a session that is never connected to the target, so failed handshakes no longer use up the recording quota. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
+* fix: converting an ssh recording to asciicast no longer corrupts a character that was split across two data chunks (Refs #14).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
