@@ -35,6 +35,7 @@ func approvedRepo(t *testing.T, now time.Time) accessrequest.Repository {
 		Id: "ar_1", RequesterId: "u_req", ScopeId: "p_1", Grants: []string{arGrant},
 		State: accessrequest.StateApproved, CreatedAt: now.Add(-2 * time.Hour), DecidedAt: now.Add(-time.Hour),
 		DecidedBy: "u_app", ExpiresAt: now.Add(time.Hour), Duration: time.Hour,
+		GrantHash: accessrequest.GrantHash([]string{arGrant}),
 	})
 	require.NoError(t, err)
 	return repo

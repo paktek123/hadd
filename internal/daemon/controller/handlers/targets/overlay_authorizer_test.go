@@ -58,6 +58,7 @@ func ovReq(state accessrequest.State, mut func(*accessrequest.Request)) accessre
 		Id: "ar_1", RequesterId: "u_req", ScopeId: "p_1", Grants: []string{ovGrant},
 		State: state, CreatedAt: ovNow.Add(-2 * time.Hour), DecidedAt: ovNow.Add(-time.Hour),
 		DecidedBy: "u_app", ExpiresAt: ovNow.Add(time.Hour),
+		GrantHash: accessrequest.GrantHash([]string{ovGrant}),
 	}
 	if mut != nil {
 		mut(&r)
@@ -140,6 +141,7 @@ func TestAccessRequestOverlay(t *testing.T) {
 		// target in the request scope, but nothing else.
 		r := ovReq(accessrequest.StateApproved, func(r *accessrequest.Request) {
 			r.Grants = []string{"ids=*;type=target;actions=authorize-session"}
+			r.GrantHash = accessrequest.GrantHash(r.Grants)
 		})
 		got, err := mk(ovSource{reqs: []accessrequest.Request{r}}, &ovAudit{}).OverlayGrants(ctx, "u_req", "p_1")
 		require.NoError(t, err)

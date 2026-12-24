@@ -34,6 +34,7 @@ type Dropped struct {
 const (
 	ReasonMalformedRequest = "malformed request"
 	ReasonInvalidGrant     = "grant does not parse"
+	ReasonGrantsChanged    = "grants differ from the approved grants"
 )
 
 // EffectiveGrants is a pure function that returns the grants contributed by
@@ -65,6 +66,11 @@ func EffectiveGrants(ctx context.Context, requests []Request, now time.Time) ([]
 			continue
 		}
 		if now.Before(r.DecidedAt) || !now.Before(r.ExpiresAt) {
+			continue
+		}
+		// Only exactly what was approved counts (fail closed).
+		if err := VerifyApprovedGrants(r); err != nil {
+			dropped = append(dropped, Dropped{RequestId: r.Id, GrantIndex: -1, Reason: ReasonGrantsChanged})
 			continue
 		}
 		for i, g := range r.Grants {
