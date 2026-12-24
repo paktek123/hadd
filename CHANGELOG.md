@@ -25,6 +25,7 @@ fork, which is independent of HashiCorp.
 * sdk: runbook `Create` and `Update` now refuse an item with parameters or a target selector instead of silently dropping them, which removed them on update. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 * docs: the event sinks page no longer lists internal packages and ends with its
   limits, as the other feature pages do.
+* security: the external authorizer now receives `source_ip`, `account_id` and the organization in `scope_ids`. They were empty before, so a policy that denies on them allowed the request. A request with no client address is now refused. Refs [#64](https://github.com/paktek123/hadd/issues/64)
 
 ## 0.22.2 (2026/12/23)
 
