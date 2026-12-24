@@ -98,8 +98,7 @@ $ hadd access-requests create -scope-id p_1234567890 \
     -justification 'change window, ticket 1234'
 ```
 
-`-grant` may be repeated. `create` has no `-name` or `-description`; its
-generated `-h` example mentions them and should be ignored. With
+`-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
 (`pending`), `decided_by`, `version`, `created_time` and, once decided,
