@@ -398,6 +398,13 @@ func TestDBRepositoryContract(t *testing.T) {
 		r.State, r.DecidedBy = StateRevoked, approver.PublicId
 		r, err = repo.Update(ctx, r)
 		require.NoError(t, err)
+		// The approver stays visible after revocation, on Get and List.
+		assert.Equal(t, approver.PublicId, r.DecidedBy)
+		assert.False(t, r.DecidedAt.IsZero())
+		revoked, err := repo.List(ctx, ListFilter{ScopeId: scope.PublicId, ApproverId: approver.PublicId})
+		require.NoError(t, err)
+		require.Len(t, revoked, 1)
+		assert.Equal(t, approver.PublicId, revoked[0].DecidedBy)
 		assert.Equal(t, StateRevoked, r.State)
 
 		// a terminal request can never change again

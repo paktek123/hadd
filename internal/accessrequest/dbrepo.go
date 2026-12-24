@@ -181,7 +181,20 @@ func (d *DBRepository) Get(ctx context.Context, id string) (Request, error) {
 		}
 		return Request{}, fmt.Errorf("%s: %w", op, err)
 	}
-	return fromRow(row)
+	r, err := fromRow(row)
+	if err != nil || r.State == StatePending || r.State == StateCancelled {
+		return r, err
+	}
+	// The row does not carry the decision: it comes from the approval table,
+	// through the same query List uses.
+	found, err := d.list(ctx, ListFilter{}, nil, id)
+	if err != nil {
+		return Request{}, fmt.Errorf("%s: %w", op, err)
+	}
+	if len(found) == 1 {
+		r.DecidedBy, r.DecidedAt = found[0].DecidedBy, found[0].DecidedAt
+	}
+	return r, nil
 }
 
 // List implements Repository. Results are ordered by creation time then id.
@@ -189,7 +202,7 @@ func (d *DBRepository) Get(ctx context.Context, id string) (Request, error) {
 // latest matching access_request_approval row; they are zero when no such row
 // exists, which makes the overlay drop an approved request as malformed.
 func (d *DBRepository) List(ctx context.Context, f ListFilter) ([]Request, error) {
-	return d.list(ctx, f, nil)
+	return d.list(ctx, f, nil, "")
 }
 
 // ListActive implements ActiveLister. The expiry comparison is made against
@@ -203,7 +216,7 @@ func (d *DBRepository) ListActive(ctx context.Context, f ListFilter) ([]Request,
 	if d.clock != nil {
 		now = d.clock()
 	}
-	return d.list(ctx, f, &now)
+	return d.list(ctx, f, &now, "")
 }
 
 const listSelect = `
@@ -214,17 +227,22 @@ select r.public_id, r.scope_id, r.requester_id, r.grants::text, r.grant_hash,
   left join lateral (
         select approver_id, create_time
           from access_request_approval
-         where request_id = r.public_id and decision = r.state
+         where request_id = r.public_id
+           and decision = case when r.state = 'denied' then 'denied' else 'approved' end
          order by create_time desc, approver_id desc
          limit 1) a on true`
 
-func (d *DBRepository) list(ctx context.Context, f ListFilter, activeAt *time.Time) ([]Request, error) {
+func (d *DBRepository) list(ctx context.Context, f ListFilter, activeAt *time.Time, id string) ([]Request, error) {
 	const op = "accessrequest.(DBRepository).List"
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	var where []string
 	var args []any
+	if id != "" {
+		where = append(where, "r.public_id = ?")
+		args = append(args, id)
+	}
 	if f.ScopeId != "" {
 		where = append(where, "r.scope_id = ?")
 		args = append(args, f.ScopeId)
