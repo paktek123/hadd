@@ -23,6 +23,8 @@ fork, which is independent of HashiCorp.
 * access requests and runbooks: `list -filter` (and the `filter` API field) is now applied; it was silently ignored and returned every item. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
 * sdk: reading or listing a runbook whose integer parameter has `min` or `max` no longer fails to decode (affected `hadd runbooks read` and `list`). (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 * sdk: runbook `Create` and `Update` now refuse an item with parameters or a target selector instead of silently dropping them, which removed them on update. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* docs: the event sinks page no longer lists internal packages and ends with its
+  limits, as the other feature pages do.
 
 ## 0.22.2 (2026/12/23)
 
