@@ -22,6 +22,7 @@ fork, which is independent of HashiCorp.
 * cli: the help of `hadd access-requests create`, `hadd runbooks`, `hadd runbooks create` and `update` now shows commands that work; the old examples used flags those commands do not have. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
 * access requests and runbooks: `list -filter` (and the `filter` API field) is now applied; it was silently ignored and returned every item. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
 * sdk: reading or listing a runbook whose integer parameter has `min` or `max` no longer fails to decode (affected `hadd runbooks read` and `list`). (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* sdk: runbook `Create` and `Update` now refuse an item with parameters or a target selector instead of silently dropping them, which removed them on update. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 
 ## 0.22.2 (2026/12/23)
 

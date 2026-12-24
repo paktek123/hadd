@@ -254,4 +254,7 @@ at startup using its database and KMS.
   definition carries no script hash.
 - Runbooks cannot be run: there is no run command, and `execute` is never
   authorized by a grant.
-- The CLI and SDK have no way to set parameters or a target selector.
+- The CLI and SDK have no way to set parameters or a target selector. The SDK
+  refuses a `Create` or `Update` of an item that holds them with
+  `this client cannot send parameters or a target selector`, before anything is
+  sent, so that they are not silently lost.
