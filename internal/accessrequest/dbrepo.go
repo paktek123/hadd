@@ -173,34 +173,23 @@ func (d *DBRepository) Get(ctx context.Context, id string) (Request, error) {
 	if id == "" {
 		return Request{}, fmt.Errorf("%w: id required", ErrInvalidInput)
 	}
-	row := allocRow()
-	row.PublicId = id
-	if err := d.reader.LookupById(ctx, row); err != nil {
-		if berrors.IsNotFoundError(err) {
-			return Request{}, ErrNotFound
-		}
-		return Request{}, fmt.Errorf("%s: %w", op, err)
-	}
-	r, err := fromRow(row)
-	if err != nil || r.State == StatePending || r.State == StateCancelled {
-		return r, err
-	}
-	// The row does not carry the decision: it comes from the approval table,
-	// through the same query List uses.
+	// One query, so the state and the decision come from the same moment.
 	found, err := d.list(ctx, ListFilter{}, nil, id)
 	if err != nil {
 		return Request{}, fmt.Errorf("%s: %w", op, err)
 	}
-	if len(found) == 1 {
-		r.DecidedBy, r.DecidedAt = found[0].DecidedBy, found[0].DecidedAt
+	if len(found) == 0 {
+		return Request{}, ErrNotFound
 	}
-	return r, nil
+	return found[0], nil
 }
 
 // List implements Repository. Results are ordered by creation time then id.
-// DecidedBy and DecidedAt of an approved or denied request come from its
-// latest matching access_request_approval row; they are zero when no such row
-// exists, which makes the overlay drop an approved request as malformed.
+// DecidedBy and DecidedAt come from the latest matching
+// access_request_approval row: the denier of a denied request, otherwise the
+// approver (also for a revoked or expired request, whose revoker is not
+// stored). They are zero when no such row exists, which makes the overlay drop
+// an approved request as malformed.
 func (d *DBRepository) List(ctx context.Context, f ListFilter) ([]Request, error) {
 	return d.list(ctx, f, nil, "")
 }

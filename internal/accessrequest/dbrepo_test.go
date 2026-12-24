@@ -389,13 +389,15 @@ func TestDBRepositoryContract(t *testing.T) {
 		r, err := repo.Update(ctx, r)
 		require.NoError(t, err)
 		assert.Equal(t, StateApproved, r.State)
+		assert.Equal(t, approver.PublicId, r.DecidedBy, "Update returns the approver")
 		assert.EqualValues(t, 2, r.Version)
 		assert.WithinDuration(t, exp, r.ExpiresAt, time.Second)
 		decided, err := repo.List(ctx, ListFilter{ScopeId: scope.PublicId, ApproverId: approver.PublicId})
 		require.NoError(t, err)
 		require.Len(t, decided, 1)
 		assert.Equal(t, approver.PublicId, decided[0].DecidedBy)
-		r.State, r.DecidedBy = StateRevoked, approver.PublicId
+		// revoke by another user: the database keeps reporting the approver
+		r.State, r.DecidedBy = StateRevoked, other.PublicId
 		r, err = repo.Update(ctx, r)
 		require.NoError(t, err)
 		// The approver stays visible after revocation, on Get and List.
@@ -406,6 +408,31 @@ func TestDBRepositoryContract(t *testing.T) {
 		require.Len(t, revoked, 1)
 		assert.Equal(t, approver.PublicId, revoked[0].DecidedBy)
 		assert.Equal(t, StateRevoked, r.State)
+
+		// a denial shows the denier on Update, Get and List
+		denied := newReq("ar_trans_00005")
+		assert.Empty(t, denied.DecidedBy, "pending")
+		denied.State, denied.DecidedBy = StateDenied, other.PublicId
+		denied, err = repo.Update(ctx, denied)
+		require.NoError(t, err)
+		assert.Equal(t, other.PublicId, denied.DecidedBy)
+		got, err := repo.Get(ctx, denied.Id)
+		require.NoError(t, err)
+		assert.Equal(t, other.PublicId, got.DecidedBy)
+		assert.False(t, got.DecidedAt.IsZero())
+		byDenier, err := repo.List(ctx, ListFilter{ScopeId: scope.PublicId, ApproverId: other.PublicId})
+		require.NoError(t, err)
+		require.Len(t, byDenier, 1)
+		assert.Equal(t, denied.Id, byDenier[0].Id)
+		assert.False(t, byDenier[0].DecidedAt.IsZero())
+
+		// expired without ever being approved: no decision
+		expired := newReq("ar_trans_00006")
+		expired.State = StateExpired
+		expired, err = repo.Update(ctx, expired)
+		require.NoError(t, err)
+		assert.Empty(t, expired.DecidedBy)
+		assert.True(t, expired.DecidedAt.IsZero())
 
 		// a terminal request can never change again
 		back := r
