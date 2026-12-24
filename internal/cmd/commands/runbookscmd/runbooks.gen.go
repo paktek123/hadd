@@ -79,7 +79,7 @@ func (c *Command) Help() string {
 
 	default:
 
-		helpStr = helpMap["base"]()
+		helpStr = c.extraHelpFunc(helpMap)
 
 	}
 
@@ -89,6 +89,7 @@ func (c *Command) Help() string {
 }
 
 var flagsMap = map[string][]string{
+
 	"list": {"scope-id", "filter"},
 
 	"read": {"id"},
@@ -147,11 +148,13 @@ func (c *Command) Run(args []string) int {
 
 	if strutil.StrListContains(flagsMap[c.Func], "scope-id") {
 		switch c.Func {
+
 		case "list":
 			if c.FlagScopeId == "" {
 				c.PrintCliError(errors.New("Scope ID must be passed in via -scope-id or HADD_SCOPE_ID"))
 				return base.CommandUserError
 			}
+
 		}
 	}
 
