@@ -25,12 +25,12 @@ func init() {
 // refused.
 type InputDecoder func(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any) (SessionConfig, []HandleOption, error)
 
-// decodeInput is the installed decoder. The default refuses everything: with
-// no decoder there is no host key policy, so nothing may be relayed.
 // newSessionReporter builds the reporter of a session whose input names none.
 // Tests replace it.
 var newSessionReporter = NewEventReporter
 
+// decodeInput is the installed decoder. The default refuses everything: with
+// no decoder there is no host key policy, so nothing may be relayed.
 var decodeInput InputDecoder = func(ctx context.Context, _ proxy.DecryptFn, _ *anypb.Any) (SessionConfig, []HandleOption, error) {
 	const op = "ssh.defaultDecoder"
 	return SessionConfig{}, nil, errors.New(ctx, errors.InvalidParameter, op, "ssh sessions are not yet supported: no session input decoder")
