@@ -391,3 +391,6 @@ events {
 
 Delivery is best-effort: entries still queued when the process is killed
 (rather than shut down normally) are lost.
+- While a sink is losing events, the controller or worker writes a warning with
+  the count, at most once a minute, when the next event arrives. A `udp` syslog
+  message over 2048 bytes is dropped.
