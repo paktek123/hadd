@@ -86,7 +86,14 @@ policy_engine {
 ```
 
 A deny is remembered for the same input for up to `cache_ttl`, which protects
-the authorizer from repeated denied requests. An allow is never cached.
+the authorizer from repeated denied requests. An allow is never cached. A cached
+deny is audited like any other.
+
+"Same input" means every field except `request_time`. A policy that depends on
+the time can therefore keep denying for up to `cache_ttl` (at most 5 seconds)
+after it would have started to allow. For example, with `cache_ttl = "3s"` a
+user refused just before the on-call window opens can be refused for up to
+3 seconds after it opens.
 
 ### Refusals (fail closed)
 
