@@ -258,8 +258,6 @@ an `api.site` setting; set it if your account is not on the default US site.
 
 - Network sinks are best-effort and can never satisfy `delivery_guarantee =
   enforced`; entries still queued when the process is killed are lost.
-- Requests are bounded: the `http` body is at most 8 MiB and the response read
-  at most 4 KiB; `http` and `syslog` timeouts default to 10s and 5s.
 - The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
   resolvable hostname.
 - The queue in front of a network sink is bounded in entries and bytes. When it
