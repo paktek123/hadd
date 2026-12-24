@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* access requests: the controller now runs the expiry sweeper every minute while `access_requests` is enabled, so due requests move to `expired`, the `access-request.expire` audit event is emitted and notifier destinations are told. Before, the sweeper was never started. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 
 ## 0.22.2 (2026/12/23)
 
