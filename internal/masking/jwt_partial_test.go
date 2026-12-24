@@ -38,3 +38,24 @@ func TestLongJWTDoesNotPassThrough(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, blob, out)
 }
+
+// However the stream is cut, an unfinished token is masked at Close and counted
+// as a jwt.
+func TestUnterminatedJWTAtClose(t *testing.T) {
+	head := "eyJhbGciOiJIUzI1NiJ9."
+	for _, tail := range []string{"", "e", "ey", "eyJ", "eyJzdWIiOiIxIn0"} {
+		for cut := 0; cut <= len(tail); cut++ {
+			var out bytes.Buffer
+			counts := map[string]int{}
+			r, err := New(&out, WithOnRedact(func(d string, n int) { counts[d] += n }))
+			require.NoError(t, err)
+			_, err = r.Write([]byte("x " + head + tail[:cut]))
+			require.NoError(t, err)
+			_, err = r.Write([]byte(tail[cut:]))
+			require.NoError(t, err)
+			require.NoError(t, r.Close())
+			assert.NotContains(t, out.String(), head, "%q cut %d", tail, cut)
+			assert.Equal(t, map[string]int{"jwt": 1}, counts, "%q cut %d", tail, cut)
+		}
+	}
+}
