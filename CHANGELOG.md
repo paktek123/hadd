@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* security: the worker's kubernetes relay copies raw bytes and no longer opens its own TLS connection to the API server, so it never sees the client's credentials or API traffic. No worker selects the handler yet. Refs [#26](https://github.com/paktek123/hadd/issues/26)
 
 ## 0.22.2 (2026/12/23)
 
