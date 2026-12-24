@@ -98,8 +98,7 @@ $ hadd access-requests create -scope-id p_1234567890 \
     -justification 'change window, ticket 1234'
 ```
 
-`-grant` may be repeated. `create` has no `-name` or `-description`; its
-generated `-h` example mentions them and should be ignored. With
+`-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
 (`pending`), `decided_by`, `version`, `created_time` and, once decided,
@@ -118,6 +117,10 @@ A requester sees only their own requests. A caller who holds the approve grant
 for the scope sees every request in it. A request the caller may not see
 is reported as `access request not found`. `list` takes exactly one scope;
 `-recursive` is refused with `a single scope id is required`.
+
+`list` accepts `-filter`, an expression over the fields of each item, for
+example `-filter '"/item/state" == "pending"'`. An expression that cannot be
+parsed is refused with `invalid filter`.
 
 ### Approve, deny and cancel
 
@@ -163,7 +166,7 @@ Only an approved, unexpired request can be revoked; anything else answers
 | Request already decided, cancelled, revoked or expired | `invalid request` |
 | Stale or missing version on approve, deny, cancel or revoke | `version conflict` |
 | Unknown id, or a request the caller may not see | `access request not found` |
-| `access_requests` absent or `enabled = false` | the API is not registered; the commands report a server error |
+| `access_requests` absent or `enabled = false` | the API is not registered and the commands report a server error; requests approved earlier grant nothing |
 
 ### Walk-through: incident access
 
@@ -207,7 +210,7 @@ access_requests {
 
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
-| `enabled` | bool | `false` | When `false`, nothing is built and the API is not registered. | `true` |
+| `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
 | `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the approved duration. | `"1h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
@@ -235,6 +238,11 @@ decided within 24 hours expires.
   `access-request.overlay-authorized` and `access-request.notify-failed`.
   Event fields are `Type`, `RequestId`, `RequesterId`, `ApproverId`, `Grants`,
   `At` and `NotAfter`.
+* The events go to the audit sinks, not the system event stream, one record per
+  event, with these fields in the request operation. A grant that is not in the
+  `actions=authorize-session` form is written as `not-shown`. If the record
+  cannot be written, the operation is refused. With audit events turned off in
+  the `events` configuration, no record is written.
 * The justification is untrusted text. It is never placed in an audit event or
   an error.
 

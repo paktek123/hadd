@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paktek123/hadd/internal/bsr"
 	"github.com/paktek123/hadd/internal/bsr/convert/internal/asciicast"
@@ -101,6 +102,21 @@ func sshChannelToAsciicast(ctx context.Context, requestScanner *bsr.ChunkScanner
 	// After that it should just be creating asciicast.Event for each DataChunk.
 	enc := json.NewEncoder(w)
 	var wroteHeader bool
+	// Data chunks are cut wherever the network cut the stream, which can be in
+	// the middle of a multi byte character. An asciicast event holds a JSON
+	// string, so the incomplete tail is carried into the next event.
+	var pending []byte
+	var pendingTs float64
+	writeOutput := func(ts float64, data []byte) error {
+		if len(data) == 0 {
+			return nil
+		}
+		e, err := asciicast.NewEvent(asciicast.Output, ts, data)
+		if err != nil {
+			return err
+		}
+		return enc.Encode(e)
+	}
 	if err := bsr.ChunkWalk(ctx, messagesScanner, func(ctx context.Context, c bsr.Chunk) error {
 		switch c.GetProtocol() {
 		case ssh.Protocol:
@@ -122,14 +138,12 @@ func sshChannelToAsciicast(ctx context.Context, requestScanner *bsr.ChunkScanner
 				cc := c.(*ssh.DataChunk)
 				tt := cc.GetTimestamp().AsTime()
 				ts := float64(tt.Sub(time.Time(header.Timestamp))) / float64(time.Second)
-				data := cc.Data
+				data := append(pending, cc.Data...)
 
-				e, err := asciicast.NewEvent(asciicast.Output, ts, data)
-				if err != nil {
-					return err
-				}
-
-				if err := enc.Encode(e); err != nil {
+				n := completeUTF8Len(data)
+				// Copy: data may share its array with the chunk.
+				pending, pendingTs = append([]byte(nil), data[n:]...), ts
+				if err := writeOutput(ts, data[:n]); err != nil {
 					return err
 				}
 			}
@@ -138,6 +152,11 @@ func sshChannelToAsciicast(ctx context.Context, requestScanner *bsr.ChunkScanner
 			return ErrUnsupportedProtocol
 		}
 	}); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	// The stream ended inside a character: keep what was recorded.
+	if err := writeOutput(pendingTs, pending); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -152,4 +171,19 @@ func sshChannelToAsciicast(ctx context.Context, requestScanner *bsr.ChunkScanner
 		r = io.NopCloser(w)
 	}
 	return r, nil
+}
+
+// completeUTF8Len returns the length of the prefix of b that does not end in
+// the middle of a UTF-8 encoded character. Bytes that are not valid UTF-8 are
+// not held back.
+func completeUTF8Len(b []byte) int {
+	for i := len(b) - 1; i >= 0 && i > len(b)-utf8.UTFMax; i-- {
+		if utf8.RuneStart(b[i]) {
+			if utf8.FullRune(b[i:]) {
+				break
+			}
+			return i
+		}
+	}
+	return len(b)
 }
