@@ -144,6 +144,14 @@ func TestListFilter(t *testing.T) {
 	resp, err = list(`"/item/state" == "approved"`)
 	require.NoError(t, err)
 	assert.Empty(t, resp.Items)
+	// another field, matched by its JSON name
+	resp, err = list(`"/item/requester_id" == "` + requester.Id + `"`)
+	require.NoError(t, err)
+	assert.Len(t, resp.Items, 1)
+	// a field that does not exist matches nothing
+	resp, err = list(`"/item/no_such_field" == "pending"`)
+	require.NoError(t, err)
+	assert.Empty(t, resp.Items)
 	_, err = list(`CANARY ==`)
 	assert.Equal(t, codes.InvalidArgument, code(err))
 	assert.NotContains(t, err.Error(), "CANARY")
