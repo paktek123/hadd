@@ -38,6 +38,7 @@ fork, which is independent of HashiCorp.
 * security: the runbook script lint checks the `RB_` variables that a run actually exports, and parameters nested in another expansion. Before, an unquoted `$RB_HOST` passed. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * security: masking no longer lets a JSON Web Token longer than the 4 KiB match limit through unmasked when it arrives in several chunks. The stream is stopped instead, as it already was when the token arrived in one piece. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * security: a guardrail deny or review rule is no longer evaded by leading blanks or by putting the command on a later line. Each line, without leading blanks, is checked too. Refs [#88](https://github.com/paktek123/hadd/issues/88)
+* fix: notification emails with many or long recipient addresses fold the `To` header, so they no longer exceed the SMTP line limit. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 
 ## 0.22.2 (2026/12/23)
 
