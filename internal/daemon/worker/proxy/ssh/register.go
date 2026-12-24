@@ -25,6 +25,10 @@ func init() {
 // refused.
 type InputDecoder func(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any) (SessionConfig, []HandleOption, error)
 
+// newSessionReporter builds the reporter of a session whose input names none.
+// Tests replace it.
+var newSessionReporter = NewEventReporter
+
 // decodeInput is the installed decoder. The default refuses everything: with
 // no decoder there is no host key policy, so nothing may be relayed.
 var decodeInput InputDecoder = func(ctx context.Context, _ proxy.DecryptFn, _ *anypb.Any) (SessionConfig, []HandleOption, error) {
@@ -97,6 +101,10 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("masking is required but unavailable"), errors.WithCode(errors.InvalidParameter)))
 		}
 		opts = append(opts, mo...)
+	}
+	// Host key failures and refusals are security events: always report them.
+	if cfg.Reporter == nil {
+		cfg.Reporter = newSessionReporter()
 	}
 	return func() {
 		// HandleSession validates again, closes conn and reports refusals.

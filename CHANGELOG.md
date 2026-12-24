@@ -11,6 +11,7 @@ fork, which is independent of HashiCorp.
 * controller: the masking and guardrails rule sets a session needs are now decided by `required_for` selectors held in the rule set holder and matched against the stored target id, replacing a stub that required nothing. A reload that names no selector keeps the previous one, and the reload audit event records each selector's scope and target count. No configuration sets a selector yet, so behaviour is unchanged. (Refs [#569](https://github.com/paktek123/hadd/issues/569), [#570](https://github.com/paktek123/hadd/issues/570))
 * controller: add a fail-closed parser that validates masking and guardrail rule stanzas and their `required_for` value. The `masking_rules` and `guardrail_rules` configuration blocks are still refused. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
 * controller: add the count of `required_for` target ids that name no existing target, to be reported when rule sets load. Nothing calls it yet. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
+* worker ssh: fix upstream host key verification failures and refused sessions not being recorded. The event reporter was never installed on the registered ssh handler; it now writes the `ssh_upstream_host_key_verification_failed` and `ssh_session_rejected` events. (Refs [#243](https://github.com/paktek123/hadd/issues/243))
 
 ## 0.22.2 (2026/12/23)
 
