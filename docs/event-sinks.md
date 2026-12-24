@@ -223,7 +223,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `url` | http, otlp | string | required | https only, no userinfo or fragment | `https://otel.example.com:4318` |
 | `token` | http | string | required | `env://NAME` or absolute `file://` | `env://SPLUNK_HEC_TOKEN` |
 | `format` | http | string | required | `hec` or `json` | `hec` |
-| `headers` | otlp | map | empty | at most 16, names `[A-Za-z0-9-]+`, values are secret references | `{ "Authorization" = "env://OTLP_TOKEN" }` |
+| `headers` | otlp | map | empty | at most 16, names `[A-Za-z0-9-]+`, unique ignoring case, not `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer` or `Connection`; values are secret references | `{ "Authorization" = "env://OTLP_TOKEN" }` |
 | `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
