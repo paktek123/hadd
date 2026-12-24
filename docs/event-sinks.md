@@ -346,6 +346,8 @@ network sink (`internal/event/sinkqueue`) is bounded in entries and bytes:
   failed when retries are exhausted, so the caller can stop rather than lose
   audit events silently (this mode is not used for network sinks);
 - `Close` returns an error wrapping `ErrDropped` when anything was ever lost.
+  A network sink includes entries that never reached the queue, such as a
+  syslog message too large for a UDP datagram, so shutdown reports them too.
 
 ## Configuration rules and examples
 

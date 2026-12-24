@@ -99,8 +99,16 @@ func (s *Sink) Dropped() uint64 { return s.b.Dropped() + s.rejected.Load() }
 // Sent is the number of entries delivered so far.
 func (s *Sink) Sent() uint64 { return s.b.Sent() }
 
-// Close flushes what it can until ctx ends.
-func (s *Sink) Close(ctx context.Context) error { return s.b.Close(ctx) }
+// Close flushes what it can until ctx ends. It returns an error wrapping
+// sinkqueue.ErrDropped when anything was lost, including entries that never
+// reached the queue (they could not be framed or arrived after Close).
+func (s *Sink) Close(ctx context.Context) error {
+	err := s.b.Close(ctx)
+	if s.rejected.Load() > 0 && (err == nil || errors.Is(err, sinkqueue.ErrDropped)) {
+		return fmt.Errorf("%w: %d", sinkqueue.ErrDropped, s.Dropped())
+	}
+	return err
+}
 
 // NewHTTP builds the pipeline for an http sink. cfg must already have passed
 // cfg.Validate's network checks; this function re-validates the http block, so
