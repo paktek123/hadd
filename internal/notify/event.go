@@ -29,7 +29,7 @@ var eventTypeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*$`)
 // Event is a notification payload. It must not carry secrets, credentials or
 // command text: only identifiers and a short human summary.
 type Event struct {
-	// Type is a lower-case dotted name such as "access_request.created".
+	// Type is a lower-case dotted name such as "access_request.requested".
 	Type      string    `json:"type"`
 	RequestID string    `json:"request_id"`
 	ScopeID   string    `json:"scope_id"`

@@ -132,7 +132,7 @@ A duplicate label gives `duplicate notifier "<name>"`.
    is registered. If the destination is invalid the API is not registered and a
    fixed-reason system event is written.
 3. A user runs `hadd access-requests create ...`. Expected result: the request is
-   created and the channel shows a message of type `access_request.created`
+   created and the channel shows a message of type `access_request.requested`
    with the request id.
 4. An approver approves the request. Expected result: the channel shows the
    approval message for the same request id (if `events` allows `approved`).
