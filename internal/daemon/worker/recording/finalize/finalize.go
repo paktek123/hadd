@@ -62,8 +62,9 @@ func New(s Scratch, sub Submitter) (*Finalizer, error) {
 // scratch data. When Submit reports anything other than StatusUploaded the
 // scratch data is kept and the Result is returned, with a non-nil error, for
 // the caller to report. After a successful upload a repeated call returns the
-// original Result without uploading again. Calls for one session run one at a
-// time, and a waiting call gives up when its context ends; calls for different
+// original Result without uploading again. Only successes are remembered: a
+// call that waited for one that failed tries the upload itself. Calls for one
+// session run one at a time, and a waiting call gives up when its context ends; calls for different
 // sessions do not wait for each other.
 func (f *Finalizer) Finalize(ctx context.Context, sessionID string) (upload.Result, error) {
 	for {

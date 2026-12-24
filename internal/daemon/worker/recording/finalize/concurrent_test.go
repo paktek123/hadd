@@ -6,6 +6,7 @@ package finalize
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/upload"
 	"github.com/stretchr/testify/assert"
@@ -39,10 +40,25 @@ func TestFinalize_SlowUploadDoesNotBlockOthers(t *testing.T) {
 		_, err := f.Finalize(context.Background(), "s_slow")
 		slow <- err
 	}()
-	<-sub.started
+	select {
+	case <-sub.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the slow upload did not start")
+	}
 
-	_, err = f.Finalize(context.Background(), "s_other")
-	require.NoError(t, err)
+	// Finalize the other session in the background, so that a lock held across
+	// uploads fails the test instead of hanging it.
+	other := make(chan error, 1)
+	go func() {
+		_, err := f.Finalize(context.Background(), "s_other")
+		other <- err
+	}()
+	select {
+	case err := <-other:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("a slow upload blocked another session")
+	}
 
 	// A second call for the busy session gives up with its context.
 	ctx, cancel := context.WithCancel(context.Background())
