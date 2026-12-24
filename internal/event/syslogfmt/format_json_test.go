@@ -5,6 +5,7 @@ package syslogfmt
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -30,4 +31,14 @@ func TestFormatKeepsJSONValid(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(in), &want))
 	require.NoError(t, json.Unmarshal([]byte(body), &got))
 	assert.Equal(t, want, got)
+}
+
+func TestBodyBranches(t *testing.T) {
+	for _, r := range []rune{0x85, 0x2029, 0x2066} {
+		got := body(`{"m":"a` + string(r) + `b"}`)
+		assert.Equal(t, fmt.Sprintf(`{"m":"a\u%04xb"}`, r), got)
+	}
+	// Text that is not JSON gets the ordinary escaping.
+	in := "not json \\ a\nb"
+	assert.Equal(t, escape(in, ""), body(in))
 }
