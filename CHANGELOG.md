@@ -36,6 +36,7 @@ fork, which is independent of HashiCorp.
 * fix: one slow session recording upload no longer blocks finishing every other recording on the worker. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 * fix: finishing a session recording now syncs every recording file to disk before marking it finished, so a power loss cannot leave a finished marker on truncated data. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 * security: the runbook script lint checks the `RB_` variables that a run actually exports, and parameters nested in another expansion. Before, an unquoted `$RB_HOST` passed. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* security: masking no longer lets a JSON Web Token longer than the 4 KiB match limit through unmasked when it arrives in several chunks. The stream is stopped instead, as it already was when the token arrived in one piece. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 
 ## 0.22.2 (2026/12/23)
 
