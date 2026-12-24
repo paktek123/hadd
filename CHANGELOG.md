@@ -50,6 +50,7 @@ fork, which is independent of HashiCorp.
 * security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * security: a card number, AWS access key or JWT preceded by a terminal colour code is now masked. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * fix: the runbook audit event records the commit SHA and parameter names of a create or update. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
 ## 0.22.2 (2026/12/23)
 
