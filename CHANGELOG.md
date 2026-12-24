@@ -41,6 +41,7 @@ fork, which is independent of HashiCorp.
 * fix: notification emails with many or long recipient addresses fold the `To` header, so they no longer exceed the SMTP line limit. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 * security: the worker's limit on blocked SSH commands now holds for the whole session. Reconnecting used to start the count again. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 * security: the worker's kubernetes relay copies raw bytes and no longer opens its own TLS connection to the API server, so it never sees the client's credentials or API traffic. No worker selects the handler yet. Refs [#26](https://github.com/paktek123/hadd/issues/26)
+* worker: add the fail-closed rule that will pick the proxy handler from the session input, endpoint and rule sets. Nothing calls it yet. Refs [#411](https://github.com/paktek123/hadd/issues/411)
 
 ## 0.22.2 (2026/12/23)
 
