@@ -17,5 +17,13 @@ func TestSinkConfig_Validate_NetworkSinksRefuseTextFormat(t *testing.T) {
 		err := c.Validate()
 		assert.ErrorIs(t, err, ErrInvalidParameter)
 		assert.ErrorContains(t, err, "need a JSON format")
+
+		// The same sink with a JSON format is accepted.
+		c.Format = JSONSinkFormat
+		// (This package registers no network transport, so Validate may
+		// still refuse for that reason.)
+		if err := c.Validate(); err != nil {
+			assert.NotContains(t, err.Error(), "need a JSON format")
+		}
 	}
 }

@@ -129,6 +129,7 @@ address or secret reference):
 | `client_cert_file` without `client_key_file` | `client_cert_file and client_key_file must be set together` |
 | `allow_private_cidrs = ["0.0.0.0/0"]` | `allow_private_cidrs must not contain a wildcard prefix` |
 | `otlp` with `batch_size = 5000` | `otlp batch_size must be between 1 and 1000` |
+| `http` or `otlp` with `format = "hclog-text"` | `http sinks need a JSON format, not hclog-text` (or `otlp sinks ...`; here `invalid parameter` comes after the text) |
 | unknown key such as `skip_verify` | the configuration fails to parse |
 
 End-to-end walk-through (use case 1): add the `otlp` sink from the example in
