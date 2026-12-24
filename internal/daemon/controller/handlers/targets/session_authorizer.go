@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/target"
 )
@@ -37,7 +38,7 @@ func (s Service) WithSessionAuthorizer(a SessionAuthorizer) Service {
 // authorizer allowed the request. Every other outcome, including errors,
 // timeouts and invalid responses, is the generic forbidden error: the client
 // never learns the reason.
-func (s Service) externalAuthorize(ctx context.Context, requestID, userID string, scope *scopes.ScopeInfo, t target.Target, hostID string) error {
+func (s Service) externalAuthorize(ctx context.Context, requestID, userID string, accountID *string, scope *scopes.ScopeInfo, t target.Target, hostID string) error {
 	if s.sessionAuthorizer == nil {
 		return nil
 	}
@@ -54,6 +55,19 @@ func (s Service) externalAuthorize(ctx context.Context, requestID, userID string
 		in.ScopeIDs = []string{scope.GetId()}
 	} else if pid := t.GetProjectId(); pid != "" {
 		in.ScopeIDs = []string{pid}
+	}
+	// The organization of the target's project, so that a policy keyed on an
+	// organization id matches.
+	if oid := scope.GetParentScopeId(); oid != "" {
+		in.ScopeIDs = append(in.ScopeIDs, oid)
+	}
+	if accountID != nil {
+		in.AccountID = *accountID
+	}
+	// The controller resolves this from the connection, honouring
+	// X-Forwarded-For only from the listener's trusted proxies.
+	if ri, ok := event.RequestInfoFromContext(ctx); ok && ri != nil {
+		in.SourceIP = ri.ClientIp
 	}
 	d, _ := s.sessionAuthorizer.Authorize(ctx, requestID, true, in)
 	if d != policyhook.Allow {

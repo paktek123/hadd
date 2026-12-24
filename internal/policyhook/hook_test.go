@@ -43,7 +43,7 @@ func (r *recEmitter) events() []Event {
 func input() Input {
 	return Input{
 		PrincipalID: "u_1234567890", UserID: "u_1234567890", AccountID: "acctpw_1234567890",
-		GroupIDs: []string{"g_1"}, RoleIDs: []string{"r_1"}, TargetID: "ttcp_1234567890", TargetType: "tcp",
+		TargetID: "ttcp_1234567890", TargetType: "tcp",
 		ScopeIDs: []string{"p_1", "o_1", "global"}, HostID: "hst_1", Action: "authorize-session",
 		RequestTime: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), SourceIP: "198.51.100.7",
 	}

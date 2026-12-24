@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/target/targettest"
 	"github.com/paktek123/hadd/internal/target/targettest/store"
@@ -35,12 +36,12 @@ func TestExternalAuthorize(t *testing.T) {
 	scope := &scopes.ScopeInfo{Id: "p_1234567890"}
 
 	t.Run("no authorizer configured is a no-op", func(t *testing.T) {
-		require.NoError(t, Service{}.externalAuthorize(ctx, "req", "u_1", scope, tgt, "hst_1"))
-		require.NoError(t, Service{}.WithSessionAuthorizer(nil).externalAuthorize(ctx, "req", "u_1", scope, tgt, "hst_1"))
+		require.NoError(t, Service{}.externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "hst_1"))
+		require.NoError(t, Service{}.WithSessionAuthorizer(nil).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "hst_1"))
 	})
 	t.Run("allow continues and input is minimal", func(t *testing.T) {
 		f := &fakeAuthorizer{d: policyhook.Allow}
-		require.NoError(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", scope, tgt, "hst_1"))
+		require.NoError(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "hst_1"))
 		assert.Equal(t, 1, f.called)
 		assert.Equal(t, "req", f.gotReq)
 		assert.True(t, f.gotG, "authorizer is only consulted after grants allowed")
@@ -50,18 +51,29 @@ func TestExternalAuthorize(t *testing.T) {
 		assert.Equal(t, "authorize-session", f.gotIn.Action)
 		assert.Equal(t, []string{"p_1234567890"}, f.gotIn.ScopeIDs)
 	})
+	t.Run("source ip, account and organization are sent", func(t *testing.T) {
+		f := &fakeAuthorizer{d: policyhook.Allow}
+		rctx, err := event.NewRequestInfoContext(ctx, &event.RequestInfo{Id: "i", EventId: "e", ClientIp: "203.0.113.7"})
+		require.NoError(t, err)
+		acct := "acct_1234567890"
+		orgScope := &scopes.ScopeInfo{Id: "p_1234567890", ParentScopeId: "o_1234567890"}
+		require.NoError(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(rctx, "req", "u_1", &acct, orgScope, tgt, ""))
+		assert.Equal(t, "203.0.113.7", f.gotIn.SourceIP)
+		assert.Equal(t, acct, f.gotIn.AccountID)
+		assert.Equal(t, []string{"p_1234567890", "o_1234567890"}, f.gotIn.ScopeIDs)
+	})
 	t.Run("deny is a generic forbidden error", func(t *testing.T) {
 		f := &fakeAuthorizer{d: policyhook.Deny}
-		err := Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", scope, tgt, "")
+		err := Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, "")
 		require.Error(t, err)
 		assert.NotContains(t, err.Error(), "deny")
 	})
 	t.Run("zero decision is deny", func(t *testing.T) {
 		f := &fakeAuthorizer{}
-		require.Error(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", scope, tgt, ""))
+		require.Error(t, Service{}.WithSessionAuthorizer(f).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, ""))
 	})
 	t.Run("typed nil hook fails closed", func(t *testing.T) {
 		var h *policyhook.Hook
-		require.Error(t, Service{}.WithSessionAuthorizer(h).externalAuthorize(ctx, "req", "u_1", scope, tgt, ""))
+		require.Error(t, Service{}.WithSessionAuthorizer(h).externalAuthorize(ctx, "req", "u_1", nil, scope, tgt, ""))
 	})
 }
