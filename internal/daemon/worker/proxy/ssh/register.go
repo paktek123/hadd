@@ -103,6 +103,7 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("guardrails are required but unavailable"), errors.WithCode(errors.InvalidParameter)))
 		}
 		opts = append(opts, gopts...)
+		opts = append(opts, withSessionBlockCount(cfg.Authorization.Expiry))
 	}
 	if cfg.Masking != nil {
 		// Fail closed: a session that must be masked is never relayed unless
