@@ -68,6 +68,18 @@ func HelpMap(resType string) map[string]func() string {
 		},
 
 		"create": func() string {
+			// Access requests have no name or description.
+			if resType == "access request" {
+				return base.WrapForHelpText([]string{
+					"Usage: hadd access-requests create [options] [args]",
+					"",
+					"  Create an access request. Example:",
+					"",
+					`    $ hadd access-requests create -scope-id p_1234567890 -grant 'ids=*;type=target;actions=authorize-session' -duration-seconds 1h -justification 'incident 42'`,
+					"",
+					"",
+				})
+			}
 			return base.WrapForHelpText(subtype([]string{
 				"Usage: hadd {{hyphentypes}} create [options] [args]",
 				"",

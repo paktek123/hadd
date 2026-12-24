@@ -165,8 +165,26 @@ func TestMasking_FailureDeliversNothing(t *testing.T) {
 	// the detector panics on the first scan: no byte may reach the client.
 	ft := newFakeTarget(t)
 	p := &fakeMaskPolicy{hash: "h1", opts: []masking.Option{masking.WithDetectors(panicDetector{})}}
-	got, _ := runEcho(t, newMaskingUpstream(ft, p), "key="+canaryKey+"\n")
-	assert.Empty(t, got)
+	client, _ := startServe(t, context.Background(), okAuth(), newMaskingUpstream(ft, p))
+	sess, err := client.NewSession()
+	require.NoError(t, err)
+	stdin, err := sess.StdinPipe()
+	require.NoError(t, err)
+	stdout, err := sess.StdoutPipe()
+	require.NoError(t, err)
+	_, err = sess.SendRequest("exec", true, nil)
+	require.NoError(t, err)
+	// The failure closes the channel, so later writes and closes may error.
+	_, _ = stdin.Write([]byte("key=" + canaryKey + "\n"))
+	_ = stdin.Close()
+	got := make(chan []byte, 1)
+	go func() { b, _ := io.ReadAll(stdout); got <- b }()
+	select {
+	case b := <-got:
+		assert.Empty(t, b)
+	case <-time.After(10 * time.Second):
+		t.Fatal("read did not finish")
+	}
 	select {
 	case <-ft.closed:
 	case <-time.After(5 * time.Second):
