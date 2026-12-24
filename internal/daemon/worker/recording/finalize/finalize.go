@@ -38,8 +38,10 @@ type Finalizer struct {
 	scratch Scratch
 	sub     Submitter
 
-	mu   sync.Mutex
-	done map[string]upload.Result
+	// mu guards the maps only, never an upload.
+	mu     sync.Mutex
+	done   map[string]upload.Result
+	active map[string]chan struct{}
 }
 
 // New creates a Finalizer. Both collaborators are required.
@@ -50,7 +52,7 @@ func New(s Scratch, sub Submitter) (*Finalizer, error) {
 	case sub == nil:
 		return nil, errors.New("finalize: submitter is required")
 	}
-	return &Finalizer{scratch: s, sub: sub, done: map[string]upload.Result{}}, nil
+	return &Finalizer{scratch: s, sub: sub, done: map[string]upload.Result{}, active: map[string]chan struct{}{}}, nil
 }
 
 // Finalize finishes, uploads and cleans up the recording for sessionID.
@@ -60,12 +62,36 @@ func New(s Scratch, sub Submitter) (*Finalizer, error) {
 // scratch data. When Submit reports anything other than StatusUploaded the
 // scratch data is kept and the Result is returned, with a non-nil error, for
 // the caller to report. After a successful upload a repeated call returns the
-// original Result without uploading again.
+// original Result without uploading again. Only successes are remembered: a
+// call that waited for one that failed tries the upload itself. Calls for one
+// session run one at a time, and a waiting call gives up when its context ends; calls for different
+// sessions do not wait for each other.
 func (f *Finalizer) Finalize(ctx context.Context, sessionID string) (upload.Result, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if res, ok := f.done[sessionID]; ok {
-		return res, nil
+	for {
+		f.mu.Lock()
+		if res, ok := f.done[sessionID]; ok {
+			f.mu.Unlock()
+			return res, nil
+		}
+		other, busy := f.active[sessionID]
+		if !busy {
+			release := make(chan struct{})
+			f.active[sessionID] = release
+			f.mu.Unlock()
+			defer func() {
+				f.mu.Lock()
+				delete(f.active, sessionID)
+				f.mu.Unlock()
+				close(release)
+			}()
+			break
+		}
+		f.mu.Unlock()
+		select {
+		case <-other:
+		case <-ctx.Done():
+			return upload.Result{}, fmt.Errorf("finalize: recording %q: %w", sessionID, ctx.Err())
+		}
 	}
 	if err := f.scratch.Finish(sessionID); err != nil {
 		return upload.Result{}, fmt.Errorf("finalize: finish recording %q: %w", sessionID, err)
@@ -89,6 +115,8 @@ func (f *Finalizer) Finalize(ctx context.Context, sessionID string) (upload.Resu
 	if err := f.scratch.Discard(sessionID); err != nil && !errors.Is(err, scratch.ErrNotFound) {
 		return res, fmt.Errorf("finalize: discard recording %q: %w", sessionID, err)
 	}
+	f.mu.Lock()
 	f.done[sessionID] = res
+	f.mu.Unlock()
 	return res, nil
 }
