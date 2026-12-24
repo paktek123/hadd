@@ -142,8 +142,11 @@ curl -H "Authorization: Bearer <token>" -X PATCH https://hadd.example.com/v1/run
 curl -H "Authorization: Bearer <token>" -X DELETE https://hadd.example.com/v1/runbooks/rb_1234567890
 ```
 
-A `PATCH` replaces the whole definition, so send every field. `update_mask` is
-refused.
+A `PATCH` replaces the whole definition, so send every field. A partial update is
+refused with `partial updates are not supported; send the whole definition, which
+replaces the stored one`: the body, or an `update_mask`, must include `name`,
+`interpreter`, `commit_sha` and `script_path`. An optional field you leave out,
+such as `description`, is cleared.
 
 ### Go SDK
 
