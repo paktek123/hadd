@@ -11,10 +11,14 @@ What exists on main today. A kubernetes session does not work end to end yet.
 - Target type: `internal/target/kubernetes` with stored TLS trust material, and
   the controller handler in
   `internal/daemon/controller/handlers/targets/kubernetes`.
-- Controller: `AuthorizeConnection` builds the worker session input from the
-  stored target, and refuses a target without a CA certificate and server name.
-- Worker: the handler in `internal/daemon/worker/proxy/kube` is registered and
-  refuses a session whose input is missing or incomplete.
+- Controller: `AuthorizeConnection` calls the builder of the worker session
+  input, but refuses every kubernetes session: the builder wiring expects a
+  `tcp://` session endpoint and the stored endpoint is `kubernetes://`.
+- Worker: the handler in `internal/daemon/worker/proxy/kube` is registered but
+  never selected, because `proxy.GetHandler` returns only the tcp handler. The
+  tcp handler ignores the session input, so it would not check the stored CA or
+  server name. The controller refusal must not be lifted before the worker
+  selects this handler.
 - CLI: `hadd connect kube` exists
   (`internal/cmd/commands/connect/kube.go`).
 
@@ -25,8 +29,9 @@ client's TLS handshake would therefore arrive inside the worker's TLS session.
 This design describes a TLS-transparent byte proxy. Which side terminates TLS
 is an open security decision (#26).
 
-Not done: the `ca_certificate` and `tls_server_name` API attributes (#406) and
-an end-to-end test (#339).
+Not done: the `ca_certificate` and `tls_server_name` API attributes (#406).
+`internal/tests/api/kubeproxy` checks end to end that a kubernetes session is
+refused and the API server is not dialled.
 
 ## Summary
 
