@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * worker: the tcp proxy now refuses a session that carries masking or guardrail rule sets, which it cannot enforce, instead of relaying it unmasked. No configuration delivers rule sets yet. (Refs [#497](https://github.com/paktek123/hadd/issues/497), [#411](https://github.com/paktek123/hadd/issues/411))
 * tests: an end-to-end test drives an access request against a test controller: no session access before approval or while pending, the requester cannot approve, and approval grants the session. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 * runbooks: fix every update over HTTP (SDK, `hadd runbooks update` and `PATCH`) being refused because of the field mask the HTTP gateway adds; partial updates are still refused. An end-to-end test now covers the definition lifecycle. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* cli: register `hadd runbooks list`, which was documented and implemented but not available. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 
 ## 0.22.2 (2026/12/23)
 

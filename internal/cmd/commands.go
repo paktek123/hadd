@@ -1257,6 +1257,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "read",
 			}
 		}),
+		"runbooks list": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list",
+			}
+		}),
 		"runbooks delete": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &runbookscmd.Command{
 				Command: base.NewCommand(ui, opts...),
