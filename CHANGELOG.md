@@ -9,7 +9,6 @@ fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 * fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
-* fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
 
 ## 0.22.2 (2026/12/23)
 

@@ -73,3 +73,48 @@ func TestHostKeyAlgorithmsSelectTheTrustedKey(t *testing.T) {
 		})
 	}
 }
+
+// With host CAs and pinned keys together, a certificate from another CA is
+// refused even though its plain key is pinned.
+func TestHostKeyAlgorithmsRefuseCertificateFromAnotherCA(t *testing.T) {
+	newSigner := func() ssh.Signer {
+		_, priv, err := ed25519.GenerateKey(rand.Reader)
+		require.NoError(t, err)
+		s, err := ssh.NewSignerFromKey(priv)
+		require.NoError(t, err)
+		return s
+	}
+	host, trusted, other := newSigner(), newSigner(), newSigner()
+	cert := &ssh.Certificate{Key: host.PublicKey(), CertType: ssh.HostCert, ValidPrincipals: []string{"127.0.0.1"}, ValidBefore: ssh.CertTimeInfinity}
+	require.NoError(t, cert.SignCert(rand.Reader, other))
+	certSigner, err := ssh.NewCertSigner(cert, host)
+	require.NoError(t, err)
+
+	policy := hostkey.Policy{
+		HostCAs:    []string{string(ssh.MarshalAuthorizedKey(trusted.PublicKey()))},
+		PinnedKeys: []string{string(ssh.MarshalAuthorizedKey(host.PublicKey()))},
+	}
+	cb, err := hostkey.New(policy)
+	require.NoError(t, err)
+	srv := &ssh.ServerConfig{NoClientAuth: true}
+	srv.AddHostKey(host)
+	srv.AddHostKey(certSigner)
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer l.Close()
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _, _, _ = ssh.NewServerConn(c, srv)
+	}()
+	c, err := net.Dial("tcp", l.Addr().String())
+	require.NoError(t, err)
+	defer c.Close()
+	_, _, _, err = ssh.NewClientConn(c, l.Addr().String(), &ssh.ClientConfig{
+		User: "u", HostKeyCallback: cb, HostKeyAlgorithms: hostKeyAlgorithms(policy),
+	})
+	assert.Error(t, err)
+}
