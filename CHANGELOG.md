@@ -6,6 +6,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
+* docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 * worker ssh: recorded sessions are now always masked with the built-in detectors, as the data masking RFC requires, and are refused when masking cannot be audited. Also fix delivered masking rule sets carrying no user id, which refused every such session. (Refs [#87](https://github.com/paktek123/hadd/issues/87))
 
 ## 0.22.2 (2026/12/23)
