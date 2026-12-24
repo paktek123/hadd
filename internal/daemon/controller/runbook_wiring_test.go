@@ -60,6 +60,18 @@ func TestRunbookSysEmitter(t *testing.T) {
 	assert.Contains(t, got, "host,lines")
 }
 
+// An event with no commit SHA and no parameter names carries neither key.
+func TestRunbookSysEmitter_OmitsEmptyFields(t *testing.T) {
+	var got []any
+	e := runbookSysEmitter{write: func(_ context.Context, _ event.Op, _ string, args ...any) { got = args }}
+	require.NoError(t, e.Emit(context.Background(), runbooks.WriteEvent{
+		Op: "delete", RunbookId: "rb_1", ScopeId: "global", PrincipalId: "u_1", Timestamp: time.Unix(0, 0),
+	}))
+	require.NotEmpty(t, got)
+	assert.NotContains(t, got, "commit_sha")
+	assert.NotContains(t, got, "param_names")
+}
+
 type userNoGrants struct{}
 
 func (userNoGrants) Caller(context.Context) (runbooks.Caller, error) {
