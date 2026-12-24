@@ -23,7 +23,8 @@ type TimedGrant struct {
 
 // Dropped explains why a request or one of its grants contributed nothing
 // although the request was approved and unexpired. It never contains the grant
-// string. GrantIndex is -1 when the whole request was malformed.
+// string. GrantIndex is -1 when the whole request was dropped, for example when
+// it is malformed, out of scope or its grants no longer match the approved hash.
 type Dropped struct {
 	RequestId  string
 	GrantIndex int

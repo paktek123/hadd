@@ -107,3 +107,18 @@ func argStrings(a []any) []string {
 	}
 	return out
 }
+
+func TestAccessRequestOverlayChangedGrantsGiveNothing(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	repo := accessrequest.NewMemRepositoryWithClock(func() time.Time { return now })
+	_, err := repo.Create(context.Background(), accessrequest.Request{
+		Id: "ar_1", RequesterId: "u_req", ScopeId: "p_1", Grants: []string{arGrant},
+		State: accessrequest.StateApproved, CreatedAt: now.Add(-2 * time.Hour), DecidedAt: now.Add(-time.Hour),
+		DecidedBy: "u_app", ExpiresAt: now.Add(time.Hour), Duration: time.Hour,
+		GrantHash: accessrequest.GrantHash([]string{"ids=*;type=host;actions=read"}),
+	})
+	require.NoError(t, err)
+	got, err := newAccessRequestOverlay(repo, arClock{now}, &accessrequest.RecordingEmitter{}).OverlayGrants(context.Background(), "u_req", "p_1")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
