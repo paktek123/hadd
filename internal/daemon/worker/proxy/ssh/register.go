@@ -10,6 +10,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/masking"
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
@@ -24,6 +25,10 @@ func init() {
 // (see DecodeSessionInput); until a decoder is installed every session is
 // refused.
 type InputDecoder func(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any) (SessionConfig, []HandleOption, error)
+
+// newSessionReporter builds the reporter of a session whose input names none.
+// Tests replace it.
+var newSessionReporter = NewEventReporter
 
 // decodeInput is the installed decoder. The default refuses everything: with
 // no decoder there is no host key policy, so nothing may be relayed.
@@ -71,6 +76,16 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	if err := applySessionRuleSets(controlCtx, &cfg, po.WithSessionRuleSets, po.WithSessionPrincipalId); err != nil {
 		return refuse(err)
 	}
+	// A recorded session is always masked with the built-in detectors, even
+	// with no rule set (docs/rfc/data-masking.md). Without the audit emitter or
+	// the principal it is refused, by maskingOptions and the audit aggregator
+	// (maskingwire.go).
+	if cfg.RecordingEnabled && cfg.Masking == nil {
+		cfg.Masking = &MaskingInput{
+			PrincipalID: po.WithSessionPrincipalId,
+			Session:     masking.SessionInfo{TargetID: cfg.TargetId},
+		}
+	}
 	if cfg.RecordingEnabled {
 		// Fail closed: a session that must be recorded is never relayed
 		// without a recording factory.
@@ -97,6 +112,10 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("masking is required but unavailable"), errors.WithCode(errors.InvalidParameter)))
 		}
 		opts = append(opts, mo...)
+	}
+	// Host key failures and refusals are security events: always report them.
+	if cfg.Reporter == nil {
+		cfg.Reporter = newSessionReporter()
 	}
 	return func() {
 		// HandleSession validates again, closes conn and reports refusals.
