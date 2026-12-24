@@ -9,6 +9,8 @@ fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 
+* fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
