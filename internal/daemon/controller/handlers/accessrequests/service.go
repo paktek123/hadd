@@ -230,8 +230,17 @@ func (s *Service) CancelAccessRequest(ctx context.Context, req *pbs.CancelAccess
 	return &pbs.CancelAccessRequestResponse{Item: toPB(r)}, nil
 }
 
-// RevokeAccessRequest is not supported: the service has no revoke operation
-// yet, so it is refused rather than accepted without effect.
-func (s *Service) RevokeAccessRequest(context.Context, *pbs.RevokeAccessRequestRequest) (*pbs.RevokeAccessRequestResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "revoking an access request is not yet supported")
+// RevokeAccessRequest ends an approved request before it expires. It needs the
+// explicit revoke grant, and the caller must be the requester or an approver of
+// the request's scope.
+func (s *Service) RevokeAccessRequest(ctx context.Context, req *pbs.RevokeAccessRequestRequest) (*pbs.RevokeAccessRequestResponse, error) {
+	a, _, err := s.load(ctx, req.GetId(), action.Revoke, req.GetVersion(), true)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.svc.Revoke(ctx, a, req.GetId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &pbs.RevokeAccessRequestResponse{Item: toPB(r)}, nil
 }
