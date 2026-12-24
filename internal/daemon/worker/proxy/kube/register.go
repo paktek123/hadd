@@ -65,7 +65,7 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("kubernetes session input invalid"), errors.WithCode(errors.InvalidParameter)))
 	}
 	return func() {
-		// Relay closes conn; a TLS verification failure relays nothing.
+		// Relay closes conn.
 		_ = p.Relay(dataCtx, conn)
 	}, nil
 }
