@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* controller: the masking and guardrails rule sets a session needs are now decided by `required_for` selectors held in the rule set holder and matched against the stored target id, replacing a stub that required nothing. A reload that names no selector keeps the previous one, and the reload audit event records each selector's scope and target count. No configuration sets a selector yet, so behaviour is unchanged. (Refs [#569](https://github.com/paktek123/hadd/issues/569), [#570](https://github.com/paktek123/hadd/issues/570))
 * controller: add a fail-closed parser that validates masking and guardrail rule stanzas and their `required_for` value. The `masking_rules` and `guardrail_rules` configuration blocks are still refused. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
 
 ## 0.22.2 (2026/12/23)
