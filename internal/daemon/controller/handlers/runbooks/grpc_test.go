@@ -68,6 +68,15 @@ func TestGRPC_ReadAndDelete(t *testing.T) {
 		lr, err := g.ListRunbooks(asCaller(adm), &services.ListRunbooksRequest{ScopeId: scopeA})
 		require.NoError(t, err)
 		assert.Len(t, lr.Items, 1)
+		none, err := g.ListRunbooks(asCaller(adm), &services.ListRunbooksRequest{ScopeId: scopeA, Filter: `"/item/name" == "no-such-runbook"`})
+		require.NoError(t, err)
+		assert.Empty(t, none.Items)
+		one, err := g.ListRunbooks(asCaller(adm), &services.ListRunbooksRequest{ScopeId: scopeA, Filter: `"/item/name" == "` + lr.Items[0].Name + `"`})
+		require.NoError(t, err)
+		assert.Len(t, one.Items, 1)
+		_, err = g.ListRunbooks(asCaller(adm), &services.ListRunbooksRequest{ScopeId: scopeA, Filter: "CANARY =="})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+		assert.NotContains(t, err.Error(), "CANARY")
 		_, err = g.ListRunbooks(asCaller(adm), &services.ListRunbooksRequest{ScopeId: scopeA, Recursive: true})
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 		_, err = g.ListRunbooks(asCaller(nobody), &services.ListRunbooksRequest{ScopeId: scopeA})
@@ -176,4 +185,22 @@ func TestGRPC_CreateUpdatePinned(t *testing.T) {
 		_, err = g.UpdateRunbook(asCaller(adm), &services.UpdateRunbookRequest{Id: created.Id, Item: it})
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
+}
+
+func TestIsFullReplacement(t *testing.T) {
+	t.Parallel()
+	full := []string{"name", "interpreter", "commit_sha", "script_path"}
+	for name, tc := range map[string]struct {
+		paths []string
+		want  bool
+	}{
+		"no mask":              {nil, true},
+		"gateway full body":    {full, true},
+		"with optional fields": {append([]string{"scope_id", "description", "version", "selector.scope_id"}, full...), true},
+		"partial":              {[]string{"name"}, false},
+		"missing the commit":   {[]string{"name", "interpreter", "script_path"}, false},
+		"unknown field":        {append([]string{"id"}, full...), false},
+	} {
+		assert.Equal(t, tc.want, isFullReplacement(tc.paths), name)
+	}
 }
