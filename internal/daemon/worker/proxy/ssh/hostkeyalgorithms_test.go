@@ -116,5 +116,40 @@ func TestHostKeyAlgorithmsRefuseCertificateFromAnotherCA(t *testing.T) {
 	_, _, _, err = ssh.NewClientConn(c, l.Addr().String(), &ssh.ClientConfig{
 		User: "u", HostKeyCallback: cb, HostKeyAlgorithms: hostKeyAlgorithms(policy),
 	})
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, hostkey.ErrHostKeyMismatch)
+}
+
+// A CA-only policy refuses a host that presents only a plain key.
+func TestHostKeyAlgorithmsCAOnlyRefusesPlainKey(t *testing.T) {
+	newSigner := func() ssh.Signer {
+		_, priv, err := ed25519.GenerateKey(rand.Reader)
+		require.NoError(t, err)
+		s, err := ssh.NewSignerFromKey(priv)
+		require.NoError(t, err)
+		return s
+	}
+	host, ca := newSigner(), newSigner()
+	policy := hostkey.Policy{HostCAs: []string{string(ssh.MarshalAuthorizedKey(ca.PublicKey()))}}
+	cb, err := hostkey.New(policy)
+	require.NoError(t, err)
+	srv := &ssh.ServerConfig{NoClientAuth: true}
+	srv.AddHostKey(host)
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer l.Close()
+	go func() {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		_, _, _, _ = ssh.NewServerConn(c, srv)
+	}()
+	c, err := net.Dial("tcp", l.Addr().String())
+	require.NoError(t, err)
+	defer c.Close()
+	_, _, _, err = ssh.NewClientConn(c, l.Addr().String(), &ssh.ClientConfig{
+		User: "u", HostKeyCallback: cb, HostKeyAlgorithms: hostKeyAlgorithms(policy),
+	})
+	assert.ErrorIs(t, err, hostkey.ErrHostKeyMismatch)
 }
