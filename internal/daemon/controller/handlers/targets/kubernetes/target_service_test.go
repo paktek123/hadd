@@ -243,6 +243,17 @@ func TestKubernetesTargetService_CRUD(t *testing.T) {
 		})
 	}
 
+	both := newTarget(6443, 8080)
+	both.Name = wrapperspb.String("bad-both")
+	both.GetKubernetesTargetAttributes().CaCertificate = wrapperspb.String("CANARY")
+	both.GetKubernetesTargetAttributes().TlsServerName = wrapperspb.String("CANARY name/x")
+	_, err = s.CreateTarget(authCtx, &pbs.CreateTargetRequest{Item: both})
+	require.Error(t, err)
+	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
+	assert.ErrorContains(t, err, "attributes.ca_certificate")
+	assert.ErrorContains(t, err, "attributes.tls_server_name")
+	assert.NotContains(t, err.Error(), "CANARY")
+
 	badUpd := newTarget(70000, 8080)
 	badUpd.Version = got.GetItem().GetVersion()
 	_, err = s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
