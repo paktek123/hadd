@@ -50,7 +50,9 @@ func New(p Policy) (ssh.HostKeyCallback, error) {
 	}
 	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
 		if cert, ok := key.(*ssh.Certificate); ok {
-			if len(cas) == 0 {
+			// CertChecker accepts a certificate without principals for any
+			// host name, so one host's key could impersonate every target.
+			if len(cas) == 0 || len(cert.ValidPrincipals) == 0 {
 				return mismatch(hostname)
 			}
 			if err := checker.CheckHostKey(hostname, remote, cert); err != nil {

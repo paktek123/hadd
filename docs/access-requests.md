@@ -98,8 +98,7 @@ $ hadd access-requests create -scope-id p_1234567890 \
     -justification 'change window, ticket 1234'
 ```
 
-`-grant` may be repeated. `create` has no `-name` or `-description`; its
-generated `-h` example mentions them and should be ignored. With
+`-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
 (`pending`), `decided_by`, `version`, `created_time` and, once decided,
@@ -118,6 +117,10 @@ A requester sees only their own requests. A caller who holds the approve grant
 for the scope sees every request in it. A request the caller may not see
 is reported as `access request not found`. `list` takes exactly one scope;
 `-recursive` is refused with `a single scope id is required`.
+
+`list` accepts `-filter`, an expression over the fields of each item, for
+example `-filter '"/item/state" == "pending"'`. An expression that cannot be
+parsed is refused with `invalid filter`.
 
 ### Approve, deny and cancel
 
