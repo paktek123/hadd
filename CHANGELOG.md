@@ -30,6 +30,7 @@ fork, which is independent of HashiCorp.
 * security: the worker's SSH host key check refuses a host certificate that names no principals. Before, such a certificate signed by a trusted host CA was accepted for any target. Refs [#362](https://github.com/paktek123/hadd/issues/362)
 * fix: a pinned runbook definition whose parameter default breaks the parameter's own rules is refused at create and update, instead of being stored and failing every later run. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: the syslog event sink sends JSON events as valid JSON. It used to double every backslash and turn line breaks into `\x0a`, so collectors could not parse them. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* fix: access requests show who approved or denied them and when. Reading one request never filled `decided_by` or `decided_time`, and listing lost them once a request expired or was revoked. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 
 ## 0.22.2 (2026/12/23)
 
