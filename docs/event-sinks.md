@@ -269,7 +269,7 @@ The sections below describe each transport library in detail.
 | Dialing | `netguard.Dialer`: loopback, private, link-local and metadata addresses are refused unless explicitly allow-listed with `AllowedCIDRs` |
 | Token | at least 8 printable ASCII bytes; never printed (`String`/`GoString` are redacted) |
 | Timeout | default 10s, maximum 60s |
-| Body | at most 8 MiB; the response read is bounded to 4 KiB |
+| Body | at most 8 MiB, a larger batch is sent in several requests; an entry that is not JSON or is over 8 MiB on its own is dropped; the response read is bounded to 4 KiB |
 | `hec` format | body is one `{"event":<entry>}` object per entry, `Authorization: Splunk <token>` |
 | `json` format | body is a JSON array of the entries, `Authorization: Bearer <token>` |
 
