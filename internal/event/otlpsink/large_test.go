@@ -5,8 +5,11 @@ package otlpsink
 
 import (
 	"context"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/paktek123/hadd/internal/event/otlpjson"
@@ -35,4 +38,23 @@ func TestSend_LargeEntries(t *testing.T) {
 	assert.ErrorIs(t, err, sinkqueue.ErrPermanent)
 	require.Len(t, seen(), 4)
 	assert.Contains(t, seen()[3].body, "kept")
+}
+
+// A later part that fails fails the whole batch, so it is retried.
+func TestSend_SecondPartFailure(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		if calls.Add(1) == 2 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	s, err := New(trustedConfig(srv))
+	require.NoError(t, err)
+
+	err = s.Send(context.Background(), [][]byte{entryOfSize(300 << 10), entryOfSize(300 << 10)})
+	assert.ErrorIs(t, err, ErrDelivery)
+	assert.NotErrorIs(t, err, sinkqueue.ErrPermanent, "the batch is retried")
+	assert.EqualValues(t, 2, calls.Load())
 }

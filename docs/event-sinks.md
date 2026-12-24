@@ -252,6 +252,11 @@ an `api.site` setting; set it if your account is not on the default US site.
   enforced`; entries still queued when the process is killed are lost.
 - Requests are bounded: the `http` body is at most 8 MiB and the response read
   at most 4 KiB; `http` and `syslog` timeouts default to 10s and 5s.
+- The `otlp` sink leaves out an event larger than 512 KiB and sends the rest of
+  the batch; the whole batch is then counted as dropped.
+- The `otlp` sink sends a batch of more than 512 KiB as several requests. If a
+  later request fails, the retry sends the earlier ones again, so a collector
+  can receive duplicates.
 - The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
   resolvable hostname.
 
