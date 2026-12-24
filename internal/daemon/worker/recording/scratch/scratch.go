@@ -13,6 +13,7 @@ package scratch
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -225,6 +226,20 @@ func syncPath(path string) error {
 	return nil
 }
 
+// syncTree syncs every regular file and directory under root. Recordings keep
+// their chunk files in subdirectories, so syncing the top level is not enough.
+func syncTree(root string) error {
+	return filepath.WalkDir(root, func(path string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return fmt.Errorf("scratch: sync: %w", err)
+		}
+		if !e.IsDir() && !e.Type().IsRegular() {
+			return nil
+		}
+		return syncPath(path)
+	})
+}
+
 // Finish marks the recording as finished and releases unused reservation.
 // An incomplete recording cannot be finished.
 func (s *Store) Finish(sessionID string) error {
@@ -244,7 +259,11 @@ func (s *Store) Finish(sessionID string) error {
 	// Make the data durable before the marker, and the marker durable before
 	// reporting success, so that after a crash Recover never sees Finished for
 	// truncated data.
+	// The data file must exist; syncTree alone would not notice its loss.
 	if err := syncPath(filepath.Join(d, dataFile)); err != nil {
+		return err
+	}
+	if err := syncTree(d); err != nil {
 		return err
 	}
 	if err := writeMarker(filepath.Join(d, finishedFile)); err != nil {
