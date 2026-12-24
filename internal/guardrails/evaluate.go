@@ -104,7 +104,9 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 
 	var review string
 	for _, m := range c.matchers {
-		if !m.match(rawStr) && !m.match(norm) {
+		// A shell runs each line, ignoring leading blanks, so deny and
+		// review rules are checked against every such line too.
+		if !m.match(rawStr) && !m.match(norm) && !matchLine(m, rawStr) && !matchLine(m, norm) {
 			continue
 		}
 		switch m.action {
@@ -125,6 +127,18 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 		return c.block("")
 	}
 	return Decision{Verdict: VerdictAllow, RuleSetHash: c.hash}
+}
+
+// matchLine reports whether m matches any line of s with its leading blanks
+// removed. It only ever adds matches to deny and review rules: the allow list
+// still judges the whole command.
+func matchLine(m matcher, s string) bool {
+	for _, line := range strings.Split(s, "\n") {
+		if m.match(strings.TrimLeft(line, " \t\r")) {
+			return true
+		}
+	}
+	return false
 }
 
 func anyMatch(res []*regexp.Regexp, s string) bool {
