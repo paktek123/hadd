@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // State is the lifecycle state of a Request.
@@ -127,6 +128,10 @@ func (o Options) valid() error {
 	return nil
 }
 
+func hidesText(r rune) bool {
+	return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r)
+}
+
 // New validates the input and returns a pending Request created at clock.Now().
 func New(clock Clock, id, requesterId, scopeId string, grants []string, justification string, duration time.Duration, opt ...Option) (Request, error) {
 	o := getOpts(opt...)
@@ -159,6 +164,11 @@ func New(clock Clock, id, requesterId, scopeId string, grants []string, justific
 	for _, g := range grants {
 		if strings.TrimSpace(g) == "" {
 			return Request{}, fmt.Errorf("%w: empty grant", ErrInvalidInput)
+		}
+		// Grants are shown to approvers: terminal escapes or bidirectional
+		// overrides could hide what is being asked for.
+		if strings.IndexFunc(g, hidesText) >= 0 {
+			return Request{}, fmt.Errorf("%w: grant contains control characters", ErrInvalidInput)
 		}
 	}
 	now := clock.Now()
