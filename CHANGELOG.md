@@ -18,6 +18,7 @@ fork, which is independent of HashiCorp.
 * tests: an end-to-end test drives an access request against a test controller: no session access before approval or while pending, the requester cannot approve, and approval grants the session. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 * runbooks: fix every update over HTTP (SDK, `hadd runbooks update` and `PATCH`) being refused because of the field mask the HTTP gateway adds; partial updates are still refused. An end-to-end test now covers the definition lifecycle. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 * cli: register `hadd runbooks list`, which was documented and implemented but not available. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* api: access request and runbook refusals now return their HTTP status (400, 401, 403, 404 or 409) and message instead of `500 Internal` with the raw gRPC error text. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
 
 ## 0.22.2 (2026/12/23)
 
