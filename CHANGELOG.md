@@ -9,6 +9,8 @@ fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 
+* fix: converting an ssh recording to asciicast no longer corrupts a character that was split across two data chunks (Refs #14).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
