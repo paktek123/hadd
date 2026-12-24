@@ -32,8 +32,9 @@ therefore causes denials, never extra access.
    while the user is on the rota; the policy service checks `request_time`.
 3. **Target classification.** A regulated team allows `target_type` ssh only for
    hosts listed as approved in the policy data.
-4. **Separation of duties.** A large organisation denies a role from reaching a
-   target when the same user holds a conflicting role (`role_ids`).
+4. **Separation of duties.** A large organisation denies named users
+   (`user_id`) from reaching targets that conflict with their other duties,
+   using membership data the policy service already holds.
 5. **Incident freeze.** During an incident the policy service answers
    `{"allow": false}` for all sessions in a scope (`scope_ids`) and the freeze
    is lifted by changing the policy, not the controller.
@@ -61,9 +62,13 @@ Set the bearer token before starting the controller:
 
 For each session request the grants allowed, the controller sends an HTTPS
 `POST` with `Content-Type: application/json` and `Authorization: Bearer <secret>`.
-The JSON body has the keys `principal_id`, `user_id`, `account_id`, `group_ids`,
-`role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`, `action`,
-`request_time` and `source_ip`. The service answers with a 2xx status and a JSON
+The JSON body has the keys `principal_id`, `user_id`, `account_id`,
+`group_ids`, `role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`, `action`, `request_time` and
+`source_ip`. `scope_ids` holds the target's project and its organization.
+`source_ip` is the client address the controller sees; `X-Forwarded-For` counts
+only when the listener trusts the proxy that sent it, and a request with no client
+address is refused. `group_ids` and `role_ids` are always `null`, so write
+rules on `user_id`. The service answers with a 2xx status and a JSON
 object whose `allow` key is the literal `true` or `false`:
 
 ```json
