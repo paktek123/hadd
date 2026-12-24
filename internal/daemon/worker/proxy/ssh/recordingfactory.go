@@ -152,7 +152,7 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 	if err != nil {
 		return fail(err, "creating recording upstream")
 	}
-	return &finalizingUpstream{inner: ru, f: f, sessionId: sid, ctx: context.WithoutCancel(ctx)}, nil
+	return &finalizingUpstream{inner: ru, f: f, sessionId: sid, bsr: sess, start: time.Now(), ctx: context.WithoutCancel(ctx)}, nil
 }
 
 // reservedScratch makes the first Reserve a no-op because the factory has
@@ -182,6 +182,8 @@ type finalizingUpstream struct {
 	inner     *RecordingUpstream
 	f         *recordingFactory
 	sessionId string
+	bsr       *bsr.Session
+	start     time.Time
 	ctx       context.Context
 
 	once   sync.Once
@@ -214,6 +216,15 @@ type finalizingConn struct {
 	u *finalizingUpstream
 }
 
+// closeSession writes the BSR session summary and closes the session
+// container.
+func (u *finalizingUpstream) closeSession(ctx context.Context) error {
+	return errors.Join(
+		u.bsr.EncodeSummary(ctx, &bsr.BaseSessionSummary{Id: u.sessionId, ConnectionCount: 1, StartTime: u.start, EndTime: time.Now()}),
+		u.bsr.Close(ctx),
+	)
+}
+
 // Close closes the recording connection and then finalises the recording
 // exactly once. Finalisation failures keep the scratch data (for orphan
 // recovery), are reported, and are returned; nothing is discarded here.
@@ -222,7 +233,12 @@ func (c *finalizingConn) Close() error {
 	c.u.once.Do(func() {
 		ctx, cancel := context.WithTimeout(c.u.ctx, finalizeTimeout)
 		defer cancel()
+		// The session summary and checksums must be written first, or the
+		// recording fails validation. A failure is reported with the result;
+		// finalisation still runs, and validates what is on disk.
+		serr := c.u.closeSession(ctx)
 		res, ferr := c.u.f.deps.Finalizer.Finalize(ctx, c.u.sessionId)
+		ferr = errors.Join(serr, ferr)
 		c.u.f.deps.Reporter.RecordingFinalized(ctx, c.u.sessionId, res, ferr)
 		if ferr != nil {
 			ferr = fmt.Errorf("ssh.recordingFactory: finalising recording: %w", ferr)
