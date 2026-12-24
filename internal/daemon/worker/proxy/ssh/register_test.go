@@ -164,3 +164,49 @@ func TestNoInsecureHostKeyCallback(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+// The registered handler reports host key failures even when the session
+// input names no reporter.
+func TestHandler_InstallsReporter(t *testing.T) {
+	rep := &fakeReporter{}
+	old := newSessionReporter
+	newSessionReporter = func() Reporter { return rep }
+	t.Cleanup(func() { newSessionReporter = old })
+
+	ctx := context.Background()
+	pt := newPasswordTarget(t)
+	clientKey := newSigner(t)
+	withDecoder(t, func(context.Context, proxy.DecryptFn, *anypb.Any) (SessionConfig, []HandleOption, error) {
+		return SessionConfig{
+			Authorization: okAuth(),
+			ClientHostKey: clientKey,
+			UpstreamAddr:  pt.addr,
+			Credential:    injectauth.Input{Username: testUpstreamUser, Password: testUpstreamPass},
+			HostKeys:      pinned(newSigner(t)), // not the target's key
+		}, nil, nil
+	})
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+
+	c1, c2 := tcpPair(t)
+	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil)
+	require.NoError(t, err)
+	done := make(chan struct{})
+	go func() { fn(); close(done) }()
+	go func() {
+		// Drive the client side so the handshake can progress or fail.
+		if sc, _, _, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
+			User:            "anyone",
+			HostKeyCallback: ssh.FixedHostKey(clientKey.PublicKey()),
+			Timeout:         5 * time.Second,
+		}); err == nil {
+			sc.Close()
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("handler did not return")
+	}
+	assert.Len(t, rep.hostKey, 1)
+}

@@ -25,11 +25,22 @@ type SetSummary struct {
 	Hash    string
 }
 
+// RequiredSummary describes one required_for selector for an audit event. It
+// holds the scope and the number of listed targets, never the target ids.
+type RequiredSummary struct {
+	Kind        services.SessionRuleSet_Kind
+	AllTargets  bool
+	TargetCount int
+}
+
 // ReloadEvent is the audit event of one load or reload.
 type ReloadEvent struct {
 	Actor  string
 	Loaded bool // false when the reload was refused
 	Sets   []SetSummary
+	// Required lists the selectors of the new snapshot that match at least one
+	// target.
+	Required []RequiredSummary
 }
 
 // ReloadAudited is Reload with an audit event. A new snapshot is published only
@@ -37,7 +48,7 @@ type ReloadEvent struct {
 // emitted, with no sets. Rule ids are read from the compiled wire encoding, so
 // the holder must use WireCompiler. Reloads are serialized, so emit must not
 // reload the same holder. Nothing calls it yet.
-func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[services.SessionRuleSet_Kind][]byte, emit func(context.Context, ReloadEvent) error) error {
+func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[services.SessionRuleSet_Kind][]byte, emit func(context.Context, ReloadEvent) error, opts ...ReloadOption) error {
 	if emit == nil || actor == "" {
 		return ErrAudit
 	}
@@ -49,7 +60,7 @@ func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[se
 		}
 		return ErrReloadRefused
 	}
-	next, err := h.build(sources)
+	next, err := h.build(sources, opts...)
 	if err != nil {
 		return refuse()
 	}
@@ -62,6 +73,12 @@ func (h *Holder) ReloadAudited(ctx context.Context, actor string, sources map[se
 		ev.Sets = append(ev.Sets, SetSummary{Kind: kind, RuleIds: ids, Hash: set.Hash})
 	}
 	slices.SortFunc(ev.Sets, func(a, b SetSummary) int { return int(a.Kind) - int(b.Kind) })
+	for kind, sel := range next.required {
+		if sel.all || len(sel.ids) > 0 {
+			ev.Required = append(ev.Required, RequiredSummary{Kind: kind, AllTargets: sel.all, TargetCount: len(sel.ids)})
+		}
+	}
+	slices.SortFunc(ev.Required, func(a, b RequiredSummary) int { return int(a.Kind) - int(b.Kind) })
 	if emit(ctx, ev) != nil {
 		return ErrAudit
 	}
