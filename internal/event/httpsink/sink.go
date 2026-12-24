@@ -34,6 +34,8 @@ import (
 	"time"
 
 	"github.com/paktek123/hadd/internal/netguard"
+
+	"github.com/paktek123/hadd/internal/event/sinkqueue"
 )
 
 // Format selects the request body format.
@@ -216,6 +218,12 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBytes))
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		// A 4xx reply other than 408 and 429 is a client error that a retry
+		// cannot fix, such as a rejected token (the otlp sink does the same).
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 &&
+			resp.StatusCode != http.StatusRequestTimeout && resp.StatusCode != http.StatusTooManyRequests {
+			return fmt.Errorf("%w: status %d: %w", ErrDelivery, resp.StatusCode, sinkqueue.ErrPermanent)
+		}
 		return fmt.Errorf("%w: status %d", ErrDelivery, resp.StatusCode)
 	}
 	return nil

@@ -347,6 +347,10 @@ network sink (`internal/event/sinkqueue`) is bounded in entries and bytes:
   audit events silently (this mode is not used for network sinks);
 - `Close` returns an error wrapping `ErrDropped` when anything was ever lost.
 
+The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
+a rejected token): the batch is dropped and counted at once. Other failures are
+retried first.
+
 ## Configuration rules and examples
 
 `internal/event` parses `type = "http"`, `type = "syslog"` and `type = "otlp"` with an
