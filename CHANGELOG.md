@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* worker ssh: fix upstream host key verification failures and refused sessions not being recorded. The event reporter was never installed on the registered ssh handler; it now writes the `ssh_upstream_host_key_verification_failed` and `ssh_session_rejected` events. (Refs [#243](https://github.com/paktek123/hadd/issues/243))
 
 ## 0.22.2 (2026/12/23)
 
