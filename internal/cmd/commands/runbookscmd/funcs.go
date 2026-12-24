@@ -8,10 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/paktek123/hadd/internal/cmd/base"
-
 	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/runbooks"
+	"github.com/paktek123/hadd/internal/cmd/base"
 )
 
 // printItemTable renders a runbook as a table. It prints only the pinned
