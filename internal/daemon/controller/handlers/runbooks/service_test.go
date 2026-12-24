@@ -287,7 +287,7 @@ func TestPinnedGrantsAndCanary(t *testing.T) {
 
 	r := pinned("restart-" + canary)
 	r.Description = "desc " + canary
-	r.Parameters = []runbook.Parameter{{Name: "SERVICE", Type: runbook.TypeString, Regex: "^[a-z]+$", Default: canary, HasDefault: true}}
+	r.Parameters = []runbook.Parameter{{Name: "SERVICE", Type: runbook.TypeString, Regex: "^[A-Za-z0-9_-]+$", Default: canary, HasDefault: true}}
 	d, err := s.CreatePinned(ctx, c, r)
 	require.NoError(t, err)
 	require.Len(t, em.events, 1)
@@ -312,4 +312,25 @@ func TestPinnedGrantsAndCanary(t *testing.T) {
 	all, err := repo.List(ctx, scopeA)
 	require.NoError(t, err)
 	assert.Len(t, all, 1)
+}
+
+func TestPinnedRefusesInvalidDefault(t *testing.T) {
+	ctx := context.Background()
+	s, em, _ := newSvc(t)
+	c := admin(t)
+	bad := []runbook.Parameter{{Name: "SERVICE", Type: runbook.TypeEnum, AllowedValues: []string{"web"}, Default: "db", HasDefault: true}}
+
+	r := pinned("restart")
+	r.Parameters = bad
+	_, err := s.CreatePinned(ctx, c, r)
+	assert.ErrorIs(t, err, ErrInvalid)
+	assert.Empty(t, em.events)
+
+	d, err := s.CreatePinned(ctx, c, pinned("restart"))
+	require.NoError(t, err)
+	u := pinned("restart")
+	u.Version, u.Parameters = d.Version, bad
+	_, err = s.UpdatePinned(ctx, c, d.Id, u)
+	assert.ErrorIs(t, err, ErrInvalid)
+	assert.Len(t, em.events, 1, "only the create was recorded")
 }
