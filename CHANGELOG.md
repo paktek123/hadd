@@ -34,6 +34,7 @@ fork, which is independent of HashiCorp.
 * fix: the worker's SSH proxy closes the client's channel when the target closes it, so an interactive session no longer hangs on `exit`, and it forwards the target's error output, which was dropped. Refs [#6](https://github.com/paktek123/hadd/issues/6)
 * fix: `hadd connect kube` removes its temporary kubeconfig, which holds the token or client key, when the terminal is closed (SIGHUP). Refs [#398](https://github.com/paktek123/hadd/issues/398)
 * fix: one slow session recording upload no longer blocks finishing every other recording on the worker. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* fix: finishing a session recording now syncs every recording file to disk before marking it finished, so a power loss cannot leave a finished marker on truncated data. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
 ## 0.22.2 (2026/12/23)
 
