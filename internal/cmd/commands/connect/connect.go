@@ -793,6 +793,11 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		creds = sshCreds
 
 	case "kube":
+		// Closing the terminal would otherwise kill this process before the
+		// deferred cleanup removes the credential file. Installed before the
+		// file exists and deferred before the cleanup, so it also covers it.
+		stopHangup := cancelOnHangup(c.proxyCancel)
+		defer stopHangup()
 		kubeIn, err := c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Failed to prepare kubeconfig: %w", err))
@@ -809,10 +814,6 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			// the credential, so no --server flag is passed and the
 			// credential is not printed.
 			defer func() { _ = kubeIn.Cleanup() }()
-			// Closing the terminal would otherwise kill this process before
-			// the deferred cleanup removes the credential file.
-			stopHangup := cancelOnHangup(c.proxyCancel)
-			defer stopHangup()
 			envs = append(envs, kubeIn.Env...)
 			kept := creds.Unspecified[:0:0]
 			for _, u := range creds.Unspecified {
@@ -823,6 +824,8 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			creds.Unspecified = kept
 			break
 		}
+		// No credential file to remove: leave SIGHUP as it was.
+		stopHangup()
 		kubeArgs, err := c.kubeFlags.buildArgs(c, port, host, addr)
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Error parsing session args: %w", err))

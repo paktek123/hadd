@@ -23,4 +23,6 @@ func TestCancelOnHangup(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("not cancelled on SIGHUP")
 	}
+	stop()
+	stop() // releasing twice is safe
 }
