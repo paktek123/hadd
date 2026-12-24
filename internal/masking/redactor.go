@@ -65,8 +65,9 @@ func WithReplacement(t string) Option { return func(o *options) { o.replacement 
 func WithDetectors(d ...Detector) Option { return func(o *options) { o.detectors = d } }
 
 // WithOnRedact registers a callback that receives, for every detector that
-// replaced at least one match while processing a chunk, the detector name and
-// the number of replacements. Only counts are reported: never the matched
+// replaced at least one match while processing a chunk, the detector name (for
+// rules built by Compile, the rule's detector kind, never its replacement text)
+// and the number of replacements. Only counts are reported: never the matched
 // bytes, offsets or lengths. Each replacement is counted exactly once, even
 // when the secret is split across Write calls, because a match is counted only
 // when it is emitted. The callback is invoked synchronously, before the
@@ -200,8 +201,19 @@ func (r *Redactor) fail(err error) error {
 
 type named struct {
 	Span
-	name string
+	name string // substituted into the replacement template
+	kind string // reported to WithOnRedact when set, else name is
 }
+
+func (n named) countLabel() string {
+	if n.kind != "" {
+		return n.kind
+	}
+	return n.name
+}
+
+// kinded is implemented by detectors whose Name is replacement text.
+type kinded interface{ kind() string }
 
 // scan returns merged spans (earliest start wins, overlaps merge, name of the
 // first span) and the offset of the earliest unterminated construct or -1.
@@ -214,11 +226,15 @@ func (r *Redactor) scan(b []byte) (spans []named, partial int, err error) {
 	partial = -1
 	var all []named
 	for _, d := range r.opt.detectors {
+		var kind string
+		if k, ok := d.(kinded); ok {
+			kind = k.kind()
+		}
 		for _, s := range d.Find(b) {
 			if s.Start < 0 || s.End > len(b) || s.Start >= s.End {
 				return nil, -1, fmt.Errorf("masking: detector %q returned an invalid span", d.Name())
 			}
-			all = append(all, named{s, d.Name()})
+			all = append(all, named{Span: s, name: d.Name(), kind: kind})
 		}
 		if pd, ok := d.(partialDetector); ok {
 			if i := pd.Partial(b); i >= 0 && (partial < 0 || i < partial) {
@@ -263,7 +279,7 @@ func (r *Redactor) process(final bool) error {
 			}
 		}
 	} else if partial >= 0 {
-		spans = append(spans, named{Span{partial, n}, "private_key"})
+		spans = append(spans, named{Span: Span{partial, n}, name: "private_key"})
 		sort.SliceStable(spans, func(i, j int) bool { return spans[i].Start < spans[j].Start })
 		merged := spans[:0]
 		for _, s := range spans {
@@ -296,7 +312,7 @@ func (r *Redactor) process(final bool) error {
 			if counts == nil {
 				counts = map[string]int{}
 			}
-			counts[s.name]++
+			counts[s.countLabel()]++
 		}
 		out = append(out, r.pending[pos:s.Start]...)
 		out = append(out, strings.ReplaceAll(r.opt.replacement, "{detector}", s.name)...)
