@@ -252,6 +252,8 @@ an `api.site` setting; set it if your account is not on the default US site.
   enforced`; entries still queued when the process is killed are lost.
 - Requests are bounded: the `http` body is at most 8 MiB and the response read
   at most 4 KiB; `http` and `syslog` timeouts default to 10s and 5s.
+- `http` and `otlp` sinks send JSON, so `format = "hclog-text"` is refused when
+  the configuration loads.
 - The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
   resolvable hostname.
 
