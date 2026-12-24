@@ -31,6 +31,19 @@ func TestRequiredFor_UnknownCount(t *testing.T) {
 		assert.Zero(t, n)
 	}
 
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = sel.UnknownCount(cancelled, exists)
+	assert.ErrorIs(t, err, ErrTargetLookup)
+
+	var seen []string
+	_, err = sel.UnknownCount(ctx, func(_ context.Context, id string) (bool, error) {
+		seen = append(seen, id)
+		return true, nil
+	})
+	require.NoError(t, err)
+	assert.IsIncreasing(t, seen)
+
 	_, err = sel.UnknownCount(ctx, nil)
 	assert.ErrorIs(t, err, ErrTargetLookup)
 	_, err = sel.UnknownCount(ctx, func(context.Context, string) (bool, error) {

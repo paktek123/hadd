@@ -6,6 +6,8 @@ package rulesource
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 )
 
 // ErrTargetLookup is returned by UnknownCount when a target id could not be
@@ -28,7 +30,11 @@ func (r RequiredFor) UnknownCount(ctx context.Context, exists TargetExistsFn) (i
 		return 0, ErrTargetLookup
 	}
 	unknown := 0
-	for id := range r.ids {
+	// Sorted, so that lookups happen in the same order on every load.
+	for _, id := range slices.Sorted(maps.Keys(r.ids)) {
+		if ctx.Err() != nil {
+			return 0, ErrTargetLookup
+		}
 		ok, err := exists(ctx, id)
 		if err != nil {
 			return 0, ErrTargetLookup
