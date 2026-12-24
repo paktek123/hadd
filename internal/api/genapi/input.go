@@ -888,6 +888,11 @@ var inputStructs = []*structInfo{
 	{
 		inProto: &runbooks.RunbookParameter{},
 		outFile: "runbooks/runbook_parameter.gen.go",
+		fieldOverrides: []fieldInfo{
+			// int64 is a string in the JSON of the API.
+			{Name: "Min", JsonTags: []string{"string"}},
+			{Name: "Max", JsonTags: []string{"string"}},
+		},
 	},
 	{
 		inProto: &runbooks.RunbookTargetSelector{},

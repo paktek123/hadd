@@ -9,8 +9,8 @@ type RunbookParameter struct {
 	Type          string   `json:"type,omitempty"`
 	Regex         string   `json:"regex,omitempty"`
 	AllowedValues []string `json:"allowed_values,omitempty"`
-	Min           int64    `json:"min,omitempty"`
-	Max           int64    `json:"max,omitempty"`
+	Min           int64    `json:"min,string,omitempty"`
+	Max           int64    `json:"max,string,omitempty"`
 	MaxLength     uint32   `json:"max_length,omitempty"`
 	Required      bool     `json:"required,omitempty"`
 	Default       string   `json:"default,omitempty"`
