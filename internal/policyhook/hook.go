@@ -279,6 +279,9 @@ func (h *Hook) call(ctx context.Context, in Input) (Decision, Reason) {
 }
 
 func cacheKey(in Input) (string, error) {
+	// The request time differs on every call, so keying on it would make the
+	// cache never hit. in is a copy; the authorizer still receives the time.
+	in.RequestTime = time.Time{}
 	b, err := json.Marshal(in)
 	if err != nil {
 		return "", err
