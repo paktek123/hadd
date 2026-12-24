@@ -335,11 +335,13 @@ func errorInterceptor(
 	const op = "controller.errorInterceptor"
 	return func(interceptorCtx context.Context,
 		req any,
-		_ *grpc.UnaryServerInfo,
+		info *grpc.UnaryServerInfo,
 		handler grpc.UnaryHandler) (any, error,
 	) {
 		// call the handler...
 		h, handlerErr := handler(interceptorCtx, req)
+
+		handlerErr = statusToApiError(info, handlerErr)
 
 		// if there's an error and it's a domain err, then encode it into the
 		if handlerErr != nil {
