@@ -173,6 +173,30 @@ func DefaultBrokeredCredentialSourceIds() Option {
 	}
 }
 
+func WithKubernetesTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultKubernetesTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -607,6 +631,30 @@ func DefaultSshTargetStorageBucketId() Option {
 		}
 		val := raw.(map[string]any)
 		val["storage_bucket_id"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithKubernetesTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultKubernetesTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
 		o.postMap["attributes"] = val
 	}
 }

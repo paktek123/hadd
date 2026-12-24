@@ -744,6 +744,12 @@ func (r *Repository) CreateTarget(ctx context.Context, target Target, opt ...Opt
 	return returnedTarget, nil
 }
 
+// tlsTrustCarrier is implemented by target types that store TLS trust.
+type tlsTrustCarrier interface {
+	GetCaCertificate() string
+	GetTlsServerName() string
+}
+
 // UpdateTarget will update a target in the repository and return the written
 // target. fieldMaskPaths provides field_mask.proto paths for fields that should
 // be updated.  Fields will be set to NULL if the field is a zero value and
@@ -772,6 +778,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		return nil, db.NoRowsAffected, err
 	}
 
+	trust, hasTlsTrust := target.(tlsTrustCarrier)
+	var caCertificate, tlsServerName string
+	if hasTlsTrust {
+		caCertificate, tlsServerName = trust.GetCaCertificate(), trust.GetTlsServerName()
+	}
 	for _, f := range fieldMaskPaths {
 		switch {
 		case strings.EqualFold("name", f):
@@ -786,6 +797,10 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("address", f):
 		case strings.EqualFold("storagebucketid", f):
 		case strings.EqualFold("enablesessionrecording", f):
+		// Only targets that carry TLS trust accept these; their vet for update
+		// ran above and the columns do not exist for other types.
+		case strings.EqualFold("cacertificate", f) && hasTlsTrust:
+		case strings.EqualFold("tlsservername", f) && hasTlsTrust:
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -806,6 +821,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"Address":                target.GetAddress(),
 			"StorageBucketId":        target.GetStorageBucketId(),
 			"EnableSessionRecording": target.GetEnableSessionRecording(),
+			"CaCertificate":          caCertificate,
+			"TlsServerName":          tlsServerName,
 		},
 		fieldMaskPaths,
 		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording"},

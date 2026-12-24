@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* kubernetes targets: the API and Go SDK accept `ca_certificate` and `tls_server_name` on create and update, and return them on read. PEM that is not a CA certificate, private keys and invalid server names are refused with `InvalidArgument`. The worker verifies the Kubernetes API server with these values only. (Refs [#406](https://github.com/paktek123/hadd/issues/406))
 
 ## 0.22.2 (2026/12/23)
 
