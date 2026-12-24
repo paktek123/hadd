@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* controller: add the count of `required_for` target ids that name no existing target, to be reported when rule sets load. Nothing calls it yet. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
 
 ## 0.22.2 (2026/12/23)
 
