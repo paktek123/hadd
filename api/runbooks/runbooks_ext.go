@@ -83,6 +83,19 @@ func validatePin(item *Runbook) error {
 	return nil
 }
 
+// errCannotSend is returned for an item with fields pinnedBody drops. Sending
+// it anyway would lose them: an update replaces the whole definition.
+var errCannotSend = fmt.Errorf("this client cannot send parameters or a target selector")
+
+// hasUnsentFields reports whether item holds parameters or a target selector.
+func hasUnsentFields(item *Runbook) bool {
+	if len(item.Parameters) > 0 {
+		return true
+	}
+	s := item.Selector
+	return s != nil && (s.AllTargets || len(s.TargetIds) > 0 || len(s.ScopeIds) > 0)
+}
+
 // pinnedBody returns a copy of item with only the fields a create or update
 // may send. The server assigns the id and the stored version.
 func pinnedBody(item *Runbook) *Runbook {
@@ -107,6 +120,9 @@ func (c *Client) Create(ctx context.Context, item *Runbook, opt ...Option) (*Run
 	}
 	if err := validatePin(item); err != nil {
 		return nil, fmt.Errorf("refusing to create unpinned runbook: %w", err)
+	}
+	if hasUnsentFields(item) {
+		return nil, fmt.Errorf("refusing to create runbook: %w", errCannotSend)
 	}
 	if c.client == nil {
 		return nil, fmt.Errorf("nil client")
@@ -146,6 +162,9 @@ func (c *Client) Update(ctx context.Context, id string, item *Runbook, opt ...Op
 	}
 	if err := validatePin(item); err != nil {
 		return nil, fmt.Errorf("refusing to update to an unpinned runbook: %w", err)
+	}
+	if hasUnsentFields(item) {
+		return nil, fmt.Errorf("refusing to update runbook: %w", errCannotSend)
 	}
 	if c.client == nil {
 		return nil, fmt.Errorf("nil client")
