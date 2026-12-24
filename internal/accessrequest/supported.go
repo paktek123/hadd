@@ -1,0 +1,44 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+package accessrequest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/paktek123/hadd/globals"
+	"github.com/paktek123/hadd/internal/perms"
+	"github.com/paktek123/hadd/internal/types/action"
+)
+
+// ErrUnsupported reports a request that asks for access the grant overlay does
+// not apply. Accepting it would let approvers believe they granted something
+// that nothing enforces.
+var ErrUnsupported = errors.New("accessrequest: not yet supported")
+
+// checkSupported accepts only what the overlay enforces: a project scope and
+// grants whose only action is authorize-session. The errors name the field and
+// rule, never the grant.
+func checkSupported(scopeId string, grants []string) error {
+	if !strings.HasPrefix(scopeId, globals.ProjectPrefix+"_") {
+		return fmt.Errorf("%w: scope_id must be a project scope", ErrUnsupported)
+	}
+	for i, s := range grants {
+		g, err := perms.Parse(context.Background(), perms.GrantTuple{
+			RoleScopeId:  scopeId,
+			GrantScopeId: scopeId,
+			Grant:        s,
+		})
+		if err != nil {
+			return fmt.Errorf("%w: grants[%d] does not parse", ErrUnsupported, i)
+		}
+		actions, _ := g.Actions()
+		if len(actions) != 1 || actions[0] != action.AuthorizeSession {
+			return fmt.Errorf("%w: grants[%d] actions must be exactly authorize-session", ErrUnsupported, i)
+		}
+	}
+	return nil
+}

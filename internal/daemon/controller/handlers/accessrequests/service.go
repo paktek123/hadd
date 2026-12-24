@@ -71,6 +71,8 @@ func mapErr(err error) error {
 		errors.Is(err, accessrequest.ErrApproverNotAuthorized), errors.Is(err, accessrequest.ErrGrantsNotHeld),
 		errors.Is(err, accessrequest.ErrWildcardGrant), errors.Is(err, accessrequest.ErrGrantsChanged):
 		return status.Error(codes.PermissionDenied, "forbidden")
+	case errors.Is(err, accessrequest.ErrUnsupported):
+		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, accessrequest.ErrInvalidInput), errors.Is(err, accessrequest.ErrInvalidState),
 		errors.Is(err, accessrequest.ErrInvalidTransition), errors.Is(err, accessrequest.ErrDurationTooLong),
 		errors.Is(err, accessrequest.ErrPendingExpired):

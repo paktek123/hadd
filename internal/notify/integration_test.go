@@ -25,7 +25,7 @@ import (
 
 const (
 	itCanary = "CANARY-justification-zz91"
-	itGrant  = "ids=ttcp_canary9;actions=read"
+	itGrant  = "ids=ttcp_canary9;actions=authorize-session"
 )
 
 // itAdapter satisfies accessrequest.Notifier.
@@ -120,7 +120,7 @@ func runLifecycle(t *testing.T, svc *accessrequest.Service) {
 	t.Helper()
 	ctx := context.Background()
 	mk := func() accessrequest.Request {
-		r, err := svc.Create(ctx, itRequester, "o_it", []string{itGrant}, itCanary, time.Hour)
+		r, err := svc.Create(ctx, itRequester, "p_it", []string{itGrant}, itCanary, time.Hour)
 		require.NoError(t, err)
 		return r
 	}
@@ -160,7 +160,7 @@ func TestIntegrationLifecycleDeliveries(t *testing.T) {
 		}
 		assert.Equal(t, map[string]bool{"type": true, "request_id": true, "scope_id": true, "timestamp": true, "summary": true}, keys)
 		assert.Equal(t, "access_request."+wantTypes[i], m["type"])
-		assert.Equal(t, "o_it", m["scope_id"])
+		assert.Equal(t, "p_it", m["scope_id"])
 		assert.Equal(t, summaries[Kind(wantTypes[i])], m["summary"])
 
 		assert.NotContains(t, string(d.body), itCanary)

@@ -161,6 +161,9 @@ func New(clock Clock, id, requesterId, scopeId string, grants []string, justific
 			return Request{}, fmt.Errorf("%w: empty grant", ErrInvalidInput)
 		}
 	}
+	if err := checkSupported(scopeId, grants); err != nil {
+		return Request{}, err
+	}
 	now := clock.Now()
 	if now.IsZero() {
 		return Request{}, fmt.Errorf("%w: clock returned zero time", ErrInvalidInput)

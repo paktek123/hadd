@@ -65,13 +65,13 @@ func newSvc(t *testing.T) *svcFix {
 
 var (
 	reqr     = Actor{Id: "u_req"}
-	grantA   = "ids=ttcp_1;actions=read"
+	grantA   = "ids=ttcp_1;actions=authorize-session"
 	approver = Actor{Id: "u_app", CanApprove: true, Grants: []string{grantA}}
 )
 
 func (f *svcFix) create(t *testing.T) Request {
 	t.Helper()
-	r, err := f.svc.Create(context.Background(), reqr, "o_1", []string{grantA}, svcCanary, time.Hour)
+	r, err := f.svc.Create(context.Background(), reqr, "p_1", []string{grantA}, svcCanary, time.Hour)
 	require.NoError(t, err)
 	return r
 }
@@ -111,7 +111,7 @@ func TestService_Rejections(t *testing.T) {
 	ctx := context.Background()
 	t.Run("ttl above max", func(t *testing.T) {
 		f := newSvc(t)
-		_, err := f.svc.Create(ctx, reqr, "o_1", []string{grantA}, "j", 25*time.Hour)
+		_, err := f.svc.Create(ctx, reqr, "p_1", []string{grantA}, "j", 25*time.Hour)
 		require.ErrorIs(t, err, ErrDurationTooLong)
 		assert.Empty(t, f.audit.Events())
 	})
@@ -189,7 +189,7 @@ func TestService_AuditFailureFailsClosed(t *testing.T) {
 		got, err := f.repo.Get(ctx, r.Id)
 		require.NoError(t, err)
 		assert.Equal(t, StatePending, got.State, "request must be unchanged")
-		_, err = f.svc.Create(ctx, reqr, "o_1", []string{grantA}, "j", time.Hour)
+		_, err = f.svc.Create(ctx, reqr, "p_1", []string{grantA}, "j", time.Hour)
 		require.Error(t, err)
 	}
 	all, err := f.repo.List(ctx, ListFilter{})
