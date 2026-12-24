@@ -215,6 +215,11 @@ decided within 24 hours expires.
   `access-request.overlay-authorized` and `access-request.notify-failed`.
   Event fields are `Type`, `RequestId`, `RequesterId`, `ApproverId`, `Grants`,
   `At` and `NotAfter`.
+* The events go to the audit sinks, not the system event stream, one record per
+  event, with these fields in the request operation. A grant that is not in the
+  `actions=authorize-session` form is written as `not-shown`. If the record
+  cannot be written, the operation is refused. With audit events turned off in
+  the `events` configuration, no record is written.
 * The justification is untrusted text. It is never placed in an audit event or
   an error.
 
