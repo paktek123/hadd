@@ -4,9 +4,12 @@
 package rulesource
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"github.com/paktek123/hadd/internal/masking"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -30,7 +33,14 @@ func TestStanzaSources(t *testing.T) {
 
 	bad := mask
 	bad.Regex = "CANARY("
+	tooMany := make([]MaskingStanza, masking.DefaultMaxRules+1)
+	for i := range tooMany {
+		tooMany[i] = MaskingStanza{Id: "m" + strconv.Itoa(i), Detector: "email"}
+	}
+
 	for name, stanzas := range map[string][]MaskingStanza{
+		"too many rules":                    tooMany,
+		"regex too long":                    {{Id: "m1", Detector: "regex", Regex: strings.Repeat("a", masking.DefaultMaxRegexLen+1)}},
 		"none":                              nil,
 		"no id":                             {{Detector: "email"}},
 		"bad regex":                         {bad},

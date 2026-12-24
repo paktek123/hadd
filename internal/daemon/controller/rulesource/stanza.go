@@ -60,7 +60,8 @@ func MaskingSource(stanzas []MaskingStanza, requiredFor any) ([]byte, RequiredFo
 	rules := make([]masking.Rule, 0, len(stanzas))
 	for _, s := range stanzas {
 		rules = append(rules, masking.Rule{
-			ID:          s.Id,
+			ID: s.Id,
+			// A stanza has no separate name, so the id serves as both.
 			Name:        s.Id,
 			Description: s.Description,
 			Detector:    masking.DetectorKind(s.Detector),
