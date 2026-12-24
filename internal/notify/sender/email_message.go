@@ -75,9 +75,7 @@ func BuildEmailMessage(p EmailMessageParams, kind notify.Kind, requestID string,
 	var b strings.Builder
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	h("From", p.From)
-	// One recipient per line: joined on one line they can pass the SMTP
-	// limit of 998 octets, which strict servers reject.
-	h("To", strings.Join(p.To, ",\r\n "))
+	h("To", foldRecipients(p.To))
 	h("Subject", tmpl.subject)
 	h("Date", at.Format(time.RFC1123Z))
 	h("Message-ID", msgID)
@@ -125,4 +123,26 @@ func msgBareAddr(s string) (string, error) {
 		return "", ErrInvalidEmailMessage
 	}
 	return s, nil
+}
+
+// foldRecipients joins the addresses, starting a new header line before one
+// would grow past 900 octets: SMTP limits a line to 998 and strict servers
+// reject longer ones.
+func foldRecipients(to []string) string {
+	var b strings.Builder
+	line := len("To: ")
+	for i, t := range to {
+		if i > 0 {
+			b.WriteString(",")
+			if line+len(t)+2 > 900 {
+				b.WriteString("\r\n")
+				line = 0
+			}
+			b.WriteString(" ")
+			line += 2
+		}
+		b.WriteString(t)
+		line += len(t)
+	}
+	return b.String()
 }
