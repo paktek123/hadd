@@ -77,15 +77,57 @@ func TestSessionRuleSetsForWorker(t *testing.T) {
 }
 
 // TestDefaultRuleSetWiringIsInert pins the enforcement-first state: with no
-// holder and no requirement source, LookupSession adds nothing.
+// holder, or a holder without selectors, LookupSession adds nothing.
 func TestDefaultRuleSetWiringIsInert(t *testing.T) {
 	t.Parallel()
 	ws := &workerServiceServer{}
 	ws.SetRuleSetSource(nil)
 	assert.True(t, ws.ruleSetSource == nil, "a nil holder must not become a typed nil source")
-	req, err := sessionRuleSetsRequirementFn(context.Background(), "tssh_1234567890")
+	got, err := ws.sessionRuleSets(context.Background(), "tssh_1234567890")
 	require.NoError(t, err)
-	assert.Empty(t, req)
+	assert.Nil(t, got)
+}
+
+func TestSessionRuleSetsFromSelectors(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	const target, other = "tssh_1234567890", "tssh_0987654321"
+	sel, err := rulesource.ParseRequiredFor([]string{target}, 1)
+	require.NoError(t, err)
+	newWs := func(t *testing.T, opts ...rulesource.ReloadOption) *workerServiceServer {
+		h, err := rulesource.NewHolder(func(services.SessionRuleSet_Kind, []byte) ([]byte, string, error) {
+			return []byte("c"), "h", nil
+		})
+		require.NoError(t, err)
+		require.NoError(t, h.Reload(map[services.SessionRuleSet_Kind][]byte{
+			services.SessionRuleSet_KIND_MASKING: []byte("m"),
+		}, opts...))
+		ws := &workerServiceServer{}
+		ws.SetRuleSetSource(h)
+		return ws
+	}
+
+	t.Run("no selector requires nothing", func(t *testing.T) {
+		got, err := newWs(t).sessionRuleSets(ctx, target)
+		require.NoError(t, err)
+		assert.Nil(t, got)
+	})
+	t.Run("only the selected target gets the selected kind", func(t *testing.T) {
+		ws := newWs(t, rulesource.WithRequiredFor(services.SessionRuleSet_KIND_MASKING, sel))
+		got, err := ws.sessionRuleSets(ctx, target)
+		require.NoError(t, err)
+		require.Len(t, got.GetRuleSets(), 1)
+		assert.Equal(t, services.SessionRuleSet_KIND_MASKING, got.GetRuleSets()[0].GetKind())
+		got, err = ws.sessionRuleSets(ctx, other)
+		require.NoError(t, err)
+		assert.Nil(t, got)
+	})
+	t.Run("required kind that is not loaded fails closed", func(t *testing.T) {
+		ws := newWs(t, rulesource.WithRequiredFor(services.SessionRuleSet_KIND_GUARDRAILS, sel))
+		got, err := ws.sessionRuleSets(ctx, target)
+		require.Error(t, err)
+		assert.Nil(t, got)
+	})
 }
 
 func TestSetRuleSetSource(t *testing.T) {
