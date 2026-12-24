@@ -47,6 +47,7 @@ fork, which is independent of HashiCorp.
 * fix: otlp event sink headers that had no effect or broke the request (`Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer`, `Connection`, or one name in two spellings) are refused at startup. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * security: with `access_requests` absent or disabled, approved access requests no longer grant anything; before, only the API was switched off. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: an access request grant containing control or bidirectional override characters is refused, and the CLI strips them, so a requester cannot rewrite what the approver sees. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 
 ## 0.22.2 (2026/12/23)
 
