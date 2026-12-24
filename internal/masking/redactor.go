@@ -7,9 +7,11 @@
 package masking
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -203,26 +205,46 @@ type named struct {
 	name string
 }
 
+var csiRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
+
+// blankControlSequences returns a copy of b with every CSI escape sequence
+// overwritten by NUL bytes.
+func blankControlSequences(b []byte) []byte {
+	out := bytes.Clone(b)
+	for _, loc := range csiRe.FindAllIndex(out, -1) {
+		clear(out[loc[0]:loc[1]])
+	}
+	return out
+}
+
 // scan returns merged spans (earliest start wins, overlaps merge, name of the
-// first span) and the offset of the earliest unterminated construct or -1.
-func (r *Redactor) scan(b []byte) (spans []named, partial int, err error) {
+// first span), the offset of the earliest unterminated construct or -1, and the
+// name of the detector that reported it.
+func (r *Redactor) scan(b []byte) (spans []named, partial int, partialName string, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			err = ErrInternal // never include the panic value: it may hold buffer content
 		}
 	}()
 	partial = -1
+	// Detectors rely on word boundaries, which the final letter of a terminal
+	// colour code removes. They see a same-length copy with those codes blanked,
+	// so their offsets apply to b.
+	if bytes.IndexByte(b, 0x1b) >= 0 {
+		b = blankControlSequences(b)
+		defer clear(b)
+	}
 	var all []named
 	for _, d := range r.opt.detectors {
 		for _, s := range d.Find(b) {
 			if s.Start < 0 || s.End > len(b) || s.Start >= s.End {
-				return nil, -1, fmt.Errorf("masking: detector %q returned an invalid span", d.Name())
+				return nil, -1, "", fmt.Errorf("masking: detector %q returned an invalid span", d.Name())
 			}
 			all = append(all, named{s, d.Name()})
 		}
 		if pd, ok := d.(partialDetector); ok {
 			if i := pd.Partial(b); i >= 0 && (partial < 0 || i < partial) {
-				partial = i
+				partial, partialName = i, d.Name()
 			}
 		}
 	}
@@ -236,14 +258,14 @@ func (r *Redactor) scan(b []byte) (spans []named, partial int, err error) {
 		}
 		spans = append(spans, s)
 	}
-	return spans, partial, nil
+	return spans, partial, partialName, nil
 }
 
 func (r *Redactor) process(final bool) error {
 	if len(r.pending) == 0 {
 		return nil
 	}
-	spans, partial, err := r.scan(r.pending)
+	spans, partial, partialName, err := r.scan(r.pending)
 	if err != nil {
 		return err
 	}
@@ -263,7 +285,7 @@ func (r *Redactor) process(final bool) error {
 			}
 		}
 	} else if partial >= 0 {
-		spans = append(spans, named{Span{partial, n}, "private_key"})
+		spans = append(spans, named{Span{partial, n}, partialName})
 		sort.SliceStable(spans, func(i, j int) bool { return spans[i].Start < spans[j].Start })
 		merged := spans[:0]
 		for _, s := range spans {

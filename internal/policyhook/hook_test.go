@@ -5,8 +5,11 @@ package policyhook
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -243,4 +246,21 @@ func TestZeroDecisionIsDeny(t *testing.T) {
 	if d, _ := h.Authorize(context.Background(), "r", true, input()); d != Deny {
 		t.Fatal("nil hook must deny")
 	}
+}
+
+// The key set is the reviewed input document of the RFC: adding or removing a
+// field is a change to the RFC too.
+func TestInput_JSONKeys(t *testing.T) {
+	b, err := json.Marshal(Input{})
+	require.NoError(t, err)
+	var doc map[string]any
+	require.NoError(t, json.Unmarshal(b, &doc))
+	keys := make([]string, 0, len(doc))
+	for k := range doc {
+		keys = append(keys, k)
+	}
+	assert.ElementsMatch(t, []string{
+		"principal_id", "user_id", "account_id", "group_ids", "role_ids", "target_id",
+		"target_type", "scope_ids", "host_id", "action", "request_time", "source_ip",
+	}, keys)
 }
