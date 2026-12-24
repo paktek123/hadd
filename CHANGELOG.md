@@ -28,6 +28,7 @@ fork, which is independent of HashiCorp.
 * security: the external authorizer now receives `source_ip`, `account_id` and the organization in `scope_ids`. They were empty before, so a policy that denies on them allowed the request. A request with no client address is now refused. Refs [#64](https://github.com/paktek123/hadd/issues/64)
 * fix: the external authorizer's deny-only cache (`cache_ttl`) never hit, because the cache key included the request time, so `cache_ttl` had no effect. The key now ignores the request time only, so a time-based policy can keep denying for up to `cache_ttl` (at most 5s). Refs [#64](https://github.com/paktek123/hadd/issues/64)
 * security: the worker's SSH host key check refuses a host certificate that names no principals. Before, such a certificate signed by a trusted host CA was accepted for any target. Refs [#362](https://github.com/paktek123/hadd/issues/362)
+* fix: a pinned runbook definition whose parameter default breaks the parameter's own rules is refused at create and update, instead of being stored and failing every later run. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.2 (2026/12/23)
 
