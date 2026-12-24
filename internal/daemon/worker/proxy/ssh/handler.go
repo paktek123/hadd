@@ -239,7 +239,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		}
 		return err
 	}
-	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb)
+	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb, hostKeyAlgorithms(hk)...)
 	if err != nil {
 		rejected(ReasonInvalidCredential)
 		return errors.Wrap(ctx, err, op)
