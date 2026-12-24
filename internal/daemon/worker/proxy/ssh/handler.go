@@ -280,6 +280,10 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 			rejected(ReasonRecordingUnavailable)
 			return errors.New(ctx, errors.Internal, op, "recording factory returned no upstream")
 		}
+		// Release the recording reservation if the upstream is never dialled.
+		if a, ok := wrapped.(interface{ abandon() }); ok {
+			defer a.abandon()
+		}
 		upstream = wrapped
 	}
 	if opts.guardrails != nil {

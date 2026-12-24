@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/paktek123/hadd/internal/bsr"
@@ -173,8 +174,8 @@ func (r *reservedScratch) Reserve(sessionID string, capacity int64) error {
 // finalizingUpstream finalises the recording when the connection it dials is
 // closed. A wrapped upstream supports a single Dial, like RecordingUpstream;
 // finalisation runs at most once per upstream. If Wrap succeeds but Dial is
-// never called or fails after reserving, the reservation is left for orphan
-// recovery, so callers must dial the returned upstream. Finalisation runs
+// never called, the caller must call abandon to release the reservation.
+// Finalisation runs
 // inline when the connection is closed (bounded by finalizeTimeout); callers
 // that cannot afford that should close the connection from a goroutine.
 type finalizingUpstream struct {
@@ -183,11 +184,24 @@ type finalizingUpstream struct {
 	sessionId string
 	ctx       context.Context
 
-	once sync.Once
-	err  error
+	once   sync.Once
+	err    error
+	dialed atomic.Bool
+}
+
+// abandon drops the scratch reservation of a session that was never dialled
+// (for example a failed client handshake), so it does not use up the quota.
+// Once Dial has been called it does nothing.
+func (u *finalizingUpstream) abandon() {
+	if u.dialed.CompareAndSwap(false, true) {
+		_ = u.f.deps.Scratch.Discard(u.sessionId)
+	}
 }
 
 func (u *finalizingUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
+	if !u.dialed.CompareAndSwap(false, true) {
+		return nil, errNew(ctx, "ssh.finalizingUpstream.Dial", "upstream already used")
+	}
 	conn, err := u.inner.Dial(ctx)
 	if err != nil {
 		return nil, err
