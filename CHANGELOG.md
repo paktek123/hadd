@@ -44,6 +44,7 @@ fork, which is independent of HashiCorp.
 * worker: add the fail-closed rule that will pick the proxy handler from the session input, endpoint and rule sets. Nothing calls it yet. Refs [#411](https://github.com/paktek123/hadd/issues/411)
 * fix: an email notifier `controller_address` with a query, fragment or whitespace is refused at startup; before, it loaded and every email failed. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 * fix: approval notifications answered with HTTP 429 or 408 are retried instead of being dropped after one attempt. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: otlp event sink headers that had no effect or broke the request (`Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer`, `Connection`, or one name in two spellings) are refused at startup. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 ## 0.22.2 (2026/12/23)
 
