@@ -59,6 +59,7 @@ fork, which is independent of HashiCorp.
 
 * fix: converting an ssh recording to asciicast no longer corrupts a character that was split across two data chunks (Refs #14).
 * feature: an approved access request can be revoked before it expires (`hadd access-requests revoke`). Refs #18
+* security: the worker ssh proxy refuses a rule set it cannot evaluate instead of silently dropping principal, scope or role rules. Refs #497
 
 ## 0.22.2 (2026/12/23)
 
