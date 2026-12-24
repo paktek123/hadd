@@ -18,23 +18,22 @@ type sessionRuleSetsSource interface {
 }
 
 // SetRuleSetSource installs the controller's rule set holder. It is called
-// once, before the service is registered. A nil holder leaves no source, so a
-// required rule set is then refused.
+// once, before the service is registered. A nil holder leaves no source, so
+// nothing is required.
 func (ws *workerServiceServer) SetRuleSetSource(h *rulesource.Holder) {
-	// Keep the interface nil for a nil holder.
-	if h == nil {
-		return
-	}
 	ws.ruleSetSource = h
 }
 
-// sessionRuleSetsRequirementFn returns the rule set kinds the session's
-// target requires. There is no target option that requires masking or
-// guardrails yet, so nothing is required and LookupSession is unchanged.
-// The requirement must come from stored target state, never from the
-// request.
-var sessionRuleSetsRequirementFn = func(context.Context, string) ([]services.SessionRuleSet_Kind, error) {
-	return nil, nil
+// sessionRuleSets returns the payload for LookupSession of a session on
+// targetId, which must be the stored target id, never a value from the
+// request. The requirement and the rule sets are read from one snapshot.
+// Without a holder there are no selectors, so nothing is required.
+func (ws *workerServiceServer) sessionRuleSets(ctx context.Context, targetId string) (*services.SessionRuleSets, error) {
+	if ws.ruleSetSource == nil {
+		return nil, nil
+	}
+	view := ws.ruleSetSource.View()
+	return sessionRuleSetsForWorker(ctx, view, view.RequiredKinds(targetId))
 }
 
 // sessionRuleSetsForWorker returns the payload for LookupSession. It fails
