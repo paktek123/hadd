@@ -45,18 +45,19 @@ func TestRunbookSysEmitter(t *testing.T) {
 	e := runbookSysEmitter{write: func(_ context.Context, _ event.Op, msg string, args ...any) { gotOp, got = msg, args }}
 	require.NoError(t, e.Emit(ctx, runbooks.WriteEvent{
 		Op: "delete", RunbookId: "rb_1", ScopeId: "global", PrincipalId: "u_1", Version: 3,
-		Timestamp: time.Unix(0, 0), CommitSHA: "canary-sha", ParamNames: []string{"canary-param"},
+		Timestamp: time.Unix(0, 0), CommitSHA: "canary-sha", ParamNames: []string{"host", "lines"},
 	}))
 	assert.Equal(t, "delete", gotOp)
-	// Exactly these keys, in this order; nothing else (no script, parameter,
-	// description or commit data) is ever forwarded.
+	// Exactly these keys, in this order; nothing else (no script, description
+	// or parameter value) is ever forwarded. docs/rfc/runbooks.md puts the
+	// commit SHA and parameter names in the audit event.
 	var keys []string
 	for i := 0; i < len(got); i += 2 {
 		keys = append(keys, got[i].(string))
 	}
-	assert.Equal(t, []string{"runbook_id", "scope_id", "principal_id", "version", "at"}, keys)
-	assert.NotContains(t, got, "canary-sha")
-	assert.NotContains(t, got, "canary-param")
+	assert.Equal(t, []string{"runbook_id", "scope_id", "principal_id", "version", "at", "commit_sha", "param_names"}, keys)
+	assert.Contains(t, got, "canary-sha")
+	assert.Contains(t, got, "host,lines")
 }
 
 type userNoGrants struct{}
