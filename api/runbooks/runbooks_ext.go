@@ -57,10 +57,10 @@ type RunbookListResult struct {
 	Response     *api.Response
 }
 
-// isFullHexSHA reports whether s is a full-length lowercase hex git object
-// name (40 characters for SHA-1, 64 for SHA-256).
+// isFullHexSHA reports whether s is a full 40-character lowercase hex git
+// commit SHA, the only form the controller accepts.
 func isFullHexSHA(s string) bool {
-	if len(s) != 40 && len(s) != 64 {
+	if len(s) != 40 {
 		return false
 	}
 	for _, r := range s {
