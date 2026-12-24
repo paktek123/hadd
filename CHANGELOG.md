@@ -54,6 +54,7 @@ fork, which is independent of HashiCorp.
 * fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
 * security: with `policy_engine` configured, the decision audit event no longer replaces the original `authorize-session` request in the audit log. Refs [#64](https://github.com/paktek123/hadd/issues/64)
 * fix: `access-request` grants made by an org role on its child projects are honoured. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: access request audit events are written to the audit log, and a request, decision or overlay grant is refused when the record cannot be written. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 
 ## 0.22.2 (2026/12/23)
 
