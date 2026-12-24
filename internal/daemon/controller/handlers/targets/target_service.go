@@ -942,7 +942,7 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	// Additive external authorizer: consulted only after the built-in grants
 	// allowed the request (authResult above). A deny, error or timeout is
 	// returned to the client as a generic forbidden error.
-	if err := s.externalAuthorize(ctx, correlationId, authResults.UserId, authResults.Scope, t, hostId); err != nil {
+	if err := s.externalAuthorize(ctx, correlationId, authResults.UserId, authResults.UserData.Account.Id, authResults.Scope, t, hostId); err != nil {
 		return nil, err
 	}
 

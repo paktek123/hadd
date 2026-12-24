@@ -27,6 +27,9 @@ type guardrailConfig struct {
 	principalId      string
 	blockLimit       int
 	allowInteractive bool
+	// sharedUntil, when set, makes all connections of the session share one
+	// block counter until that time.
+	sharedUntil time.Time
 }
 
 // WithGuardrailPrincipalId sets the principal recorded in guardrail audit
@@ -97,6 +100,14 @@ func startGuardrails(ctx context.Context, c *guardrailConfig, sessionId string, 
 	counter, err := guardrails.NewBlockCounter(c.blockLimit)
 	if err != nil {
 		return nil, errGuardrails
+	}
+	if !c.sharedUntil.IsZero() {
+		counter = sessionBlocks.get(sessionId, counter, c.sharedUntil)
+		// A session that reached the limit on an earlier connection stays
+		// terminated.
+		if counter.Count() >= c.blockLimit {
+			return nil, errGuardrails
+		}
 	}
 	if c.allowInteractive {
 		if !c.emitSafe(ctx, func() (guardrails.Event, error) {
