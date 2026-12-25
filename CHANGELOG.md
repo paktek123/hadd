@@ -75,6 +75,9 @@ fork, which is independent of HashiCorp.
 * security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 * fix: `connect -authz-token` ignores white space around the token, so a token piped on stdin with a trailing newline is accepted (Refs #9).
+* runbooks: the Go SDK sends parameters and a target selector on `Create` and
+  `Update` instead of refusing them, and `hadd runbooks update` keeps the ones a
+  runbook has. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.2 (2026/12/23)
 

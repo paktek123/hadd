@@ -83,23 +83,40 @@ func validatePin(item *Runbook) error {
 	return nil
 }
 
-// errCannotSend is returned for an item with fields pinnedBody drops. Sending
-// it anyway would lose them: an update replaces the whole definition.
-var errCannotSend = fmt.Errorf("this client cannot send parameters or a target selector")
-
-// hasUnsentFields reports whether item holds parameters or a target selector.
-func hasUnsentFields(item *Runbook) bool {
-	if len(item.Parameters) > 0 {
-		return true
-	}
-	s := item.Selector
-	return s != nil && (s.AllTargets || len(s.TargetIds) > 0 || len(s.ScopeIds) > 0)
+// writeParameter is a RunbookParameter as a create or update sends it. Min and
+// max are pointers so that zero bounds of an int parameter are sent: the
+// generated type drops them, and the server requires both.
+type writeParameter struct {
+	Name          string   `json:"name,omitempty"`
+	Type          string   `json:"type,omitempty"`
+	Regex         string   `json:"regex,omitempty"`
+	AllowedValues []string `json:"allowed_values,omitempty"`
+	Min           *int64   `json:"min,string,omitempty"`
+	Max           *int64   `json:"max,string,omitempty"`
+	MaxLength     uint32   `json:"max_length,omitempty"`
+	Required      bool     `json:"required,omitempty"`
+	Default       string   `json:"default,omitempty"`
+	HasDefault    bool     `json:"has_default,omitempty"`
 }
 
-// pinnedBody returns a copy of item with only the fields a create or update
-// may send. The server assigns the id and the stored version.
-func pinnedBody(item *Runbook) *Runbook {
-	return &Runbook{
+// writeRunbook holds the fields a create or update may send. The server
+// assigns the id and the stored version.
+type writeRunbook struct {
+	ScopeId     string                 `json:"scope_id,omitempty"`
+	Name        string                 `json:"name,omitempty"`
+	Description string                 `json:"description,omitempty"`
+	Interpreter string                 `json:"interpreter,omitempty"`
+	CommitSha   string                 `json:"commit_sha,omitempty"`
+	ScriptPath  string                 `json:"script_path,omitempty"`
+	Version     uint32                 `json:"version,omitempty"`
+	Parameters  []*writeParameter      `json:"parameters,omitempty"`
+	Selector    *RunbookTargetSelector `json:"selector,omitempty"`
+}
+
+// pinnedBody returns the request body for item. An update replaces the whole
+// definition, so every stored field item holds is sent.
+func pinnedBody(item *Runbook) *writeRunbook {
+	out := &writeRunbook{
 		ScopeId:     item.ScopeId,
 		Name:        item.Name,
 		Description: item.Description,
@@ -107,7 +124,31 @@ func pinnedBody(item *Runbook) *Runbook {
 		CommitSha:   item.CommitSha,
 		ScriptPath:  item.ScriptPath,
 		Version:     item.Version,
+		Selector:    item.Selector,
 	}
+	for _, p := range item.Parameters {
+		if p == nil {
+			// Sent as null so the server refuses it rather than losing it.
+			out.Parameters = append(out.Parameters, nil)
+			continue
+		}
+		w := &writeParameter{
+			Name: p.Name, Type: p.Type, Regex: p.Regex, AllowedValues: p.AllowedValues,
+			MaxLength: p.MaxLength, Required: p.Required, Default: p.Default, HasDefault: p.HasDefault,
+		}
+		// Only int parameters have bounds. Bounds set on another type are
+		// sent too, so that the server refuses them.
+		if p.Type == "int" || p.Min != 0 {
+			v := p.Min
+			w.Min = &v
+		}
+		if p.Type == "int" || p.Max != 0 {
+			v := p.Max
+			w.Max = &v
+		}
+		out.Parameters = append(out.Parameters, w)
+	}
+	return out
 }
 
 // Create stores a pinned runbook definition in item.ScopeId.
@@ -120,9 +161,6 @@ func (c *Client) Create(ctx context.Context, item *Runbook, opt ...Option) (*Run
 	}
 	if err := validatePin(item); err != nil {
 		return nil, fmt.Errorf("refusing to create unpinned runbook: %w", err)
-	}
-	if hasUnsentFields(item) {
-		return nil, fmt.Errorf("refusing to create runbook: %w", errCannotSend)
 	}
 	if c.client == nil {
 		return nil, fmt.Errorf("nil client")
@@ -148,7 +186,7 @@ func (c *Client) Create(ctx context.Context, item *Runbook, opt ...Option) (*Run
 	return target, nil
 }
 
-// Update replaces the pin and metadata of runbook id. item.Version must be the
+// Update replaces the pin, metadata, parameters and selector of runbook id. item.Version must be the
 // version the caller read, or the server refuses the update.
 func (c *Client) Update(ctx context.Context, id string, item *Runbook, opt ...Option) (*RunbookUpdateResult, error) {
 	if id == "" {
@@ -162,9 +200,6 @@ func (c *Client) Update(ctx context.Context, id string, item *Runbook, opt ...Op
 	}
 	if err := validatePin(item); err != nil {
 		return nil, fmt.Errorf("refusing to update to an unpinned runbook: %w", err)
-	}
-	if hasUnsentFields(item) {
-		return nil, fmt.Errorf("refusing to update runbook: %w", errCannotSend)
 	}
 	if c.client == nil {
 		return nil, fmt.Errorf("nil client")
