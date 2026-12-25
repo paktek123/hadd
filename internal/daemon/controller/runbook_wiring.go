@@ -13,6 +13,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/runbooks"
 	"github.com/paktek123/hadd/internal/db"
+	herrors "github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/kms"
@@ -36,7 +37,7 @@ var _ runbooks.Emitter = runbookAuditEmitter{}
 // error, so the change is refused. The error carries no content.
 func (e runbookAuditEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) error {
 	if e.write == nil {
-		return errors.New("controller: runbook emitter has no writer")
+		return herrors.New(ctx, herrors.InvalidParameter, "controller.(runbookAuditEmitter).Emit", "runbook emitter has no writer")
 	}
 	operation := fmt.Sprintf("runbook.%s runbook_id=%s scope_id=%s principal_id=%s version=%d at=%s",
 		ev.Op, ev.RunbookId, ev.ScopeId, ev.PrincipalId, ev.Version, ev.Timestamp.UTC().Format(time.RFC3339))
@@ -48,7 +49,7 @@ func (e runbookAuditEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) e
 		operation += " param_names=[" + strings.Join(ev.ParamNames, " ") + "]"
 	}
 	if err := e.write(ctx, "controller.runbookAudit", operation); err != nil {
-		return errors.New("controller: runbook audit record could not be written")
+		return herrors.New(ctx, herrors.Internal, "controller.(runbookAuditEmitter).Emit", "runbook audit record could not be written")
 	}
 	return nil
 }
