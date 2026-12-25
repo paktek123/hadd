@@ -264,5 +264,8 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+- At shutdown the controller or worker waits at most 10 seconds for network
+  sinks to drain; the limit is not configurable. What is left is counted as
+  dropped and reported as an error.
 - `http` and `otlp` sinks send JSON, so `format = "hclog-text"` is refused when
   the configuration loads.
