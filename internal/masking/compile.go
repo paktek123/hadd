@@ -164,5 +164,10 @@ func checkReplacement(s string, max int) error {
 			return fmt.Errorf("replacement contains control characters")
 		}
 	}
+	// The replacement also labels the audit event. A label the audit rejects
+	// would end the session on the rule's first match.
+	if s != "" && checkID(s) != nil {
+		return fmt.Errorf("replacement is too long or looks like a credential")
+	}
 	return nil
 }

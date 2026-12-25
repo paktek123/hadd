@@ -58,6 +58,7 @@ fork, which is independent of HashiCorp.
 * security: an access request grant containing control or bidirectional override characters is refused, and the CLI strips them, so a requester cannot rewrite what the approver sees. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * security: a card number, AWS access key or JWT preceded by a terminal colour code is now masked. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* fix: a masking rule replacement that looks like a credential (for example `password=****`) is refused when the rule is compiled; before, it ended the session on the first match. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * fix: the runbook audit event records the commit SHA and parameter names of a create or update. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 * fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
