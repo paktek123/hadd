@@ -16,14 +16,12 @@ import (
 var (
 	TcpHandlerName = "tcp"
 
-	// SshHandlerName is the name the ssh proxy handler registers under. The
-	// worker does not select it for any session yet (GetHandler only returns
-	// the tcp handler), so registering it enables nothing by itself.
+	// SshHandlerName is the name the ssh proxy handler registers under. Which
+	// handler runs a session is decided by the selection package.
 	SshHandlerName = "ssh"
 
 	// KubernetesHandlerName is the name the kubernetes proxy handler registers
-	// under. The worker does not select it for any session yet, so registering
-	// it enables nothing by itself.
+	// under.
 	KubernetesHandlerName = "kubernetes"
 
 	// handlers is the map of registered handlers
@@ -34,11 +32,6 @@ var (
 
 	// ErrProtocolAlreadyRegistered specifies the provided protocol has already been registered
 	ErrProtocolAlreadyRegistered = errors.New("proxy: protocol already registered")
-
-	// GetHandler returns the handler registered for the provided worker and
-	// protocolContext. If a protocol cannot be determined or the protocol is
-	// not registered nil, ErrUnknownProtocol is returned.
-	GetHandler = tcpOnly
 )
 
 // RecordingManager allows a handler for a protocol that supports recording.
@@ -70,15 +63,6 @@ func RegisterHandler(protocol string, handler Handler) error {
 // ErrUnknownProtocol if there is none.
 func LookupHandler(name string) (Handler, error) {
 	handler, ok := handlers.Load(name)
-	if !ok {
-		return nil, ErrUnknownProtocol
-	}
-	return handler.(Handler), nil
-}
-
-// tcpOnly returns only the TCP protocol.
-func tcpOnly(string, proto.Message) (Handler, error) {
-	handler, ok := handlers.Load(TcpHandlerName)
 	if !ok {
 		return nil, ErrUnknownProtocol
 	}

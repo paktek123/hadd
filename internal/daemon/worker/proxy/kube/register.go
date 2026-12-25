@@ -37,8 +37,9 @@ var decodeInput InputDecoder = decodeKubernetesSessionInput
 // refuses the session, before any byte is relayed, when the input is missing,
 // undecodable, lacks a CA or server name (kube.New requires them), or does not
 // match the connection. The API server address comes from the decoded
-// (authorized) input, never from the client.
-func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, _ *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, _ ...proxy.Option) (proxy.ProxyConnFn, error) {
+// (authorized) input, never from the client, and
+// it is reached only through the ProxyDialer.
+func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, _ ...proxy.Option) (proxy.ProxyConnFn, error) {
 	const op = "kube.handleProxy"
 	if conn == nil {
 		return nil, errors.New(controlCtx, errors.InvalidParameter, op, "conn is nil")
@@ -64,6 +65,14 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	if err != nil {
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("kubernetes session input invalid"), errors.WithCode(errors.InvalidParameter)))
 	}
+	if pd == nil {
+		return refuse(errors.New(controlCtx, errors.InvalidParameter, op, "proxy dialer is nil"))
+	}
+	server, err := pd.Dial(controlCtx)
+	if err != nil {
+		return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("dialing api server")))
+	}
+	p.dialer = func(context.Context, string, string) (net.Conn, error) { return server, nil }
 	return func() {
 		// Relay closes conn.
 		_ = p.Relay(dataCtx, conn)

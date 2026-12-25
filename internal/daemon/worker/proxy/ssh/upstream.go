@@ -20,6 +20,9 @@ const upstreamDialTimeout = 30 * time.Second
 // credentials. The host key of the target is always verified with the
 // mandatory HostKeyCallback before any authentication is attempted.
 type ClientUpstream struct {
+	// conn, when set, is the already dialled connection to the target. The
+	// worker handler sets it so the session takes the worker route.
+	conn   net.Conn
 	addr   string
 	config *ssh.ClientConfig
 }
@@ -65,10 +68,13 @@ func NewClientUpstream(ctx context.Context, addr string, cred injectauth.Input, 
 // target-initiated global requests.
 func (u *ClientUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
 	const op = "ssh.ClientUpstream.Dial"
-	d := net.Dialer{Timeout: upstreamDialTimeout}
-	nc, err := d.DialContext(ctx, "tcp", u.addr)
-	if err != nil {
-		return nil, errors.Wrap(ctx, err, op, errors.WithMsg("dialing target"))
+	nc := u.conn
+	if nc == nil {
+		var err error
+		d := net.Dialer{Timeout: upstreamDialTimeout}
+		if nc, err = d.DialContext(ctx, "tcp", u.addr); err != nil {
+			return nil, errors.Wrap(ctx, err, op, errors.WithMsg("dialing target"))
+		}
 	}
 	// Closing nc unblocks the handshake if ctx ends while it is running.
 	stop := context.AfterFunc(ctx, func() { nc.Close() })

@@ -84,6 +84,7 @@ type handleOptions struct {
 	maskingRequired   bool
 	maskingAudit      *maskingAuditConfig
 	guardrails        *guardrailConfig
+	upstreamConn      net.Conn
 	shareBlocks       bool
 	shareBlocksUntil  time.Time
 }
@@ -101,6 +102,12 @@ func WithRecordingFactory(f RecordingFactory) HandleOption {
 // factory was left unset or set to nil by the caller.
 func WithRecordingRequired() HandleOption {
 	return func(o *handleOptions) { o.recordingRequired = true }
+}
+
+// withUpstreamConn makes HandleSession use c as the connection to the target
+// instead of dialling one.
+func withUpstreamConn(c net.Conn) HandleOption {
+	return func(o *handleOptions) { o.upstreamConn = c }
 }
 
 // WithMasking makes HandleSession redact everything flowing from the target
@@ -246,6 +253,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		rejected(ReasonInvalidCredential)
 		return errors.Wrap(ctx, err, op)
 	}
+	up.conn = opts.upstreamConn
 	var upstream Upstream = up
 	if isNilValue(opts.masking) && opts.maskingRequired {
 		rejected(ReasonMaskingUnavailable)

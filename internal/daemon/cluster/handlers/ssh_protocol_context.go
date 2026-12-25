@@ -64,9 +64,10 @@ type SshProtocolContextFunc func(
 // a lookup of the stored target. It is not wired into the worker service yet,
 // so nothing is enabled by it.
 //
-// Behaviour: a target whose injection and recording state is explicitly off (and
-// whose recording flag is off) is
-// unchanged (nil context). Any other state, including unknown or a lookup
+// Behaviour: a target whose injection and recording state is explicitly off,
+// whose recording flag is off and which has no host key policy is unchanged
+// (nil context). The worker relays such a session as plain tcp, so anything it
+// must enforce has to be reflected here. Any other state, including unknown or a lookup
 // error, requires a valid host key policy: an empty or invalid policy refuses
 // with a fixed, id-free error. The policy, address and expiration come only
 // from the lookup; the connection id is the one the controller just created.
@@ -92,7 +93,8 @@ func NewSshProtocolContext(lookup SshTargetLookup) SshProtocolContextFunc {
 		if err != nil {
 			return refuse()
 		}
-		if info.Features == SshFeaturesDisabled && !info.RecordingEnabled {
+		if info.Features == SshFeaturesDisabled && !info.RecordingEnabled &&
+			len(info.PinnedHostKeys) == 0 && len(info.HostCAs) == 0 {
 			return nil, nil
 		}
 		pc, err := sshhandler.BuildSessionInput(ctx, sshhandler.SessionInputArgs{

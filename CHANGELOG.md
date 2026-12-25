@@ -26,6 +26,7 @@ fork, which is independent of HashiCorp.
 * security: when a session reaches the blocked command limit, its other open ssh connections can no longer open channels or run commands. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 * security: the runbook lint also catches a shell run by path (`/bin/sh -c`), with `c` grouped with other flags (`sh -ce`) or after several flags. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: with `-output-curl-string`, approving, denying, cancelling or revoking an access request prints the decision request instead of the version read. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: the worker now picks the proxy handler from the target type and the session input the controller sends, and refuses any session it cannot run with everything enforced. Ssh and kubernetes sessions with session input reach their target only through the worker route. Plain tcp, rdp and ssh sessions are relayed as before. ([#665](https://github.com/paktek123/hadd/issues/665))
 
 ## 0.22.3 (2026/12/25)
 

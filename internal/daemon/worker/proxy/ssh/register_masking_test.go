@@ -149,7 +149,7 @@ func TestHandler_MaskingEnabledAccepted(t *testing.T) {
 	pb, err := anypb.New(&emptypb.Empty{})
 	require.NoError(t, err)
 	c1, c2 := tcpPair(t)
-	fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil)
+	fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, pt.addr), okAuth().ConnectionId, pb, nil)
 	require.NoError(t, err)
 	done := make(chan struct{})
 	go func() { fn(); close(done) }()

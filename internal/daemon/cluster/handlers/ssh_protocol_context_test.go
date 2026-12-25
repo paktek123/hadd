@@ -86,6 +86,17 @@ func TestNewSshProtocolContext(t *testing.T) {
 		require.NoError(t, err)
 		assert.Nil(t, in)
 	})
+	// The worker relays a session with no input as plain tcp, so a host key
+	// policy alone must produce one.
+	t.Run("a host key policy alone sends an input", func(t *testing.T) {
+		info := validSshInfo(t)
+		info.Features = SshFeaturesDisabled
+		info.RecordingEnabled = false
+		in, err := callSshHook(t, &fakeSshLookup{info: info}, req)
+		require.NoError(t, err)
+		require.NotNil(t, in)
+		assert.Equal(t, info.PinnedHostKeys, in.GetPinnedHostKeys())
+	})
 	const canary = "ssh-ed25519 CANARYKEYMATERIAL"
 	for name, mod := range map[string]func(*SshTargetInfo){
 		"empty policy":                  func(i *SshTargetInfo) { i.PinnedHostKeys = nil },

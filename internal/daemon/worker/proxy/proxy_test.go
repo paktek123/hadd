@@ -38,7 +38,7 @@ func TestRegisterHandler(t *testing.T) {
 	require.NoError(err)
 }
 
-func TestAlwaysTcpGetHandler(t *testing.T) {
+func TestLookupHandler(t *testing.T) {
 	assert, require := assert.New(t), require.New(t)
 	fn := func(context.Context, context.Context, DecryptFn, net.Conn, *ProxyDialer, string, *anypb.Any, RecordingManager, ...Option) (ProxyConnFn, error) {
 		return nil, nil
@@ -48,12 +48,12 @@ func TestAlwaysTcpGetHandler(t *testing.T) {
 		handlers = oldHandler
 	})
 	handlers = new(sync.Map)
-	_, err := tcpOnly("wid", nil)
+	_, err := LookupHandler(TcpHandlerName)
 	assert.ErrorIs(err, ErrUnknownProtocol)
 
-	require.NoError(RegisterHandler("tcp", fn))
+	require.NoError(RegisterHandler(TcpHandlerName, fn))
 
-	handler, err := tcpOnly("wid", nil)
+	handler, err := LookupHandler(TcpHandlerName)
 	require.NoError(err)
 	require.NotNil(handler)
 }

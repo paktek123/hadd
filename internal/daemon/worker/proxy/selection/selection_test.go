@@ -44,7 +44,12 @@ func TestHandlerName(t *testing.T) {
 		{"unknown input", other, "tcp://h:1", nil, "", ErrUnknownInput},
 		{"garbled input", garbled, "ssh://h:22", nil, "", ErrUnknownInput},
 		{"empty input", &anypb.Any{}, "tcp://h:1", nil, "", ErrUnknownInput},
-		{"ssh without input", nil, "ssh://h:22", nil, "", ErrMismatch},
+		{"no input rdp", nil, "rdp://h:3389", nil, proxy.TcpHandlerName, nil},
+		{"no input ssh", nil, "ssh://h:22", nil, proxy.TcpHandlerName, nil},
+		{"no input ssh with rules", nil, "ssh://h:22", rules, "", ErrUnenforced},
+		{"no input rdp with rules", nil, "rdp://h:3389", rules, "", ErrUnenforced},
+		{"no input unknown scheme", nil, "http://h:80", nil, "", ErrMismatch},
+		{"ssh input rdp endpoint", ssh, "rdp://h:3389", nil, "", ErrMismatch},
 		{"kubernetes without input", nil, "kubernetes://h:6443", nil, "", ErrMismatch},
 		{"ssh input tcp endpoint", ssh, "tcp://h:22", nil, "", ErrMismatch},
 		{"kubernetes input ssh endpoint", kube, "ssh://h:22", nil, "", ErrMismatch},
@@ -61,4 +66,15 @@ func TestHandlerName(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// A session with rule sets is never run by the tcp handler, and a required
+// handler that is not registered is refused.
+func TestHandler(t *testing.T) {
+	_, err := Handler(Input{Endpoint: "tcp://h:1", RuleSets: &services.SessionRuleSets{}})
+	assert.ErrorIs(t, err, ErrUnenforced)
+
+	// Nothing registers a handler in this package's tests.
+	_, err = Handler(Input{Endpoint: "tcp://h:1"})
+	assert.ErrorIs(t, err, proxy.ErrUnknownProtocol)
 }
