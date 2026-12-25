@@ -910,7 +910,14 @@ func (w *Worker) Shutdown() error {
 	recManWg.Wait()
 
 	if w.conf.Eventer != nil {
-		if err := w.conf.Eventer.FlushNodes(context.Background()); err != nil {
+		// In a process that also runs a controller, the controller shuts
+		// down after the worker and still writes events: leave the network
+		// sinks open for it to drain.
+		flush := w.conf.Eventer.FlushNodes
+		if w.conf.RawConfig != nil && w.conf.RawConfig.Controller != nil {
+			flush = w.conf.Eventer.FlushNodesKeepSinks
+		}
+		if err := flush(context.Background()); err != nil {
 			return fmt.Errorf("error flushing worker eventer nodes: %w", err)
 		}
 	}
