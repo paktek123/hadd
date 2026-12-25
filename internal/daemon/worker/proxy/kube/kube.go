@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Package kube relays an already-authorized client connection to a Kubernetes
-// API server over mandatory, verified TLS. It takes all of its inputs as plain
+// API server as raw bytes. TLS is end to end between the client and the API
+// server: the worker never terminates or originates it, so it sees neither the
+// client's credentials nor the API traffic. It takes all of its inputs as plain
 // values. register.go registers a worker proxy handler that refuses every
 // session until a session input decoder is installed, so it enables nothing
 // by itself.
@@ -10,7 +12,6 @@ package kube
 
 import (
 	"context"
-	"crypto/tls"
 	"crypto/x509"
 	"io"
 	"net"
@@ -23,27 +24,21 @@ import (
 
 const dialTimeout = 10 * time.Second
 
-// Config describes the API server to connect to. Credential material is held
-// in memory only and is never logged or included in errors.
+// Config describes the API server to connect to.
 type Config struct {
 	// Address is the host:port of the API server.
 	Address string
-	// CAPEM is the PEM encoded CA bundle used to verify the API server. It is
-	// required: system roots are never used.
-	CAPEM []byte
-	// ServerName is the name the API server certificate must be valid for.
+	// CAPEM and ServerName are the target's stored trust material. The client
+	// verifies the API server with them; the relay only refuses a session
+	// that lacks them.
+	CAPEM      []byte
 	ServerName string
-	// ClientCertPEM and ClientKeyPEM optionally provide a client certificate
-	// for mutual TLS. Both or neither must be set.
-	ClientCertPEM []byte
-	ClientKeyPEM  []byte
 }
 
 // Proxy relays connections to a single API server.
 type Proxy struct {
-	address   string
-	tlsConfig *tls.Config
-	dialer    func(ctx context.Context, network, addr string) (net.Conn, error)
+	address string
+	dialer  func(ctx context.Context, network, addr string) (net.Conn, error)
 
 	active   atomic.Int64
 	bytesIn  atomic.Int64 // bytes from the API server to the client
@@ -60,8 +55,6 @@ func New(ctx context.Context, cfg Config) (*Proxy, error) {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "server name is empty")
 	case len(cfg.CAPEM) == 0:
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "ca bundle is empty")
-	case (len(cfg.ClientCertPEM) == 0) != (len(cfg.ClientKeyPEM) == 0):
-		return nil, errors.New(ctx, errors.InvalidParameter, op, "client certificate and key must be set together")
 	}
 	if _, _, err := net.SplitHostPort(cfg.Address); err != nil {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "address must be host:port")
@@ -70,21 +63,8 @@ func New(ctx context.Context, cfg Config) (*Proxy, error) {
 	if !pool.AppendCertsFromPEM(cfg.CAPEM) {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "ca bundle contains no valid certificates")
 	}
-	tlsCfg := &tls.Config{
-		RootCAs:    pool,
-		ServerName: cfg.ServerName,
-		MinVersion: tls.VersionTLS12,
-	}
-	if len(cfg.ClientCertPEM) > 0 {
-		cert, err := tls.X509KeyPair(cfg.ClientCertPEM, cfg.ClientKeyPEM)
-		if err != nil {
-			// The underlying error is not wrapped: it may echo key material.
-			return nil, errors.New(ctx, errors.InvalidParameter, op, "client certificate and key are invalid")
-		}
-		tlsCfg.Certificates = []tls.Certificate{cert}
-	}
 	d := &net.Dialer{Timeout: dialTimeout}
-	return &Proxy{address: cfg.Address, tlsConfig: tlsCfg, dialer: d.DialContext}, nil
+	return &Proxy{address: cfg.Address, dialer: d.DialContext}, nil
 }
 
 // ActiveConnections returns the number of connections currently being relayed.
@@ -96,9 +76,8 @@ func (p *Proxy) BytesRelayed() (fromServer, fromClient int64) {
 	return p.bytesIn.Load(), p.bytesOut.Load()
 }
 
-// Relay dials the API server, verifies it, and copies bytes in both directions
-// until either side closes or ctx is cancelled. It always closes client. The
-// connection is refused, with nothing relayed, if TLS verification fails.
+// Relay dials the API server and copies bytes unchanged in both directions
+// until either side closes or ctx is cancelled. It always closes client.
 func (p *Proxy) Relay(ctx context.Context, client net.Conn) error {
 	const op = "kube.(Proxy).Relay"
 	if client == nil {
@@ -106,16 +85,9 @@ func (p *Proxy) Relay(ctx context.Context, client net.Conn) error {
 	}
 	defer client.Close()
 
-	raw, err := p.dialer(ctx, "tcp", p.address)
+	server, err := p.dialer(ctx, "tcp", p.address)
 	if err != nil {
 		return errors.Wrap(ctx, err, op, errors.WithMsg("dialing api server"))
-	}
-	server := tls.Client(raw, p.tlsConfig)
-	hsCtx, cancel := context.WithTimeout(ctx, dialTimeout)
-	defer cancel()
-	if err := server.HandshakeContext(hsCtx); err != nil {
-		_ = raw.Close()
-		return errors.Wrap(ctx, err, op, errors.WithMsg("api server tls handshake failed"))
 	}
 
 	p.active.Add(1)
