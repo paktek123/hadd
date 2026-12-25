@@ -194,7 +194,7 @@ func TestAuditFailureFailsClosed(t *testing.T) {
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, ErrConflict, "must fail at the audit step, not on a name clash")
 	l, _ := repo.List(ctx, scopeA)
-	assert.Len(t, l, 1, "unaudited create must be rolled back")
+	assert.Len(t, l, 1, "unaudited create must not be applied")
 
 	// The failed create must leave its name free for a retry.
 	em.err = nil
@@ -213,7 +213,8 @@ func TestAuditFailureFailsClosed(t *testing.T) {
 	require.Error(t, err)
 	got, err := repo.Get(ctx, d.Id)
 	require.NoError(t, err)
-	assert.Equal(t, u.ScriptSHA256, got.ScriptSHA256, "unaudited update must be reverted")
+	assert.Equal(t, u.ScriptSHA256, got.ScriptSHA256, "unaudited update must not be applied")
+	assert.Equal(t, u.Version, got.Version, "a refused update must not change the version")
 
 	require.Error(t, s.Delete(ctx, c, d.Id))
 	_, err = repo.Get(ctx, d.Id)
