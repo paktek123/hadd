@@ -17,7 +17,8 @@ import (
 	"github.com/paktek123/hadd/internal/notify/sender"
 )
 
-// buildAccessRequestServer builds the access-request API service. It returns
+// buildAccessRequestServer builds the access-request API service and the
+// sweeper that expires its requests. It returns
 // nil, which leaves the API unregistered (fail closed), when the access_requests
 // stanza is absent or disabled, its policy is invalid, or any dependency cannot
 // be built. Every RPC still requires an explicit access_requests:* grant in the
@@ -26,26 +27,26 @@ import (
 // API is not registered either (fail closed), so an operator never runs with
 // a notifier that silently sends nothing. Notification failures never change
 // request state.
-func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig, notifiers []sender.Destination) pbs.AccessRequestServiceServer {
+func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig, notifiers []sender.Destination) (pbs.AccessRequestServiceServer, *accessrequest.Sweeper) {
 	const op = "controller.buildAccessRequestServer"
 	if ar == nil || !ar.Enabled {
-		return nil
+		return nil, nil
 	}
 	policy, ok, err := newAccessRequestPolicy(ar.Enabled, ar.MaxTTL)
 	if err != nil || !ok {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "invalid policy")
-		return nil
+		return nil, nil
 	}
 	repo, err := accessrequest.NewDBRepository(ctx, rw, rw, k)
 	if err != nil {
 		// Fixed reason only: the underlying error is never printed.
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "repository could not be built")
-		return nil
+		return nil, nil
 	}
 	notifier, ok := buildAccessRequestNotifier(ctx, notifiers, sender.Deps{}, sender.DefaultSecretResolver)
 	if !ok {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "notifier could not be built")
-		return nil
+		return nil, nil
 	}
 	core, err := accessrequest.NewService(accessrequest.ServiceConfig{
 		Repo:     repo,
@@ -57,14 +58,20 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 	})
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "service could not be built")
-		return nil
+		return nil, nil
 	}
 	srv, err := accessrequestshandler.NewService(core, repo, accessrequestshandler.NewVerifiedActorResolver())
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "handler could not be built")
-		return nil
+		return nil, nil
 	}
-	return srv
+	// The sweeper shares the notifier so that email send caps stay global.
+	sweeper, err := accessrequest.NewSweeper(repo, accessRequestAuditEmitter{write: writeFeatureAudit}, accessrequest.WithSweeperNotifier(notifier))
+	if err != nil {
+		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "expiry sweeper could not be built")
+		return nil, nil
+	}
+	return srv, sweeper
 }
 
 // buildAccessRequestNotifier builds the access request notifier from the

@@ -14,6 +14,10 @@ still refuse `enable_session_recording`
   path, finalizer, BSR KMS wrapper and reporter are all present
   (`internal/daemon/worker/ssh_recording_install.go`). Otherwise a session that
   requires recording is refused.
+- Worker: **no session reaches the ssh handler today.** `proxy.GetHandler`
+  (`internal/daemon/worker/proxy/proxy.go`) returns only the tcp handler, so the
+  recording requirement enforced in `worker/proxy/ssh/register.go` runs for no
+  session. Handler selection must land before #11.
 - Export: the ssh to asciicast converter (`internal/bsr/convert/ssh.go`) has no
   caller outside its package.
 - CLI: `session-recordings download` and `export` commands exist.
