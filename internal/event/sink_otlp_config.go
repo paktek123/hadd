@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -19,6 +20,13 @@ const (
 	otlpMinTimeout       = time.Second
 	otlpMaxTimeout       = time.Minute
 )
+
+// otlpReservedHeaders are names the HTTP client ignores or the sink sets
+// itself; configuring one would have no effect or break the request.
+var otlpReservedHeaders = map[string]bool{
+	"host": true, "content-type": true, "content-length": true,
+	"transfer-encoding": true, "trailer": true, "connection": true,
+}
 
 var otlpHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 
@@ -60,7 +68,16 @@ func (c *OTLPSinkTypeConfig) Validate() error {
 	if len(c.Headers) > otlpMaxHeaders {
 		return netSinkErr(fmt.Sprintf("otlp headers must not exceed %d entries", otlpMaxHeaders))
 	}
+	seen := make(map[string]bool, len(c.Headers))
 	for name, ref := range c.Headers {
+		lower := strings.ToLower(name)
+		if otlpReservedHeaders[lower] {
+			return netSinkErr("otlp header name is set by the sink and cannot be configured")
+		}
+		if seen[lower] {
+			return netSinkErr("otlp header names must be unique, ignoring case")
+		}
+		seen[lower] = true
 		if len(name) == 0 || len(name) > otlpMaxHeaderNameLen || !otlpHeaderNameRe.MatchString(name) {
 			return netSinkErr("otlp header name is invalid")
 		}
