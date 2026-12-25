@@ -31,7 +31,7 @@ type ClientUpstream struct {
 // private key; its PrivateKey and Passphrase buffers are zeroed once parsed,
 // so the caller must not reuse them. The Password is held as a string and
 // cannot be zeroed. Errors never contain credential material.
-func NewClientUpstream(ctx context.Context, addr string, cred injectauth.Input, hostKeyCallback ssh.HostKeyCallback) (*ClientUpstream, error) {
+func NewClientUpstream(ctx context.Context, addr string, cred injectauth.Input, hostKeyCallback ssh.HostKeyCallback, algorithms ...string) (*ClientUpstream, error) {
 	const op = "ssh.NewClientUpstream"
 	if addr == "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing upstream address")
@@ -45,13 +45,16 @@ func NewClientUpstream(ctx context.Context, addr string, cred injectauth.Input, 
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
 	}
+	if len(algorithms) == 0 {
+		algorithms = hostkeypolicy.HostKeyAlgorithms()
+	}
 	return &ClientUpstream{
 		addr: addr,
 		config: &ssh.ClientConfig{
 			User:              user,
 			Auth:              methods,
 			HostKeyCallback:   hostKeyCallback,
-			HostKeyAlgorithms: hostkeypolicy.HostKeyAlgorithms(),
+			HostKeyAlgorithms: algorithms,
 			Timeout:           upstreamDialTimeout,
 		},
 	}, nil

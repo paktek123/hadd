@@ -84,6 +84,8 @@ type handleOptions struct {
 	maskingRequired   bool
 	maskingAudit      *maskingAuditConfig
 	guardrails        *guardrailConfig
+	shareBlocks       bool
+	shareBlocksUntil  time.Time
 }
 
 // WithRecordingFactory makes HandleSession wrap its upstream with f. Without
@@ -239,7 +241,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		}
 		return err
 	}
-	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb)
+	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb, hostKeyAlgorithms(hk)...)
 	if err != nil {
 		rejected(ReasonInvalidCredential)
 		return errors.Wrap(ctx, err, op)
@@ -280,7 +282,15 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 			rejected(ReasonRecordingUnavailable)
 			return errors.New(ctx, errors.Internal, op, "recording factory returned no upstream")
 		}
+		// Release the recording reservation if the upstream is never dialled.
+		if a, ok := wrapped.(interface{ abandon() }); ok {
+			defer a.abandon()
+		}
 		upstream = wrapped
+	}
+	if !opts.applyBlockSharing() {
+		rejected(ReasonGuardrailsUnavailable)
+		return errors.New(ctx, errors.InvalidParameter, op, "guardrails unusable")
 	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.
