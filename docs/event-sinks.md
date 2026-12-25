@@ -264,6 +264,8 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+  A network sink includes entries that never reached the queue, such as a
+  syslog message too large for a UDP datagram, so shutdown reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.
