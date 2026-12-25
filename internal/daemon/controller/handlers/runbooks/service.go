@@ -34,6 +34,10 @@ var (
 type Caller struct {
 	UserId string
 	ACL    perms.ACL
+	// ParentScope returns the parent of a scope, which ACL needs to apply a
+	// grant made on that parent's children. Nil or "" leaves such grants
+	// ignored (fail closed).
+	ParentScope func(scopeId string) string
 }
 
 // WriteEvent is the audit event for a definition write. It holds ids and the
@@ -105,7 +109,11 @@ func (s *Service) allowed(c Caller, scopeId, id string, a action.Type) bool {
 	if c.UserId == "" || scopeId == "" {
 		return false
 	}
-	return c.ACL.Allowed(perms.Resource{ScopeId: scopeId, Id: id, Type: resource.Runbook}, a, c.UserId).Authorized
+	res := perms.Resource{ScopeId: scopeId, Id: id, Type: resource.Runbook}
+	if c.ParentScope != nil {
+		res.ParentScopeId = c.ParentScope(scopeId)
+	}
+	return c.ACL.Allowed(res, a, c.UserId).Authorized
 }
 
 func mapErr(err error) error {
