@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// A response without a scope must not panic the CLI.
+// A response without a scope must not panic the CLI, for exports or recordings.
 func TestExportTablesWithoutScope(t *testing.T) {
 	c := &ExportCommand{Command: &base.Command{}}
 	c.FlagRecursive = true
@@ -20,5 +20,15 @@ func TestExportTablesWithoutScope(t *testing.T) {
 	assert.NotPanics(t, func() {
 		c.printItemTable(item, &api.Response{})
 		c.printListTable([]*sessionrecordings.Export{item})
+	})
+}
+
+func TestRecordingTablesWithoutScope(t *testing.T) {
+	c := &Command{Command: &base.Command{}}
+	c.FlagRecursive = true
+	item := &sessionrecordings.SessionRecording{Id: "sr_1234567890"}
+	assert.NotPanics(t, func() {
+		printItemTable(item, &api.Response{})
+		c.printListTable([]*sessionrecordings.SessionRecording{item})
 	})
 }
