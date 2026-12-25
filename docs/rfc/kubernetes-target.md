@@ -22,12 +22,11 @@ What exists on main today. A kubernetes session does not work end to end yet.
 - CLI: `hadd connect kube` exists
   (`internal/cmd/commands/connect/kube.go`).
 
-Known mismatch with this design: the worker's relay opens its own TLS
-connection to the API server and copies the client's bytes into it, while the
-generated kubeconfig points `kubectl` at an `https://` local listener. The
-client's TLS handshake would therefore arrive inside the worker's TLS session.
-This design describes a TLS-transparent byte proxy. Which side terminates TLS
-is an open security decision (#26).
+The worker's relay copies raw bytes, so TLS is end to end between `kubectl`
+and the API server (security decision on #26). Still open from that decision:
+the worker does not select this handler, the endpoint scheme does not match,
+and `connect kube` must write the stored CA and server name into the
+kubeconfig.
 
 Not done: the `ca_certificate` and `tls_server_name` API attributes (#406).
 `internal/tests/api/kubeproxy` checks end to end that a kubernetes session is

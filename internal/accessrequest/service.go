@@ -172,6 +172,23 @@ func (s *Service) Cancel(ctx context.Context, actor Actor, id string) (Request, 
 	})
 }
 
+// Revoke ends an approved request before its expiry, so its grants stop
+// applying to the next authorization decision. The actor must be the requester
+// (giving up their own access) or hold ApproveAction. No notification is sent.
+func (s *Service) Revoke(ctx context.Context, actor Actor, id string) (Request, error) {
+	return s.decide(ctx, id, "", func(r Request, now time.Time) (Request, Event, error) {
+		if !actor.CanApprove && actor.Id != r.RequesterId {
+			return r, Event{}, ErrApproverNotAuthorized
+		}
+		out, err := Revoke(r, actor.Id, now)
+		if err != nil {
+			return r, Event{}, err
+		}
+		ev, err := NewRevokeEvent(out)
+		return out, ev, err
+	})
+}
+
 var errAudit = fmt.Errorf("accessrequest: audit event could not be emitted; nothing changed")
 
 // decide loads the request, applies the transition, emits the audit event
@@ -195,7 +212,9 @@ func (s *Service) decide(ctx context.Context, id string, kind NotifyKind, f func
 	if err != nil {
 		return cur, err
 	}
-	s.notify(ctx, kind, out)
+	if kind != "" {
+		s.notify(ctx, kind, out)
+	}
 	return out, nil
 }
 

@@ -4,6 +4,7 @@
 package policyhook
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/paktek123/hadd/internal/netguard"
 )
@@ -87,7 +89,7 @@ type nopEmitter struct{}
 func (nopEmitter) Emit(context.Context, Event) error { return nil }
 
 // ResolveSecret reads an env:// or file:// reference. Files are capped at
-// maxSecretFileLen bytes and one trailing newline is trimmed.
+// maxSecretFileLen bytes and one trailing newline (LF or CRLF) is trimmed.
 func ResolveSecret(ref string) ([]byte, error) {
 	switch {
 	case strings.HasPrefix(ref, envPrefix):
@@ -102,7 +104,7 @@ func ResolveSecret(ref string) ([]byte, error) {
 		defer f.Close()
 		b, err := io.ReadAll(io.LimitReader(f, maxSecretFileLen+1))
 		if err == nil && len(b) <= maxSecretFileLen {
-			return []byte(strings.TrimSuffix(string(b), "\n")), nil
+			return []byte(strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")), nil
 		}
 	}
 	return nil, ErrSecretUnavailable
@@ -135,6 +137,11 @@ func Build(cfg EngineConfig, deps BuildDeps) (*Hook, error) {
 	secret, err := resolve(cfg.SecretRef)
 	if err != nil {
 		return nil, ErrSecretUnavailable
+	}
+	// A secret with such bytes cannot be sent in a header, so every request
+	// would fail later. Refuse it at startup.
+	if bytes.ContainsFunc(secret, unicode.IsControl) {
+		return nil, fmt.Errorf("%w: secret contains control characters", ErrInvalidConfig)
 	}
 	if len(secret) < MinSecretLen {
 		return nil, fmt.Errorf("%w: secret is shorter than %d bytes", ErrInvalidConfig, MinSecretLen)

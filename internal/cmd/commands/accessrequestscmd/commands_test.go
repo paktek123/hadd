@@ -155,7 +155,7 @@ func TestHelpOutput(t *testing.T) {
 		assert.Contains(t, h, "access-requests "+fn, fn)
 	}
 	rev := &Command{Command: base.NewCommand(cli.NewMockUi()), Func: "revoke"}
-	assert.Contains(t, rev.Help(), "may be refused")
+	assert.Contains(t, rev.Help(), "before it expires")
 	cr := &Command{Command: base.NewCommand(cli.NewMockUi()), Func: "create"}
 	h := cr.Help()
 	assert.Contains(t, h, "-justification")
