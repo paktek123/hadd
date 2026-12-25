@@ -71,6 +71,9 @@ func (o AccessRequestOverlay) OverlayGrants(ctx context.Context, userID, scopeID
 		if o.Audit.Emit(ctx, ev) != nil {
 			return nil, accessrequest.ErrOverlayUnavailable
 		}
+		for _, g := range ev.Grants {
+			recordOverlayEnd(ctx, g, ev.NotAfter)
+		}
 	}
 	return res.Grants, nil
 }
