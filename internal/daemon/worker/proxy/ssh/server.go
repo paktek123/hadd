@@ -183,23 +183,45 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
 		return
 	}
 
-	var wg sync.WaitGroup
-	wg.Add(4)
-	go func() { defer wg.Done(); proxyRequests(reqs, upCh, p.allowChannelRequest) }()
-	go func() { defer wg.Done(); proxyRequests(upReqs, ch, p.allowUpstreamRequest) }()
+	// The two directions are waited for separately: the target closing its
+	// channel must close the client's, even while the client is still open.
+	var fromTarget, fromClient sync.WaitGroup
+	var output sync.WaitGroup
+	// Held while a client request is forwarded and answered, so the channel is
+	// not closed before the client has the reply to the request that ended it.
+	var replying sync.Mutex
+	output.Add(2)
+	go func() { defer output.Done(); _, _ = io.Copy(ch, upCh) }()
+	go func() { defer output.Done(); _, _ = io.Copy(ch.Stderr(), upCh.Stderr()) }()
+	fromTarget.Add(2)
 	go func() {
-		defer wg.Done()
+		defer fromTarget.Done()
+		output.Wait()
+		_ = ch.CloseWrite()
+	}()
+	go func() { defer fromTarget.Done(); proxyRequests(upReqs, ch, p.allowUpstreamRequest) }()
+	fromClient.Add(2)
+	go func() {
+		defer fromClient.Done()
+		for r := range reqs {
+			replying.Lock()
+			proxyRequest(r, upCh, p.allowChannelRequest)
+			replying.Unlock()
+		}
+		// The client closed the channel.
+		_ = upCh.Close()
+	}()
+	go func() {
+		defer fromClient.Done()
 		_, _ = io.Copy(upCh, ch)
 		_ = upCh.CloseWrite()
 	}()
-	go func() {
-		defer wg.Done()
-		_, _ = io.Copy(ch, upCh)
-		_ = ch.CloseWrite()
-	}()
-	wg.Wait()
+	fromTarget.Wait()
+	replying.Lock()
 	_ = ch.Close()
+	replying.Unlock()
 	_ = upCh.Close()
+	fromClient.Wait()
 }
 
 type requester interface {
@@ -208,15 +230,19 @@ type requester interface {
 
 func proxyRequests(in <-chan *ssh.Request, out requester, allow func(string) bool) {
 	for r := range in {
-		if !allow(r.Type) {
-			if r.WantReply {
-				_ = r.Reply(false, nil)
-			}
-			continue
-		}
-		ok, err := out.SendRequest(r.Type, r.WantReply, r.Payload)
+		proxyRequest(r, out, allow)
+	}
+}
+
+func proxyRequest(r *ssh.Request, out requester, allow func(string) bool) {
+	if !allow(r.Type) {
 		if r.WantReply {
-			_ = r.Reply(ok && err == nil, nil)
+			_ = r.Reply(false, nil)
 		}
+		return
+	}
+	ok, err := out.SendRequest(r.Type, r.WantReply, r.Payload)
+	if r.WantReply {
+		_ = r.Reply(ok && err == nil, nil)
 	}
 }
