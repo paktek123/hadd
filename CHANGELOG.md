@@ -68,6 +68,8 @@ fork, which is independent of HashiCorp.
 * fix: the runbook CLI and SDK refuse a 64-character commit SHA before sending, instead of getting `invalid request` from the controller, which accepts 40 characters only. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * security: guardrail rules whose id cannot be written to an audit event are refused, so a block is never left unrecorded. Refs #88
 
+* security: `session-recordings download` creates new files readable by the owner only, honours `-no-clobber` without a race, removes the partial file when the download fails and no longer loops forever when the default file name cannot be checked (Refs #14).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
