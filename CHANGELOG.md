@@ -9,6 +9,9 @@ fork, which is independent of HashiCorp.
 * kubernetes targets: the API and Go SDK define `ca_certificate` and `tls_server_name`, and the API refuses both as not yet supported on create and update. Nothing is stored until the code that enforces them exists. (Refs [#406](https://github.com/paktek123/hadd/issues/406))
 * security: creating or approving an access request is refused as not yet supported unless the scope is a project and every grant has exactly the action `authorize-session`, the only access an approval can give. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: the external authorizer now receives the user's `group_ids` and `role_ids`; before, both were empty, so rules keyed on them never matched. Refs #3
+* Runbooks: create, update and delete are recorded in the audit log, before the
+  change, and are refused if the record cannot be written. They were system
+  events before. ([#666](https://github.com/paktek123/hadd/issues/666))
 
 ## 0.22.3 (2026/12/25)
 
