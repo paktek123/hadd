@@ -49,7 +49,7 @@ func (w *overlayWindow) capSeconds(targetId string, expiry int64) int64 {
 	defer w.mu.Unlock()
 	var end time.Time
 	for _, g := range w.grants {
-		if (strings.Contains(g.grant, targetId) || strings.Contains(g.grant, "*")) && g.notAfter.After(end) {
+		if mayCover(g.grant, targetId) && g.notAfter.After(end) {
 			end = g.notAfter
 		}
 	}
@@ -57,4 +57,23 @@ func (w *overlayWindow) capSeconds(targetId string, expiry int64) int64 {
 		return end.Unix()
 	}
 	return expiry
+}
+
+// mayCover reports whether grant can select targetId. Ids are matched exactly.
+// A grant that names no ids counts as covering, since capping is the safe side.
+func mayCover(grant, targetId string) bool {
+	named := false
+	for _, segment := range strings.Split(grant, ";") {
+		key, value, _ := strings.Cut(segment, "=")
+		if key != "id" && key != "ids" {
+			continue
+		}
+		named = true
+		for _, id := range strings.Split(value, ",") {
+			if id == targetId || id == "*" {
+				return true
+			}
+		}
+	}
+	return !named
 }

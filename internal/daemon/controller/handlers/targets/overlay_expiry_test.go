@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paktek123/hadd/internal/accessrequest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestOverlayWindowCapsSessionExpiry(t *testing.T) {
@@ -30,4 +32,21 @@ func TestOverlayWindowCapsSessionExpiry(t *testing.T) {
 	assert.Equal(t, int64(1060), w.capSeconds("ttcp_1", session), "grant on all targets")
 
 	recordOverlayEnd(context.Background(), "ids=ttcp_1", now) // no window: no panic
+}
+
+// The overlay must record each request's end on the window carried by the
+// context it is given; without that the cap silently stops applying.
+func TestOverlayGrantsRecordsSessionWindow(t *testing.T) {
+	ctx, w := withOverlayWindow(context.Background())
+	o := AccessRequestOverlay{
+		Source: ovSource{reqs: []accessrequest.Request{ovReq(accessrequest.StateApproved, nil)}},
+		Clock:  ovClock{ovNow},
+		Audit:  &ovAudit{},
+	}
+	_, err := o.OverlayGrants(ctx, "u_req", "p_1")
+	require.NoError(t, err)
+
+	end := ovNow.Add(time.Hour).Unix()
+	assert.Equal(t, end, w.capSeconds("ttcp_aaaaaaaaaa", end+3600))
+	assert.Equal(t, end+3600, w.capSeconds("ttcp_aaaaaaaaa", end+3600), "an id prefix is another target")
 }
