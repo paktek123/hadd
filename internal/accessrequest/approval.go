@@ -188,6 +188,10 @@ func RecordApproval(req Request, approver ApproverContext, now time.Time, policy
 	if err := ValidateApproval(req, approver, now, policy); err != nil {
 		return req, err
 	}
+	// Requests stored before this rule existed must not be approved.
+	if err := checkSupported(req.ScopeId, req.Grants); err != nil {
+		return req, err
+	}
 	// The policy TTL is applied last so it is authoritative for this call.
 	opts := append(append([]Option(nil), opt...), WithMaxDuration(policy.MaxTTL))
 	out, err := Approve(req, approver.Id, now, opts...)

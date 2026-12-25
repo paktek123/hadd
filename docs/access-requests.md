@@ -98,6 +98,22 @@ $ hadd access-requests create -scope-id p_1234567890 \
     -justification 'change window, ticket 1234'
 ```
 
+A request can only ask for access that is enforced: `-scope-id` must be a
+project (`p_...`) and every grant must have exactly the action
+`authorize-session`. Anything else is refused at create time, and a request
+stored before this rule cannot be approved:
+
+```
+$ hadd access-requests create -scope-id o_1234567890 \
+    -grant 'ids=ttcp_1234567890;type=target;actions=authorize-session' \
+    -duration-seconds 1h -justification 'incident 42'
+```
+
+The API answers `InvalidArgument` with
+`accessrequest: not yet supported: scope_id must be a project scope`. A grant
+such as `ids=ttcp_1234567890;type=target;actions=authorize-session,read` gets
+`accessrequest: not yet supported: grants[0] actions must be exactly authorize-session`.
+
 `-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
@@ -162,6 +178,9 @@ Only an approved, unexpired request can be revoked; anything else answers
 | Caller holds no explicit grant for the action | `forbidden` |
 | Requester approves their own request | `forbidden` |
 | Approver does not hold the requested grants (or only via wildcard) | `forbidden` |
+| Scope that is not a project | `accessrequest: not yet supported: scope_id must be a project scope` |
+| Grant that does not parse | `accessrequest: not yet supported: grants[0] does not parse` |
+| Grant with any action other than exactly `authorize-session` | `accessrequest: not yet supported: grants[0] actions must be exactly authorize-session` |
 | Missing grants, justification, scope or duration, or duration above the policy maximum | `invalid request` |
 | Request already decided, cancelled, revoked or expired | `invalid request` |
 | Stale or missing version on approve, deny, cancel or revoke | `version conflict` |
@@ -252,9 +271,13 @@ Each controller looks for due requests when it starts and then every minute.
 
 ## Limits
 
+* A session on a target named by an approved request ends no later than the
+  request does, even if a standing grant would also allow it.
 * Revoking does not end a session that was already authorized; it stops new
   authorizations. No notification is sent for a revoke, and the user who
   revoked is recorded in the audit event.
 * `list` takes a single scope; `-recursive` is refused.
+* Requests are accepted only in project scopes, for grants whose only action is
+  `authorize-session`.
 * At most 64 grants per request, a justification of at most 1024 bytes.
 * `default_ttl` and `require_justification` are refused at startup.

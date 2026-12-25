@@ -787,10 +787,8 @@ const sinkDrainTimeout = 10 * time.Second
 // needs to be called whenever Boundary is stopping (aka shutting down).
 func (e *Eventer) FlushNodes(ctx context.Context) error {
 	const op = "event.(Eventer).FlushNodes"
-	for _, n := range e.flushableNodes {
-		if err := n.FlushAll(ctx); err != nil {
-			return fmt.Errorf("%s: %w", op, err)
-		}
+	if err := e.FlushNodesKeepSinks(ctx); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	// Drain network sinks after the nodes above have written everything to
 	// them. Anything left after sinkDrainTimeout is counted as dropped and
@@ -814,6 +812,20 @@ func (e *Eventer) FlushNodes(ctx context.Context) error {
 	closeErr := errors.Join(errs...)
 	if closeErr != nil {
 		return fmt.Errorf("%s: closing network sinks: %w", op, closeErr)
+	}
+	return nil
+}
+
+// FlushNodesKeepSinks is FlushNodes without closing the network sinks. A
+// component that shares the eventer with one that shuts down later must use
+// it: a closed sink drops every event written afterwards. The last component
+// to shut down calls FlushNodes.
+func (e *Eventer) FlushNodesKeepSinks(ctx context.Context) error {
+	const op = "event.(Eventer).FlushNodesKeepSinks"
+	for _, n := range e.flushableNodes {
+		if err := n.FlushAll(ctx); err != nil {
+			return fmt.Errorf("%s: %w", op, err)
+		}
 	}
 	return nil
 }
