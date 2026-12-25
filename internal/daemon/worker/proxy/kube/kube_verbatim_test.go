@@ -18,7 +18,7 @@ import (
 )
 
 // TestRelay_ForwardsClientCredentialsVerbatim checks that the worker relay
-// adds TLS toward the API server but does not alter or add request headers:
+// does not alter or add request headers:
 // the client's own Authorization header (the brokered credential) arrives at
 // the API server unchanged and nothing else is injected. Refs #26.
 func TestRelay_ForwardsClientCredentialsVerbatim(t *testing.T) {
@@ -37,9 +37,10 @@ func TestRelay_ForwardsClientCredentialsVerbatim(t *testing.T) {
 	errCh := make(chan error, 1)
 	go func() { errCh <- p.Relay(context.Background(), c2) }()
 
-	_, err = c1.Write([]byte("GET /version HTTP/1.1\r\nHost: example.com\r\nAuthorization: Bearer fake-client-token\r\nConnection: close\r\n\r\n"))
+	tc := clientTLS(t, c1, ca, "example.com")
+	_, err = tc.Write([]byte("GET /version HTTP/1.1\r\nHost: example.com\r\nAuthorization: Bearer fake-client-token\r\nConnection: close\r\n\r\n"))
 	require.NoError(t, err)
-	r := bufio.NewReader(c1)
+	r := bufio.NewReader(tc)
 	for {
 		if _, err := r.ReadString('\n'); err != nil {
 			break

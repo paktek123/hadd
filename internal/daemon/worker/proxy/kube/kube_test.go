@@ -9,6 +9,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -66,31 +67,37 @@ func TestNew_Invalid(t *testing.T) {
 		{"no server name", Config{Address: addr, CAPEM: ca}},
 		{"no ca", Config{Address: addr, ServerName: "example.com"}},
 		{"unparsable ca", Config{Address: addr, CAPEM: []byte("junk"), ServerName: "example.com"}},
-		{"cert without key", Config{Address: addr, CAPEM: ca, ServerName: "example.com", ClientCertPEM: ca}},
-		{"bad keypair", Config{Address: addr, CAPEM: ca, ServerName: "example.com", ClientCertPEM: ca, ClientKeyPEM: []byte("SECRETKEYDATA")}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			p, err := New(context.Background(), tc.cfg)
 			require.Error(t, err)
 			assert.Nil(t, p)
-			assert.NotContains(t, err.Error(), "SECRETKEYDATA")
 		})
 	}
 }
 
-func TestRelay_Success(t *testing.T) {
+// clientTLS is the handshake the user's client runs through the relay,
+// verifying the API server against the stored trust material.
+func clientTLS(t *testing.T, conn net.Conn, caPEM []byte, serverName string) *tls.Conn {
+	t.Helper()
+	pool := x509.NewCertPool()
+	require.True(t, pool.AppendCertsFromPEM(caPEM))
+	require.NoError(t, conn.SetDeadline(time.Now().Add(10*time.Second)))
+	return tls.Client(conn, &tls.Config{RootCAs: pool, ServerName: serverName, MinVersion: tls.VersionTLS12})
+}
+
+func TestRelay_EndToEndTLS(t *testing.T) {
 	addr, ca := fakeAPIServer(t)
 	p, err := New(context.Background(), Config{Address: addr, CAPEM: ca, ServerName: "example.com"})
 	require.NoError(t, err)
 
-	// The fake server cert is valid for example.com, so verification passes.
 	c1, c2 := net.Pipe()
 	errCh := make(chan error, 1)
 	go func() { errCh <- p.Relay(context.Background(), c2) }()
 
-	// The client leg is plaintext; the relay adds TLS toward the API server.
-	tc := c1
+	tc := clientTLS(t, c1, ca, "example.com")
+	require.NoError(t, tc.Handshake())
 	_, err = tc.Write([]byte("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n"))
 	require.NoError(t, err)
 	var sb strings.Builder
@@ -104,7 +111,7 @@ func TestRelay_Success(t *testing.T) {
 	}
 	assert.Contains(t, sb.String(), "200 OK")
 	assert.True(t, strings.HasSuffix(sb.String(), "ok"))
-	_ = tc.Close()
+	_ = c1.Close()
 	require.NoError(t, <-errCh)
 	assert.Zero(t, p.ActiveConnections())
 	in, out := p.BytesRelayed()
@@ -112,30 +119,26 @@ func TestRelay_Success(t *testing.T) {
 	assert.Positive(t, out)
 }
 
-func TestRelay_VerificationFailures(t *testing.T) {
+// The relay does not verify for the client and cannot hide a wrong server.
+func TestRelay_ClientRejectsWrongServer(t *testing.T) {
 	addr, ca := fakeAPIServer(t)
 	tests := []struct {
-		name string
-		cfg  Config
+		name, serverName string
+		ca               []byte
 	}{
-		{"wrong ca", Config{Address: addr, CAPEM: otherCA(t), ServerName: "example.com"}},
-		{"wrong server name", Config{Address: addr, CAPEM: ca, ServerName: "wrong.invalid"}},
+		{"wrong ca", "example.com", otherCA(t)},
+		{"wrong server name", "wrong.invalid", ca},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			p, err := New(context.Background(), tc.cfg)
+			p, err := New(context.Background(), Config{Address: addr, CAPEM: tc.ca, ServerName: tc.serverName})
 			require.NoError(t, err)
 			c1, c2 := net.Pipe()
-			defer c1.Close()
-			err = p.Relay(context.Background(), c2)
-			require.Error(t, err)
-			in, out := p.BytesRelayed()
-			assert.Zero(t, in+out)
-			assert.Zero(t, p.ActiveConnections())
-			// the client side was closed: reads fail.
-			_ = c1.SetReadDeadline(time.Now().Add(time.Second))
-			_, rerr := c1.Read(make([]byte, 1))
-			assert.Error(t, rerr)
+			errCh := make(chan error, 1)
+			go func() { errCh <- p.Relay(context.Background(), c2) }()
+			require.Error(t, clientTLS(t, c1, tc.ca, tc.serverName).Handshake())
+			_ = c1.Close()
+			require.NoError(t, <-errCh)
 		})
 	}
 }
