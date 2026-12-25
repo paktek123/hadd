@@ -51,12 +51,8 @@ func TestPinnedHostKeyArgs(t *testing.T) {
 
 func TestPinnedHostKeyArgs_Port(t *testing.T) {
 	key := testAuthorizedKey(t)
-	for port, want := range map[string]string{
-		"":      "alias ",
-		"22":    "alias ",
-		"2222":  "[alias]:2222 ",
-		"65535": "[alias]:65535 ",
-	} {
+	// OpenSSH looks a HostKeyAlias up without the port, whatever the port.
+	for _, port := range []string{"", "22", "2222", "65535"} {
 		args, cleanup, err := pinnedHostKeyArgs(key, "alias", port)
 		require.NoError(t, err, port)
 		var file string
@@ -67,7 +63,7 @@ func TestPinnedHostKeyArgs_Port(t *testing.T) {
 		}
 		b, err := os.ReadFile(file)
 		require.NoError(t, err)
-		assert.True(t, strings.HasPrefix(string(b), want), "port %q: %q", port, b)
+		assert.True(t, strings.HasPrefix(string(b), "alias "), "port %q: %q", port, b)
 		cleanup()
 	}
 }

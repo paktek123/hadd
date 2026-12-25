@@ -10,6 +10,7 @@ import (
 
 	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/runbooks"
+	"github.com/paktek123/hadd/internal/cmd/base"
 )
 
 // printItemTable renders a runbook as a table. It prints only the pinned
@@ -59,6 +60,7 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 	for _, k := range keys {
 		fmt.Fprintf(&b, "  %s:%s%v\n", k, strings.Repeat(" ", maxLen-len(k)+2), fields[k])
 	}
+	writeInputs(&b, item)
 	return b.String()
 }
 
@@ -94,4 +96,19 @@ func (c *Command) printListTable(items []*runbooks.Runbook) string {
 		}
 	}
 	return b.String()
+}
+
+// extraHelpFunc is the help of the parent command.
+func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
+	return base.WrapForHelpText([]string{
+		"Usage: hadd runbooks [sub command] [options] [args]",
+		"",
+		"  This command allows operations on runbook definitions.",
+		"",
+		"    Create a runbook:",
+		"",
+		"      $ " + pinCreateExample,
+		"",
+		"  Please see the runbooks subcommand help for detailed usage information.",
+	}) + c.Flags().Help()
 }

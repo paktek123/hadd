@@ -37,6 +37,7 @@ project {
     "internal/runbook/**",
     "internal/daemon/controller/handlers/runbooks/**",
     "internal/daemon/worker/proxy/rulesets/**",
+    "internal/daemon/worker/proxy/selection/**",
     "internal/proto/controller/servers/services/v1/session_rule_sets.proto",
     "internal/gen/controller/servers/services/session_rule_sets*.go",
     "internal/proto/controller/api/resources/runbooks/**",
