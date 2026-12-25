@@ -89,6 +89,9 @@ fork, which is independent of HashiCorp.
 * security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 * fix: `connect -authz-token` ignores white space around the token, so a token piped on stdin with a trailing newline is accepted (Refs #9).
+* worker ssh recording: a second recorded connection of one session is now
+  refused. Its recording was never uploaded although the worker reported it as
+  uploaded. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 
 ## 0.22.2 (2026/12/23)
 
