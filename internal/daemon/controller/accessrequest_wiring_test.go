@@ -6,10 +6,13 @@ package controller
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/hashicorp/go-hclog"
 	"github.com/paktek123/hadd/internal/accessrequest"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/stretchr/testify/assert"
@@ -77,35 +80,50 @@ func TestAccessRequestOverlayErrorsGiveNoGrants(t *testing.T) {
 	assert.NotContains(t, err.Error(), "canary-dsn")
 }
 
-func TestAccessRequestSysEmitter(t *testing.T) {
-	ev := accessrequest.Event{Type: accessrequest.EventOverlayAuthorized, RequestId: "ar_1", RequesterId: "u_req", Grants: []string{arGrant}}
-	var gotMsg string
-	var gotArgs []any
-	e := accessRequestSysEmitter{write: func(_ context.Context, _ event.Op, msg string, args ...any) {
-		gotMsg, gotArgs = msg, args
+func TestAccessRequestAuditEmitter(t *testing.T) {
+	ev := accessrequest.Event{Type: accessrequest.EventOverlayAuthorized, RequestId: "ar_1", RequesterId: "u_req", Grants: []string{arGrant, "ids=*;actions=CANARY"}}
+	var got string
+	e := accessRequestAuditEmitter{write: func(_ context.Context, _ event.Op, operation string) error {
+		got = operation
+		return nil
 	}}
 	require.NoError(t, e.Emit(context.Background(), ev))
-	assert.Equal(t, "access-request.overlay-authorized", gotMsg)
-	assert.Contains(t, gotArgs, "ar_1")
-	assert.True(t, strings.Contains(strings.Join(argStrings(gotArgs), ","), "u_req"))
+	assert.Contains(t, got, "access-request.overlay-authorized request_id=ar_1 requester_id=u_req")
+	assert.NotContains(t, got, "CANARY")
 
-	// A missing writer fails closed so the overlay gives no grant.
-	require.Error(t, accessRequestSysEmitter{}.Emit(context.Background(), ev))
-	p := newAccessRequestOverlay(approvedRepo(t, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)),
-		arClock{time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}, accessRequestSysEmitter{})
-	got, err := p.OverlayGrants(context.Background(), "u_req", "p_1")
-	require.ErrorIs(t, err, accessrequest.ErrOverlayUnavailable)
-	assert.Empty(t, got)
+	// A missing writer or a failed write fails closed: the overlay gives no grant.
+	require.Error(t, accessRequestAuditEmitter{}.Emit(context.Background(), ev))
+	failing := accessRequestAuditEmitter{write: func(context.Context, event.Op, string) error { return errors.New("sink down") }}
+	for name, em := range map[string]accessrequest.Emitter{"no writer": accessRequestAuditEmitter{}, "write fails": failing} {
+		p := newAccessRequestOverlay(approvedRepo(t, time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)),
+			arClock{time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)}, em)
+		grants, err := p.OverlayGrants(context.Background(), "u_req", "p_1")
+		require.ErrorIs(t, err, accessrequest.ErrOverlayUnavailable, name)
+		assert.Empty(t, grants, name)
+	}
 }
 
-func argStrings(a []any) []string {
-	var out []string
-	for _, v := range a {
-		if s, ok := v.(string); ok {
-			out = append(out, s)
-		}
-	}
-	return out
+// The record reaches an audit sink, unredacted, as its own event.
+func TestAccessRequestAuditReachesAuditSink(t *testing.T) {
+	c := event.TestEventerConfig(t, "TestAccessRequestAudit", event.TestWithAuditSink(t))
+	lock := &sync.Mutex{}
+	eventer, err := event.NewEventer(hclog.New(&hclog.LoggerOptions{Mutex: lock, Name: "test"}), lock, "TestAccessRequestAudit", c.EventerConfig)
+	require.NoError(t, err)
+	ctx, err := event.NewEventerContext(context.Background(), eventer)
+	require.NoError(t, err)
+	ctx, err = event.NewRequestInfoContext(ctx, event.TestRequestInfo(t))
+	require.NoError(t, err)
+
+	require.NoError(t, event.WriteAudit(ctx, "api.request", event.WithRequest(&event.Request{Operation: "original-operation"})))
+	e := accessRequestAuditEmitter{write: writeFeatureAudit}
+	require.NoError(t, e.Emit(ctx, accessrequest.Event{Type: accessrequest.EventOverlayAuthorized, RequestId: "ar_1", Grants: []string{arGrant}}))
+	require.NoError(t, event.WriteAudit(ctx, "api.response", event.WithResponse(&event.Response{StatusCode: 200}), event.WithFlush()))
+
+	b, err := os.ReadFile(c.AllEvents.Name())
+	require.NoError(t, err)
+	assert.Contains(t, string(b), "original-operation")
+	assert.Equal(t, 1, strings.Count(string(b), "request_id=ar_1"))
+	assert.Contains(t, string(b), "actions=authorize-session")
 }
 
 func TestAccessRequestOverlayChangedGrantsGiveNothing(t *testing.T) {

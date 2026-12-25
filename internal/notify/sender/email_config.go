@@ -118,6 +118,9 @@ func (c EmailConfig) Validate() error {
 		return badEmail("controller address must use https")
 	case u.User != nil:
 		return badEmail("controller address must not contain userinfo")
+	case u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.ContainsAny(c.ControllerAddr, "#\r\n\x00 "):
+		// The message builder refuses these, so every send would fail.
+		return badEmail("controller address must not contain a query, fragment or whitespace")
 	}
 	return nil
 }
