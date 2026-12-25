@@ -29,10 +29,11 @@ func TestApplySessionRuleSets(t *testing.T) {
 	t.Run("delivered masking set is applied with the target id", func(t *testing.T) {
 		sets, _ := maskingSets(t)
 		cfg := SessionConfig{TargetId: "tssh_1"}
-		require.NoError(t, applySessionRuleSets(ctx, &cfg, sets, ""))
+		require.NoError(t, applySessionRuleSets(ctx, &cfg, sets, "u_1"))
 		require.NotNil(t, cfg.Masking)
 		require.Len(t, cfg.Masking.Rules, 1)
 		require.Equal(t, "tssh_1", cfg.Masking.Session.TargetID)
+		require.Equal(t, "u_1", cfg.Masking.PrincipalID)
 		require.Nil(t, cfg.Guardrails, "a masking set does not satisfy guardrails")
 	})
 	t.Run("hash mismatch refuses without leaking", func(t *testing.T) {
