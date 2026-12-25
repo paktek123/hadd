@@ -63,6 +63,8 @@ fork, which is independent of HashiCorp.
 * feature: `hadd runbooks read` shows a runbook's parameters and target selector in table output. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: an email refused by the shared cap no longer uses up its destination's rate limit. Refs #90
 
+* fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
