@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* security: runbook descriptions with control or bidirectional override characters are refused, and the CLI strips them when printing. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * feature: a network event sink that is losing events now logs a warning with the count, at most once a minute. Before, the loss was only reported at shutdown. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: the `otlp` event sink no longer drops a whole batch because one event is over 8 KiB. Events up to 512 KiB are sent, large batches are split, and only a larger event is left out. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: shutting down with an unreachable event collector no longer hangs. Network sinks now drain concurrently for at most 10 seconds; what is left is dropped and reported. Refs [#54](https://github.com/paktek123/hadd/issues/54)
