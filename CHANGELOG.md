@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * fix: the `access_request.expired` notification is now sent for a pending request that expires. Before, it could not be built and only a notify-failed audit event was written. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 * fix: a `notifier` url with a fragment is refused when the configuration loads. Before, the controller started and then left the access request API unregistered. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 * fix: when the collector refuses one request of a split `http` sink batch for good, the remaining requests are still sent. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* fix: records an OTLP collector rejects in a successful reply are counted as dropped, not delivered, and one refused request of a split batch no longer stops the rest. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 ## 0.22.3 (2026/12/25)
 
