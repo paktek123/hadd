@@ -25,8 +25,11 @@ const (
 	MaxRecords = 1000
 	// MaxRequestBytes bounds the encoded request body.
 	MaxRequestBytes = 4 << 20
-	// maxFieldBytes bounds each string value.
+	// maxFieldBytes bounds each severity and attribute value.
 	maxFieldBytes = 8 << 10
+	// MaxBodyBytes bounds a log record body, which carries a whole event.
+	// Even if JSON escaping grows it sixfold it stays under MaxRequestBytes.
+	MaxBodyBytes = 512 << 10
 )
 
 // LogRecord is one log entry. Values are copied into the request as given;
@@ -96,7 +99,7 @@ func BuildLogsRequest(resourceAttrs map[string]string, records []LogRecord) ([]b
 	}
 	recs := make([]logRecordJSON, 0, len(records))
 	for _, r := range records {
-		if len(r.Severity) > maxFieldBytes || len(r.Body) > maxFieldBytes {
+		if len(r.Severity) > maxFieldBytes || len(r.Body) > MaxBodyBytes {
 			return nil, ErrFieldTooLarge
 		}
 		for k, v := range r.Attributes {

@@ -243,6 +243,8 @@ Request limits applied by the service: at most 64 grants, a justification of
 at most 1024 bytes, a positive duration, and a pending request that is not
 decided within 24 hours expires.
 
+Each controller looks for due requests when it starts and then every minute.
+
 ## Security and audit
 
 * Every RPC requires an `access-request` grant for the action; approving requires an explicit `approve` grant (`ids=*;type=access-request;actions=approve`), and wildcard type or action grants never qualify.
@@ -262,6 +264,8 @@ decided within 24 hours expires.
   `actions=authorize-session` form is written as `not-shown`. If the record
   cannot be written, the operation is refused. With audit events turned off in
   the `events` configuration, no record is written.
+* With several controllers, two can sweep the same request at once, so an
+  `access-request.expire` event can appear more than once for one request.
 * The justification is untrusted text. It is never placed in an audit event or
   an error.
 
