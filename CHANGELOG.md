@@ -37,6 +37,7 @@ fork, which is independent of HashiCorp.
 * sdk: runbook `Create` and `Update` now refuse an item with parameters or a target selector instead of silently dropping them, which removed them on update. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
 * docs: the data masking, guardrails and SSH recording RFCs record that the worker does not yet select the ssh handler. (Refs [#87](https://github.com/paktek123/hadd/issues/87), [#88](https://github.com/paktek123/hadd/issues/88), [#2](https://github.com/paktek123/hadd/issues/2))
 * docs: the event sinks page no longer lists internal packages and ends with its
+* fix: the access request audit record shows a supported grant whatever order its segments are written in. Before, a reordered grant was logged as `not-shown`. Refs [#3](https://github.com/paktek123/hadd/issues/3)
   limits, as the other feature pages do.
 * security: the external authorizer now receives `source_ip`, `account_id` and the organization in `scope_ids`. They were empty before, so a policy that denies on them allowed the request. A request with no client address is now refused. Refs [#64](https://github.com/paktek123/hadd/issues/64)
 * fix: the external authorizer's deny-only cache (`cache_ttl`) never hit, because the cache key included the request time, so `cache_ttl` had no effect. The key now ignores the request time only, so a time-based policy can keep denying for up to `cache_ttl` (at most 5s). Refs [#64](https://github.com/paktek123/hadd/issues/64)
