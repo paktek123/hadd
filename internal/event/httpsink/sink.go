@@ -214,10 +214,18 @@ func (s *Sender) body(batch [][]byte) []byte {
 // in several.
 func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 	groups, skipped := split(batch)
+	var refused error
 	for _, group := range groups {
 		if err := s.post(ctx, s.body(group)); err != nil {
-			return err
+			if !errors.Is(err, sinkqueue.ErrPermanent) {
+				return err
+			}
+			// The collector will never take this request; still send the rest.
+			refused = err
 		}
+	}
+	if refused != nil {
+		return refused
 	}
 	if skipped > 0 {
 		// Everything else was delivered; retrying cannot send these.

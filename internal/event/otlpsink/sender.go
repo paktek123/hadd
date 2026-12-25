@@ -151,6 +151,16 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 	records := make([]otlpjson.LogRecord, 0, len(batch))
 	var size int
 	var tooLarge bool
+	var refused error
+	// send posts the collected records. A permanent refusal is remembered and
+	// the rest of the batch is still sent.
+	send := func() error {
+		err := s.post(ctx, records)
+		if errors.Is(err, sinkqueue.ErrPermanent) {
+			refused, err = err, nil
+		}
+		return err
+	}
 	for _, entry := range batch {
 		if !json.Valid(entry) {
 			return ErrInvalidEntry
@@ -160,7 +170,7 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 			continue
 		}
 		if size+len(entry) > otlpjson.MaxBodyBytes {
-			if err := s.post(ctx, records); err != nil {
+			if err := send(); err != nil {
 				return err
 			}
 			records, size = records[:0], 0
@@ -184,9 +194,12 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 		records = append(records, rec)
 	}
 	if len(records) > 0 {
-		if err := s.post(ctx, records); err != nil {
+		if err := send(); err != nil {
 			return err
 		}
+	}
+	if refused != nil {
+		return refused
 	}
 	if tooLarge {
 		return fmt.Errorf("%w: entry too large: %w", ErrDelivery, sinkqueue.ErrPermanent)
@@ -213,7 +226,7 @@ func (s *Sender) post(ctx context.Context, records []otlpjson.LogRecord) error {
 		return fmt.Errorf("%w: transport", ErrDelivery)
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, otlpjson.MaxRequestBytes))
+	reply, _ := io.ReadAll(io.LimitReader(resp.Body, otlpjson.MaxRequestBytes))
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		// A 4xx reply other than 408 and 429 is a permanent client error, so the
 		// batch is not retried. Everything else is retried by the queue.
@@ -223,5 +236,26 @@ func (s *Sender) post(ctx context.Context, records []otlpjson.LogRecord) error {
 		}
 		return fmt.Errorf("%w: status %d", ErrDelivery, resp.StatusCode)
 	}
+	if rejected(reply) {
+		// The collector's error message is deliberately left out. A retry
+		// would send the accepted records again, so it is permanent.
+		return fmt.Errorf("%w: records rejected: %w", ErrDelivery, sinkqueue.ErrPermanent)
+	}
 	return nil
+}
+
+// rejected reports whether a successful OTLP reply says that the collector
+// dropped records. The count is a string or a number in protobuf JSON. A reply
+// that cannot be decoded is not a rejection.
+func rejected(reply []byte) bool {
+	var r struct {
+		PartialSuccess struct {
+			RejectedLogRecords json.Number `json:"rejectedLogRecords"`
+		} `json:"partialSuccess"`
+	}
+	if json.Unmarshal(reply, &r) != nil {
+		return false
+	}
+	n, err := r.PartialSuccess.RejectedLogRecords.Int64()
+	return err == nil && n > 0
 }

@@ -21,6 +21,12 @@ import (
 const (
 	defaultPortField       = "attributes.default_port"
 	defaultClientPortField = "attributes.default_client_port"
+	caCertificateField     = "attributes.ca_certificate"
+	tlsServerNameField     = "attributes.tls_server_name"
+
+	// tlsTrustRefused is returned for the TLS trust attributes until the code
+	// that enforces them exists (see #26 and #665).
+	tlsTrustRefused = "This field is not yet supported."
 
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 443
@@ -61,6 +67,12 @@ func (a *attribute) Vet() map[string]string {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
 		}
 	}
+	if a.GetCaCertificate() != nil {
+		badFields[caCertificateField] = tlsTrustRefused
+	}
+	if a.GetTlsServerName() != nil {
+		badFields[tlsServerNameField] = tlsTrustRefused
+	}
 	return badFields
 }
 
@@ -84,6 +96,11 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 		}
 		if a.GetDefaultClientPort().GetValue() > math.MaxUint16 {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
+		}
+	}
+	for _, f := range []string{caCertificateField, tlsServerNameField} {
+		if handlers.MaskContains(p, f) {
+			badFields[f] = tlsTrustRefused
 		}
 	}
 	return badFields

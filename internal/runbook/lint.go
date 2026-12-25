@@ -38,8 +38,10 @@ type Finding struct {
 }
 
 var (
-	evalRE   = regexp.MustCompile(`(^|[;&|(\s{])eval(\s|$)`)
-	shellCRE = regexp.MustCompile(`(^|[;&|(\s{])(sh|bash|dash|ash|ksh|zsh)\s+(-[A-Za-z]*c|-[A-Za-z]+\s+-c)\b`)
+	evalRE = regexp.MustCompile(`(^|[;&|(\s{])eval(\s|$)`)
+	// The shell may be named by path, take other flags first, and group c with
+	// other letters (sh -ce).
+	shellCRE = regexp.MustCompile(`(^|[;&|(\s{])([A-Za-z0-9_./-]*/)?(sh|bash|dash|ash|ksh|zsh)(\s+(-o\s+[a-z]+|--(rcfile|init-file)\s+[^\s;&|]+|--?[A-Za-z][A-Za-z-]*))*\s+-[A-Za-z]*c[A-Za-z]*\b`)
 	sourceRE = regexp.MustCompile(`(^|[;&|(\s{])(source|\.)\s+["']?\$`)
 )
 
