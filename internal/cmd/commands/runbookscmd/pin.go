@@ -218,10 +218,6 @@ func (c *PinCommand) Run(args []string) int {
 			c.PrintCliError(fmt.Errorf("Error reading runbook %q before update", c.flagId))
 			return base.CommandCliError
 		}
-		if len(cur.Parameters) > 0 || hasSelector(cur.Selector) {
-			c.PrintCliError(fmt.Errorf("refusing to update: this runbook has parameters or a target selector, which this command cannot preserve"))
-			return base.CommandUserError
-		}
 		set := map[string]bool{}
 		f.Visit(func(fl *flag.Flag) { set[fl.Name] = true })
 		item = &runbooks.Runbook{
@@ -232,6 +228,9 @@ func (c *PinCommand) Run(args []string) int {
 			CommitSha:   cur.CommitSha,
 			ScriptPath:  cur.ScriptPath,
 			Version:     uint32(c.flagVersion),
+			// No flag sets these; they are sent back unchanged.
+			Parameters: cur.Parameters,
+			Selector:   cur.Selector,
 		}
 		if set["name"] {
 			item.Name = c.flagName
