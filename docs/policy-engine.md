@@ -63,8 +63,8 @@ Set the bearer token before starting the controller:
 For each session request the grants allowed, the controller sends an HTTPS
 `POST` with `Content-Type: application/json` and `Authorization: Bearer <secret>`.
 The JSON body has the keys `principal_id`, `user_id`, `account_id`,
-`group_ids`, `role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`, `action`, `request_time` and
-`source_ip`. `scope_ids` holds the target's project and its organization.
+`group_ids`, `role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`,
+`action`, `request_time` and `source_ip`. `scope_ids` holds the target's project and its organization.
 `source_ip` is the client address the controller sees; `X-Forwarded-For` counts
 only when the listener trusts the proxy that sent it, and a request with no client
 address is refused. `group_ids` lists the groups the user is a member of.
