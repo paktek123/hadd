@@ -139,8 +139,10 @@ func (d *Dialer) DialContext(ctx context.Context, network, address string) (net.
 	}
 	nd := &net.Dialer{Timeout: d.Timeout, Control: d.control}
 	var lastErr error
-	for _, ip := range ips {
-		conn, derr := nd.DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port))
+	for i, ip := range ips {
+		actx, cancel := attemptContext(ctx, d.Timeout, len(ips)-i)
+		conn, derr := nd.DialContext(actx, network, net.JoinHostPort(ip.Unmap().String(), port))
+		cancel()
 		if derr == nil {
 			return conn, nil
 		}
@@ -157,3 +159,18 @@ var (
 	errResolve = errors.New("lookup failed")
 	errDial    = errors.New("netguard: could not connect to destination")
 )
+
+// attemptContext gives one of the remaining addresses its share of the time
+// left, so an address that drops packets cannot use up the whole budget before
+// the others are tried. The budget is the context deadline, or timeout when
+// there is none.
+func attemptContext(ctx context.Context, timeout time.Duration, remaining int) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		if timeout <= 0 {
+			return context.WithCancel(ctx)
+		}
+		deadline = time.Now().Add(timeout)
+	}
+	return context.WithTimeout(ctx, time.Until(deadline)/time.Duration(remaining))
+}
