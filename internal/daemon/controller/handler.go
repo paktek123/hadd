@@ -306,7 +306,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if authz != nil {
 			ts = ts.WithSessionAuthorizer(withPrincipals(authz, iamPrincipals(c.IamRepoFn)))
 		}
-		if p := buildAccessRequestOverlay(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests); p != nil {
+		if p := buildAccessRequestOverlay(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); p != nil {
 			ts = ts.WithGrantOverlay(p)
 		}
 		services.RegisterTargetServiceServer(s, ts)
