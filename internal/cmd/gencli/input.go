@@ -723,12 +723,13 @@ var inputStructs = map[string][]*cmdInfo{
 	},
 	"runbooks": {
 		{
-			ResourceType:  resource.Runbook.String(),
-			Pkg:           "runbooks",
-			StdActions:    []string{"list", "read", "delete"},
-			HasId:         true,
-			Container:     "Scope",
-			SkipRecursive: true,
+			ResourceType:     resource.Runbook.String(),
+			Pkg:              "runbooks",
+			StdActions:       []string{"list", "read", "delete"},
+			HasExtraHelpFunc: true,
+			HasId:            true,
+			Container:        "Scope",
+			SkipRecursive:    true,
 		},
 	},
 	"storagebuckets": {

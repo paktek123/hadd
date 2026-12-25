@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/paktek123/hadd/internal/bsr"
@@ -151,7 +152,7 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 	if err != nil {
 		return fail(err, "creating recording upstream")
 	}
-	return &finalizingUpstream{inner: ru, f: f, sessionId: sid, ctx: context.WithoutCancel(ctx)}, nil
+	return &finalizingUpstream{inner: ru, f: f, sessionId: sid, bsr: sess, start: time.Now(), ctx: context.WithoutCancel(ctx)}, nil
 }
 
 // reservedScratch makes the first Reserve a no-op because the factory has
@@ -173,21 +174,36 @@ func (r *reservedScratch) Reserve(sessionID string, capacity int64) error {
 // finalizingUpstream finalises the recording when the connection it dials is
 // closed. A wrapped upstream supports a single Dial, like RecordingUpstream;
 // finalisation runs at most once per upstream. If Wrap succeeds but Dial is
-// never called or fails after reserving, the reservation is left for orphan
-// recovery, so callers must dial the returned upstream. Finalisation runs
+// never called, the caller must call abandon to release the reservation.
+// Finalisation runs
 // inline when the connection is closed (bounded by finalizeTimeout); callers
 // that cannot afford that should close the connection from a goroutine.
 type finalizingUpstream struct {
 	inner     *RecordingUpstream
 	f         *recordingFactory
 	sessionId string
+	bsr       *bsr.Session
+	start     time.Time
 	ctx       context.Context
 
-	once sync.Once
-	err  error
+	once   sync.Once
+	err    error
+	dialed atomic.Bool
+}
+
+// abandon drops the scratch reservation of a session that was never dialled
+// (for example a failed client handshake), so it does not use up the quota.
+// Once Dial has been called it does nothing.
+func (u *finalizingUpstream) abandon() {
+	if u.dialed.CompareAndSwap(false, true) {
+		_ = u.f.deps.Scratch.Discard(u.sessionId)
+	}
 }
 
 func (u *finalizingUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
+	if !u.dialed.CompareAndSwap(false, true) {
+		return nil, errNew(ctx, "ssh.finalizingUpstream.Dial", "upstream already used")
+	}
 	conn, err := u.inner.Dial(ctx)
 	if err != nil {
 		return nil, err
@@ -200,6 +216,15 @@ type finalizingConn struct {
 	u *finalizingUpstream
 }
 
+// closeSession writes the BSR session summary and closes the session
+// container.
+func (u *finalizingUpstream) closeSession(ctx context.Context) error {
+	return errors.Join(
+		u.bsr.EncodeSummary(ctx, &bsr.BaseSessionSummary{Id: u.sessionId, ConnectionCount: 1, StartTime: u.start, EndTime: time.Now()}),
+		u.bsr.Close(ctx),
+	)
+}
+
 // Close closes the recording connection and then finalises the recording
 // exactly once. Finalisation failures keep the scratch data (for orphan
 // recovery), are reported, and are returned; nothing is discarded here.
@@ -208,7 +233,12 @@ func (c *finalizingConn) Close() error {
 	c.u.once.Do(func() {
 		ctx, cancel := context.WithTimeout(c.u.ctx, finalizeTimeout)
 		defer cancel()
+		// The session summary and checksums must be written first, or the
+		// recording fails validation. A failure is reported with the result;
+		// finalisation still runs, and validates what is on disk.
+		serr := c.u.closeSession(ctx)
 		res, ferr := c.u.f.deps.Finalizer.Finalize(ctx, c.u.sessionId)
+		ferr = errors.Join(serr, ferr)
 		c.u.f.deps.Reporter.RecordingFinalized(ctx, c.u.sessionId, res, ferr)
 		if ferr != nil {
 			ferr = fmt.Errorf("ssh.recordingFactory: finalising recording: %w", ferr)

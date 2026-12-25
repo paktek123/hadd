@@ -161,8 +161,15 @@ func (s StoredDefinition) validate() error {
 			return fmt.Errorf("%w: duplicate parameter %q", ErrInvalidInput, p.Name)
 		}
 		seen[p.Name] = struct{}{}
-		if _, err := compileParam(p); err != nil {
+		cp, err := compileParam(p)
+		if err != nil {
 			return fmt.Errorf("%w: %s", ErrInvalidInput, err.Error())
+		}
+		if p.HasDefault {
+			// The value is not echoed back: defaults may be sensitive.
+			if err := cp.check(p.Default); err != nil {
+				return fmt.Errorf("%w: default of parameter %q is invalid", ErrInvalidInput, p.Name)
+			}
 		}
 	}
 	return validateSelector(s.Selector)

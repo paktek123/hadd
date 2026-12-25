@@ -6,6 +6,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
@@ -21,8 +22,9 @@ import (
 )
 
 // runbookSysEmitter publishes runbook write audit events as controller system
-// events. It forwards only identifiers, the operation, the version and the
-// timestamp (runbooks.WriteEvent has no script or free-text field).
+// events. It forwards only identifiers, the operation, the version, the
+// timestamp and, for pin-only writes, the commit SHA and parameter names
+// (runbooks.WriteEvent has no script or free-text field).
 type runbookSysEmitter struct {
 	write func(ctx context.Context, op event.Op, msg string, args ...any)
 }
@@ -35,13 +37,21 @@ func (e runbookSysEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) err
 	if e.write == nil {
 		return errors.New("controller: runbook emitter has no writer")
 	}
-	e.write(ctx, "controller.runbookAudit", ev.Op,
+	fields := []any{
 		"runbook_id", ev.RunbookId,
 		"scope_id", ev.ScopeId,
 		"principal_id", ev.PrincipalId,
 		"version", ev.Version,
 		"at", ev.Timestamp.UTC().Format(time.RFC3339),
-	)
+	}
+	// Pin-only writes: which commit and which parameters, never values.
+	if ev.CommitSHA != "" {
+		fields = append(fields, "commit_sha", ev.CommitSHA)
+	}
+	if len(ev.ParamNames) > 0 {
+		fields = append(fields, "param_names", strings.Join(ev.ParamNames, ","))
+	}
+	e.write(ctx, "controller.runbookAudit", ev.Op, fields...)
 	return nil
 }
 
