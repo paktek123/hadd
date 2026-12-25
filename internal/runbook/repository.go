@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/paktek123/hadd/internal/runbook/source"
 )
@@ -131,7 +132,7 @@ func (s StoredDefinition) validate() error {
 	if s.Name == "" || len(s.Name) > MaxNameLen || !printable(s.Name) {
 		return fmt.Errorf("%w: invalid name", ErrInvalidInput)
 	}
-	if len(s.Description) > 4096 {
+	if len(s.Description) > 4096 || !printableText(s.Description) {
 		return fmt.Errorf("%w: invalid description", ErrInvalidInput)
 	}
 	if _, ok := supportedInterpreters[s.Interpreter]; !ok {
@@ -352,4 +353,11 @@ func (m *MemRepository) Delete(ctx context.Context, id string) error {
 	}
 	delete(m.defs, id)
 	return nil
+}
+
+// printableText is printable allowing newlines and tabs, without the
+// bidirectional overrides that can reorder what a reviewer reads.
+func printableText(s string) bool {
+	return printable(strings.NewReplacer("\n", "", "\t", "").Replace(s)) &&
+		strings.IndexFunc(s, func(r rune) bool { return unicode.Is(unicode.Bidi_Control, r) }) < 0
 }

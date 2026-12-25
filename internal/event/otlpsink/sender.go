@@ -138,18 +138,34 @@ func New(cfg Config) (*Sender, error) {
 	}, nil
 }
 
-// Send encodes the batch as one OTLP logs request and posts it. Each entry
-// becomes one log record whose body is the entry itself. Any non-2xx reply is
-// a delivery failure, so the queue retries the batch.
+// Send posts the batch as OTLP logs requests. Each entry becomes one log
+// record whose body is the entry itself. A batch whose entries add up to more
+// than otlpjson.MaxBodyBytes is split into several requests, so a retry can
+// deliver an earlier part twice. An entry that alone is larger than that is
+// left out: the others are sent and a permanent error is returned. Any non-2xx
+// reply is a delivery failure.
 func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 	if len(batch) == 0 {
 		return nil
 	}
 	records := make([]otlpjson.LogRecord, 0, len(batch))
+	var size int
+	var tooLarge bool
 	for _, entry := range batch {
 		if !json.Valid(entry) {
 			return ErrInvalidEntry
 		}
+		if len(entry) > otlpjson.MaxBodyBytes {
+			tooLarge = true
+			continue
+		}
+		if size+len(entry) > otlpjson.MaxBodyBytes {
+			if err := s.post(ctx, records); err != nil {
+				return err
+			}
+			records, size = records[:0], 0
+		}
+		size += len(entry)
 		var meta struct {
 			Time string `json:"time"`
 			Type string `json:"type"`
@@ -167,6 +183,19 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 		}
 		records = append(records, rec)
 	}
+	if len(records) > 0 {
+		if err := s.post(ctx, records); err != nil {
+			return err
+		}
+	}
+	if tooLarge {
+		return fmt.Errorf("%w: entry too large: %w", ErrDelivery, sinkqueue.ErrPermanent)
+	}
+	return nil
+}
+
+// post sends records as one request.
+func (s *Sender) post(ctx context.Context, records []otlpjson.LogRecord) error {
 	body, err := otlpjson.BuildLogsRequest(nil, records)
 	if err != nil {
 		return fmt.Errorf("%w: encode", ErrDelivery)
