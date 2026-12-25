@@ -116,6 +116,12 @@ func Compile(rules []Rule, session SessionInfo, limits Limits) (*Compiled, error
 		if !r.Enabled {
 			continue
 		}
+		// The id goes into audit events. One the event constructors refuse
+		// would let the rule block with no record. It is not echoed here
+		// because it may look like a credential.
+		if checkID(r.ID, false) != nil {
+			return nil, invalid("", "rule id cannot be written to an audit event (control characters or credential-like text)")
+		}
 		if err := validate(r, limits); err != nil {
 			return nil, err
 		}

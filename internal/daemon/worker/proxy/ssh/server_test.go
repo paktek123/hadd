@@ -127,6 +127,11 @@ func (f *fakeTarget) serve(c net.Conn) {
 				if r.WantReply {
 					_ = r.Reply(r.Type == "exec", nil)
 				}
+				if r.Type == "exec" && string(r.Payload) == "report" {
+					_, _ = ch.Stderr().Write([]byte("oops"))
+					_, _ = ch.Write([]byte("out"))
+					_ = ch.Close()
+				}
 			}
 		}()
 		go func() {
@@ -197,6 +202,37 @@ func TestServe_Bridges(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("upstream not closed")
 	}
+}
+
+func TestServe_TargetCloseEndsChannelAndForwardsStderr(t *testing.T) {
+	client, _ := startServe(t, context.Background(), okAuth(), newFakeTarget(t))
+	ch, reqs, err := client.OpenChannel("session", nil)
+	require.NoError(t, err)
+	_, err = ch.SendRequest("exec", true, []byte("report"))
+	require.NoError(t, err)
+
+	closed := make(chan struct{})
+	go func() {
+		ssh.DiscardRequests(reqs)
+		close(closed)
+	}()
+	var errOut []byte
+	errDone := make(chan struct{})
+	go func() {
+		errOut, _ = io.ReadAll(ch.Stderr())
+		close(errDone)
+	}()
+	out, err := io.ReadAll(ch)
+	require.NoError(t, err)
+	assert.Equal(t, "out", string(out))
+	// The client never closed its side; the worker must close the channel.
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("channel not closed after the target closed it")
+	}
+	<-errDone
+	assert.Equal(t, "oops", string(errOut))
 }
 
 func TestServe_RejectsBadAuthorization(t *testing.T) {

@@ -6,39 +6,49 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/accessrequest"
+	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/kms"
 )
 
-// accessRequestSysEmitter publishes access-request audit events as controller
-// system events. It forwards only the identifier, grant and timestamp fields
-// of accessrequest.Event (the struct has no free-text field by design).
-type accessRequestSysEmitter struct {
-	write func(ctx context.Context, op event.Op, msg string, args ...any)
+// accessRequestAuditEmitter records access-request events in the audit log. It
+// writes only the identifier, grant and timestamp fields of
+// accessrequest.Event (the struct has no free-text field by design).
+type accessRequestAuditEmitter struct {
+	write func(ctx context.Context, op event.Op, operation string) error
 }
 
-var _ accessrequest.Emitter = accessRequestSysEmitter{}
+var _ accessrequest.Emitter = accessRequestAuditEmitter{}
 
-// Emit implements accessrequest.Emitter. A missing writer is an error so the
-// overlay fails closed (an unauditable grant is never given).
-func (e accessRequestSysEmitter) Emit(ctx context.Context, ev accessrequest.Event) error {
+// supportedAuditGrant is the only grant form written to the audit log as is.
+var supportedAuditGrant = regexp.MustCompile(`^ids=[A-Za-z0-9_*,]+(;type=[a-z-]+)?;actions=authorize-session$`)
+
+// Emit implements accessrequest.Emitter. A missing writer or a failed write is
+// an error, so the operation is refused (an unauditable grant is never given).
+func (e accessRequestAuditEmitter) Emit(ctx context.Context, ev accessrequest.Event) error {
 	if e.write == nil {
 		return errors.New("controller: access request emitter has no writer")
 	}
-	e.write(ctx, "controller.accessRequestAudit", string(ev.Type),
-		"request_id", ev.RequestId,
-		"requester_id", ev.RequesterId,
-		"approver_id", ev.ApproverId,
-		"grants", ev.Grants,
-		"at", ev.At.UTC().Format(time.RFC3339),
-		"not_after", ev.NotAfter.UTC().Format(time.RFC3339),
-	)
-	return nil
+	grants := make([]string, len(ev.Grants))
+	for i, g := range ev.Grants {
+		if !supportedAuditGrant.MatchString(g) {
+			g = "not-shown"
+		}
+		grants[i] = g
+	}
+	return e.write(ctx, "controller.accessRequestAudit", fmt.Sprintf(
+		"%s request_id=%s requester_id=%s approver_id=%s grants=[%s] at=%s not_after=%s",
+		ev.Type, ev.RequestId, ev.RequesterId, ev.ApproverId, strings.Join(grants, " "),
+		ev.At.UTC().Format(time.RFC3339), ev.NotAfter.UTC().Format(time.RFC3339),
+	))
 }
 
 // newAccessRequestOverlay builds the grant overlay provider over repo. It
@@ -56,11 +66,16 @@ func newAccessRequestOverlay(repo accessrequest.Repository, clock accessrequest.
 	}
 }
 
-// buildAccessRequestOverlay builds the DB-backed provider. A repository that
+// buildAccessRequestOverlay builds the DB-backed provider, only when the
+// access_requests stanza is enabled: turning the feature off also stops
+// approved requests from granting anything. A repository that
 // cannot be built is reported as a system event and leaves the overlay unset
 // (no extra grants), never an error that blocks startup.
-func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms) targets.GrantOverlayProvider {
+func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig) targets.GrantOverlayProvider {
 	const op = "controller.buildAccessRequestOverlay"
+	if ar == nil || !ar.Enabled {
+		return nil
+	}
 	repo, err := accessrequest.NewDBRepository(ctx, rw, rw, k)
 	if err != nil {
 		// Log a fixed reason only: the underlying error is never printed so a
@@ -72,5 +87,5 @@ func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms) targe
 		event.WriteSysEvent(ctx, op, "access request overlay not configured", "reason", reason)
 		return nil
 	}
-	return newAccessRequestOverlay(repo, accessrequest.SystemClock{}, accessRequestSysEmitter{write: event.WriteSysEvent})
+	return newAccessRequestOverlay(repo, accessrequest.SystemClock{}, accessRequestAuditEmitter{write: writeFeatureAudit})
 }

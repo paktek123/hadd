@@ -6,6 +6,7 @@ package ssh
 import (
 	"context"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 
@@ -89,7 +90,8 @@ func DecodeSessionInput(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any) 
 	case in.GetUpstreamAddress() == "":
 		return fail("ssh session input has no upstream address")
 	}
-	if _, port, err := net.SplitHostPort(in.GetUpstreamAddress()); err != nil || port == "" {
+	host, port, err := net.SplitHostPort(in.GetUpstreamAddress())
+	if n, perr := strconv.ParseUint(port, 10, 16); err != nil || host == "" || perr != nil || n == 0 {
 		return fail("ssh session input upstream address must be host:port")
 	}
 	if len(in.GetPinnedHostKeys())+len(in.GetHostCas()) == 0 {
