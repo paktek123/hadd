@@ -6,6 +6,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -21,37 +22,34 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// runbookSysEmitter publishes runbook write audit events as controller system
-// events. It forwards only identifiers, the operation, the version, the
-// timestamp and, for pin-only writes, the commit SHA and parameter names
-// (runbooks.WriteEvent has no script or free-text field).
-type runbookSysEmitter struct {
-	write func(ctx context.Context, op event.Op, msg string, args ...any)
+// runbookAuditEmitter records runbook writes in the audit log. It writes only
+// identifiers, the operation, the version, the timestamp and, for pin-only
+// writes, the commit SHA and parameter names (runbooks.WriteEvent has no script
+// or free-text field).
+type runbookAuditEmitter struct {
+	write func(ctx context.Context, op event.Op, operation string) error
 }
 
-var _ runbooks.Emitter = runbookSysEmitter{}
+var _ runbooks.Emitter = runbookAuditEmitter{}
 
-// Emit implements runbooks.Emitter. A missing writer is an error so that a
-// write is never applied without an audit event.
-func (e runbookSysEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) error {
+// Emit implements runbooks.Emitter. A missing writer or a failed write is an
+// error, so the change is refused. The error carries no content.
+func (e runbookAuditEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) error {
 	if e.write == nil {
 		return errors.New("controller: runbook emitter has no writer")
 	}
-	fields := []any{
-		"runbook_id", ev.RunbookId,
-		"scope_id", ev.ScopeId,
-		"principal_id", ev.PrincipalId,
-		"version", ev.Version,
-		"at", ev.Timestamp.UTC().Format(time.RFC3339),
-	}
+	operation := fmt.Sprintf("runbook.%s runbook_id=%s scope_id=%s principal_id=%s version=%d at=%s",
+		ev.Op, ev.RunbookId, ev.ScopeId, ev.PrincipalId, ev.Version, ev.Timestamp.UTC().Format(time.RFC3339))
 	// Pin-only writes: which commit and which parameters, never values.
 	if ev.CommitSHA != "" {
-		fields = append(fields, "commit_sha", ev.CommitSHA)
+		operation += " commit_sha=" + ev.CommitSHA
 	}
 	if len(ev.ParamNames) > 0 {
-		fields = append(fields, "param_names", strings.Join(ev.ParamNames, ","))
+		operation += " param_names=[" + strings.Join(ev.ParamNames, " ") + "]"
 	}
-	e.write(ctx, "controller.runbookAudit", ev.Op, fields...)
+	if err := e.write(ctx, "controller.runbookAudit", operation); err != nil {
+		return errors.New("controller: runbook audit record could not be written")
+	}
 	return nil
 }
 
@@ -160,7 +158,7 @@ func buildRunbookServer(ctx context.Context, rw *db.Db, k *kms.Kms) pbs.RunbookS
 		event.WriteSysEvent(ctx, op, "runbook API not registered", "reason", "repository could not be built")
 		return nil
 	}
-	srv := newRunbookServer(repo, runbookSysEmitter{write: event.WriteSysEvent}, runbooks.NewVerifiedCallerResolver())
+	srv := newRunbookServer(repo, runbookAuditEmitter{write: writeFeatureAudit}, runbooks.NewVerifiedCallerResolver())
 	if srv == nil {
 		event.WriteSysEvent(ctx, op, "runbook API not registered", "reason", "service could not be built")
 	}

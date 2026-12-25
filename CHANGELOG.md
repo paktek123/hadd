@@ -75,6 +75,9 @@ fork, which is independent of HashiCorp.
 * security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 * fix: `connect -authz-token` ignores white space around the token, so a token piped on stdin with a trailing newline is accepted (Refs #9).
+* Runbooks: create, update and delete are recorded in the audit log, before the
+  change, and are refused if the record cannot be written. They were system
+  events before. ([#666](https://github.com/paktek123/hadd/issues/666))
 
 ## 0.22.2 (2026/12/23)
 

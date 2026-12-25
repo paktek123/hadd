@@ -251,13 +251,16 @@ at startup using its database and KMS.
 - Each call checks the caller's grants. A missing definition and a forbidden
   one give the same answer, so ids cannot be probed.
 - Script bodies are not accepted, stored or returned.
-- Each create, update and delete writes a system event from
-  `controller.runbookAudit`. Its fields are the operation, `runbook_id`,
-  `scope_id`, `principal_id`, `version` and `at`; a pin-only create or update also
-  records `commit_sha` and, if the runbook has parameters, `param_names`.
-  Runbook names, descriptions, paths and parameter values are not written.
-- A create or update that cannot be audited is undone, and a delete that cannot
-  be audited is not performed.
+- Each create, update and delete writes an audit event before the change, from
+  `controller.runbookAudit`. Its operation field holds `runbook.create`,
+  `runbook.update` or `runbook.delete` with `runbook_id`, `scope_id`,
+  `principal_id`, `version` (the version the change produces; for a delete, the
+  stored one) and `at`; a pin-only create or update also records `commit_sha`
+  and, if the runbook has parameters, `param_names`. Runbook names,
+  descriptions, paths and parameter values are not written.
+- If the audit event cannot be written the change is refused and nothing is
+  stored. A change that fails after its event (for example a stale version)
+  leaves an event for a change that did not happen.
 - If the runbook service cannot be built at startup, the API is not registered
   and the event `runbook API not registered` is written with a fixed reason.
 
