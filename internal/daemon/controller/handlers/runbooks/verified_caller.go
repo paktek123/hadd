@@ -70,5 +70,23 @@ func (r *VerifiedCallerResolver) Caller(ctx context.Context) (Caller, error) {
 	if res.UserId == "" || res.UserId == anonymousUserId {
 		return Caller{}, errUnauthenticated
 	}
-	return Caller{UserId: res.UserId, ACL: res.ACL()}, nil
+	parent := func(scopeId string) string { return r.parentScopeId(ctx, scopeId) }
+	return Caller{UserId: res.UserId, ACL: res.ACL(), ParentScope: parent}, nil
+}
+
+// parentScopeId returns the parent of scopeId, or "" when it is not known.
+func (r *VerifiedCallerResolver) parentScopeId(ctx context.Context, scopeId string) string {
+	if scopeId == scope.Global.String() {
+		return ""
+	}
+	res := r.verify(ctx, resource.Runbook,
+		auth.WithScopeId(scopeId),
+		auth.WithAction(action.List),
+		auth.WithAnonymousUserNotAllowed(true),
+		auth.WithRecoveryTokenNotAllowed(true),
+	)
+	if res.Scope == nil || res.Scope.Id != scopeId {
+		return ""
+	}
+	return res.Scope.ParentScopeId
 }

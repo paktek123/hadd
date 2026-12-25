@@ -662,3 +662,41 @@ func (r *Repository) resolveQuery(
 	}
 	return "", errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("invalid resource type: %v", res))
 }
+
+// PrincipalsForUser returns the sorted ids of the groups userId belongs to and
+// of the roles that apply to it: assigned directly, through a group or a
+// managed group, or to the anonymous and any-authenticated-user principals.
+func (r *Repository) PrincipalsForUser(ctx context.Context, userId string) (groupIds, roleIds []string, err error) {
+	const op = "iam.(Repository).PrincipalsForUser"
+	if userId == "" {
+		return nil, nil, errors.New(ctx, errors.InvalidParameter, op, "missing user id")
+	}
+	userIds := []string{globals.AnonymousUserId}
+	if userId != globals.AnonymousUserId {
+		userIds = append(userIds, globals.AnyAuthenticatedUserId, userId)
+	}
+	rows, err := r.reader.Query(ctx, principalsForUserQuery, []any{
+		sql.Named("user_ids", pq.Array(userIds)),
+		sql.Named("resources", pq.Array([]string{})),
+	})
+	if err != nil {
+		return nil, nil, errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+	groupIds, roleIds = []string{}, []string{}
+	for rows.Next() {
+		var kind, id string
+		if err := rows.Scan(&kind, &id); err != nil {
+			return nil, nil, errors.Wrap(ctx, err, op)
+		}
+		if kind == "group" {
+			groupIds = append(groupIds, id)
+		} else {
+			roleIds = append(roleIds, id)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, errors.Wrap(ctx, err, op)
+	}
+	return groupIds, roleIds, nil
+}

@@ -98,6 +98,8 @@ func (d Destination) Validate() error {
 		return invalid(d.Name, "url must use https")
 	case u.User != nil:
 		return invalid(d.Name, "url must not contain userinfo")
+	case u.Fragment != "" || u.Opaque != "":
+		return invalid(d.Name, "url must not contain a fragment")
 	}
 	if _, err := d.kinds(); err != nil {
 		return invalid(d.Name, "kinds must be known and unique")
