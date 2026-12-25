@@ -13,6 +13,7 @@ fork, which is independent of HashiCorp.
   change, and are refused if the record cannot be written. They were system
   events before. ([#666](https://github.com/paktek123/hadd/issues/666))
 * fix: in a process that runs a controller and a worker, shutting down the worker no longer closes the network event sinks, so the events the controller writes while it shuts down are delivered. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 
 ## 0.22.3 (2026/12/25)
 
