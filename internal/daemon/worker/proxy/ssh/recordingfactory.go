@@ -77,6 +77,11 @@ type RecordingFactoryDeps struct {
 
 type recordingFactory struct {
 	deps RecordingFactoryDeps
+	// recorded holds the ids of sessions that already have a recording. A
+	// recording is stored under its session id and the finalizer remembers a
+	// finished upload, so a second one would never be uploaded or would
+	// replace the first.
+	recorded sync.Map
 }
 
 var _ RecordingFactory = (*recordingFactory)(nil)
@@ -104,7 +109,8 @@ func NewRecordingFactory(deps RecordingFactoryDeps) (RecordingFactory, error) {
 
 // Wrap reserves scratch space, builds the BSR recorder over it and returns
 // the recording upstream. A reservation failure (for example quota exceeded)
-// returns an error before anything is dialled.
+// returns an error before anything is dialled. A recorded session supports one
+// recorded connection on a worker: a later one is refused.
 func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner Upstream) (Upstream, error) {
 	const op = "ssh.recordingFactory.Wrap"
 	if inner == nil {
@@ -120,6 +126,12 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 	sid := auth.SessionId
 	if err := f.deps.Scratch.Reserve(sid, spec.Capacity); err != nil {
 		return nil, berrors.Wrap(ctx, err, berrors.Op(op), berrors.WithMsg("reserving recording capacity"))
+	}
+	// Checked after Reserve: a recording is marked before its scratch data can
+	// be removed, so a reservation that succeeds afterwards sees the mark.
+	if _, ok := f.recorded.Load(sid); ok {
+		_ = f.deps.Scratch.Discard(sid)
+		return nil, errNew(ctx, op, "session already has a recording")
 	}
 	// Nothing has been recorded yet, so the reservation can be dropped if
 	// setup fails.
@@ -231,6 +243,7 @@ func (u *finalizingUpstream) closeSession(ctx context.Context) error {
 func (c *finalizingConn) Close() error {
 	closeErr := c.UpstreamConn.Close()
 	c.u.once.Do(func() {
+		c.u.f.recorded.Store(c.u.sessionId, struct{}{})
 		ctx, cancel := context.WithTimeout(c.u.ctx, finalizeTimeout)
 		defer cancel()
 		// The session summary and checksums must be written first, or the
