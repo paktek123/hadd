@@ -780,6 +780,9 @@ func (e *Eventer) Reopen() error {
 	return nil
 }
 
+// sinkDrainTimeout bounds how long FlushNodes waits for network sinks.
+const sinkDrainTimeout = 10 * time.Second
+
 // FlushNodes will flush any of the eventer's flushable nodes.  This
 // needs to be called whenever Boundary is stopping (aka shutting down).
 func (e *Eventer) FlushNodes(ctx context.Context) error {
@@ -790,16 +793,25 @@ func (e *Eventer) FlushNodes(ctx context.Context) error {
 		}
 	}
 	// Drain network sinks after the nodes above have written everything to
-	// them. The context bounds the drain; anything left is counted as dropped
-	// and reported as an error. Callers run this last at shutdown (controller
-	// and worker return the error after every other step), and Close must be
-	// idempotent because FlushNodes may be called more than once.
-	var closeErr error
-	for _, c := range e.sinkClosers {
-		if err := c.Close(ctx); err != nil {
-			closeErr = errors.Join(closeErr, err)
-		}
+	// them. Anything left after sinkDrainTimeout is counted as dropped and
+	// reported as an error: callers pass a context without a deadline, and an
+	// unreachable collector must not stall shutdown. Sinks drain concurrently
+	// so that a slow one does not use up the time of the others. Callers run
+	// this last at shutdown, and Close must be idempotent because FlushNodes
+	// may be called more than once.
+	drainCtx, cancel := context.WithTimeout(ctx, sinkDrainTimeout)
+	defer cancel()
+	errs := make([]error, len(e.sinkClosers))
+	var wg sync.WaitGroup
+	for i, c := range e.sinkClosers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = c.Close(drainCtx)
+		}()
 	}
+	wg.Wait()
+	closeErr := errors.Join(errs...)
 	if closeErr != nil {
 		return fmt.Errorf("%s: closing network sinks: %w", op, closeErr)
 	}
