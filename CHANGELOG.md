@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * fix: runbook permission checks now apply grants made on the `children` of a parent scope. Before, those users were refused. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: the access request audit record shows a supported grant whatever order its segments are written in. Before, a reordered grant was logged as `not-shown`. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * fix: an access request justification with a NUL byte or invalid UTF-8 is refused as invalid before anything is audited, instead of failing at the database. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: the guardrail rule set hash now changes when a rule is disabled, so a delivered set with a rule switched off no longer passes the hash check. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 
 ## 0.22.3 (2026/12/25)
 

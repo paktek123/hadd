@@ -229,6 +229,11 @@ func ruleSetHash(applied []Rule) string {
 	str("guardrails-ruleset-v1")
 	str(fmt.Sprint(len(sel)))
 	for _, r := range sel {
+		// Marked only when disabled, so the hash of an enabled set is the same
+		// as before. A rule id cannot hold a NUL byte.
+		if !r.Enabled {
+			str("\x00disabled")
+		}
 		str(r.ID)
 		str(r.ScopeID)
 		str(string(r.Match.Kind))
