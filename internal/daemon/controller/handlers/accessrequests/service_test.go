@@ -132,6 +132,31 @@ func TestListOnlyVisible(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, code(err))
 }
 
+func TestListFilter(t *testing.T) {
+	s := newTestService(t)
+	create(t, s)
+	list := func(filter string) (*pbs.ListAccessRequestsResponse, error) {
+		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1", Filter: filter})
+	}
+	resp, err := list(`"/item/state" == "pending"`)
+	require.NoError(t, err)
+	assert.Len(t, resp.Items, 1)
+	resp, err = list(`"/item/state" == "approved"`)
+	require.NoError(t, err)
+	assert.Empty(t, resp.Items)
+	// another field, matched by its JSON name
+	resp, err = list(`"/item/requester_id" == "` + requester.Id + `"`)
+	require.NoError(t, err)
+	assert.Len(t, resp.Items, 1)
+	// a field that does not exist matches nothing
+	resp, err = list(`"/item/no_such_field" == "pending"`)
+	require.NoError(t, err)
+	assert.Empty(t, resp.Items)
+	_, err = list(`CANARY ==`)
+	assert.Equal(t, codes.InvalidArgument, code(err))
+	assert.NotContains(t, err.Error(), "CANARY")
+}
+
 func TestApproveRules(t *testing.T) {
 	s := newTestService(t)
 	it := create(t, s)
@@ -168,10 +193,33 @@ func TestDenyAndCancel(t *testing.T) {
 	assert.Equal(t, "cancelled", cr.Item.State)
 }
 
-func TestRevokeUnsupported(t *testing.T) {
+func TestRevoke(t *testing.T) {
 	s := newTestService(t)
-	_, err := s.RevokeAccessRequest(as(approver), &pbs.RevokeAccessRequestRequest{Id: "ar_1", Version: 1})
-	assert.Equal(t, codes.Unimplemented, code(err))
+	it := create(t, s)
+	revoke := func(ctx context.Context, version uint32) (*pbs.RevokeAccessRequestResponse, error) {
+		return s.RevokeAccessRequest(ctx, &pbs.RevokeAccessRequestRequest{Id: it.Id, Version: version})
+	}
+	_, err := revoke(as(approver), it.Version)
+	assert.Equal(t, codes.InvalidArgument, code(err), "a pending request cannot be revoked")
+
+	ap, err := s.ApproveAccessRequest(as(approver), &pbs.ApproveAccessRequestRequest{Id: it.Id, Version: it.Version})
+	require.NoError(t, err)
+	v := ap.Item.Version
+
+	_, err = revoke(as(other), v)
+	assert.Equal(t, codes.NotFound, code(err))
+	_, err = revoke(noGrants(as(approver)), v)
+	assert.Equal(t, codes.PermissionDenied, code(err))
+	_, err = revoke(context.Background(), v)
+	assert.Equal(t, codes.Unauthenticated, code(err))
+	_, err = revoke(as(approver), v+1)
+	assert.Equal(t, codes.Aborted, code(err))
+
+	out, err := revoke(as(approver), v)
+	require.NoError(t, err)
+	assert.Equal(t, "revoked", out.Item.State)
+	_, err = revoke(as(approver), out.Item.Version)
+	assert.Equal(t, codes.InvalidArgument, code(err), "revoked is terminal")
 }
 
 func TestUnauthenticatedCannotProbeIds(t *testing.T) {
