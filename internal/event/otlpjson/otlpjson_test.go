@@ -37,7 +37,7 @@ func TestBuildLogsRequest(t *testing.T) {
 		},
 		{
 			name:    "oversized body field refused",
-			records: []LogRecord{{Body: strings.Repeat("x", maxFieldBytes+1)}},
+			records: []LogRecord{{Body: strings.Repeat("x", MaxBodyBytes+1)}},
 			wantErr: ErrFieldTooLarge,
 		},
 	}

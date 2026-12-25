@@ -255,8 +255,13 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	if _, ok := currentServices[services.AccessRequestService_ServiceDesc.ServiceName]; !ok {
 		// Registered only when access_requests is enabled and valid; otherwise it
 		// stays unregistered (fail closed). Each RPC needs an access_requests:* grant.
-		if as := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); as != nil {
+		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); as != nil {
 			services.RegisterAccessRequestServiceServer(s, as)
+			c.tickerWg.Add(1)
+			go func() {
+				defer c.tickerWg.Done()
+				runAccessRequestSweeper(c.baseContext, sweeper, accessRequestSweepInterval)
+			}()
 		}
 	}
 	if _, ok := currentServices[services.SessionRecordingService_ServiceDesc.ServiceName]; !ok {
