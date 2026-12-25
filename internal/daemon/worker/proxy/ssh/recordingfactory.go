@@ -80,7 +80,10 @@ type recordingFactory struct {
 	// recorded holds the ids of sessions that already have a recording. A
 	// recording is stored under its session id and the finalizer remembers a
 	// finished upload, so a second one would never be uploaded or would
-	// replace the first.
+	// replace the first. The set is in memory only, as the finalizer's cache is:
+	// a worker restart forgets it, so do not rely on it across restarts. It
+	// holds one id per recorded session for the life of the process and is
+	// never pruned.
 	recorded sync.Map
 }
 
