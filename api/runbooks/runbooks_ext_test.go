@@ -77,27 +77,43 @@ func TestCreateSendsPinOnly(t *testing.T) {
 	assert.NotContains(t, reqs[0].body, "script_sha256")
 }
 
-func TestWritesRefuseFieldsTheClientCannotSend(t *testing.T) {
+func TestWritesSendParametersAndSelector(t *testing.T) {
 	c, seen := newTestClient(t, http.StatusOK, `{}`)
-	base := Runbook{ScopeId: "p_1234567890", Name: "fake", CommitSha: fakeSHA, ScriptPath: "a.sh", Version: 1}
-	params, selector, targets, scopes := base, base, base, base
-	targets.Selector = &RunbookTargetSelector{TargetIds: []string{"ttcp_1234567890"}}
-	scopes.Selector = &RunbookTargetSelector{ScopeIds: []string{"p_1234567890"}}
-	params.Parameters = []*RunbookParameter{{Name: "n", Type: "string"}}
-	selector.Selector = &RunbookTargetSelector{AllTargets: true}
-	for _, item := range []*Runbook{&params, &selector, &targets, &scopes} {
-		_, err := c.Create(context.Background(), item)
-		require.ErrorContains(t, err, "cannot send parameters or a target selector")
-		_, err = c.Update(context.Background(), "rb_1234567890", item)
-		require.ErrorContains(t, err, "cannot send parameters or a target selector")
+	item := &Runbook{
+		ScopeId: "p_1234567890", Name: "fake", CommitSha: fakeSHA, ScriptPath: "a.sh", Version: 1,
+		Parameters: []*RunbookParameter{
+			{Name: "count", Type: "int", Min: 0, Max: 10},
+			{Name: "host", Type: "string", Required: true},
+		},
+		Selector: &RunbookTargetSelector{TargetIds: []string{"ttcp_1234567890"}},
 	}
-	assert.Empty(t, seen(), "nothing may be sent")
-
-	// An empty selector, which the API returns on every read, is accepted.
-	empty := base
-	empty.Selector = &RunbookTargetSelector{}
-	_, err := c.Update(context.Background(), "rb_1234567890", &empty)
+	_, err := c.Create(context.Background(), item)
 	require.NoError(t, err)
+	_, err = c.Update(context.Background(), "rb_1234567890", item)
+	require.NoError(t, err)
+
+	reqs := seen()
+	require.Len(t, reqs, 2)
+	for _, r := range reqs {
+		params, ok := r.body["parameters"].([]any)
+		require.True(t, ok)
+		require.Len(t, params, 2)
+		assert.Equal(t, map[string]any{"name": "count", "type": "int", "min": "0", "max": "10"}, params[0])
+		assert.Equal(t, map[string]any{"name": "host", "type": "string", "required": true}, params[1])
+		assert.Equal(t, map[string]any{"target_ids": []any{"ttcp_1234567890"}}, r.body["selector"])
+	}
+}
+
+func TestNilParameterIsSentAsNull(t *testing.T) {
+	c, seen := newTestClient(t, http.StatusOK, `{}`)
+	_, err := c.Update(context.Background(), "rb_1234567890", &Runbook{
+		CommitSha: fakeSHA, ScriptPath: "a.sh", Version: 1,
+		Parameters: []*RunbookParameter{nil},
+	})
+	require.NoError(t, err)
+	reqs := seen()
+	require.Len(t, reqs, 1)
+	assert.Equal(t, []any{nil}, reqs[0].body["parameters"])
 }
 
 func TestCreateRefusesUnpinned(t *testing.T) {

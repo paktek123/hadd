@@ -158,24 +158,17 @@ func TestPinUpdate(t *testing.T) {
 		require.Len(t, seen(), 2)
 	})
 
-	t.Run("update of a runbook with a selector is refused with nothing patched", func(t *testing.T) {
-		withSelector := strings.Replace(currentRunbookJSON, "{", `{"selector":{"all_targets":true},`, 1)
-		srv, seen := fakeRunbookServer(t, withSelector, http.StatusOK, itemJSON)
+	t.Run("update keeps parameters and the selector", func(t *testing.T) {
+		current := strings.Replace(currentRunbookJSON, "{", `{"selector":{"all_targets":true},"parameters":[{"name":"n","type":"int","max":"5"}],`, 1)
+		srv, seen := fakeRunbookServer(t, current, http.StatusOK, itemJSON)
 		code, ui := runPin(t, "update", srv.URL, "-id", "rb_fake1", "-version", "2", "-script-path", "scripts/new.sh")
-		assert.Equal(t, base.CommandUserError, code)
-		assert.Contains(t, ui.ErrorWriter.String(), "cannot preserve")
-		assert.Len(t, seen(), 1)
-	})
-
-	t.Run("update of a runbook with parameters is refused with nothing patched", func(t *testing.T) {
-		withParams := `{"id":"rb_fake1","scope_id":"p_1234567890","name":"fake runbook","commit_sha":"fedcba9876543210fedcba9876543210fedcba98","script_path":"scripts/old.sh","version":2,"parameters":[{"name":"p"}]}`
-		srv, seen := fakeRunbookServer(t, withParams, http.StatusOK, itemJSON)
-		code, ui := runPin(t, "update", srv.URL, "-id", "rb_fake1", "-version", "2", "-script-path", "scripts/new.sh")
-		assert.Equal(t, base.CommandUserError, code)
-		assert.Contains(t, ui.ErrorWriter.String(), "cannot preserve")
-		for _, r := range seen() {
-			assert.NotEqual(t, http.MethodPatch, r.method)
-		}
+		require.Equal(t, base.CommandSuccess, code, ui.ErrorWriter.String())
+		got := seen()
+		require.Len(t, got, 2)
+		body := patchFields(t, got[1].body)
+		assert.Equal(t, map[string]any{"all_targets": true}, body["selector"])
+		// A zero minimum is absent from the read and must still be sent.
+		assert.Equal(t, []any{map[string]any{"name": "n", "type": "int", "min": "0", "max": "5"}}, body["parameters"])
 	})
 
 	t.Run("error output never carries the token or the request body", func(t *testing.T) {

@@ -98,7 +98,7 @@ hadd runbooks list -scope-id p_1234567890 -format json
 `-filter '"/item/name" == "restart-service"'`; an expression that cannot be
 parsed is refused with `invalid filter`.
 
-For a definition that has parameters or a target selector (set through the API),
+For a definition that has parameters or a target selector,
 `read` also shows them:
 
 ```
@@ -185,8 +185,27 @@ _, err = rc.Update(ctx, id, &next) // next.Version must be the version replaced
 _, err = rc.Delete(ctx, id)
 ```
 
-Check `err` after each call. `Create` and `Update` send only the scope, name,
-description, interpreter, commit SHA, script path and version.
+Check `err` after each call. `Create` and `Update` send the scope, name,
+description, interpreter, commit SHA, script path, version, parameters and
+target selector.
+
+Parameters and a target selector are set the same way. An
+update replaces the whole definition, so send every field you want to keep:
+
+```go
+_, err = rc.Create(ctx, &runbooks.Runbook{
+	ScopeId:     "p_1234567890",
+	Name:        "restart-service",
+	Interpreter: "sh",
+	CommitSha:   "0123456789abcdef0123456789abcdef01234567",
+	ScriptPath:  "scripts/restart.sh",
+	Parameters: []*runbooks.RunbookParameter{
+		{Name: "SERVICE", Type: "enum", Required: true, AllowedValues: []string{"api", "web"}},
+		{Name: "LINES", Type: "int", Min: 0, Max: 100, Default: "10", HasDefault: true},
+	},
+	Selector: &runbooks.RunbookTargetSelector{TargetIds: []string{"ttcp_1234567890"}},
+})
+```
 
 ## Walk-throughs
 
@@ -227,7 +246,6 @@ description, interpreter, commit SHA, script path and version.
 | Duplicate name in a scope, or stale `-version` | `conflict` |
 | Missing grant, or an id that does not exist | `forbidden` (the two look the same) |
 | Recursive list | `a single scope id is required` |
-| `update` of a definition with parameters or a selector (set through the API) | `refusing to update: this runbook has parameters or a target selector, which this command cannot preserve` |
 
 The CLI and SDK prefix some of these with their own context text.
 
@@ -270,7 +288,6 @@ at startup using its database and KMS.
   definition carries no script hash.
 - Runbooks cannot be run: there is no run command, and `execute` is never
   authorized by a grant.
-- The CLI and SDK have no way to set parameters or a target selector. The SDK
-  refuses a `Create` or `Update` of an item that holds them with
-  `this client cannot send parameters or a target selector`, before anything is
-  sent, so that they are not silently lost.
+- The CLI has no flags to set parameters or a target selector. `update` sends
+  back the ones the runbook already has, unchanged. To set or change them, use
+  the SDK or the API.
