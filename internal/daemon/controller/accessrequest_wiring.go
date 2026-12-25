@@ -29,8 +29,46 @@ type accessRequestAuditEmitter struct {
 
 var _ accessrequest.Emitter = accessRequestAuditEmitter{}
 
-// supportedAuditGrant is the only grant form written to the audit log as is.
-var supportedAuditGrant = regexp.MustCompile(`^ids=[A-Za-z0-9_*,]+(;type=[a-z-]+)?;actions=authorize-session$`)
+// The values of a supported grant that may be written to the audit log.
+var (
+	auditGrantIds  = regexp.MustCompile(`^[A-Za-z0-9_*,]+$`)
+	auditGrantType = regexp.MustCompile(`^[a-z-]+$`)
+)
+
+// auditGrant returns the form of g written to the audit log: the canonical
+// `ids=...;type=...;actions=authorize-session`, whatever order g's segments are
+// in. Any other grant returns "not-shown".
+func auditGrant(g string) string {
+	const notShown = "not-shown"
+	var ids, typ, actions string
+	for _, seg := range strings.Split(g, ";") {
+		key, value, ok := strings.Cut(seg, "=")
+		var field *string
+		switch key {
+		case "ids", "id":
+			field = &ids
+		case "type":
+			field = &typ
+		case "actions":
+			field = &actions
+		}
+		if !ok || field == nil || value == "" || *field != "" {
+			return notShown
+		}
+		*field = value
+	}
+	if actions != "authorize-session" || !auditGrantIds.MatchString(ids) {
+		return notShown
+	}
+	out := "ids=" + ids
+	if typ != "" {
+		if !auditGrantType.MatchString(typ) {
+			return notShown
+		}
+		out += ";type=" + typ
+	}
+	return out + ";actions=" + actions
+}
 
 // Emit implements accessrequest.Emitter. A missing writer or a failed write is
 // an error, so the operation is refused (an unauditable grant is never given).
@@ -40,10 +78,7 @@ func (e accessRequestAuditEmitter) Emit(ctx context.Context, ev accessrequest.Ev
 	}
 	grants := make([]string, len(ev.Grants))
 	for i, g := range ev.Grants {
-		if !supportedAuditGrant.MatchString(g) {
-			g = "not-shown"
-		}
-		grants[i] = g
+		grants[i] = auditGrant(g)
 	}
 	return e.write(ctx, "controller.accessRequestAudit", fmt.Sprintf(
 		"%s request_id=%s requester_id=%s approver_id=%s grants=[%s] at=%s not_after=%s",

@@ -19,6 +19,7 @@ fork, which is independent of HashiCorp.
 * fix: when the collector refuses one request of a split `http` sink batch for good, the remaining requests are still sent. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: records an OTLP collector rejects in a successful reply are counted as dropped, not delivered, and one refused request of a split batch no longer stops the rest. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: runbook permission checks now apply grants made on the `children` of a parent scope. Before, those users were refused. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: the access request audit record shows a supported grant whatever order its segments are written in. Before, a reordered grant was logged as `not-shown`. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 
 ## 0.22.3 (2026/12/25)
 
