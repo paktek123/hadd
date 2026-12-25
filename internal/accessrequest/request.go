@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 	"unicode"
 )
 
@@ -156,6 +157,10 @@ func New(clock Clock, id, requesterId, scopeId string, grants []string, justific
 		return Request{}, fmt.Errorf("%w: too many grants", ErrInvalidInput)
 	case strings.TrimSpace(justification) == "":
 		return Request{}, fmt.Errorf("%w: justification is required", ErrInvalidInput)
+	case !utf8.ValidString(justification) || strings.ContainsRune(justification, 0):
+		// The database cannot store it, and the refusal must come before the
+		// create is audited.
+		return Request{}, fmt.Errorf("%w: justification is not valid text", ErrInvalidInput)
 	case len(justification) > o.MaxJustification:
 		return Request{}, fmt.Errorf("%w: justification too long", ErrInvalidInput)
 	case duration <= 0:
