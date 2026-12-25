@@ -133,3 +133,37 @@ func TestListAcceptsScopeID(t *testing.T) {
 		require.Len(t, seen(), 1)
 	})
 }
+
+// Every flag in a help example must exist on the command it shows: the examples
+// once used flags the commands did not have.
+func TestHelpExamplesUseRealFlags(t *testing.T) {
+	for _, fn := range []string{"", "create", "update"} {
+		var help string
+		if fn == "" {
+			help = (&Command{Command: base.NewCommand(cli.NewMockUi())}).Help()
+		} else {
+			help = (&PinCommand{Command: base.NewCommand(cli.NewMockUi()), Func: fn}).Help()
+		}
+		assert.NotContains(t, help, "ProdOps", fn)
+		checkExamples(t, help)
+	}
+}
+
+func checkExamples(t *testing.T, help string) {
+	t.Helper()
+	found := 0
+	for _, line := range strings.Split(help, "\n") {
+		words := strings.Fields(line)
+		if len(words) < 4 || words[0] != "$" || words[1] != "hadd" || words[2] != "runbooks" {
+			continue
+		}
+		found++
+		flags := (&PinCommand{Command: base.NewCommand(cli.NewMockUi()), Func: words[3]}).Flags().Help()
+		for _, w := range words[4:] {
+			if strings.HasPrefix(w, "-") {
+				assert.Contains(t, flags, w, words[3])
+			}
+		}
+	}
+	assert.Positive(t, found, "no example in the help text")
+}
