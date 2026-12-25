@@ -16,7 +16,8 @@ func approved(id string, grants ...string) Request {
 	t0 := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	return Request{
 		Id: id, RequesterId: "u_1", ScopeId: "p_1234567890", Grants: grants,
-		State: StateApproved, DecidedAt: t0, DecidedBy: "u_2", ExpiresAt: t0.Add(time.Hour),
+		GrantHash: GrantHash(grants),
+		State:     StateApproved, DecidedAt: t0, DecidedBy: "u_2", ExpiresAt: t0.Add(time.Hour),
 	}
 }
 
@@ -109,4 +110,23 @@ func TestEffectiveGrantsEmpty(t *testing.T) {
 	got, dropped := EffectiveGrants(context.Background(), nil, time.Now())
 	assert.Empty(t, got)
 	assert.Empty(t, dropped)
+}
+
+// A request whose grants are not the approved ones, or that records no
+// approved hash, contributes nothing.
+func TestEffectiveGrants_ChangedGrantsAreDropped(t *testing.T) {
+	t.Parallel()
+	t0 := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	const approvedGrant = "ids=ttcp_1234567890;actions=authorize-session"
+	const other = "ids=ttcp_0987654321;actions=authorize-session"
+	for name, hash := range map[string]string{"no hash": "", "other grants": GrantHash([]string{approvedGrant})} {
+		r := Request{
+			Id: "ar_1", RequesterId: "u_1", ScopeId: "p_1234567890", Grants: []string{other}, GrantHash: hash,
+			State: StateApproved, DecidedAt: t0, DecidedBy: "u_2", ExpiresAt: t0.Add(time.Hour),
+		}
+		got, dropped := EffectiveGrants(context.Background(), []Request{r}, t0.Add(time.Minute))
+		assert.Empty(t, got, name)
+		require.Len(t, dropped, 1, name)
+		assert.Equal(t, ReasonGrantsChanged, dropped[0].Reason, name)
+	}
 }
