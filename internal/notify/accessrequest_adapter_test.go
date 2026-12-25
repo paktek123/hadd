@@ -75,8 +75,8 @@ func TestAccessRequestNotifier_ServiceNeverBlockedOrChanged(t *testing.T) {
 		NewId:         func() (string, error) { n++; return fmt.Sprintf("ar_%d", n), nil },
 	})
 	require.NoError(t, err)
-	grant := "ids=ttcp_1;actions=read"
-	r, err := svc.Create(context.Background(), accessrequest.Actor{Id: "u_req"}, "o_1", []string{grant}, "need access", time.Hour)
+	grant := "ids=ttcp_1;actions=authorize-session"
+	r, err := svc.Create(context.Background(), accessrequest.Actor{Id: "u_req"}, "p_1", []string{grant}, "need access", time.Hour)
 	require.NoError(t, err)
 	ap, err := svc.Approve(context.Background(), accessrequest.Actor{Id: "u_app", CanApprove: true, Grants: []string{grant}}, r.Id)
 	require.NoError(t, err)

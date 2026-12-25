@@ -20,7 +20,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const grantA = "ids=ttcp_1;actions=read"
+const grantA = "ids=ttcp_1;actions=authorize-session"
 
 type fixedClock struct{}
 
@@ -80,7 +80,7 @@ func newTestService(t *testing.T) *Service {
 func create(t *testing.T, s *Service) *pb.AccessRequest {
 	t.Helper()
 	resp, err := s.CreateAccessRequest(as(requester), &pbs.CreateAccessRequestRequest{Item: &pb.AccessRequest{
-		ScopeId: "o_1", Grants: []string{grantA}, Justification: "why", DurationSeconds: 3600,
+		ScopeId: "p_1", Grants: []string{grantA}, Justification: "why", DurationSeconds: 3600,
 		RequesterId: "u_spoofed",
 	}})
 	require.NoError(t, err)
@@ -99,7 +99,7 @@ func TestCreateIgnoresClientRequesterAndNeedsAuth(t *testing.T) {
 	it := create(t, s)
 	assert.Equal(t, requester.Id, it.RequesterId)
 	assert.Equal(t, "pending", it.State)
-	_, err := s.CreateAccessRequest(context.Background(), &pbs.CreateAccessRequestRequest{Item: &pb.AccessRequest{ScopeId: "o_1"}})
+	_, err := s.CreateAccessRequest(context.Background(), &pbs.CreateAccessRequestRequest{Item: &pb.AccessRequest{ScopeId: "p_1"}})
 	assert.Equal(t, codes.Unauthenticated, code(err))
 }
 
@@ -119,16 +119,16 @@ func TestGetVisibility(t *testing.T) {
 func TestListOnlyVisible(t *testing.T) {
 	s := newTestService(t)
 	create(t, s)
-	resp, err := s.ListAccessRequests(as(other), &pbs.ListAccessRequestsRequest{ScopeId: "o_1"})
+	resp, err := s.ListAccessRequests(as(other), &pbs.ListAccessRequestsRequest{ScopeId: "p_1"})
 	require.NoError(t, err)
 	assert.Empty(t, resp.Items)
-	resp, err = s.ListAccessRequests(as(requester), &pbs.ListAccessRequestsRequest{ScopeId: "o_1"})
+	resp, err = s.ListAccessRequests(as(requester), &pbs.ListAccessRequestsRequest{ScopeId: "p_1"})
 	require.NoError(t, err)
 	assert.Len(t, resp.Items, 1)
-	resp, err = s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1"})
+	resp, err = s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "p_1"})
 	require.NoError(t, err)
 	assert.Len(t, resp.Items, 1)
-	_, err = s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1", Recursive: true})
+	_, err = s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "p_1", Recursive: true})
 	assert.Equal(t, codes.InvalidArgument, code(err))
 }
 
@@ -136,7 +136,7 @@ func TestListFilter(t *testing.T) {
 	s := newTestService(t)
 	create(t, s)
 	list := func(filter string) (*pbs.ListAccessRequestsResponse, error) {
-		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1", Filter: filter})
+		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "p_1", Filter: filter})
 	}
 	resp, err := list(`"/item/state" == "pending"`)
 	require.NoError(t, err)
@@ -231,7 +231,7 @@ func TestUnauthenticatedCannotProbeIds(t *testing.T) {
 		_, err = s.ApproveAccessRequest(context.Background(), &pbs.ApproveAccessRequestRequest{Id: id, Version: 1})
 		assert.Equal(t, codes.Unauthenticated, code(err), id)
 	}
-	_, err := s.ListAccessRequests(context.Background(), &pbs.ListAccessRequestsRequest{ScopeId: "o_1"})
+	_, err := s.ListAccessRequests(context.Background(), &pbs.ListAccessRequestsRequest{ScopeId: "p_1"})
 	assert.Equal(t, codes.Unauthenticated, code(err))
 }
 
@@ -289,12 +289,12 @@ func TestEveryRPCNeedsAnExplicitGrant(t *testing.T) {
 	for name, call := range map[string]func(ctx context.Context) error{
 		"create": func(ctx context.Context) error {
 			_, err := s.CreateAccessRequest(ctx, &pbs.CreateAccessRequestRequest{Item: &pb.AccessRequest{
-				ScopeId: "o_1", Grants: []string{grantA}, Justification: "why", DurationSeconds: 3600,
+				ScopeId: "p_1", Grants: []string{grantA}, Justification: "why", DurationSeconds: 3600,
 			}})
 			return err
 		},
 		"list": func(ctx context.Context) error {
-			_, err := s.ListAccessRequests(ctx, &pbs.ListAccessRequestsRequest{ScopeId: "o_1"})
+			_, err := s.ListAccessRequests(ctx, &pbs.ListAccessRequestsRequest{ScopeId: "p_1"})
 			return err
 		},
 		"get": func(ctx context.Context) error {

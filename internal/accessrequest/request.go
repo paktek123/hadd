@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // State is the lifecycle state of a Request.
@@ -156,6 +157,10 @@ func New(clock Clock, id, requesterId, scopeId string, grants []string, justific
 		return Request{}, fmt.Errorf("%w: too many grants", ErrInvalidInput)
 	case strings.TrimSpace(justification) == "":
 		return Request{}, fmt.Errorf("%w: justification is required", ErrInvalidInput)
+	case !utf8.ValidString(justification) || strings.ContainsRune(justification, 0):
+		// The database cannot store it, and the refusal must come before the
+		// create is audited.
+		return Request{}, fmt.Errorf("%w: justification is not valid text", ErrInvalidInput)
 	case len(justification) > o.MaxJustification:
 		return Request{}, fmt.Errorf("%w: justification too long", ErrInvalidInput)
 	case duration <= 0:
@@ -172,6 +177,9 @@ func New(clock Clock, id, requesterId, scopeId string, grants []string, justific
 		if strings.IndexFunc(g, hidesText) >= 0 {
 			return Request{}, fmt.Errorf("%w: grant contains control characters", ErrInvalidInput)
 		}
+	}
+	if err := checkSupported(scopeId, grants); err != nil {
+		return Request{}, err
 	}
 	now := clock.Now()
 	if now.IsZero() {

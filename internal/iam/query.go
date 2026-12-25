@@ -186,6 +186,15 @@ const (
          and iam_grant.resource = any(@resources)
     )`
 
+	// principalsForUserQuery returns the ids of the user's groups and of every
+	// role that applies to the user, directly or through a group or managed
+	// group.
+	principalsForUserQuery = resourceRoleGrantsForUsers + `
+    select 'group' as kind, id from user_groups
+     union
+    select 'role' as kind, role_id from all_associated_roles
+     order by 1, 2`
+
 	// grantsForUserGlobalResourcesQuery gets a user's grants for resources only applicable to global scopes.
 	grantsForUserGlobalResourcesQuery = resourceRoleGrantsForUsers + `,
     global_roles_this_grant_scope as (

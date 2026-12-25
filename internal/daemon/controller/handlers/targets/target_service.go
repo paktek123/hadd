@@ -763,6 +763,7 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	if err := validateAuthorizeSessionRequest(req); err != nil {
 		return nil, err
 	}
+	ctx, overlayEnds := withOverlayWindow(ctx)
 	authResults := s.authResult(ctx, req.GetId(), action.AuthorizeSession, false,
 		target.WithName(req.GetName()),
 		target.WithProjectId(req.GetScopeId()),
@@ -990,6 +991,8 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 
 	expTime := timestamppb.Now()
 	expTime.Seconds += int64(t.GetSessionMaxSeconds())
+	// A session never outlives the access request that allowed it.
+	expTime.Seconds = overlayEnds.capSeconds(t.GetPublicId(), expTime.Seconds)
 	sessionComposition := session.ComposedOf{
 		UserId:              authResults.UserId,
 		HostId:              hostId,
