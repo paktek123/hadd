@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -57,7 +58,8 @@ func WithGuardrailAllowInteractive() GuardrailOption {
 // request, close the channel and forward nothing to the target (the review
 // flow is a later slice, so review currently behaves like block but emits a
 // review event). Shell and subsystem requests are refused unless
-// WithGuardrailAllowInteractive is given. The session ends after the Nth
+// WithGuardrailAllowInteractive is given. Environment requests other than the
+// locale variables (LANG, LANGUAGE, LC_*) are refused. The session ends after the Nth
 // blocked command. A nil compiled set, a nil emitter, a missing principal id
 // or an invalid limit refuse the session before the target is dialled; an
 // evaluator error or panic blocks the command. Without this option sessions
@@ -181,6 +183,16 @@ func parseExec(payload []byte) ([]byte, bool) {
 	return payload[4:], true
 }
 
+// localeEnv reports whether an env request payload (RFC 4254 section 6.4: name
+// and value strings) sets a locale variable.
+func localeEnv(payload []byte) bool {
+	var req struct{ Name, Value string }
+	if ssh.Unmarshal(payload, &req) != nil {
+		return false
+	}
+	return req.Name == "LANG" || req.Name == "LANGUAGE" || strings.HasPrefix(req.Name, "LC_")
+}
+
 func (g *guardChannel) SendRequest(name string, wantReply bool, payload []byte) (bool, error) {
 	g.mu.Lock()
 	blocked := g.blocked
@@ -197,6 +209,13 @@ func (g *guardChannel) SendRequest(name string, wantReply bool, payload []byte) 
 		return g.Channel.SendRequest(name, wantReply, payload)
 	case "exec":
 		return g.exec(wantReply, payload)
+	case "env":
+		// A variable such as PATH or BASH_ENV changes what an allowed command
+		// runs, and rules only see the command. Refused without ending the
+		// session, since clients send locale variables by default.
+		if !localeEnv(payload) {
+			return false, nil
+		}
 	}
 	return g.Channel.SendRequest(name, wantReply, payload)
 }

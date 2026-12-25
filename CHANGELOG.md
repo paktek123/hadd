@@ -64,6 +64,7 @@ fork, which is independent of HashiCorp.
 * fix: an email refused by the shared cap no longer uses up its destination's rate limit. Refs #90
 
 * fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
+* security: a guarded ssh session forwards only locale environment variables, so PATH or BASH_ENV cannot change what an allowed command runs. Refs #88
 
 ## 0.22.2 (2026/12/23)
 
