@@ -84,8 +84,10 @@ func (c *Compiled) block(rule string) Decision {
 // Without an allow list, a command that matches no rule is allowed. After
 // WithAllowList, it is allowed only if both forms match an allow pattern.
 //
-// Prefix rules match at the start of the whole command only; use a regexp
-// rule (for example with (?m)) to match later lines. Guardrails are a policy
+// Deny and require_review rules are checked against the whole command and also
+// against each of its lines with leading blanks removed, so a prefix rule, or a
+// regexp anchored with ^, matches at the start of any line. The allow list
+// judges the whole command only. Guardrails are a policy
 // tripwire, not a sandbox (docs/rfc/guardrails.md).
 func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 	if c == nil {
@@ -104,7 +106,9 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 
 	var review string
 	for _, m := range c.matchers {
-		if !m.match(rawStr) && !m.match(norm) {
+		// A shell runs each line, ignoring leading blanks, so deny and
+		// review rules are checked against every such line too.
+		if !m.match(rawStr) && !m.match(norm) && !matchLine(m, rawStr) && !matchLine(m, norm) {
 			continue
 		}
 		switch m.action {
@@ -125,6 +129,18 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 		return c.block("")
 	}
 	return Decision{Verdict: VerdictAllow, RuleSetHash: c.hash}
+}
+
+// matchLine reports whether m matches any line of s with its leading blanks
+// removed. It only ever adds matches to deny and review rules: the allow list
+// still judges the whole command.
+func matchLine(m matcher, s string) bool {
+	for _, line := range strings.Split(s, "\n") {
+		if m.match(strings.TrimLeft(line, " \t")) {
+			return true
+		}
+	}
+	return false
 }
 
 func anyMatch(res []*regexp.Regexp, s string) bool {

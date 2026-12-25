@@ -34,7 +34,13 @@ func rejectUnknownNetworkSinkKeys(sink ast.Node) error {
 	if !ok {
 		return nil
 	}
+	// A sink has no delivery_guarantee of its own. One written next to a
+	// network block would be ignored while looking like it is in force.
+	outside := len(obj.List.Filter("delivery_guarantee").Items) > 0
 	for block, allowed := range networkSinkKeys {
+		if outside && len(obj.List.Filter(block).Items) > 0 {
+			return fmt.Errorf("sink %q: delivery_guarantee must be set inside the %q block", block, block)
+		}
 		for _, item := range obj.List.Filter(block).Items {
 			inner, ok := item.Val.(*ast.ObjectType)
 			if !ok {
