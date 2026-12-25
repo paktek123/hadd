@@ -75,7 +75,7 @@ func (c *Command) printListTable(items []*sessionrecordings.SessionRecording) st
 				fmt.Sprintf("  ID:                    %s", "(not available)"),
 			)
 		}
-		if c.FlagRecursive && item.Scope.Id != "" {
+		if c.FlagRecursive && item.Scope != nil && item.Scope.Id != "" {
 			output = append(output,
 				fmt.Sprintf("    Scope ID:            %s", item.Scope.Id),
 			)
@@ -178,7 +178,7 @@ func printItemTable(item *sessionrecordings.SessionRecording, resp *api.Response
 	if item.Id != "" {
 		nonAttributeMap["ID"] = item.Id
 	}
-	if item.Scope.Id != "" {
+	if item.Scope != nil && item.Scope.Id != "" {
 		nonAttributeMap["Scope ID"] = item.Scope.Id
 	}
 	if item.SessionId != "" {
