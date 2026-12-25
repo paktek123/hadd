@@ -115,7 +115,9 @@ policy_engine { ... timeout = "10s" }                   # above the 5s maximum
 A second `policy_engine` block fails with `too many policy_engine blocks (max 1, got 2)`.
 A `timeout` or `cache_ttl` that is not a duration fails with
 `policy_engine: timeout is not a duration`. If the secret cannot be read or is
-shorter than 16 bytes the controller does not start.
+shorter than 16 bytes the controller does not start. It also does not
+start when the secret contains control characters; one trailing newline (LF or
+CRLF) of a secret file is ignored.
 
 ### Walk-through: deny outside the office
 
