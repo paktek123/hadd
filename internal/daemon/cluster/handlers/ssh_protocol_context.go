@@ -65,9 +65,10 @@ type SshProtocolContextFunc func(
 // so nothing is enabled by it.
 //
 // Behaviour: a target whose injection and recording state is explicitly off,
-// whose recording flag is off and which has no host key policy is unchanged
-// (nil context). The worker relays such a session as plain tcp, so anything it
-// must enforce has to be reflected here. Any other state, including unknown or a lookup
+// whose recording flag is off and which has no host key policy gets the
+// explicit plain-relay input. The worker relays such a session as plain tcp,
+// so anything it must enforce has to be reflected here. Rule sets are delivered
+// apart from this hook; the worker refuses them together with a plain relay. Any other state, including unknown or a lookup
 // error, requires a valid host key policy: an empty or invalid policy refuses
 // with a fixed, id-free error. The policy, address and expiration come only
 // from the lookup; the connection id is the one the controller just created.
@@ -95,7 +96,11 @@ func NewSshProtocolContext(lookup SshTargetLookup) SshProtocolContextFunc {
 		}
 		if info.Features == SshFeaturesDisabled && !info.RecordingEnabled &&
 			len(info.PinnedHostKeys) == 0 && len(info.HostCAs) == 0 {
-			return nil, nil
+			pc, err := newPlainRelayInput(req.GetSessionId(), connectionId)
+			if err != nil {
+				return refuse()
+			}
+			return pc, nil
 		}
 		pc, err := sshhandler.BuildSessionInput(ctx, sshhandler.SessionInputArgs{
 			SessionId:        req.GetSessionId(),
