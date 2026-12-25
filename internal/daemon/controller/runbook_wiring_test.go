@@ -36,40 +36,27 @@ func TestNewRunbookServer_FailClosed(t *testing.T) {
 	assert.Nil(t, newRunbookServer(nil, nil, nil))
 }
 
-func TestRunbookSysEmitter(t *testing.T) {
+func TestRunbookAuditEmitter(t *testing.T) {
 	ctx := context.Background()
-	require.Error(t, runbookSysEmitter{}.Emit(ctx, runbooks.WriteEvent{}))
+	require.Error(t, runbookAuditEmitter{}.Emit(ctx, runbooks.WriteEvent{}))
 
-	var gotOp string
-	var got []any
-	e := runbookSysEmitter{write: func(_ context.Context, _ event.Op, msg string, args ...any) { gotOp, got = msg, args }}
+	var got string
+	e := runbookAuditEmitter{write: func(_ context.Context, _ event.Op, operation string) error { got = operation; return nil }}
 	require.NoError(t, e.Emit(ctx, runbooks.WriteEvent{
 		Op: "delete", RunbookId: "rb_1", ScopeId: "global", PrincipalId: "u_1", Version: 3,
-		Timestamp: time.Unix(0, 0), CommitSHA: "canary-sha", ParamNames: []string{"host", "lines"},
+		Timestamp: time.Unix(0, 0), CommitSHA: "0123abc", ParamNames: []string{"host", "lines"},
 	}))
-	assert.Equal(t, "delete", gotOp)
-	// Exactly these keys, in this order; nothing else (no script, description
-	// or parameter value) is ever forwarded. docs/rfc/runbooks.md puts the
-	// commit SHA and parameter names in the audit event.
-	var keys []string
-	for i := 0; i < len(got); i += 2 {
-		keys = append(keys, got[i].(string))
-	}
-	assert.Equal(t, []string{"runbook_id", "scope_id", "principal_id", "version", "at", "commit_sha", "param_names"}, keys)
-	assert.Contains(t, got, "canary-sha")
-	assert.Contains(t, got, "host,lines")
-}
+	assert.Equal(t, "runbook.delete runbook_id=rb_1 scope_id=global principal_id=u_1 version=3 "+
+		"at=1970-01-01T00:00:00Z commit_sha=0123abc param_names=[host lines]", got)
 
-// An event with no commit SHA and no parameter names carries neither key.
-func TestRunbookSysEmitter_OmitsEmptyFields(t *testing.T) {
-	var got []any
-	e := runbookSysEmitter{write: func(_ context.Context, _ event.Op, _ string, args ...any) { got = args }}
-	require.NoError(t, e.Emit(context.Background(), runbooks.WriteEvent{
-		Op: "delete", RunbookId: "rb_1", ScopeId: "global", PrincipalId: "u_1", Timestamp: time.Unix(0, 0),
-	}))
-	require.NotEmpty(t, got)
+	require.NoError(t, e.Emit(ctx, runbooks.WriteEvent{Op: "create", RunbookId: "rb_1", Timestamp: time.Unix(0, 0)}))
 	assert.NotContains(t, got, "commit_sha")
 	assert.NotContains(t, got, "param_names")
+
+	failing := runbookAuditEmitter{write: func(context.Context, event.Op, string) error { return errors.New("canary") }}
+	err := failing.Emit(ctx, runbooks.WriteEvent{Op: "create", Timestamp: time.Unix(0, 0)})
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "canary")
 }
 
 type userNoGrants struct{}

@@ -20,13 +20,13 @@ func (c fakeClock) Now() time.Time { return c.t }
 
 func newReq(t *testing.T) Request {
 	t.Helper()
-	r, err := New(fakeClock{t0}, "ar_1", "u_req", "p_1", []string{"ids=*;actions=authorize-session"}, "need prod access", time.Hour)
+	r, err := New(fakeClock{t0}, "ar_1", "u_req", "p_1", []string{"ids=*;type=target;actions=authorize-session"}, "need prod access", time.Hour)
 	require.NoError(t, err)
 	return r
 }
 
 func TestNew(t *testing.T) {
-	g := []string{"g"}
+	g := []string{"ids=ttcp_1;actions=authorize-session"}
 	tests := []struct {
 		name                 string
 		clock                Clock
@@ -37,23 +37,23 @@ func TestNew(t *testing.T) {
 		opts                 []Option
 		wantErr              error
 	}{
-		{"ok", fakeClock{t0}, "i", "u", "p", g, "why", time.Hour, nil, nil},
-		{"nil clock", nil, "i", "u", "p", g, "why", time.Hour, nil, ErrInvalidInput},
-		{"zero clock", fakeClock{}, "i", "u", "p", g, "why", time.Hour, nil, ErrInvalidInput},
-		{"no id", fakeClock{t0}, " ", "u", "p", g, "why", time.Hour, nil, ErrInvalidInput},
-		{"no requester", fakeClock{t0}, "i", "", "p", g, "why", time.Hour, nil, ErrInvalidInput},
+		{"ok", fakeClock{t0}, "i", "u", "p_1", g, "why", time.Hour, nil, nil},
+		{"nil clock", nil, "i", "u", "p_1", g, "why", time.Hour, nil, ErrInvalidInput},
+		{"zero clock", fakeClock{}, "i", "u", "p_1", g, "why", time.Hour, nil, ErrInvalidInput},
+		{"no id", fakeClock{t0}, " ", "u", "p_1", g, "why", time.Hour, nil, ErrInvalidInput},
+		{"no requester", fakeClock{t0}, "i", "", "p_1", g, "why", time.Hour, nil, ErrInvalidInput},
 		{"no scope", fakeClock{t0}, "i", "u", "", g, "why", time.Hour, nil, ErrInvalidInput},
-		{"no grants", fakeClock{t0}, "i", "u", "p", nil, "why", time.Hour, nil, ErrInvalidInput},
-		{"empty grant", fakeClock{t0}, "i", "u", "p", []string{" "}, "why", time.Hour, nil, ErrInvalidInput},
-		{"too many grants", fakeClock{t0}, "i", "u", "p", []string{"a", "b"}, "why", time.Hour, []Option{WithMaxGrants(1)}, ErrInvalidInput},
-		{"no justification", fakeClock{t0}, "i", "u", "p", g, "  ", time.Hour, nil, ErrInvalidInput},
-		{"long justification", fakeClock{t0}, "i", "u", "p", g, strings.Repeat("x", DefaultMaxJustification+1), time.Hour, nil, ErrInvalidInput},
-		{"zero duration", fakeClock{t0}, "i", "u", "p", g, "why", 0, nil, ErrInvalidInput},
-		{"negative duration", fakeClock{t0}, "i", "u", "p", g, "why", -time.Hour, nil, ErrInvalidInput},
-		{"over default max", fakeClock{t0}, "i", "u", "p", g, "why", 9 * time.Hour, nil, ErrDurationTooLong},
-		{"exactly default max", fakeClock{t0}, "i", "u", "p", g, "why", 8 * time.Hour, nil, nil},
-		{"custom max", fakeClock{t0}, "i", "u", "p", g, "why", 2 * time.Hour, []Option{WithMaxDuration(time.Hour)}, ErrDurationTooLong},
-		{"bad option", fakeClock{t0}, "i", "u", "p", g, "why", time.Hour, []Option{WithMaxDuration(0)}, ErrInvalidInput},
+		{"no grants", fakeClock{t0}, "i", "u", "p_1", nil, "why", time.Hour, nil, ErrInvalidInput},
+		{"empty grant", fakeClock{t0}, "i", "u", "p_1", []string{" "}, "why", time.Hour, nil, ErrInvalidInput},
+		{"too many grants", fakeClock{t0}, "i", "u", "p_1", []string{"a", "b"}, "why", time.Hour, []Option{WithMaxGrants(1)}, ErrInvalidInput},
+		{"no justification", fakeClock{t0}, "i", "u", "p_1", g, "  ", time.Hour, nil, ErrInvalidInput},
+		{"long justification", fakeClock{t0}, "i", "u", "p_1", g, strings.Repeat("x", DefaultMaxJustification+1), time.Hour, nil, ErrInvalidInput},
+		{"zero duration", fakeClock{t0}, "i", "u", "p_1", g, "why", 0, nil, ErrInvalidInput},
+		{"negative duration", fakeClock{t0}, "i", "u", "p_1", g, "why", -time.Hour, nil, ErrInvalidInput},
+		{"over default max", fakeClock{t0}, "i", "u", "p_1", g, "why", 9 * time.Hour, nil, ErrDurationTooLong},
+		{"exactly default max", fakeClock{t0}, "i", "u", "p_1", g, "why", 8 * time.Hour, nil, nil},
+		{"custom max", fakeClock{t0}, "i", "u", "p_1", g, "why", 2 * time.Hour, []Option{WithMaxDuration(time.Hour)}, ErrDurationTooLong},
+		{"bad option", fakeClock{t0}, "i", "u", "p_1", g, "why", time.Hour, []Option{WithMaxDuration(0)}, ErrInvalidInput},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,11 +71,11 @@ func TestNew(t *testing.T) {
 }
 
 func TestNewCopiesGrants(t *testing.T) {
-	g := []string{"a"}
-	r, err := New(fakeClock{t0}, "i", "u", "p", g, "why", time.Hour)
+	g := []string{"ids=ttcp_1;actions=authorize-session"}
+	r, err := New(fakeClock{t0}, "i", "u", "p_1", g, "why", time.Hour)
 	require.NoError(t, err)
 	g[0] = "changed"
-	assert.Equal(t, "a", r.Grants[0])
+	assert.Equal(t, "ids=ttcp_1;actions=authorize-session", r.Grants[0])
 }
 
 func TestApprove(t *testing.T) {
