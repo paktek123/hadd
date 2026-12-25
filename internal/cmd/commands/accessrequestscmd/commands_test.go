@@ -155,10 +155,28 @@ func TestHelpOutput(t *testing.T) {
 		assert.Contains(t, h, "access-requests "+fn, fn)
 	}
 	rev := &Command{Command: base.NewCommand(cli.NewMockUi()), Func: "revoke"}
-	assert.Contains(t, rev.Help(), "may be refused")
+	assert.Contains(t, rev.Help(), "before it expires")
 	cr := &Command{Command: base.NewCommand(cli.NewMockUi()), Func: "create"}
 	h := cr.Help()
 	assert.Contains(t, h, "-justification")
 	assert.Contains(t, h, "-grant")
 	assert.Contains(t, h, "-duration-seconds")
+
+	// every flag in the create example exists on the command
+	flags := (&Command{Command: base.NewCommand(cli.NewMockUi()), Func: "create"}).Flags().Help()
+	found := 0
+	for _, line := range strings.Split(h, "\n") {
+		words := strings.Fields(line)
+		if len(words) < 4 || words[0] != "$" {
+			continue
+		}
+		found++
+		assert.NotContains(t, words, "-name")
+		for _, w := range words[4:] {
+			if strings.HasPrefix(w, "-") {
+				assert.Contains(t, flags, w)
+			}
+		}
+	}
+	assert.Positive(t, found, "no example in the help text")
 }

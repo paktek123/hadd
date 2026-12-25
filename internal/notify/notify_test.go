@@ -101,7 +101,9 @@ func TestRetries(t *testing.T) {
 		{"5xx then success", []int{503, 200}, nil, 2},
 		{"always 5xx is bounded", []int{500, 500, 500, 500, 500}, ErrDelivery, 3},
 		{"4xx is not retried", []int{400, 200}, ErrRejected, 1},
-		{"429 is not retried", []int{429, 200}, ErrRejected, 1},
+		{"429 is retried", []int{429, 200}, nil, 2},
+		{"408 is retried", []int{408, 200}, nil, 2},
+		{"always 429 is bounded", []int{429, 429, 429, 429}, ErrDelivery, 3},
 		{"3xx is not retried", []int{302, 200}, ErrRedirect, 1},
 	}
 	for _, tt := range tests {

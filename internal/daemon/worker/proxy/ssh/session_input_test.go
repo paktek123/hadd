@@ -66,6 +66,10 @@ func TestDecodeSessionInput(t *testing.T) {
 		"no connection id":     mut(func(i *services.SshSessionInput) { i.ConnectionId = "" }),
 		"no address":           mut(func(i *services.SshSessionInput) { i.UpstreamAddress = "" }),
 		"address without port": mut(func(i *services.SshSessionInput) { i.UpstreamAddress = "host" }),
+		"address without host": mut(func(i *services.SshSessionInput) { i.UpstreamAddress = ":22" }),
+		"port zero":            mut(func(i *services.SshSessionInput) { i.UpstreamAddress = "host:0" }),
+		"port name":            mut(func(i *services.SshSessionInput) { i.UpstreamAddress = "host:ssh" }),
+		"port too large":       mut(func(i *services.SshSessionInput) { i.UpstreamAddress = "host:65536" }),
 		"empty policy":         mut(func(i *services.SshSessionInput) { i.PinnedHostKeys = nil }),
 		"oversize key list": mut(func(i *services.SshSessionInput) {
 			i.PinnedHostKeys = make([]string, 17)
