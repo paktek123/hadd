@@ -14,8 +14,8 @@ import (
 // option to skip verification. Both values are validated again on every read;
 // an invalid stored value is an error, never a partial result. Two empty
 // strings with a nil error mean nothing is stored; a consumer that needs trust
-// material must refuse that case. The target API sets them as ca_certificate
-// and tls_server_name.
+// material must refuse that case. Nothing accepts these values through the API
+// yet.
 func (t *Target) TLSTrust(ctx context.Context) (caCertificate, serverName string, err error) {
 	const op = "kubernetes.(Target).TLSTrust"
 	ca, name := t.GetCaCertificate(), t.GetTlsServerName()

@@ -34,8 +34,6 @@ type options struct {
 	WithDescription            string
 	WithDefaultPort            uint32
 	WithDefaultClientPort      uint32
-	WithCaCertificate          string
-	WithTlsServerName          string
 	WithLimit                  int
 	WithProjectId              string
 	WithProjectIds             []string
@@ -122,15 +120,6 @@ func WithLimit(limit int) Option {
 func WithDefaultPort(p uint32) Option {
 	return func(o *options) {
 		o.WithDefaultPort = p
-	}
-}
-
-// WithTlsTrust provides the CA bundle and TLS server name stored on targets
-// that carry TLS trust material. The target validates both values.
-func WithTlsTrust(caCertificate, serverName string) Option {
-	return func(o *options) {
-		o.WithCaCertificate = caCertificate
-		o.WithTlsServerName = serverName
 	}
 }
 

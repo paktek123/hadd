@@ -70,11 +70,6 @@ func (h targetHooks) NewTarget(ctx context.Context, projectId string, opt ...tar
 		},
 		Address: opts.WithAddress,
 	}
-	if opts.WithCaCertificate != "" || opts.WithTlsServerName != "" {
-		if err := t.SetTLSTrust(ctx, opts.WithCaCertificate, opts.WithTlsServerName); err != nil {
-			return nil, errors.Wrap(ctx, err, op)
-		}
-	}
 	return t, nil
 }
 

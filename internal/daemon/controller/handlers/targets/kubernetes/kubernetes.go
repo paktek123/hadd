@@ -16,7 +16,6 @@ import (
 	"github.com/paktek123/hadd/internal/target/kubernetes"
 	kubeStore "github.com/paktek123/hadd/internal/target/kubernetes/store"
 	"github.com/paktek123/hadd/internal/target/store"
-	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 const (
@@ -24,6 +23,10 @@ const (
 	defaultClientPortField = "attributes.default_client_port"
 	caCertificateField     = "attributes.ca_certificate"
 	tlsServerNameField     = "attributes.tls_server_name"
+
+	// tlsTrustRefused is returned for the TLS trust attributes until the code
+	// that enforces them exists (see #26 and #665).
+	tlsTrustRefused = "This field is not yet supported."
 
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 443
@@ -42,9 +45,6 @@ func (a *attribute) Options() []target.Option {
 	}
 	if a.GetDefaultClientPort().GetValue() != 0 {
 		opts = append(opts, target.WithDefaultClientPort(a.GetDefaultClientPort().GetValue()))
-	}
-	if ca, name := a.GetCaCertificate().GetValue(), a.GetTlsServerName().GetValue(); ca != "" || name != "" {
-		opts = append(opts, target.WithTlsTrust(ca, name))
 	}
 	return opts
 }
@@ -67,24 +67,13 @@ func (a *attribute) Vet() map[string]string {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
 		}
 	}
-	a.vetTlsTrust(badFields, true, true)
+	if a.GetCaCertificate() != nil {
+		badFields[caCertificateField] = tlsTrustRefused
+	}
+	if a.GetTlsServerName() != nil {
+		badFields[tlsServerNameField] = tlsTrustRefused
+	}
 	return badFields
-}
-
-// vetTlsTrust checks the trust attributes with the rules the target enforces
-// on write. An unset value is allowed: authorization refuses a target that
-// lacks either. Messages never contain the certificate text.
-func (a *attribute) vetTlsTrust(badFields map[string]string, checkCa, checkName bool) {
-	if ca := a.GetCaCertificate().GetValue(); checkCa && ca != "" {
-		if (&kubernetes.Target{Target: &kubeStore.Target{}}).SetTLSTrust(context.Background(), ca, "") != nil {
-			badFields[caCertificateField] = "Must be PEM encoded CA certificates with no private keys."
-		}
-	}
-	if name := a.GetTlsServerName().GetValue(); checkName && name != "" {
-		if (&kubernetes.Target{Target: &kubeStore.Target{}}).SetTLSTrust(context.Background(), "", name) != nil {
-			badFields[tlsServerNameField] = "Must be a valid DNS name or IP address."
-		}
-	}
 }
 
 func (a *attribute) VetForUpdate(p []string) map[string]string {
@@ -109,7 +98,11 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
 		}
 	}
-	a.vetTlsTrust(badFields, handlers.MaskContains(p, caCertificateField), handlers.MaskContains(p, tlsServerNameField))
+	for _, f := range []string{caCertificateField, tlsServerNameField} {
+		if handlers.MaskContains(p, f) {
+			badFields[f] = tlsTrustRefused
+		}
+	}
 	return badFields
 }
 
@@ -136,17 +129,6 @@ func setAttributes(t target.Target, out *pb.Target) error {
 	}
 	if t.GetDefaultClientPort() > 0 {
 		attrs.KubernetesTargetAttributes.DefaultClientPort = &wrappers.UInt32Value{Value: t.GetDefaultClientPort()}
-	}
-	if r, ok := t.(interface {
-		GetCaCertificate() string
-		GetTlsServerName() string
-	}); ok {
-		if ca := r.GetCaCertificate(); ca != "" {
-			attrs.KubernetesTargetAttributes.CaCertificate = wrapperspb.String(ca)
-		}
-		if name := r.GetTlsServerName(); name != "" {
-			attrs.KubernetesTargetAttributes.TlsServerName = wrapperspb.String(name)
-		}
 	}
 
 	out.Attrs = attrs

@@ -5,17 +5,9 @@ package kubernetes_test
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
-	"math/big"
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
@@ -190,70 +182,6 @@ func TestKubernetesTargetService_CRUD(t *testing.T) {
 		})
 	}
 
-	// TLS trust: stored, returned, updated, cleared and validated.
-	ca := testCaPem(t)
-	trust := newTarget(6443, 8080)
-	trust.Name = wrapperspb.String("kube-trust")
-	trust.GetKubernetesTargetAttributes().CaCertificate = wrapperspb.String(ca)
-	trust.GetKubernetesTargetAttributes().TlsServerName = wrapperspb.String("api.example.com")
-	tc, err := s.CreateTarget(authCtx, &pbs.CreateTargetRequest{Item: trust})
-	require.NoError(t, err)
-	tg, err := s.GetTarget(authCtx, &pbs.GetTargetRequest{Id: tc.GetItem().GetId()})
-	require.NoError(t, err)
-	assert.Equal(t, ca, tg.GetItem().GetKubernetesTargetAttributes().GetCaCertificate().GetValue())
-	assert.Equal(t, "api.example.com", tg.GetItem().GetKubernetesTargetAttributes().GetTlsServerName().GetValue())
-
-	ren := newTarget(6443, 8080)
-	ren.Version = tg.GetItem().GetVersion()
-	ren.GetKubernetesTargetAttributes().TlsServerName = wrapperspb.String("other.example.com")
-	ru, err := s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
-		Id:         tc.GetItem().GetId(),
-		Item:       ren,
-		UpdateMask: &field_mask.FieldMask{Paths: []string{"attributes.tls_server_name"}},
-	})
-	require.NoError(t, err)
-	assert.Equal(t, "other.example.com", ru.GetItem().GetKubernetesTargetAttributes().GetTlsServerName().GetValue())
-	assert.Equal(t, ca, ru.GetItem().GetKubernetesTargetAttributes().GetCaCertificate().GetValue())
-
-	clear := newTarget(6443, 8080)
-	clear.Version = ru.GetItem().GetVersion()
-	cu, err := s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
-		Id:         tc.GetItem().GetId(),
-		Item:       clear,
-		UpdateMask: &field_mask.FieldMask{Paths: []string{"attributes.ca_certificate"}},
-	})
-	require.NoError(t, err)
-	assert.Nil(t, cu.GetItem().GetKubernetesTargetAttributes().GetCaCertificate())
-	assert.Equal(t, "other.example.com", cu.GetItem().GetKubernetesTargetAttributes().GetTlsServerName().GetValue())
-
-	const canary = "-----BEGIN PRIVATE KEY-----\nCANARY\n-----END PRIVATE KEY-----\n"
-	for name, mutate := range map[string]func(*pb.KubernetesTargetAttributes){
-		"not pem":         func(a *pb.KubernetesTargetAttributes) { a.CaCertificate = wrapperspb.String("CANARY") },
-		"private key":     func(a *pb.KubernetesTargetAttributes) { a.CaCertificate = wrapperspb.String(ca + canary) },
-		"bad server name": func(a *pb.KubernetesTargetAttributes) { a.TlsServerName = wrapperspb.String("CANARY name/x") },
-	} {
-		t.Run(name, func(t *testing.T) {
-			bad := newTarget(6443, 8080)
-			bad.Name = wrapperspb.String("bad")
-			mutate(bad.GetKubernetesTargetAttributes())
-			_, err := s.CreateTarget(authCtx, &pbs.CreateTargetRequest{Item: bad})
-			require.Error(t, err)
-			assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
-			assert.NotContains(t, err.Error(), "CANARY")
-		})
-	}
-
-	both := newTarget(6443, 8080)
-	both.Name = wrapperspb.String("bad-both")
-	both.GetKubernetesTargetAttributes().CaCertificate = wrapperspb.String("CANARY")
-	both.GetKubernetesTargetAttributes().TlsServerName = wrapperspb.String("CANARY name/x")
-	_, err = s.CreateTarget(authCtx, &pbs.CreateTargetRequest{Item: both})
-	require.Error(t, err)
-	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
-	assert.ErrorContains(t, err, "attributes.ca_certificate")
-	assert.ErrorContains(t, err, "attributes.tls_server_name")
-	assert.NotContains(t, err.Error(), "CANARY")
-
 	badUpd := newTarget(70000, 8080)
 	badUpd.Version = got.GetItem().GetVersion()
 	_, err = s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
@@ -263,23 +191,4 @@ func TestKubernetesTargetService_CRUD(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
-}
-
-// testCaPem returns a CA certificate generated for this test only.
-func testCaPem(t *testing.T) string {
-	t.Helper()
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	require.NoError(t, err)
-	tmpl := &x509.Certificate{
-		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "test-ca"},
-		NotBefore:             time.Now().Add(-time.Hour),
-		NotAfter:              time.Now().Add(time.Hour),
-		IsCA:                  true,
-		BasicConstraintsValid: true,
-		KeyUsage:              x509.KeyUsageCertSign,
-	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
-	require.NoError(t, err)
-	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }
