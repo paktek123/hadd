@@ -245,3 +245,18 @@ func TestReadFileRefRequiresAbsolutePath(t *testing.T) {
 		assert.ErrorIs(t, err, ErrBuild, ref)
 	}
 }
+
+// Write reports what it loses: here an entry written after Close.
+func TestSinkWriteReportsDrops(t *testing.T) {
+	s, err := NewSyslog(&event.SyslogSinkTypeConfig{
+		Network: event.SyslogNetworkTCP, InsecurePlaintext: true, Address: "127.0.0.1:1",
+		AllowPrivateCIDRs: []string{"127.0.0.0/8"},
+	}, Deps{})
+	require.NoError(t, err)
+	var lines []string
+	s.drops.logf = func(f string, a ...any) { lines = append(lines, fmt.Sprintf(f, a...)) }
+	require.NoError(t, s.Close(context.Background()))
+	_, err = s.Write([]byte(`{"id":"late"}`))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"[WARN] event sink: 1 events dropped since the last report (1 in total)"}, lines)
+}
