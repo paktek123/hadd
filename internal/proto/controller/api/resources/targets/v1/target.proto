@@ -418,6 +418,27 @@ message KubernetesTargetAttributes {
       that: "DefaultClientPort"
     }
   ]; // @gotags: `class:"public"`
+
+  // PEM encoded CA certificates used to verify the Kubernetes API server.
+  // Private keys are refused. Required, with tls_server_name, to connect.
+  google.protobuf.StringValue ca_certificate = 30 [
+    json_name = "ca_certificate",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.ca_certificate"
+      that: "CaCertificate"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The server name verified in the Kubernetes API server certificate.
+  google.protobuf.StringValue tls_server_name = 40 [
+    json_name = "tls_server_name",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.tls_server_name"
+      that: "TlsServerName"
+    }
+  ]; // @gotags: `class:"public"`
 }
 
 // WorkerInfo contains information about workers, returned in to the client in SessionAuthorization

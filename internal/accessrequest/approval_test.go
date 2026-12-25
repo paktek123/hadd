@@ -81,6 +81,8 @@ func TestValidateApproval(t *testing.T) {
 
 func TestRecordApprovalAndVerify(t *testing.T) {
 	req, ap, now := approvalFixture()
+	req.Grants = []string{"ids=ttcp_1;actions=authorize-session", "ids=ttcp_3;actions=authorize-session"}
+	ap.Grants = req.Grants
 	out, err := RecordApproval(req, ap, now, DefaultApprovalPolicy())
 	require.NoError(t, err)
 	assert.Equal(t, StateApproved, out.State)
