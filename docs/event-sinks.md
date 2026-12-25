@@ -264,6 +264,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+- The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
+  a rejected token): the batch is dropped and counted at once. Other failures are
+  retried first.
   A network sink includes entries that never reached the queue, such as a
   syslog message too large for a UDP datagram, so shutdown reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
