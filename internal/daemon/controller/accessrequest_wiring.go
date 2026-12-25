@@ -15,6 +15,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/db"
+	herrors "github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/kms"
 )
@@ -73,7 +74,7 @@ func auditGrant(g string) string {
 // an error, so the operation is refused (an unauditable grant is never given).
 func (e accessRequestAuditEmitter) Emit(ctx context.Context, ev accessrequest.Event) error {
 	if e.write == nil {
-		return errors.New("controller: access request emitter has no writer")
+		return herrors.New(ctx, herrors.InvalidParameter, "controller.(accessRequestAuditEmitter).Emit", "access request emitter has no writer")
 	}
 	grants := make([]string, len(ev.Grants))
 	for i, g := range ev.Grants {

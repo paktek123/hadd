@@ -137,7 +137,7 @@ func (s *Sweeper) expireOne(ctx context.Context, r Request, now time.Time) (bool
 			// notifier can take up to N x NotifyTimeout. Failures are audited
 			// through s.Emitter, which is skipped when the Sweeper was built
 			// with WithoutAudit (nil emitter).
-			deliverNotice(ctx, s.Notifier, s.Emitter, s.NotifyTimeout, now, NotifyExpired, next)
+			deliverNotice(ctx, s.Notifier, s.Emitter, s.NotifyTimeout, now, NotifyExpired, expiredNotice(next, now))
 			return true, false, nil
 		}
 		if !errors.Is(uerr, ErrVersionConflict) {
@@ -156,6 +156,17 @@ func (s *Sweeper) expireOne(ctx context.Context, r Request, now time.Time) (bool
 		r = cur
 	}
 	return false, true, nil
+}
+
+// expiredNotice is the copy of an expired request handed to the notifier. A
+// request that expired while pending has neither ExpiresAt nor DecidedAt, and a
+// notification needs a time, so it carries the sweep time. The copy is never
+// stored: a stored DecidedAt means someone decided the request.
+func expiredNotice(r Request, now time.Time) Request {
+	if r.ExpiresAt.IsZero() && r.DecidedAt.IsZero() {
+		r.DecidedAt = now
+	}
+	return r
 }
 
 // errSweepAudit carries no event content.
