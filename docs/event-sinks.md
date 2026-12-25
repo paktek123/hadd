@@ -264,6 +264,11 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+- The `otlp` sink leaves out an event larger than 512 KiB and sends the rest of
+  the batch; the whole batch is then counted as dropped.
+- The `otlp` sink sends a batch of more than 512 KiB as several requests. If a
+  later request fails, the retry sends the earlier ones again, so a collector
+  can receive duplicates.
 - At shutdown the controller or worker waits at most 10 seconds for network
   sinks to drain; the limit is not configurable. What is left is counted as
   dropped and reported as an error.

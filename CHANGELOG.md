@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* fix: the `otlp` event sink no longer drops a whole batch because one event is over 8 KiB. Events up to 512 KiB are sent, large batches are split, and only a larger event is left out. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: shutting down with an unreachable event collector no longer hangs. Network sinks now drain concurrently for at most 10 seconds; what is left is dropped and reported. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: event sinks of type `http` or `otlp` with `format = "hclog-text"` are refused when the configuration loads. They used to load and then drop every event. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * build: `make protobuild` now injects the struct tags of the access request and runbook protobuf types, so regenerating no longer removes their `gorm` and `class` tags. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
