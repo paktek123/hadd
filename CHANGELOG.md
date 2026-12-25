@@ -71,6 +71,8 @@ fork, which is independent of HashiCorp.
 * security: `session-recordings download` creates new files readable by the owner only, honours `-no-clobber` without a race, removes the partial file when the download fails and no longer loops forever when the default file name cannot be checked (Refs #14).
 * fix: the policy engine secret may end with CRLF in a file, and a secret with control characters stops the controller at startup instead of denying every session. Refs #3
 
+* worker ssh: the session input decoder refuses an upstream address with no host or without a numeric port from 1 to 65535, as the controller's builder already does (Refs #6).
+
 ## 0.22.2 (2026/12/23)
 
 ### Major changes
