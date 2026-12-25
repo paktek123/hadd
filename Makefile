@@ -269,6 +269,12 @@ protobuild:
 
 
 	# these protos, services and openapi artifacts are purely for testing purposes
+	@protoc-go-inject-tag -input=./internal/accessrequest/store/access_request.pb.go
+	@protoc-go-inject-tag -input=./internal/runbook/store/runbook_definition.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/api/services/access_request_service.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/api/services/runbook_service.pb.go
+	@protoc-go-inject-tag -input=./sdk/pbs/controller/api/resources/accessrequests/access_request.pb.go
+	@protoc-go-inject-tag -input=./sdk/pbs/controller/api/resources/runbooks/runbook.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/testing/event/event.pb.go
 	@buf generate --template buf.testing.gen.yaml --path internal/proto/testing/event/v1/
 
