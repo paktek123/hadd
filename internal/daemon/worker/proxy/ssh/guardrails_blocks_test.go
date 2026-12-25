@@ -93,7 +93,7 @@ func TestHandler_BlockLimitSurvivesReconnect(t *testing.T) {
 		c1, c2 := tcpPair(t)
 		t.Cleanup(func() { c1.Close() })
 		var fn proxy.ProxyConnFn
-		fn, err := registered(t)(ctx, ctx, nil, c2, nil, okAuth().ConnectionId, pb, nil)
+		fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, pt.addr), okAuth().ConnectionId, pb, nil)
 		require.NoError(t, err)
 		done := make(chan struct{})
 		go func() { fn(); close(done) }()

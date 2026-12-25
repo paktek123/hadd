@@ -41,9 +41,9 @@ var decodeInput InputDecoder = func(ctx context.Context, _ proxy.DecryptFn, _ *a
 // refuses the session, before any byte is relayed, when the session input is
 // missing, undecodable, or carries no upstream host key policy. The target
 // address comes from the decoded (authorized) input, never from the client.
-// The ProxyDialer is not used: the ssh client must dial the address its host
-// key policy was issued for.
-func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, _ *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
+// The target is reached only through the ProxyDialer, so the session takes the
+// worker route; the host key policy still authenticates whatever answers.
+func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
 	const op = "ssh.handleProxy"
 	if conn == nil {
 		return nil, errors.New(controlCtx, errors.InvalidParameter, op, "conn is nil")
@@ -118,7 +118,17 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	if cfg.Reporter == nil {
 		cfg.Reporter = newSessionReporter()
 	}
+	if pd == nil {
+		return refuse(errors.New(controlCtx, errors.InvalidParameter, op, "proxy dialer is nil"))
+	}
+	upstream, err := pd.Dial(controlCtx)
+	if err != nil {
+		return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("dialing target")))
+	}
+	opts = append(opts, withUpstreamConn(upstream))
 	return func() {
+		// HandleSession may refuse before it uses the upstream connection.
+		defer upstream.Close()
 		// HandleSession validates again, closes conn and reports refusals.
 		_ = HandleSession(dataCtx, conn, cfg, opts...)
 	}, nil

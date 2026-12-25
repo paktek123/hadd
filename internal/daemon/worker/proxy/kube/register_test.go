@@ -88,7 +88,7 @@ func TestHandleProxyRelays(t *testing.T) {
 	})
 	server, client := net.Pipe()
 	defer server.Close()
-	fn, err := handleProxy(context.Background(), context.Background(), nil, client, nil, "sc_1", anyMsg(t), nil)
+	fn, err := handleProxy(context.Background(), context.Background(), nil, client, testDialer(t, addr), "sc_1", anyMsg(t), nil)
 	require.NoError(t, err)
 	done := make(chan struct{})
 	go func() { fn(); close(done) }()

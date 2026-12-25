@@ -5,8 +5,6 @@
 // the security decision on #411. It is fail closed: a session that no handler
 // can run with every required feature enforced is refused. Every input comes
 // from the controller, never from the client connection.
-//
-// Nothing calls this package yet, so it changes no behaviour.
 package selection
 
 import (
@@ -37,6 +35,16 @@ type Input struct {
 	RuleSets *services.SessionRuleSets
 }
 
+// Handler returns the registered handler that must run the session. It refuses
+// whatever HandlerName refuses, and a name no handler is registered under.
+func Handler(in Input) (proxy.Handler, error) {
+	name, err := HandlerName(in)
+	if err != nil {
+		return nil, err
+	}
+	return proxy.LookupHandler(name)
+}
+
 // HandlerName returns the name of the registered handler that must run the
 // session. Only the ssh handler enforces rule sets, host key policy and
 // recording; the last two travel inside the ssh session input.
@@ -49,7 +57,16 @@ func HandlerName(in Input) (string, error) {
 	var name, scheme string
 	switch pc := in.ProtocolContext; {
 	case pc == nil:
-		name, scheme = proxy.TcpHandlerName, "tcp"
+		// No session input: a plain relay. It enforces nothing, so it is only
+		// for the target types that need nothing enforced. Host key policy and
+		// recording travel inside the ssh session input, so the controller must
+		// send one whenever either is set.
+		switch u.Scheme {
+		case "tcp", "rdp", "ssh":
+			name, scheme = proxy.TcpHandlerName, u.Scheme
+		default:
+			return "", ErrMismatch
+		}
 	case pc.MessageIs(&services.SshSessionInput{}):
 		if pc.UnmarshalTo(&services.SshSessionInput{}) != nil {
 			return "", ErrUnknownInput

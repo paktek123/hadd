@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* security: the worker now picks the proxy handler from the target type and the session input the controller sends, and refuses any session it cannot run with everything enforced. Ssh and kubernetes sessions with session input reach their target only through the worker route. Plain tcp, rdp and ssh sessions are relayed as before. ([#665](https://github.com/paktek123/hadd/issues/665))
 
 ## 0.22.3 (2026/12/25)
 

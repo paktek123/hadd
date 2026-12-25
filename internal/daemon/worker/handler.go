@@ -25,6 +25,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/common"
 	"github.com/paktek123/hadd/internal/daemon/worker/internal/metric"
 	proxyHandlers "github.com/paktek123/hadd/internal/daemon/worker/proxy"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/selection"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
@@ -269,7 +270,13 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 		}
 
 		// Verify the protocol has a supported proxy before calling RequestAuthorizeConnection
-		handleProxyFn, err := proxyHandlers.GetHandler(workerId, acResp.GetProtocolContext())
+		// Everything the choice depends on comes from the controller. A session
+		// that no handler can run with its requirements enforced is refused.
+		handleProxyFn, err := selection.Handler(selection.Input{
+			ProtocolContext: acResp.GetProtocolContext(),
+			Endpoint:        sess.GetEndpoint(),
+			RuleSets:        sess.GetSessionRuleSets(),
+		})
 		if err != nil {
 			conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "unable to get proxy handler")
 			event.WriteError(ctx, op, err)
@@ -314,13 +321,18 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 
 		// We connect connection only after we have confirmed as much as we can
 		// that we can establish the proxy.
-		endpointAddr := pDialer.LastConnectionAddr()
+		endpointIp, endpointPort, err := dialedEndpoint(ctx, pDialer)
+		if err != nil {
+			conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "unable to setup proxying")
+			event.WriteError(ctx, op, err, event.WithInfo("session_id", sess.GetId(), "connection_id", acResp.GetConnectionId()))
+			return
+		}
 		connectionInfo := &pbs.ConnectConnectionRequest{
 			ConnectionId:       acResp.GetConnectionId(),
 			ClientTcpAddress:   clientAddr.IP.String(),
 			ClientTcpPort:      uint32(clientAddr.Port),
-			EndpointTcpAddress: endpointAddr.Ip(), // endpointAddr.ip is assigned via net.IP and therefore should already be formatted correctly
-			EndpointTcpPort:    endpointAddr.Port(),
+			EndpointTcpAddress: endpointIp,
+			EndpointTcpPort:    endpointPort,
 			Type:               endpointUrl.Scheme,
 			UserClientIp:       userClientIp,
 		}

@@ -5,9 +5,8 @@
 // controller and worker, the local session proxy and a fake API server.
 //
 // Kubernetes sessions are not enabled yet, so it pins the fail-closed state:
-// no byte of a kubernetes session reaches the API server. The worker only
-// selects the tcp handler (proxy.GetHandler), so the refusal must not be
-// lifted before the worker selects the kubernetes handler.
+// no byte of a kubernetes session reaches the API server. The worker never
+// relays a kubernetes endpoint as plain tcp (proxy/selection).
 package kubeproxy_test
 
 import (
