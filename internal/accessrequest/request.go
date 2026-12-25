@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode/utf8"
 	"unicode"
+	"unicode/utf8"
 )
 
 // State is the lifecycle state of a Request.
