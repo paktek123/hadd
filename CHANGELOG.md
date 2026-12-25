@@ -72,6 +72,7 @@ fork, which is independent of HashiCorp.
 * fix: the policy engine secret may end with CRLF in a file, and a secret with control characters stops the controller at startup instead of denying every session. Refs #3
 
 * worker ssh: the session input decoder refuses an upstream address with no host or without a numeric port from 1 to 65535, as the controller's builder already does (Refs #6).
+* security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 ## 0.22.2 (2026/12/23)
 
