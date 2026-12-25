@@ -59,6 +59,9 @@ func Lint(script []byte, paramNames []string) (out []Finding) {
 	names := make(map[string]struct{}, len(paramNames))
 	for _, n := range paramNames {
 		names[n] = struct{}{}
+		// A run exports each parameter with EnvPrefix, so that is the name a
+		// working script reads.
+		names[EnvPrefix+n] = struct{}{}
 	}
 	add := func(f Finding) bool {
 		if len(out) >= MaxLintFindings {
@@ -191,15 +194,14 @@ func Lint(script []byte, paramNames []string) (out []Finding) {
 	return out
 }
 
-// paramAt parses $NAME or ${NAME...} at src[i] and returns the name and the
-// number of bytes consumed. name is empty for other expansions ($1, $?, ...).
+// paramAt parses $NAME or ${NAME at src[i] and returns the name and the number
+// of bytes consumed. The rest of a braced expansion is left to the caller. name is empty for other expansions ($1, $?, ...).
 func paramAt(src string, i int) (string, int) {
 	j := i + 1
 	if j >= len(src) {
 		return "", 1
 	}
-	braced := src[j] == '{'
-	if braced {
+	if src[j] == '{' {
 		j++
 	}
 	k := j
@@ -210,12 +212,8 @@ func paramAt(src string, i int) (string, int) {
 		return "", 1
 	}
 	name := src[j:k]
-	if braced {
-		if end := strings.IndexByte(src[k:], '}'); end >= 0 {
-			return name, k + end + 1 - i
-		}
-		return name, k - i
-	}
+	// Only "${" and the name are consumed for a braced expansion, so that a
+	// parameter nested in it, as in ${X:-$HOST}, is still seen.
 	return name, k - i
 }
 

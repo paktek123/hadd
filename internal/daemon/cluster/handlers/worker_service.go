@@ -16,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/downstream"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -52,7 +53,7 @@ type workerServiceServer struct {
 	// kubernetesTargetRepoFn is nil unless the controller installed it.
 	kubernetesTargetRepoFn target.RepositoryFactory
 	// ruleSetSource is nil unless the controller installed a holder.
-	ruleSetSource sessionRuleSetsSource
+	ruleSetSource *rulesource.Holder
 }
 
 var (
@@ -749,11 +750,7 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		workerCreds = append(workerCreds, m)
 	}
 
-	requiredRuleSets, err := sessionRuleSetsRequirementFn(ctx, sessionInfo.TargetId)
-	if err != nil {
-		return nil, status.Error(codes.Internal, "Error determining session rule set requirements.")
-	}
-	ruleSets, err := sessionRuleSetsForWorker(ctx, ws.ruleSetSource, requiredRuleSets)
+	ruleSets, err := ws.sessionRuleSets(ctx, sessionInfo.TargetId)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}

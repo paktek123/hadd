@@ -360,6 +360,8 @@ func (w *WebhookNotifier) attempt(ctx context.Context, body []byte) (bool, error
 		return false, nil
 	case code >= 300 && code < 400:
 		return false, ErrRedirect
+	case code == http.StatusTooManyRequests || code == http.StatusRequestTimeout:
+		return true, statusError(code)
 	case code >= 400 && code < 500:
 		return false, fmt.Errorf("%w: status %d", ErrRejected, code)
 	case code >= 500:

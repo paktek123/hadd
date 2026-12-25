@@ -50,7 +50,7 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 	core, err := accessrequest.NewService(accessrequest.ServiceConfig{
 		Repo:     repo,
 		Policy:   policy,
-		Audit:    accessRequestSysEmitter{write: event.WriteSysEvent},
+		Audit:    accessRequestAuditEmitter{write: writeFeatureAudit},
 		Clock:    accessrequest.SystemClock{},
 		NewId:    func() (string, error) { return db.NewPublicId(ctx, "ar") },
 		Notifier: notifier,
