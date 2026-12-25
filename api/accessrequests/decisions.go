@@ -79,7 +79,7 @@ func (c *Client) action(ctx context.Context, name, id string, version uint32, op
 		if !opts.withAutomaticVersioning {
 			return nil, fmt.Errorf("zero version number passed into %s request", name)
 		}
-		existing, existingErr := c.Read(ctx, id, opt...)
+		existing, existingErr := c.Read(ctx, id, append([]Option{WithSkipCurlOutput(true)}, opt...)...)
 		if existingErr != nil {
 			if api.AsServerError(existingErr) != nil {
 				return nil, fmt.Errorf("error from controller when performing initial check-and-set read: %w", existingErr)
@@ -105,7 +105,7 @@ func (c *Client) action(ctx context.Context, name, id string, version uint32, op
 		req.URL.RawQuery = q.Encode()
 	}
 
-	resp, err := c.client.Do(req)
+	resp, err := c.client.Do(req, apiOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("error performing client request during %s call: %w", name, err)
 	}
