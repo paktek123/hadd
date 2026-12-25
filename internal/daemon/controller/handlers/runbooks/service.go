@@ -147,14 +147,12 @@ func (s *Service) Create(ctx context.Context, c Caller, r Request) (runbook.Stor
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
+	if err := s.audit(ctx, "create", storedAs(d, 1), c); err != nil {
+		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
+	}
 	out, err := s.repo.Create(ctx, d)
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
-	}
-	if err := s.audit(ctx, "create", out, c); err != nil {
-		// Fail closed: do not keep a write that could not be audited.
-		_ = s.repo.Delete(ctx, out.Id)
-		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
 	}
 	return out, nil
 }
@@ -212,31 +210,32 @@ func (s *Service) Update(ctx context.Context, c Caller, id string, r Request) (r
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
 	d.Version = r.Version
+	// A stale version is refused before anything is recorded.
+	if r.Version != cur.Version {
+		return runbook.StoredDefinition{}, ErrConflict
+	}
+	if err := s.audit(ctx, "update", storedAs(d, r.Version+1), c); err != nil {
+		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
+	}
 	out, err := s.repo.Update(ctx, d)
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
-	if err := s.audit(ctx, "update", out, c); err != nil {
-		// Best-effort revert: the content is restored but the repository bumps
-		// the version again (cur.Version+2), so a client retrying with the
-		// version it read gets ErrConflict. The revert error is discarded; if
-		// it fails an unaudited change persists. A transactional DB-backed
-		// repository must replace this (follow-up on the DB repository slice).
-		_, _ = s.repo.Update(ctx, withVersion(cur, out.Version))
-		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
-	}
 	return out, nil
 }
 
-func withVersion(d runbook.StoredDefinition, v uint32) runbook.StoredDefinition {
+// storedAs returns d with the version it has once the write is stored. Audit
+// events are emitted before the write, so they name that version.
+func storedAs(d runbook.StoredDefinition, v uint32) runbook.StoredDefinition {
 	d.Version = v
 	return d
 }
 
-// Delete removes a definition. The audit event is emitted first; if it
-// fails the definition is kept (fail closed). If the delete itself then fails
-// (for example a concurrent delete) the event records a delete that did not
-// happen; that is accepted in favour of failing closed.
+// Delete removes a definition. Like Create and Update, the audit event is
+// emitted first; if it fails nothing changes (fail closed). If the write itself
+// then fails (for example a concurrent delete or a version conflict) the event
+// records a change that did not happen; that is accepted in favour of failing
+// closed.
 func (s *Service) Delete(ctx context.Context, c Caller, id string) error {
 	cur, err := s.repo.Get(ctx, id)
 	if err != nil {
@@ -303,13 +302,12 @@ func (s *Service) CreatePinned(ctx context.Context, c Caller, r PinnedRequest) (
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
+	if err := s.auditPinned(ctx, "create", storedAs(d, 1), c); err != nil {
+		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
+	}
 	out, err := s.repo.Create(ctx, d)
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
-	}
-	if err := s.auditPinned(ctx, "create", out, c); err != nil {
-		_ = s.repo.Delete(ctx, out.Id)
-		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
 	}
 	return out, nil
 }
@@ -338,13 +336,16 @@ func (s *Service) UpdatePinned(ctx context.Context, c Caller, id string, r Pinne
 		d.ScriptSHA256 = cur.ScriptSHA256 // same pin: verification is kept
 	}
 	d.Version = r.Version
+	// A stale version is refused before anything is recorded.
+	if r.Version != cur.Version {
+		return runbook.StoredDefinition{}, ErrConflict
+	}
+	if err := s.auditPinned(ctx, "update", storedAs(d, r.Version+1), c); err != nil {
+		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
+	}
 	out, err := s.repo.Update(ctx, d)
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
-	}
-	if err := s.auditPinned(ctx, "update", out, c); err != nil {
-		_, _ = s.repo.Update(ctx, withVersion(cur, out.Version))
-		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
 	}
 	return out, nil
 }
