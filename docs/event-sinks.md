@@ -122,6 +122,7 @@ address or secret reference):
 | `url = "http://..."` | `http url must use https` |
 | `token = "abc12345"` | `http token must be an env:// or file:// reference, inline values are not allowed` |
 | `format = "xml"` | `http format must be "hec" or "json"` |
+| `http` or `otlp` with `format = "hclog-text"` | `http sinks need a JSON format, not hclog-text` (or `otlp sinks ...`; here `invalid parameter` comes after the text) |
 | `delivery_guarantee = "enforced"` | `network sinks are best-effort and cannot satisfy delivery_guarantee = enforced` |
 | `delivery_guarantee` beside an `http` block instead of inside it | `sink "http": delivery_guarantee must be set inside the "http" block` (likewise for `syslog` and `otlp`) |
 | `network = "udp"` without opt-in | `plaintext syslog (tcp, udp) requires insecure_plaintext = true` |
@@ -266,3 +267,5 @@ an `api.site` setting; set it if your account is not on the default US site.
 - At shutdown the controller or worker waits at most 10 seconds for network
   sinks to drain; the limit is not configurable. What is left is counted as
   dropped and reported as an error.
+- `http` and `otlp` sinks send JSON, so `format = "hclog-text"` is refused when
+  the configuration loads.

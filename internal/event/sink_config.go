@@ -106,6 +106,11 @@ func (sc *SinkConfig) Validate() error {
 			return fmt.Errorf("%s: missing writer: %w", op, ErrInvalidParameter)
 		}
 	}
+	// The http and otlp transports send JSON and drop anything else, so a text
+	// format would load cleanly and then lose every event.
+	if (sc.Type == HTTPSink || sc.Type == OTLPSink) && sc.Format == TextHclogSinkFormat {
+		return fmt.Errorf("%s: %s sinks need a JSON format, not %s: %w", op, sc.Type, sc.Format, ErrInvalidParameter)
+	}
 	if sc.Name == "" {
 		return fmt.Errorf("%s: missing sink name: %w", op, ErrInvalidParameter)
 	}

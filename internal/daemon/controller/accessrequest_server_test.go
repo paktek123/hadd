@@ -23,7 +23,9 @@ func TestBuildAccessRequestServerFailsClosed(t *testing.T) {
 	}
 	for name, ar := range cases {
 		t.Run(name, func(t *testing.T) {
-			assert.Nil(t, buildAccessRequestServer(context.Background(), nil, nil, ar, nil))
+			srv, sweeper := buildAccessRequestServer(context.Background(), nil, nil, ar, nil)
+			assert.Nil(t, srv)
+			assert.Nil(t, sweeper)
 		})
 	}
 }
