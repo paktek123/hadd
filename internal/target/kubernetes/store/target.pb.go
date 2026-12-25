@@ -231,7 +231,7 @@ var File_controller_storage_target_kubernetes_store_v1_target_proto protoreflect
 
 const file_controller_storage_target_kubernetes_store_v1_target_proto_rawDesc = "" +
 	"\n" +
-	":controller/storage/target/kubernetes/store/v1/target.proto\x12-controller.storage.target.kubernetes.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\xcb\b\n" +
+	":controller/storage/target/kubernetes/store/v1/target.proto\x12-controller.storage.target.kubernetes.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\xac\t\n" +
 	"\x06Target\x12\x1b\n" +
 	"\tpublic_id\x18\n" +
 	" \x01(\tR\bpublicId\x12\x1d\n" +
@@ -259,9 +259,11 @@ const file_controller_storage_target_kubernetes_store_v1_target_proto_rawDesc = 
 	"\x14egress_worker_filter\x18\x82\x01 \x01(\tB.\xc2\xdd)*\n" +
 	"\x12EgressWorkerFilter\x12\x14egress_worker_filterR\x12egressWorkerFilter\x12e\n" +
 	"\x15ingress_worker_filter\x18\x8c\x01 \x01(\tB0\xc2\xdd),\n" +
-	"\x13IngressWorkerFilter\x12\x15ingress_worker_filterR\x13ingressWorkerFilter\x12&\n" +
-	"\x0eca_certificate\x18\x96\x01 \x01(\tR\rcaCertificate\x12'\n" +
-	"\x0ftls_server_name\x18\xa0\x01 \x01(\tR\rtlsServerNameBBZ@github.com/paktek123/hadd/internal/target/kubernetes/store;storeb\x06proto3"
+	"\x13IngressWorkerFilter\x12\x15ingress_worker_filterR\x13ingressWorkerFilter\x12V\n" +
+	"\x0eca_certificate\x18\x96\x01 \x01(\tB.\xc2\xdd)*\n" +
+	"\rCaCertificate\x12\x19attributes.ca_certificateR\rcaCertificate\x12X\n" +
+	"\x0ftls_server_name\x18\xa0\x01 \x01(\tB/\xc2\xdd)+\n" +
+	"\rTlsServerName\x12\x1aattributes.tls_server_nameR\rtlsServerNameBBZ@github.com/paktek123/hadd/internal/target/kubernetes/store;storeb\x06proto3"
 
 var (
 	file_controller_storage_target_kubernetes_store_v1_target_proto_rawDescOnce sync.Once
