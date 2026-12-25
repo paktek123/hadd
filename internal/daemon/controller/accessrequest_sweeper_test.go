@@ -6,6 +6,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/paktek123/hadd/internal/accessrequest"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/db"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/stretchr/testify/assert"
@@ -46,6 +48,12 @@ func TestRunAccessRequestSweeper(t *testing.T) {
 }
 
 func TestBuildAccessRequestServer_SweeperExpiresStoredRequests(t *testing.T) {
+	// The expiry writes an audit record and fails closed without an eventer.
+	c := event.TestEventerConfig(t, t.Name())
+	lock := &sync.Mutex{}
+	require.NoError(t, event.InitSysEventer(testLogger(t, lock), lock, t.Name(), event.WithEventerConfig(&c.EventerConfig)))
+	t.Cleanup(func() { event.TestResetSystEventer(t) })
+
 	ctx := context.Background()
 	conn, _ := db.TestSetup(t, "postgres")
 	wrapper := db.TestWrapper(t)

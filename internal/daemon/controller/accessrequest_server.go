@@ -66,7 +66,7 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		return nil, nil
 	}
 	// The sweeper shares the notifier so that email send caps stay global.
-	sweeper, err := accessrequest.NewSweeper(repo, accessRequestSysEmitter{write: event.WriteSysEvent}, accessrequest.WithSweeperNotifier(notifier))
+	sweeper, err := accessrequest.NewSweeper(repo, accessRequestAuditEmitter{write: writeFeatureAudit}, accessrequest.WithSweeperNotifier(notifier))
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "expiry sweeper could not be built")
 		return nil, nil
