@@ -42,8 +42,7 @@ organisation compliant with any of them.
    option) and the event stream received at the SIEM.
 6. **Collector outage.** The collector is down for maintenance. The sink queue
    retries, then drops and counts the batches; the controller keeps serving.
-   The file sink (the only one with `delivery_guarantee = enforced`) still has
-   the full record.
+   A file sink for the same events still has the full record.
 
 ## Examples
 
@@ -124,6 +123,7 @@ address or secret reference):
 | `token = "abc12345"` | `http token must be an env:// or file:// reference, inline values are not allowed` |
 | `format = "xml"` | `http format must be "hec" or "json"` |
 | `delivery_guarantee = "enforced"` | `network sinks are best-effort and cannot satisfy delivery_guarantee = enforced` |
+| `delivery_guarantee` beside an `http` block instead of inside it | `sink "http": delivery_guarantee must be set inside the "http" block` (likewise for `syslog` and `otlp`) |
 | `network = "udp"` without opt-in | `plaintext syslog (tcp, udp) requires insecure_plaintext = true` |
 | `ca_file` with `network = "tcp"` and `insecure_plaintext = true` | `tls options require network tls` |
 | `client_cert_file` without `client_key_file` | `client_cert_file and client_key_file must be set together` |
@@ -231,7 +231,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
-| `delivery_guarantee` | all network sinks | string | best-effort | `enforced` refused | `best-effort` |
+| `delivery_guarantee` | all network sinks (inside the `http`, `syslog` or `otlp` block) | string | best-effort | `enforced` refused; refused outside the block | `best-effort` |
 
 ## Security and audit
 

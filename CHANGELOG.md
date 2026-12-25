@@ -50,6 +50,32 @@ fork, which is independent of HashiCorp.
 * security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * security: a card number, AWS access key or JWT preceded by a terminal colour code is now masked. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * fix: a masking rule replacement that looks like a credential (for example `password=****`) is refused when the rule is compiled; before, it ended the session on the first match. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* fix: the runbook audit event records the commit SHA and parameter names of a create or update. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
+* security: with `policy_engine` configured, the decision audit event no longer replaces the original `authorize-session` request in the audit log. Refs [#64](https://github.com/paktek123/hadd/issues/64)
+* fix: `access-request` grants made by an org role on its child projects are honoured. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: access request audit events are written to the audit log, and a request, decision or overlay grant is refused when the record cannot be written. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: worker ssh releases the recording scratch reservation of a session that is never connected to the target, so failed handshakes no longer use up the recording quota. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+
+* fix: converting an ssh recording to asciicast no longer corrupts a character that was split across two data chunks (Refs #14).
+* feature: an approved access request can be revoked before it expires (`hadd access-requests revoke`). Refs #18
+* security: the worker ssh proxy refuses a rule set it cannot evaluate instead of silently dropping principal, scope or role rules. Refs #497
+* feature: `hadd runbooks read` shows a runbook's parameters and target selector in table output. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: an email refused by the shared cap no longer uses up its destination's rate limit. Refs #90
+
+* fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
+* security: a guarded ssh session forwards only locale environment variables, so PATH or BASH_ENV cannot change what an allowed command runs. Refs #88
+* fix: the runbook CLI and SDK refuse a 64-character commit SHA before sending, instead of getting `invalid request` from the controller, which accepts 40 characters only. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* security: guardrail rules whose id cannot be written to an audit event are refused, so a block is never left unrecorded. Refs #88
+
+* security: `session-recordings download` creates new files readable by the owner only, honours `-no-clobber` without a race, removes the partial file when the download fails and no longer loops forever when the default file name cannot be checked (Refs #14).
+* fix: the policy engine secret may end with CRLF in a file, and a secret with control characters stops the controller at startup instead of denying every session. Refs #3
+
+* worker ssh: the session input decoder refuses an upstream address with no host or without a numeric port from 1 to 65535, as the controller's builder already does (Refs #6).
+* security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+
+* fix: `connect -authz-token` ignores white space around the token, so a token piped on stdin with a trailing newline is accepted (Refs #9).
 
 ## 0.22.2 (2026/12/23)
 

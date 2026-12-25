@@ -241,7 +241,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		}
 		return err
 	}
-	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb)
+	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb, hostKeyAlgorithms(hk)...)
 	if err != nil {
 		rejected(ReasonInvalidCredential)
 		return errors.Wrap(ctx, err, op)
@@ -281,6 +281,10 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		if isNilUpstream(wrapped) {
 			rejected(ReasonRecordingUnavailable)
 			return errors.New(ctx, errors.Internal, op, "recording factory returned no upstream")
+		}
+		// Release the recording reservation if the upstream is never dialled.
+		if a, ok := wrapped.(interface{ abandon() }); ok {
+			defer a.abandon()
 		}
 		upstream = wrapped
 	}

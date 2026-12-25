@@ -140,9 +140,20 @@ approvers; `cancel` is for the requester.
 
 ```
 $ hadd access-requests revoke -id ar_1234567890
+$ hadd access-requests revoke -id ar_1234567890 -version 2
 ```
 
-The server refuses with `revoking an access request is not yet supported`.
+Revoke ends an approved request before its expiry. The result has `state`
+`revoked`, and its grants no longer apply from the next authorization decision.
+The caller needs the explicit grant and must be the requester (giving up their
+own access) or an approver of the scope:
+
+```
+ids=*;type=access-request;actions=revoke
+```
+
+Only an approved, unexpired request can be revoked; anything else answers
+`invalid request`. `revoked` is final.
 
 ### Refusals
 
@@ -152,8 +163,8 @@ The server refuses with `revoking an access request is not yet supported`.
 | Requester approves their own request | `forbidden` |
 | Approver does not hold the requested grants (or only via wildcard) | `forbidden` |
 | Missing grants, justification, scope or duration, or duration above the policy maximum | `invalid request` |
-| Request already decided, cancelled or expired | `invalid request` |
-| Stale or missing version on approve, deny or cancel | `version conflict` |
+| Request already decided, cancelled, revoked or expired | `invalid request` |
+| Stale or missing version on approve, deny, cancel or revoke | `version conflict` |
 | Unknown id, or a request the caller may not see | `access request not found` |
 | `access_requests` absent or `enabled = false` | the API is not registered and the commands report a server error; requests approved earlier grant nothing |
 
@@ -170,6 +181,14 @@ The server refuses with `revoking an access request is not yet supported`.
    on.
 5. When the time passes, the request moves to `expired` and its grants stop
    applying.
+
+### Walk-through: end access early
+
+1. An approved request `ar_1234567890` gives Dana access for eight hours.
+2. The incident closes after one hour. Sam runs
+   `hadd access-requests revoke -id ar_1234567890`. The result has `state`
+   `revoked`.
+3. Dana's next `authorize-session` that depended on the request is refused.
 
 ### Walk-through: abandoned request
 
@@ -214,16 +233,24 @@ decided within 24 hours expires.
   requested grants themselves.
 * Requests the caller may not see are reported as not found.
 * Audit events: `access-request.create`, `access-request.approve`,
-  `access-request.deny`, `access-request.cancel`, `access-request.expire`,
+  `access-request.deny`, `access-request.cancel`, `access-request.revoke`,
+  `access-request.expire`,
   `access-request.overlay-authorized` and `access-request.notify-failed`.
   Event fields are `Type`, `RequestId`, `RequesterId`, `ApproverId`, `Grants`,
   `At` and `NotAfter`.
+* The events go to the audit sinks, not the system event stream, one record per
+  event, with these fields in the request operation. A grant that is not in the
+  `actions=authorize-session` form is written as `not-shown`. If the record
+  cannot be written, the operation is refused. With audit events turned off in
+  the `events` configuration, no record is written.
 * The justification is untrusted text. It is never placed in an audit event or
   an error.
 
 ## Limits
 
-* `revoke` is refused with `revoking an access request is not yet supported`.
+* Revoking does not end a session that was already authorized; it stops new
+  authorizations. No notification is sent for a revoke, and the user who
+  revoked is recorded in the audit event.
 * `list` takes a single scope; `-recursive` is refused.
 * At most 64 grants per request, a justification of at most 1024 bytes.
 * `default_ttl` and `require_justification` are refused at startup.

@@ -398,6 +398,7 @@ func (c *Command) Run(args []string) (retCode int) {
 			}
 			authzString = string(authBytes)
 		}
+		authzString = trimAuthzInput(authzString)
 
 		if authzString == "" {
 			c.PrintCliError(errors.New("Authorization data was empty"))

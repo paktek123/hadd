@@ -98,6 +98,18 @@ hadd runbooks list -scope-id p_1234567890 -format json
 `-filter '"/item/name" == "restart-service"'`; an expression that cannot be
 parsed is refused with `invalid filter`.
 
+For a definition that has parameters or a target selector (set through the API),
+`read` also shows them:
+
+```
+  Parameters:
+    SERVICE: enum, required, one of "api" "web"
+    LINES: int, default "10", 1 to 100
+
+  Target Selector:
+    Target IDs: ttcp_1234567890
+```
+
 ### Update
 
 `update` takes the id and the version you are replacing. Flags you leave out
@@ -209,9 +221,9 @@ description, interpreter, commit SHA, script path and version.
 | `create` without a scope | `Scope ID must be passed in via -scope-id or HADD_SCOPE_ID` |
 | `update` without `-id` | `ID must be passed in via -id` |
 | `update` without `-version` | `-version is required for update and must be the version being replaced` |
-| Branch, tag, short or uppercase commit | `commit_sha must be a full-length lowercase hex commit SHA` |
+| Branch, tag, short, uppercase or 64-character commit | `commit_sha must be a full-length lowercase hex commit SHA` |
 | Empty script path | `script_path is required` |
-| 64-character commit SHA, interpreter other than `sh`, or an invalid name or path | `invalid request` |
+| Interpreter other than `sh`, or an invalid name or path | `invalid request` |
 | Duplicate name in a scope, or stale `-version` | `conflict` |
 | Missing grant, or an id that does not exist | `forbidden` (the two look the same) |
 | Recursive list | `a single scope id is required` |
@@ -241,8 +253,9 @@ at startup using its database and KMS.
 - Script bodies are not accepted, stored or returned.
 - Each create, update and delete writes a system event from
   `controller.runbookAudit`. Its fields are the operation, `runbook_id`,
-  `scope_id`, `principal_id`, `version` and `at`. Names, descriptions, paths
-  and parameters are not written.
+  `scope_id`, `principal_id`, `version` and `at`; a pin-only create or update also
+  records `commit_sha` and, if the runbook has parameters, `param_names`.
+  Runbook names, descriptions, paths and parameter values are not written.
 - A create or update that cannot be audited is undone, and a delete that cannot
   be audited is not performed.
 - If the runbook service cannot be built at startup, the API is not registered

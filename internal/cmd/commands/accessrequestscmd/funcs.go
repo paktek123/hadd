@@ -124,7 +124,7 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 	case "approve", "deny", "cancel", "revoke":
 		note := ""
 		if c.Func == "revoke" {
-			note = " Revoking may be refused by the server until it is supported."
+			note = " Revoking ends an approved request before it expires."
 		}
 		helpStr = base.WrapForHelpText([]string{
 			fmt.Sprintf("Usage: hadd access-requests %s [options] [args]", c.Func),
