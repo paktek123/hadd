@@ -264,6 +264,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+- While a sink is losing events, the controller or worker writes a warning with
+  the count, at most once a minute, when the next event arrives. A `udp` syslog
+  message over 2048 bytes is dropped.
 - The `otlp` sink leaves out an event larger than 512 KiB and sends the rest of
   the batch; the whole batch is then counted as dropped.
 - The `otlp` sink sends a batch of more than 512 KiB as several requests. If a
