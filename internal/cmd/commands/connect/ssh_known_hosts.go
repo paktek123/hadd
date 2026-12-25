@@ -28,9 +28,9 @@ func writeKnownHosts(hostAlias, authorizedKey string) (opts []string, cleanup fu
 	return writeKnownHostsPort(hostAlias, "", authorizedKey)
 }
 
-// writeKnownHostsPort is writeKnownHosts for a connection to a non-default
-// port: ssh looks the host key up as "[alias]:port" unless the port is 22. An
-// empty port, or 22, uses the plain alias.
+// writeKnownHostsPort is writeKnownHosts for a connection to a given port. The
+// entry is the plain alias for every port: when HostKeyAlias is set, ssh looks
+// the host key up under the alias alone and never adds "[...]:port".
 func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, cleanup func(), retErr error) {
 	if !hostAliasRe.MatchString(hostAlias) {
 		return nil, nil, fmt.Errorf("invalid host alias")
@@ -77,11 +77,7 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 			cleanup()
 		}
 	}()
-	lookup := hostAlias
-	if port != "" && port != "22" {
-		lookup = "[" + hostAlias + "]:" + port
-	}
-	line := lookup + " " + pub.Type() + " " + base64.StdEncoding.EncodeToString(pub.Marshal()) + "\n"
+	line := hostAlias + " " + pub.Type() + " " + base64.StdEncoding.EncodeToString(pub.Marshal()) + "\n"
 	if _, err := f.WriteString(line); err != nil {
 		_ = f.Close()
 		return nil, nil, fmt.Errorf("writing known_hosts file: %w", err)

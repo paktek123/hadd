@@ -71,6 +71,17 @@ func GuardrailsInputFromRuleSets(ctx context.Context, sets *services.SessionRule
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "guardrails rule set refused")
 	}
 	out := base
+	if len(out.Session.PrincipalIDs) == 0 && out.PrincipalID != "" {
+		out.Session.PrincipalIDs = []string{out.PrincipalID}
+	}
+	si := out.Session
+	facts := sessionFacts{targetID: si.TargetID, scopeIDs: si.ScopeIDs, roleIDs: si.RoleIDs, principalIDs: si.PrincipalIDs}
+	for _, r := range rules {
+		sel := r.Selectors
+		if r.Enabled && selectorsUndecidable(sel.AllTargets, sel.TargetIDs, sel.ScopeIDs, sel.RoleIDs, sel.PrincipalIDs, facts) {
+			return nil, errors.New(ctx, errors.InvalidParameter, op, "guardrails rule set uses selectors this worker cannot evaluate")
+		}
+	}
 	out.Rules = rules
 	return &out, nil
 }
