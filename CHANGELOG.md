@@ -23,6 +23,7 @@ fork, which is independent of HashiCorp.
 * fix: an access request justification with a NUL byte or invalid UTF-8 is refused as invalid before anything is audited, instead of failing at the database. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: the guardrail rule set hash now changes when a rule is disabled, so a delivered set with a rule switched off no longer passes the hash check. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 * fix: listing or reading a session recording export whose response has no scope no longer crashes the CLI. Refs [#14](https://github.com/paktek123/hadd/issues/14)
+* security: when a session reaches the blocked command limit, its other open ssh connections can no longer open channels or run commands. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 
 ## 0.22.3 (2026/12/25)
 

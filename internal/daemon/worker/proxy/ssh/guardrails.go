@@ -136,6 +136,13 @@ func (u *guardUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
 	return &guardConn{UpstreamConn: c, u: u, ctx: ctx}, nil
 }
 
+// limitReached reports whether the session has used up its blocked commands.
+// The count is shared by the session's connections, so one that did not send
+// the last blocked command stops too.
+func (u *guardUpstream) limitReached() bool {
+	return u.counter.Count() >= u.cfg.blockLimit
+}
+
 type guardConn struct {
 	UpstreamConn
 	u   *guardUpstream
@@ -152,7 +159,7 @@ func (c *guardConn) isTerminated() bool {
 }
 
 func (c *guardConn) OpenChannel(name string, data []byte) (ssh.Channel, <-chan *ssh.Request, error) {
-	if c.isTerminated() {
+	if c.isTerminated() || c.u.limitReached() {
 		return nil, nil, errGuardrails
 	}
 	ch, reqs, err := c.UpstreamConn.OpenChannel(name, data)
@@ -197,7 +204,7 @@ func (g *guardChannel) SendRequest(name string, wantReply bool, payload []byte) 
 	g.mu.Lock()
 	blocked := g.blocked
 	g.mu.Unlock()
-	if blocked {
+	if blocked || g.conn.u.limitReached() {
 		return false, errGuardrails
 	}
 	cfg := g.conn.u.cfg
