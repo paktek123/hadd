@@ -14,6 +14,7 @@ fork, which is independent of HashiCorp.
   events before. ([#666](https://github.com/paktek123/hadd/issues/666))
 * fix: in a process that runs a controller and a worker, shutting down the worker no longer closes the network event sinks, so the events the controller writes while it shuts down are delivered. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: the `access_request.expired` notification is now sent for a pending request that expires. Before, it could not be built and only a notify-failed audit event was written. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 
 ## 0.22.3 (2026/12/25)
 
