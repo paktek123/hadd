@@ -8,6 +8,11 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* fix: the `http` event sink no longer retries a batch the collector rejected with a 4xx reply (other than 408 and 429), such as a bad token, matching the `otlp` sink. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* fix: shutdown now reports events a network sink lost before queueing them, such as a syslog message too large for UDP; they were silently left out. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* security: masking audit events report the detector kind, never a rule's replacement text. Refs #87
+* fix: the `http` event sink sends a batch over 8 MiB in several requests instead of dropping all of it, and an unsendable entry no longer takes the rest with it. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* security: runbook descriptions with control or bidirectional override characters are refused, and the CLI strips them when printing. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * security: creating or approving an access request is refused as not yet supported unless the scope is a project and every grant has exactly the action `authorize-session`, the only access an approval can give. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * feature: a network event sink that is losing events now logs a warning with the count, at most once a minute. Before, the loss was only reported at shutdown. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: the `otlp` event sink no longer drops a whole batch because one event is over 8 KiB. Events up to 512 KiB are sent, large batches are split, and only a larger event is left out. Refs [#54](https://github.com/paktek123/hadd/issues/54)
@@ -58,6 +63,7 @@ fork, which is independent of HashiCorp.
 * security: an access request grant containing control or bidirectional override characters is refused, and the CLI strips them, so a requester cannot rewrite what the approver sees. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * security: a card number, AWS access key or JWT preceded by a terminal colour code is now masked. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* fix: a masking rule replacement that looks like a credential (for example `password=****`) is refused when the rule is compiled; before, it ended the session on the first match. Refs [#87](https://github.com/paktek123/hadd/issues/87)
 * fix: the runbook audit event records the commit SHA and parameter names of a create or update. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
 * fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)

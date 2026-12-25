@@ -251,7 +251,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 
 | Sink | Behaviour |
 |---|---|
-| `http` | `https` only, TLS 1.2 or later, no redirects and no proxy from the environment. The body is at most 8 MiB and at most 4 KiB of the response is read. The timeout is 10s. With `format = "hec"` the body is one `{"event":<entry>}` object per entry, sent with `Authorization: Splunk <token>`. With `format = "json"` the body is a JSON array of the entries, sent with `Authorization: Bearer <token>`. The token must be at least 8 printable ASCII bytes. |
+| `http` | `https` only, TLS 1.2 or later, no redirects and no proxy from the environment. A request body is at most 8 MiB, so a larger batch is sent in several requests; an entry that is not JSON or is over 8 MiB on its own is dropped. At most 4 KiB of the response is read. The timeout is 10s. With `format = "hec"` the body is one `{"event":<entry>}` object per entry, sent with `Authorization: Splunk <token>`. With `format = "json"` the body is a JSON array of the entries, sent with `Authorization: Bearer <token>`. The token must be at least 8 printable ASCII bytes. |
 | `syslog` | RFC 5424. One datagram per entry for `udp`; octet-counted frames for `tcp` and `tls`. TLS is version 1.2 or later, with an optional CA file and client certificate (mutual TLS). TLS options on `tcp` or `udp` are refused. Dial and write time out after 5s. |
 | `otlp` | Each batch is one `ExportLogsServiceRequest` posted to `<url>/v1/logs`. Each event is one log record: the body is the event JSON, the severity is `INFO` and `event.type` carries the event type. A 5xx, 408 or 429 reply or a transport failure is retried, then the batch is dropped and counted. Other 4xx replies are not retried. |
 
@@ -264,6 +264,11 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
+- The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
+  a rejected token): the batch is dropped and counted at once. Other failures are
+  retried first.
+  A network sink includes entries that never reached the queue, such as a
+  syslog message too large for a UDP datagram, so shutdown reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.

@@ -136,7 +136,7 @@ func TestListFilter(t *testing.T) {
 	s := newTestService(t)
 	create(t, s)
 	list := func(filter string) (*pbs.ListAccessRequestsResponse, error) {
-		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "o_1", Filter: filter})
+		return s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "p_1", Filter: filter})
 	}
 	resp, err := list(`"/item/state" == "pending"`)
 	require.NoError(t, err)
