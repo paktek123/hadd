@@ -13,6 +13,8 @@ import (
 type KubernetesTargetAttributes struct {
 	DefaultPort       uint32 `json:"default_port,omitempty"`
 	DefaultClientPort uint32 `json:"default_client_port,omitempty"`
+	CaCertificate     string `json:"ca_certificate,omitempty"`
+	TlsServerName     string `json:"tls_server_name,omitempty"`
 }
 
 func AttributesMapToKubernetesTargetAttributes(in map[string]any) (*KubernetesTargetAttributes, error) {
