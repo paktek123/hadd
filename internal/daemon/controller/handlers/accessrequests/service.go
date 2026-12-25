@@ -13,6 +13,7 @@ import (
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/accessrequests"
 	"github.com/paktek123/hadd/internal/accessrequest"
+	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/types/action"
 	"google.golang.org/grpc/codes"
@@ -152,6 +153,11 @@ func (s *Service) ListAccessRequests(ctx context.Context, req *pbs.ListAccessReq
 	if !s.actors.Allowed(ctx, req.GetScopeId(), action.List) {
 		return nil, errForbidden
 	}
+	filter, err := handlers.NewFilter(ctx, req.GetFilter())
+	if err != nil {
+		// The parse error is not returned: it echoes the expression.
+		return nil, status.Error(codes.InvalidArgument, "invalid filter")
+	}
 	f := accessrequest.ListFilter{ScopeId: req.GetScopeId()}
 	if !a.CanApprove {
 		f.RequesterId = a.Id
@@ -162,8 +168,11 @@ func (s *Service) ListAccessRequests(ctx context.Context, req *pbs.ListAccessReq
 	}
 	out := &pbs.ListAccessRequestsResponse{ResponseType: "complete"}
 	for _, r := range rs {
-		if visible(a, r) {
-			out.Items = append(out.Items, toPB(r))
+		if !visible(a, r) {
+			continue
+		}
+		if item := toPB(r); filter.Match(item) {
+			out.Items = append(out.Items, item)
 		}
 	}
 	return out, nil
@@ -230,8 +239,17 @@ func (s *Service) CancelAccessRequest(ctx context.Context, req *pbs.CancelAccess
 	return &pbs.CancelAccessRequestResponse{Item: toPB(r)}, nil
 }
 
-// RevokeAccessRequest is not supported: the service has no revoke operation
-// yet, so it is refused rather than accepted without effect.
-func (s *Service) RevokeAccessRequest(context.Context, *pbs.RevokeAccessRequestRequest) (*pbs.RevokeAccessRequestResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "revoking an access request is not yet supported")
+// RevokeAccessRequest ends an approved request before it expires. It needs the
+// explicit revoke grant, and the caller must be the requester or an approver of
+// the request's scope.
+func (s *Service) RevokeAccessRequest(ctx context.Context, req *pbs.RevokeAccessRequestRequest) (*pbs.RevokeAccessRequestResponse, error) {
+	a, _, err := s.load(ctx, req.GetId(), action.Revoke, req.GetVersion(), true)
+	if err != nil {
+		return nil, err
+	}
+	r, err := s.svc.Revoke(ctx, a, req.GetId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &pbs.RevokeAccessRequestResponse{Item: toPB(r)}, nil
 }

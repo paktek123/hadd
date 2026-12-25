@@ -90,13 +90,16 @@ func (r *VerifiedActorResolver) Actor(ctx context.Context, scopeId string) (acce
 		aclOf = (*auth.VerifyResults).ACL
 	}
 	acl := aclOf(&res)
+	// The parent scope is needed for grants made on a parent's children.
+	parentScopeId := r.parentScopeId(ctx, scopeId)
 	actor.CanApprove = acl.Allowed(perms.Resource{
-		ScopeId: scopeId,
-		Id:      anyRequestId,
-		Type:    resource.AccessRequest,
+		ScopeId:       scopeId,
+		ParentScopeId: parentScopeId,
+		Id:            anyRequestId,
+		Type:          resource.AccessRequest,
 	}, action.Approve, res.UserId).Authorized
 	actor.Grants = heldGrantStrings(acl, scopeId)
-	userId, parentScopeId := res.UserId, r.parentScopeId(ctx, scopeId)
+	userId := res.UserId
 	actor.Covers = func(grant string) bool {
 		return coversGrant(ctx, acl, userId, scopeId, parentScopeId, grant)
 	}
@@ -239,8 +242,9 @@ func (r *VerifiedActorResolver) Allowed(ctx context.Context, scopeId string, act
 	}
 	acl := aclOf(&res)
 	return acl.Allowed(perms.Resource{
-		ScopeId: scopeId,
-		Id:      anyRequestId,
-		Type:    resource.AccessRequest,
+		ScopeId:       scopeId,
+		ParentScopeId: r.parentScopeId(ctx, scopeId),
+		Id:            anyRequestId,
+		Type:          resource.AccessRequest,
 	}, act, res.UserId).Authorized
 }
