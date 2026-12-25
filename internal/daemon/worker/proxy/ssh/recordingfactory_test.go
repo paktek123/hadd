@@ -235,3 +235,23 @@ type okSubmitter struct{}
 func (okSubmitter) Submit(context.Context, upload.Recording) upload.Result {
 	return upload.Result{Status: upload.StatusUploaded}
 }
+
+// A second recorded connection of a session would not be uploaded, so it is
+// refused before anything is dialled.
+func TestRecordingFactory_SecondConnectionOfASessionIsRefused(t *testing.T) {
+	ctx := context.Background()
+	h := newFactoryHarness(t, 4<<20, 1<<20)
+	h.deps.Finalizer = realFinalizer{store: h.store}
+	f, err := NewRecordingFactory(h.deps)
+	require.NoError(t, err)
+	up, err := f.Wrap(ctx, okAuth(), newFakeTarget(t))
+	require.NoError(t, err)
+	conn, err := up.Dial(ctx)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+
+	ft := newFakeTarget(t)
+	_, err = f.Wrap(ctx, okAuth(), ft)
+	require.ErrorContains(t, err, "session already has a recording")
+	assert.EqualValues(t, 0, ft.dials.Load())
+}
