@@ -155,20 +155,41 @@ func New(cfg Config) (*Sender, error) {
 	}, nil
 }
 
-// body builds the request body. Entries must be valid JSON documents.
-func (s *Sender) body(batch [][]byte) ([]byte, error) {
+// frameOverhead bounds the bytes framing adds around one entry, including
+// the closing bracket of a JSON array.
+const frameOverhead = len(`{"event":}`)
+
+// split groups the sendable entries into batches whose request bodies fit in
+// MaxBodyBytes. skipped counts the entries that can never be sent: not valid
+// JSON, or too large on their own.
+func split(batch [][]byte) (groups [][][]byte, skipped int) {
+	var group [][]byte
+	size := 0
+	for _, e := range batch {
+		if len(e) > MaxBodyBytes-frameOverhead || !json.Valid(e) {
+			skipped++
+			continue
+		}
+		if len(group) > 0 && size+len(e)+frameOverhead > MaxBodyBytes {
+			groups = append(groups, group)
+			group, size = nil, 0
+		}
+		group = append(group, e)
+		size += len(e) + frameOverhead
+	}
+	if len(group) > 0 {
+		groups = append(groups, group)
+	}
+	return groups, skipped
+}
+
+// body builds the request body for one group returned by split.
+func (s *Sender) body(batch [][]byte) []byte {
 	var buf bytes.Buffer
 	if s.format == FormatJSON {
 		buf.WriteByte('[')
 	}
 	for i, e := range batch {
-		if !json.Valid(e) {
-			return nil, fmt.Errorf("%w: entry is not valid json", ErrDelivery)
-		}
-		// Refuse before copying so one oversized entry is never buffered.
-		if buf.Len()+len(e) > MaxBodyBytes {
-			return nil, fmt.Errorf("%w: batch too large", ErrDelivery)
-		}
 		switch s.format {
 		case FormatHEC:
 			buf.WriteString(`{"event":`)
@@ -180,27 +201,33 @@ func (s *Sender) body(batch [][]byte) ([]byte, error) {
 			}
 			buf.Write(e)
 		}
-		if buf.Len() > MaxBodyBytes {
-			return nil, fmt.Errorf("%w: batch too large", ErrDelivery)
-		}
 	}
 	if s.format == FormatJSON {
 		buf.WriteByte(']')
 	}
-	return buf.Bytes(), nil
+	return buf.Bytes()
 }
 
 // Send implements sinkqueue.Sender. It succeeds only on a 2xx response; any
 // other outcome (including a redirect) is an error so the batcher retries or
-// enforces the delivery guarantee.
+// enforces the delivery guarantee. A batch too large for one request is sent
+// in several.
 func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
-	if len(batch) == 0 {
-		return nil
+	groups, skipped := split(batch)
+	for _, group := range groups {
+		if err := s.post(ctx, s.body(group)); err != nil {
+			return err
+		}
 	}
-	b, err := s.body(batch)
-	if err != nil {
-		return err
+	if skipped > 0 {
+		// Everything else was delivered; retrying cannot send these.
+		return fmt.Errorf("%w: %w: %d entries are not valid json or too large", ErrDelivery, sinkqueue.ErrPermanent, skipped)
 	}
+	return nil
+}
+
+// post sends one request body.
+func (s *Sender) post(ctx context.Context, b []byte) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.url, bytes.NewReader(b))
 	if err != nil {
 		return ErrDelivery
