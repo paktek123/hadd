@@ -92,6 +92,9 @@ fork, which is independent of HashiCorp.
 * worker ssh recording: a second recorded connection of one session is now
   refused. Its recording was never uploaded although the worker reported it as
   uploaded. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* runbooks: the Go SDK sends parameters and a target selector on `Create` and
+  `Update` instead of refusing them, and `hadd runbooks update` keeps the ones a
+  runbook has. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.2 (2026/12/23)
 
