@@ -16,6 +16,7 @@ fork, which is independent of HashiCorp.
 * security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * fix: the `access_request.expired` notification is now sent for a pending request that expires. Before, it could not be built and only a notify-failed audit event was written. Refs [#90](https://github.com/paktek123/hadd/issues/90)
 * fix: a `notifier` url with a fragment is refused when the configuration loads. Before, the controller started and then left the access request API unregistered. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: when the collector refuses one request of a split `http` sink batch for good, the remaining requests are still sent. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 ## 0.22.3 (2026/12/25)
 
