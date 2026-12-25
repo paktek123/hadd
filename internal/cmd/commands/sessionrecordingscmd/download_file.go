@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strconv"
 
 	"github.com/paktek123/hadd/api"
@@ -64,4 +65,39 @@ func copyDownload(f *os.File, r io.Reader, created bool) error {
 		_ = os.Remove(f.Name())
 	}
 	return err
+}
+
+// replaceRegularFile prepares to overwrite an existing regular file without
+// touching it until the whole download has arrived. It returns a temporary file
+// next to the target and a function that moves it into place; call it after the
+// temporary file is closed. A symbolic link is followed, as a direct write
+// would. ok is false when path is not an existing regular file (a device, a
+// FIFO or nothing), which is then opened directly.
+func replaceRegularFile(path string) (f *os.File, commit func() error, ok bool, err error) {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, nil, false, nil
+	}
+	st, err := os.Stat(target)
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, nil, false, nil
+	}
+	// CreateTemp creates the file readable by the owner only.
+	f, err = os.CreateTemp(filepath.Dir(target), ".hadd-download-*")
+	if err != nil {
+		return nil, nil, true, err
+	}
+	if err := f.Chmod(st.Mode().Perm()); err != nil {
+		_ = f.Close()
+		_ = os.Remove(f.Name())
+		return nil, nil, true, err
+	}
+	tmp := f.Name()
+	return f, func() error {
+		if err := os.Rename(tmp, target); err != nil {
+			_ = os.Remove(tmp)
+			return err
+		}
+		return nil
+	}, true, nil
 }
