@@ -223,8 +223,12 @@ the controller installs no rule set holder and no target requires a set.
 - Controller delivery: `LookupSession` fills `session_rule_sets` through a seam
   (`internal/daemon/cluster/handlers/session_rule_sets.go`). The default source
   is nil and the default requirement is empty, so the field stays unset.
-- Worker: the worker passes delivered sets to the proxy handler, and the ssh
-  handler verifies them and applies them before dialing
+- Worker: **no session reaches the ssh handler today.** `proxy.GetHandler`
+  (`internal/daemon/worker/proxy/proxy.go`) returns only the tcp handler, so
+  nothing below runs for any session, and the tcp handler does not apply rule
+  sets.
+- Worker handler: the worker passes delivered sets to the proxy handler, and
+  the ssh handler verifies them and applies them before dialing
   (`internal/daemon/worker/proxy/ssh/session_rulesets.go`). A bad set refuses
   the session. The handler cannot yet tell whether a set is required, so an
   absent set means no masking.
@@ -232,4 +236,6 @@ the controller installs no rule set holder and no target requires a set.
 
 Not done: installing the holder in the controller, deriving the requirement from
 stored state, telling the worker that a set is required, and accepting the
-configuration stanza.
+configuration stanza. Selecting the ssh handler for ssh sessions, and refusing
+a required set that the selected handler cannot apply, must land before the
+stanza is accepted.

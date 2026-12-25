@@ -350,7 +350,7 @@ func newMaskAudit(ctx context.Context, sessionID, principalID string, window tim
 
 // callback returns the masking.WithOnRedact callback for the rule set, or nil
 // when a is nil. The rule set hash is the rule id of the event; the detector
-// is the rule's replacement label.
+// is the matching rule's detector kind, never its replacement text.
 func (a *maskAudit) callback(ruleSetID string) func(detector string, n int) {
 	if a == nil {
 		return nil
