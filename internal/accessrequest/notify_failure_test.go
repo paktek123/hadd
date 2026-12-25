@@ -86,7 +86,7 @@ func TestService_FailedAuditOfNotifyFailureIsIgnored(t *testing.T) {
 	f.svc.cfg.Notifier = &recNotifier{err: errors.New("x")}
 	// the sink accepts the lifecycle event, then fails: only notify-failed errors
 	f.svc.cfg.Audit = &failOnTypeEmitter{typ: EventNotifyFailed}
-	r, err := f.svc.Create(context.Background(), reqr, "o_1", []string{grantA}, "j", time.Hour)
+	r, err := f.svc.Create(context.Background(), reqr, "p_1", []string{grantA}, "j", time.Hour)
 	require.NoError(t, err)
 	assert.Equal(t, StatePending, r.State)
 }
