@@ -23,7 +23,7 @@ var ErrUnsupported = errors.New("accessrequest: not yet supported")
 // grants whose only action is authorize-session. The errors name the field and
 // rule, never the grant.
 func checkSupported(scopeId string, grants []string) error {
-	if !strings.HasPrefix(scopeId, globals.ProjectPrefix+"_") {
+	if id, ok := strings.CutPrefix(scopeId, globals.ProjectPrefix+"_"); !ok || id == "" {
 		return fmt.Errorf("%w: scope_id must be a project scope", ErrUnsupported)
 	}
 	for i, s := range grants {

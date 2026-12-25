@@ -19,6 +19,7 @@ func TestNewRefusesAccessTheOverlayDoesNotApply(t *testing.T) {
 	}{
 		"org scope":       {"o_1234567890", []string{ok}},
 		"global scope":    {"global", []string{ok}},
+		"bare prefix":     {"p_", []string{ok}},
 		"update":          {"p_1234567890", []string{"ids=ttcp_1234567890;actions=update"}},
 		"extra action":    {"p_1234567890", []string{"ids=ttcp_1234567890;actions=authorize-session,read"}},
 		"all actions":     {"p_1234567890", []string{"ids=*;type=*;actions=*"}},
@@ -40,7 +41,10 @@ func TestNewRefusesAccessTheOverlayDoesNotApply(t *testing.T) {
 
 // A request stored before the rule existed cannot be approved.
 func TestRecordApprovalRefusesLegacyRequest(t *testing.T) {
-	req, ap, now := approvalFixture() // one grant asks for actions=read
+	req, ap, now := approvalFixture()
+	req.Grants = []string{"ids=ttcp_1234567890;actions=read"}
+	req.GrantHash = GrantHash(req.Grants)
+	ap.Grants = req.Grants
 	out, err := RecordApproval(req, ap, now, DefaultApprovalPolicy())
 	require.ErrorIs(t, err, ErrUnsupported)
 	assert.Equal(t, req, out)
