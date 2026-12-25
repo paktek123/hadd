@@ -77,6 +77,29 @@ func TestCreateSendsPinOnly(t *testing.T) {
 	assert.NotContains(t, reqs[0].body, "script_sha256")
 }
 
+func TestWritesRefuseFieldsTheClientCannotSend(t *testing.T) {
+	c, seen := newTestClient(t, http.StatusOK, `{}`)
+	base := Runbook{ScopeId: "p_1234567890", Name: "fake", CommitSha: fakeSHA, ScriptPath: "a.sh", Version: 1}
+	params, selector, targets, scopes := base, base, base, base
+	targets.Selector = &RunbookTargetSelector{TargetIds: []string{"ttcp_1234567890"}}
+	scopes.Selector = &RunbookTargetSelector{ScopeIds: []string{"p_1234567890"}}
+	params.Parameters = []*RunbookParameter{{Name: "n", Type: "string"}}
+	selector.Selector = &RunbookTargetSelector{AllTargets: true}
+	for _, item := range []*Runbook{&params, &selector, &targets, &scopes} {
+		_, err := c.Create(context.Background(), item)
+		require.ErrorContains(t, err, "cannot send parameters or a target selector")
+		_, err = c.Update(context.Background(), "rb_1234567890", item)
+		require.ErrorContains(t, err, "cannot send parameters or a target selector")
+	}
+	assert.Empty(t, seen(), "nothing may be sent")
+
+	// An empty selector, which the API returns on every read, is accepted.
+	empty := base
+	empty.Selector = &RunbookTargetSelector{}
+	_, err := c.Update(context.Background(), "rb_1234567890", &empty)
+	require.NoError(t, err)
+}
+
 func TestCreateRefusesUnpinned(t *testing.T) {
 	cases := map[string]*Runbook{
 		"nil":       nil,

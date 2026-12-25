@@ -9,6 +9,73 @@ fork, which is independent of HashiCorp.
 * docs: the Kubernetes target RFC records what is wired on main and the open TLS mismatch between the worker relay and `connect kube`. (Refs [#339](https://github.com/paktek123/hadd/issues/339))
 * docs: the access requests RFC no longer says the API, CLI and controller wiring do not exist. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
 * fix: the `otlp` event sink no longer drops a whole batch because one event is over 8 KiB. Events up to 512 KiB are sent, large batches are split, and only a larger event is left out. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* controller: the masking and guardrails rule sets a session needs are now decided by `required_for` selectors held in the rule set holder and matched against the stored target id, replacing a stub that required nothing. A reload that names no selector keeps the previous one, and the reload audit event records each selector's scope and target count. No configuration sets a selector yet, so behaviour is unchanged. (Refs [#569](https://github.com/paktek123/hadd/issues/569), [#570](https://github.com/paktek123/hadd/issues/570))
+* controller: add a fail-closed parser that validates masking and guardrail rule stanzas and their `required_for` value. The `masking_rules` and `guardrail_rules` configuration blocks are still refused. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
+* controller: add the count of `required_for` target ids that name no existing target, to be reported when rule sets load. Nothing calls it yet. (Refs [#411](https://github.com/paktek123/hadd/issues/411))
+* worker ssh: fix upstream host key verification failures and refused sessions not being recorded. The event reporter was never installed on the registered ssh handler; it now writes the `ssh_upstream_host_key_verification_failed` and `ssh_session_rejected` events. (Refs [#243](https://github.com/paktek123/hadd/issues/243))
+* worker ssh: recorded sessions are now always masked with the built-in detectors, as the data masking RFC requires, and are refused when masking cannot be audited. Also fix delivered masking rule sets carrying no user id, which refused every such session. (Refs [#87](https://github.com/paktek123/hadd/issues/87))
+* tests: an end-to-end test pins that kubernetes target sessions are still refused and the API server is never dialled; the Kubernetes target RFC records why. (Refs [#339](https://github.com/paktek123/hadd/issues/339), [#26](https://github.com/paktek123/hadd/issues/26))
+* worker: the tcp proxy now refuses a session that carries masking or guardrail rule sets, which it cannot enforce, instead of relaying it unmasked. No configuration delivers rule sets yet. (Refs [#497](https://github.com/paktek123/hadd/issues/497), [#411](https://github.com/paktek123/hadd/issues/411))
+* tests: an end-to-end test drives an access request against a test controller: no session access before approval or while pending, the requester cannot approve, and approval grants the session. (Refs [#3](https://github.com/paktek123/hadd/issues/3))
+* runbooks: fix every update over HTTP (SDK, `hadd runbooks update` and `PATCH`) being refused because of the field mask the HTTP gateway adds; partial updates are still refused. An end-to-end test now covers the definition lifecycle. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* cli: register `hadd runbooks list`, which was documented and implemented but not available. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* api: access request and runbook refusals now return their HTTP status (400, 401, 403, 404 or 409) and message instead of `500 Internal` with the raw gRPC error text. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
+* cli: the help of `hadd access-requests create`, `hadd runbooks`, `hadd runbooks create` and `update` now shows commands that work; the old examples used flags those commands do not have. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
+* access requests and runbooks: `list -filter` (and the `filter` API field) is now applied; it was silently ignored and returned every item. (Refs [#3](https://github.com/paktek123/hadd/issues/3), [#89](https://github.com/paktek123/hadd/issues/89))
+* sdk: reading or listing a runbook whose integer parameter has `min` or `max` no longer fails to decode (affected `hadd runbooks read` and `list`). (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* sdk: runbook `Create` and `Update` now refuse an item with parameters or a target selector instead of silently dropping them, which removed them on update. (Refs [#89](https://github.com/paktek123/hadd/issues/89))
+* docs: the event sinks page no longer lists internal packages and ends with its
+  limits, as the other feature pages do.
+* security: the external authorizer now receives `source_ip`, `account_id` and the organization in `scope_ids`. They were empty before, so a policy that denies on them allowed the request. A request with no client address is now refused. Refs [#64](https://github.com/paktek123/hadd/issues/64)
+* fix: the external authorizer's deny-only cache (`cache_ttl`) never hit, because the cache key included the request time, so `cache_ttl` had no effect. The key now ignores the request time only, so a time-based policy can keep denying for up to `cache_ttl` (at most 5s). Refs [#64](https://github.com/paktek123/hadd/issues/64)
+* security: the worker's SSH host key check refuses a host certificate that names no principals. Before, such a certificate signed by a trusted host CA was accepted for any target. Refs [#362](https://github.com/paktek123/hadd/issues/362)
+* fix: a pinned runbook definition whose parameter default breaks the parameter's own rules is refused at create and update, instead of being stored and failing every later run. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: the syslog event sink sends JSON events as valid JSON. It used to double every backslash and turn line breaks into `\x0a`, so collectors could not parse them. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* fix: access requests show who approved or denied them and when. Reading one request never filled `decided_by` or `decided_time`, and listing lost them once a request expired or was revoked. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: the worker's SSH proxy closes the client's channel when the target closes it, so an interactive session no longer hangs on `exit`, and it forwards the target's error output, which was dropped. Refs [#6](https://github.com/paktek123/hadd/issues/6)
+* fix: `hadd connect kube` removes its temporary kubeconfig, which holds the token or client key, when the terminal is closed (SIGHUP). Refs [#398](https://github.com/paktek123/hadd/issues/398)
+* fix: one slow session recording upload no longer blocks finishing every other recording on the worker. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* fix: finishing a session recording now syncs every recording file to disk before marking it finished, so a power loss cannot leave a finished marker on truncated data. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* security: the runbook script lint checks the `RB_` variables that a run actually exports, and parameters nested in another expansion. Before, an unquoted `$RB_HOST` passed. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* security: masking no longer lets a JSON Web Token longer than the 4 KiB match limit through unmasked when it arrives in several chunks. The stream is stopped instead, as it already was when the token arrived in one piece. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* security: a guardrail deny or review rule is no longer evaded by leading blanks or by putting the command on a later line. Each line, without leading blanks, is checked too. Refs [#88](https://github.com/paktek123/hadd/issues/88)
+* fix: notification emails with many or long recipient addresses fold the `To` header, so they no longer exceed the SMTP line limit. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* security: the worker's limit on blocked SSH commands now holds for the whole session. Reconnecting used to start the count again. Refs [#88](https://github.com/paktek123/hadd/issues/88)
+* security: the worker's kubernetes relay copies raw bytes and no longer opens its own TLS connection to the API server, so it never sees the client's credentials or API traffic. No worker selects the handler yet. Refs [#26](https://github.com/paktek123/hadd/issues/26)
+* worker: add the fail-closed rule that will pick the proxy handler from the session input, endpoint and rule sets. Nothing calls it yet. Refs [#411](https://github.com/paktek123/hadd/issues/411)
+* fix: an email notifier `controller_address` with a query, fragment or whitespace is refused at startup; before, it loaded and every email failed. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: approval notifications answered with HTTP 429 or 408 are retried instead of being dropped after one attempt. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: otlp event sink headers that had no effect or broke the request (`Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer`, `Connection`, or one name in two spellings) are refused at startup. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* security: with `access_requests` absent or disabled, approved access requests no longer grant anything; before, only the API was switched off. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: an access request grant containing control or bidirectional override characters is refused, and the CLI strips them, so a requester cannot rewrite what the approver sees. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: masking now redacts PGP private key blocks, which passed through before. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* security: a card number, AWS access key or JWT preceded by a terminal colour code is now masked. Refs [#87](https://github.com/paktek123/hadd/issues/87)
+* fix: the runbook audit event records the commit SHA and parameter names of a create or update. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: an ssh recording now writes the BSR session summary and closes the session before finalisation; without them it could not validate. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+* fix: ssh host CA policies work, and a pinned RSA host key is no longer refused on a host that also has other key types. Refs [#362](https://github.com/paktek123/hadd/issues/362)
+* security: with `policy_engine` configured, the decision audit event no longer replaces the original `authorize-session` request in the audit log. Refs [#64](https://github.com/paktek123/hadd/issues/64)
+* fix: `access-request` grants made by an org role on its child projects are honoured. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: access request audit events are written to the audit log, and a request, decision or overlay grant is refused when the record cannot be written. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: worker ssh releases the recording scratch reservation of a session that is never connected to the target, so failed handshakes no longer use up the recording quota. Refs [#12](https://github.com/paktek123/hadd/issues/12)
+
+* fix: converting an ssh recording to asciicast no longer corrupts a character that was split across two data chunks (Refs #14).
+* feature: an approved access request can be revoked before it expires (`hadd access-requests revoke`). Refs #18
+* security: the worker ssh proxy refuses a rule set it cannot evaluate instead of silently dropping principal, scope or role rules. Refs #497
+* feature: `hadd runbooks read` shows a runbook's parameters and target selector in table output. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* fix: an email refused by the shared cap no longer uses up its destination's rate limit. Refs #90
+
+* fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
+* security: a guarded ssh session forwards only locale environment variables, so PATH or BASH_ENV cannot change what an allowed command runs. Refs #88
+* fix: the runbook CLI and SDK refuse a 64-character commit SHA before sending, instead of getting `invalid request` from the controller, which accepts 40 characters only. Refs [#89](https://github.com/paktek123/hadd/issues/89)
+* security: guardrail rules whose id cannot be written to an audit event are refused, so a block is never left unrecorded. Refs #88
+
+* security: `session-recordings download` creates new files readable by the owner only, honours `-no-clobber` without a race, removes the partial file when the download fails and no longer loops forever when the default file name cannot be checked (Refs #14).
+* fix: the policy engine secret may end with CRLF in a file, and a secret with control characters stops the controller at startup instead of denying every session. Refs #3
+
+* worker ssh: the session input decoder refuses an upstream address with no host or without a numeric port from 1 to 65535, as the controller's builder already does (Refs #6).
+* security: a network event sink with `delivery_guarantee` outside its `http`, `syslog` or `otlp` block is now refused; the key was silently ignored, so `enforced` looked accepted. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+
+* fix: `connect -authz-token` ignores white space around the token, so a token piped on stdin with a trailing newline is accepted (Refs #9).
 
 ## 0.22.2 (2026/12/23)
 
