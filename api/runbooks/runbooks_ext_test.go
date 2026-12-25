@@ -104,6 +104,18 @@ func TestWritesSendParametersAndSelector(t *testing.T) {
 	}
 }
 
+func TestNilParameterIsSentAsNull(t *testing.T) {
+	c, seen := newTestClient(t, http.StatusOK, `{}`)
+	_, err := c.Update(context.Background(), "rb_1234567890", &Runbook{
+		CommitSha: fakeSHA, ScriptPath: "a.sh", Version: 1,
+		Parameters: []*RunbookParameter{nil},
+	})
+	require.NoError(t, err)
+	reqs := seen()
+	require.Len(t, reqs, 1)
+	assert.Equal(t, []any{nil}, reqs[0].body["parameters"])
+}
+
 func TestCreateRefusesUnpinned(t *testing.T) {
 	cases := map[string]*Runbook{
 		"nil":       nil,

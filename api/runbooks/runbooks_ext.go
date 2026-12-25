@@ -113,9 +113,9 @@ type writeRunbook struct {
 	Selector    *RunbookTargetSelector `json:"selector,omitempty"`
 }
 
-// pinnedBody returns the request body for item. An update replaces the whole
+// writeBody returns the request body for item. An update replaces the whole
 // definition, so every stored field item holds is sent.
-func pinnedBody(item *Runbook) *writeRunbook {
+func writeBody(item *Runbook) *writeRunbook {
 	out := &writeRunbook{
 		ScopeId:     item.ScopeId,
 		Name:        item.Name,
@@ -166,7 +166,7 @@ func (c *Client) Create(ctx context.Context, item *Runbook, opt ...Option) (*Run
 		return nil, fmt.Errorf("nil client")
 	}
 	_, apiOpts := getOpts(opt...)
-	req, err := c.client.NewRequest(ctx, "POST", "runbooks", pinnedBody(item), apiOpts...)
+	req, err := c.client.NewRequest(ctx, "POST", "runbooks", writeBody(item), apiOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Create request: %w", err)
 	}
@@ -186,8 +186,9 @@ func (c *Client) Create(ctx context.Context, item *Runbook, opt ...Option) (*Run
 	return target, nil
 }
 
-// Update replaces the pin, metadata, parameters and selector of runbook id. item.Version must be the
-// version the caller read, or the server refuses the update.
+// Update replaces the pin, metadata, parameters and selector of runbook id.
+// item.Version must be the version the caller read, or the server refuses the
+// update.
 func (c *Client) Update(ctx context.Context, id string, item *Runbook, opt ...Option) (*RunbookUpdateResult, error) {
 	if id == "" {
 		return nil, fmt.Errorf("empty id value passed into Update request")
@@ -205,7 +206,7 @@ func (c *Client) Update(ctx context.Context, id string, item *Runbook, opt ...Op
 		return nil, fmt.Errorf("nil client")
 	}
 	_, apiOpts := getOpts(opt...)
-	req, err := c.client.NewRequest(ctx, "PATCH", fmt.Sprintf("runbooks/%s", url.PathEscape(id)), pinnedBody(item), apiOpts...)
+	req, err := c.client.NewRequest(ctx, "PATCH", fmt.Sprintf("runbooks/%s", url.PathEscape(id)), writeBody(item), apiOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("error creating Update request: %w", err)
 	}
