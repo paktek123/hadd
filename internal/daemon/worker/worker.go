@@ -910,11 +910,8 @@ func (w *Worker) Shutdown() error {
 	recManWg.Wait()
 
 	if w.conf.Eventer != nil {
-		// In a process that also runs a controller, the controller shuts
-		// down after the worker and still writes events: leave the network
-		// sinks open for it to drain.
 		flush := w.conf.Eventer.FlushNodes
-		if w.conf.RawConfig != nil && w.conf.RawConfig.Controller != nil {
+		if keepEventSinksOpen(w.conf.RawConfig) {
 			flush = w.conf.Eventer.FlushNodesKeepSinks
 		}
 		if err := flush(context.Background()); err != nil {
@@ -924,6 +921,13 @@ func (w *Worker) Shutdown() error {
 
 	event.WriteSysEvent(w.baseContext, op, "worker finished shutting down")
 	return nil
+}
+
+// keepEventSinksOpen reports whether shutting down the worker must leave the
+// network event sinks open. In a process that also runs a controller, the
+// controller shuts down after the worker, still writes events and drains them.
+func keepEventSinksOpen(c *config.Config) bool {
+	return c != nil && c.Controller != nil
 }
 
 func (w *Worker) parseAndStoreTags(incoming map[string][]string) {
