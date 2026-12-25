@@ -65,6 +65,7 @@ fork, which is independent of HashiCorp.
 
 * fix: the pinned ssh known_hosts entry uses the plain host key alias for every port, which is what OpenSSH looks up; a `[alias]:port` entry made strict host key checking fail. Not yet used by `connect ssh` (Refs #9).
 * security: a guarded ssh session forwards only locale environment variables, so PATH or BASH_ENV cannot change what an allowed command runs. Refs #88
+* fix: the runbook CLI and SDK refuse a 64-character commit SHA before sending, instead of getting `invalid request` from the controller, which accepts 40 characters only. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.2 (2026/12/23)
 

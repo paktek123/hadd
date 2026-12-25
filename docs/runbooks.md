@@ -221,9 +221,9 @@ description, interpreter, commit SHA, script path and version.
 | `create` without a scope | `Scope ID must be passed in via -scope-id or HADD_SCOPE_ID` |
 | `update` without `-id` | `ID must be passed in via -id` |
 | `update` without `-version` | `-version is required for update and must be the version being replaced` |
-| Branch, tag, short or uppercase commit | `commit_sha must be a full-length lowercase hex commit SHA` |
+| Branch, tag, short, uppercase or 64-character commit | `commit_sha must be a full-length lowercase hex commit SHA` |
 | Empty script path | `script_path is required` |
-| 64-character commit SHA, interpreter other than `sh`, or an invalid name or path | `invalid request` |
+| Interpreter other than `sh`, or an invalid name or path | `invalid request` |
 | Duplicate name in a scope, or stale `-version` | `conflict` |
 | Missing grant, or an id that does not exist | `forbidden` (the two look the same) |
 | Recursive list | `a single scope id is required` |
