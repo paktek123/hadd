@@ -27,6 +27,9 @@ func checkSupported(scopeId string, grants []string) error {
 		return fmt.Errorf("%w: scope_id must be a project scope", ErrUnsupported)
 	}
 	for i, s := range grants {
+		if !plainGrant(s) {
+			return fmt.Errorf("%w: grants[%d] must be written as ids=...;type=...;actions=..., each key at most once", ErrUnsupported, i)
+		}
 		g, err := perms.Parse(context.Background(), perms.GrantTuple{
 			RoleScopeId:  scopeId,
 			GrantScopeId: scopeId,
@@ -41,4 +44,23 @@ func checkSupported(scopeId string, grants []string) error {
 		}
 	}
 	return nil
+}
+
+// plainGrant reports whether s is the text form with only the id (or ids),
+// type and actions keys, each at most once. That is the form the audit log can
+// show: a JSON grant, another key or a repeated key (the last value wins) would
+// leave the log or an approver with something else than what is granted.
+func plainGrant(s string) bool {
+	seen := map[string]bool{}
+	for _, seg := range strings.Split(s, ";") {
+		k, v, ok := strings.Cut(seg, "=")
+		if k == "ids" {
+			k = "id"
+		}
+		if !ok || v == "" || (k != "id" && k != "type" && k != "actions") || seen[k] {
+			return false
+		}
+		seen[k] = true
+	}
+	return true
 }
