@@ -24,6 +24,7 @@ fork, which is independent of HashiCorp.
 * security: the guardrail rule set hash now changes when a rule is disabled, so a delivered set with a rule switched off no longer passes the hash check. Refs [#88](https://github.com/paktek123/hadd/issues/88)
 * fix: listing or reading a session recording export whose response has no scope no longer crashes the CLI. Refs [#14](https://github.com/paktek123/hadd/issues/14)
 * security: when a session reaches the blocked command limit, its other open ssh connections can no longer open channels or run commands. Refs [#88](https://github.com/paktek123/hadd/issues/88)
+* security: the runbook lint also catches a shell run by path (`/bin/sh -c`), with `c` grouped with other flags (`sh -ce`) or after several flags. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 
 ## 0.22.3 (2026/12/25)
 
