@@ -41,9 +41,14 @@ func (c *Compiled) NewRedactor(w io.Writer, opt ...Option) (*Redactor, error) {
 type ruleDetector struct {
 	Detector
 	text string
+	rule DetectorKind
 }
 
 func (d ruleDetector) Name() string { return d.text }
+
+// kind is what redaction counts are reported under, so the replacement text
+// never reaches an audit event.
+func (d ruleDetector) kind() string { return string(d.rule) }
 
 // Partial forwards to the wrapped detector if it can hold back a partial match.
 func (d ruleDetector) Partial(b []byte) int {
@@ -147,7 +152,7 @@ func buildDetector(r Rule, l Limits) (Detector, error) {
 	} else if err := checkReplacement(text, l.MaxReplaceLen); err != nil {
 		return nil, invalid(r.ID, err.Error())
 	}
-	return ruleDetector{Detector: d, text: text}, nil
+	return ruleDetector{Detector: d, text: text, rule: r.Detector}, nil
 }
 
 // checkReplacement rejects placeholders and back-references so that a
@@ -163,6 +168,11 @@ func checkReplacement(s string, max int) error {
 		if c < 0x20 || c == 0x7f {
 			return fmt.Errorf("replacement contains control characters")
 		}
+	}
+	// The replacement also labels the audit event. A label the audit rejects
+	// would end the session on the rule's first match.
+	if s != "" && checkID(s) != nil {
+		return fmt.Errorf("replacement is too long or looks like a credential")
 	}
 	return nil
 }

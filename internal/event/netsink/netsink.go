@@ -70,6 +70,7 @@ type Sink struct {
 	b        *sinkqueue.Batcher
 	frame    func([]byte) ([]byte, error) // nil for http
 	rejected atomic.Uint64                // entries that could not be framed
+	drops    dropReporter
 }
 
 // String never prints anything about the destination.
@@ -83,6 +84,7 @@ func (s *Sink) Write(p []byte) (int, error) {
 		var err error
 		if entry, err = s.frame(p); err != nil {
 			s.rejected.Add(1)
+			s.drops.check(s.Dropped)
 			return len(p), nil
 		}
 	}
@@ -90,6 +92,7 @@ func (s *Sink) Write(p []byte) (int, error) {
 		// Write after Close or an oversized entry: count it as dropped.
 		s.rejected.Add(1)
 	}
+	s.drops.check(s.Dropped)
 	return len(p), nil
 }
 
