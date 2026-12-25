@@ -18,8 +18,10 @@ import (
 
 func mk(t *testing.T, id, requester string, at time.Time) Request {
 	t.Helper()
-	r, err := New(fakeClock{at}, id, requester, "p_1", []string{"g"}, "why", time.Hour)
+	r, err := New(fakeClock{at}, id, requester, "p_1", []string{"ids=ttcp_1;actions=authorize-session"}, "why", time.Hour)
 	require.NoError(t, err)
+	// The repository stores grants as opaque strings.
+	r.Grants = []string{"g"}
 	return r
 }
 

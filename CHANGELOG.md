@@ -6,6 +6,17 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* kubernetes targets: the API and Go SDK define `ca_certificate` and `tls_server_name`, and the API refuses both as not yet supported on create and update. Nothing is stored until the code that enforces them exists. (Refs [#406](https://github.com/paktek123/hadd/issues/406))
+* security: creating or approving an access request is refused as not yet supported unless the scope is a project and every grant has exactly the action `authorize-session`, the only access an approval can give. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* security: the external authorizer now receives the user's `group_ids` and `role_ids`; before, both were empty, so rules keyed on them never matched. Refs #3
+* Runbooks: create, update and delete are recorded in the audit log, before the
+  change, and are refused if the record cannot be written. They were system
+  events before. ([#666](https://github.com/paktek123/hadd/issues/666))
+* fix: in a process that runs a controller and a worker, shutting down the worker no longer closes the network event sinks, so the events the controller writes while it shuts down are delivered. Refs [#54](https://github.com/paktek123/hadd/issues/54)
+* security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3)
+* fix: the `access_request.expired` notification is now sent for a pending request that expires. Before, it could not be built and only a notify-failed audit event was written. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: a `notifier` url with a fragment is refused when the configuration loads. Before, the controller started and then left the access request API unregistered. Refs [#90](https://github.com/paktek123/hadd/issues/90)
+* fix: when the collector refuses one request of a split `http` sink batch for good, the remaining requests are still sent. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * fix: records an OTLP collector rejects in a successful reply are counted as dropped, not delivered, and one refused request of a split batch no longer stops the rest. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 
 ## 0.22.3 (2026/12/25)
