@@ -1,0 +1,74 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// Package selection decides which proxy handler must run a session, following
+// the security decision on #411. It is fail closed: a session that no handler
+// can run with every required feature enforced is refused. Every input comes
+// from the controller, never from the client connection.
+//
+// Nothing calls this package yet, so it changes no behaviour.
+package selection
+
+import (
+	"errors"
+	"net/url"
+
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
+	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"google.golang.org/protobuf/types/known/anypb"
+)
+
+// Refusals. They carry no session content.
+var (
+	ErrEndpoint     = errors.New("selection: session endpoint is unusable")
+	ErrUnknownInput = errors.New("selection: unknown or malformed session input")
+	ErrMismatch     = errors.New("selection: session input and endpoint do not agree")
+	ErrUnenforced   = errors.New("selection: no handler enforces a feature the session requires")
+)
+
+// Input is what the controller told the worker about one session.
+type Input struct {
+	// ProtocolContext is the session input, nil when none was sent.
+	ProtocolContext *anypb.Any
+	// Endpoint is the session endpoint URL.
+	Endpoint string
+	// RuleSets is the delivered masking and guardrail rule sets, nil when
+	// none were delivered.
+	RuleSets *services.SessionRuleSets
+}
+
+// HandlerName returns the name of the registered handler that must run the
+// session. Only the ssh handler enforces rule sets, host key policy and
+// recording; the last two travel inside the ssh session input.
+func HandlerName(in Input) (string, error) {
+	u, err := url.Parse(in.Endpoint)
+	if err != nil || u.Host == "" {
+		return "", ErrEndpoint
+	}
+
+	var name, scheme string
+	switch pc := in.ProtocolContext; {
+	case pc == nil:
+		name, scheme = proxy.TcpHandlerName, "tcp"
+	case pc.MessageIs(&services.SshSessionInput{}):
+		if pc.UnmarshalTo(&services.SshSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.SshHandlerName, "ssh"
+	case pc.MessageIs(&services.KubernetesSessionInput{}):
+		if pc.UnmarshalTo(&services.KubernetesSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.KubernetesHandlerName, "kubernetes"
+	default:
+		return "", ErrUnknownInput
+	}
+
+	if u.Scheme != scheme {
+		return "", ErrMismatch
+	}
+	if in.RuleSets != nil && name != proxy.SshHandlerName {
+		return "", ErrUnenforced
+	}
+	return name, nil
+}

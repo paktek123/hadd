@@ -32,8 +32,9 @@ therefore causes denials, never extra access.
    while the user is on the rota; the policy service checks `request_time`.
 3. **Target classification.** A regulated team allows `target_type` ssh only for
    hosts listed as approved in the policy data.
-4. **Separation of duties.** A large organisation denies a role from reaching a
-   target when the same user holds a conflicting role (`role_ids`).
+4. **Separation of duties.** A large organisation denies named users
+   (`user_id`) from reaching targets that conflict with their other duties,
+   using membership data the policy service already holds.
 5. **Incident freeze.** During an incident the policy service answers
    `{"allow": false}` for all sessions in a scope (`scope_ids`) and the freeze
    is lifted by changing the policy, not the controller.
@@ -61,13 +62,16 @@ Set the bearer token before starting the controller:
 
 For each session request the grants allowed, the controller sends an HTTPS
 `POST` with `Content-Type: application/json` and `Authorization: Bearer <secret>`.
-The JSON body has the keys `principal_id`, `user_id`, `account_id`, `group_ids`,
-`role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`, `action`,
-`request_time` and `source_ip`. `group_ids` lists the groups the user is a
-member of. `role_ids` lists every role that applies to the user, assigned
-directly, through a group or a managed group, or to the anonymous and
-authenticated-user principals. Both are sorted id lists; if the controller
-cannot read them it denies the request without calling the service. The service answers with a 2xx status and a JSON
+The JSON body has the keys `principal_id`, `user_id`, `account_id`,
+`group_ids`, `role_ids`, `target_id`, `target_type`, `scope_ids`, `host_id`, `action`, `request_time` and
+`source_ip`. `scope_ids` holds the target's project and its organization.
+`source_ip` is the client address the controller sees; `X-Forwarded-For` counts
+only when the listener trusts the proxy that sent it, and a request with no client
+address is refused. `group_ids` lists the groups the user is a member of.
+`role_ids` lists every role that applies to the user, assigned directly, through
+a group or a managed group, or to the anonymous and authenticated-user
+principals. Both are sorted id lists; if the controller cannot read them it
+denies the request without calling the service. The service answers with a 2xx status and a JSON
 object whose `allow` key is the literal `true` or `false`:
 
 ```json
@@ -90,7 +94,14 @@ policy_engine {
 ```
 
 A deny is remembered for the same input for up to `cache_ttl`, which protects
-the authorizer from repeated denied requests. An allow is never cached.
+the authorizer from repeated denied requests. An allow is never cached. A cached
+deny is audited like any other.
+
+"Same input" means every field except `request_time`. A policy that depends on
+the time can therefore keep denying for up to `cache_ttl` (at most 5 seconds)
+after it would have started to allow. For example, with `cache_ttl = "3s"` a
+user refused just before the on-call window opens can be refused for up to
+3 seconds after it opens.
 
 ### Refusals (fail closed)
 
@@ -107,7 +118,9 @@ policy_engine { ... timeout = "10s" }                   # above the 5s maximum
 A second `policy_engine` block fails with `too many policy_engine blocks (max 1, got 2)`.
 A `timeout` or `cache_ttl` that is not a duration fails with
 `policy_engine: timeout is not a duration`. If the secret cannot be read or is
-shorter than 16 bytes the controller does not start.
+shorter than 16 bytes the controller does not start. It also does not
+start when the secret contains control characters; one trailing newline (LF or
+CRLF) of a secret file is ignored.
 
 ### Walk-through: deny outside the office
 
