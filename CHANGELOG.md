@@ -16,6 +16,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
 * test: `TestRotationTicking` waits for the worker's first credential rotation instead of sleeping for a fixed time, so a slow or unlucky timer no longer fails it. Refs #779.
 * security: an access request grant written so that the audit log could not show it (for example `type=Target` or a repeated action) is now refused. Refs #3.
+* fix: a syslog event sink whose port is not a number from 1 to 65535 is now refused at load. Before, the controller started and lost every event sent to that sink. Refs #54.
 
 ## 0.22.4 (2026/12/26)
 
