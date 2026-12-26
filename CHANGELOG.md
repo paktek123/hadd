@@ -14,6 +14,7 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 * fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
+* security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 
 ## 0.22.4 (2026/12/26)
 
