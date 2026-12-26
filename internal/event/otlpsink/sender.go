@@ -128,7 +128,7 @@ func New(cfg Config) (*Sender, error) {
 		MaxResponseHeaderBytes: 16 << 10,
 	}
 	return &Sender{
-		endpoint: strings.TrimRight(u.String(), "/") + logsPath,
+		endpoint: u.JoinPath(logsPath).String(),
 		headers:  headers,
 		client: &http.Client{
 			Transport:     tr,
