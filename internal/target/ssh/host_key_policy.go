@@ -63,10 +63,12 @@ func validateHostKeyPolicy(ctx context.Context, keys, cas []string) error {
 	invalid := func(msg string) error {
 		return errors.New(ctx, errors.InvalidParameter, op, msg)
 	}
+	// The worker limits the two lists together and refuses a key that appears
+	// twice, in either of them.
+	if len(keys)+len(cas) > hostkeypolicy.MaxHostKeys {
+		return invalid("too many host key policy entries")
+	}
 	for _, list := range [][]string{keys, cas} {
-		if len(list) > hostkeypolicy.MaxHostKeys {
-			return invalid("too many host key policy entries")
-		}
 		for _, e := range list {
 			// An entry that is not normalised could smuggle in a separator.
 			if e != strings.TrimSpace(e) || strings.Contains(e, hostKeySeparator) {
@@ -77,7 +79,14 @@ func validateHostKeyPolicy(ctx context.Context, keys, cas []string) error {
 	if err := hostkeypolicy.ValidateHostKeys(keys); err != nil {
 		return invalid("invalid pinned host keys")
 	}
-	seen := make(map[string]bool, len(cas))
+	seen := make(map[string]bool, len(keys)+len(cas))
+	for _, key := range keys {
+		pub, _, _, _, err := gossh.ParseAuthorizedKey([]byte(key))
+		if err != nil {
+			return invalid("invalid pinned host keys")
+		}
+		seen[gossh.FingerprintSHA256(pub)] = true
+	}
 	for _, ca := range cas {
 		if err := hostkeypolicy.ValidateHostCA(ca); err != nil {
 			return invalid("invalid host ca")
@@ -88,7 +97,7 @@ func validateHostKeyPolicy(ctx context.Context, keys, cas []string) error {
 		}
 		fp := gossh.FingerprintSHA256(pub)
 		if seen[fp] {
-			return invalid("duplicate host ca")
+			return invalid("duplicate host key or ca")
 		}
 		seen[fp] = true
 	}

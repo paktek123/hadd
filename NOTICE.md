@@ -30,6 +30,9 @@ files in:
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/aianalyzer`
+- `internal/daemon/worker/observe`
+- `internal/auth/mfa`
+- `internal/scim`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`

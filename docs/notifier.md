@@ -13,8 +13,8 @@ Without notifications, an approver has to poll the console or the CLI, requests
 wait for hours, engineers work around the process, and the audit trail shows
 approvals that happened long after the need. With notifications, the review
 channel the team already watches receives a message when a request is created,
-and the requester's team hears when it is approved, denied, expired or
-cancelled.
+and the requester's team hears when it is approved, denied, expired,
+cancelled or revoked.
 
 - Security and compliance teams get a prompt, reviewable approval step, which
   supports an access-approval control, without asking approvers to learn a new
@@ -101,7 +101,7 @@ notifier "results" {
   type   = "webhook"
   url    = "https://results.example.com/hook"
   secret = "env://NOTIFY_SECRET"
-  events = ["approved", "denied"]   # requested, approved, denied, expired, cancelled
+  events = ["approved", "denied"]   # requested, approved, denied, expired, cancelled, revoked
 }
 ```
 
@@ -127,10 +127,23 @@ A duplicate label gives `duplicate notifier "<name>"`.
 
 1. Put the shared secret (at least 16 bytes) in the controller environment:
    `export NOTIFY_SECRET=<token>`.
-2. Add the `ops-slack` block above to the controller configuration and start the
-   controller. Expected result: the controller starts and the access request API
-   is registered. If the destination is invalid the API is not registered and a
-   fixed-reason system event is written.
+2. Add the `ops-slack` block above and an enabled `access_requests` block to the
+   controller configuration:
+
+   ```hcl
+   access_requests {
+     enabled = true
+     max_ttl = "1h"
+   }
+   ```
+
+   Start the controller. Expected result: the controller starts and the access
+   request API is registered. A `notifier` block without an enabled
+   `access_requests` block stops startup with
+   `notifier: requires an enabled access_requests stanza`, and so does an
+   invalid notifier setting. If the secret cannot be read or is too short, the
+   controller starts but the API is not registered and a fixed-reason system
+   event is written.
 3. A user runs `hadd access-requests create ...`. Expected result: the request is
    created and the channel shows a message of type `access_request.requested`
    with the request id.
@@ -175,16 +188,16 @@ Operator checklist:
   (60 messages per minute, burst 20); a message must pass both. Three consecutive failures write one fixed-reason
   system event (destination index and recipient count only), then at most one
   per 10 minutes.
-- If an email destination cannot be built (invalid settings, unreadable
-  password reference), the controller does not register the access-request
-  API and writes a fixed-reason system event (fail closed). The controller
-  itself keeps running; it does not refuse to start.
+- Invalid email settings stop the controller from starting. If the settings are
+  valid but the destination cannot be built (an unreadable password reference),
+  the controller does not register the access-request API and writes a
+  fixed-reason system event (fail closed); the controller itself keeps running.
 - Email is configured only here: there is no API, CLI or database setting.
 
-An email message has one of five fixed subjects, for example
+An email message has one of six fixed subjects, for example
 `Boundary access request: review needed` (kind `requested`),
 `Boundary access request: approved`, `... denied`, `... expired` and
-`... cancelled`, a one-sentence body such as
+`... cancelled`, `... revoked`, a one-sentence body such as
 `An access request was approved.`, and a `Link:` line built from
 `controller_address`. At most 10 recipients are allowed in `to`.
 
@@ -192,14 +205,13 @@ An email message has one of five fixed subjects, for example
 
 1. Store the SMTP password where the controller can read it:
    `export SMTP_PASSWORD=<password>`.
-2. Add the `mail` block above and start the controller. Expected result: the
-   controller starts and the access request API is registered.
+2. Add the `mail` block above, plus the `access_requests` block shown earlier,
+   and start the controller. Expected result: the controller starts and the access request API is registered.
 3. Create a request. Expected result: each address in `to` receives
    `Boundary access request: review needed` with a link to the request on
    `controller_address`.
-4. Misconfigure `tls_mode` (leave it out). Expected result: the destination
-   cannot be built, the access request API is not registered and a fixed-reason
-   system event is written.
+4. Misconfigure `tls_mode` (leave it out). Expected result: the controller does
+   not start; the error says the email settings were rejected.
 
 ## Configuration reference
 
@@ -208,7 +220,7 @@ An email message has one of five fixed subjects, for example
 | `type` | string | none (required) | `webhook`, `slack`, `teams`, `email` | `"slack"` |
 | `url` | string | none (required, not for email) | https, no userinfo | `"https://hooks.example.com/x"` |
 | `secret` | string | none (required, not for email) | `env://NAME` or absolute `file://`; at least 16 bytes | `"env://NOTIFY_SECRET"` |
-| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`; no empty list, no duplicates | `["requested"]` |
+| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`, `revoked`; no empty list, no duplicates | `["requested"]` |
 | `host` | string | none (email) | valid DNS host, at most 253 bytes | `"smtp.example.com"` |
 | `port` | number | none (email) | 1 to 65535 | `465` |
 | `tls_mode` | string | none (email, required) | `implicit` or `starttls` | `"implicit"` |

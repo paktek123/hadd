@@ -31,7 +31,7 @@ func TestRecordingEnabledAlwaysHasBuiltins(t *testing.T) {
 	off.Rule.Enabled = false
 	p, err := EffectivePolicy(PolicyInput{RecordingEnabled: true, Rules: []PolicyRule{off}, Session: sess})
 	require.NoError(t, err)
-	assert.ElementsMatch(t, []string{"builtin:credit_card", "builtin:aws_access_key", "builtin:jwt", "builtin:private_key"}, p.RuleIDs())
+	assert.ElementsMatch(t, []string{"builtin:credit_card", "builtin:aws_access_key", "builtin:jwt", "builtin:private_key", "builtin:github_token", "builtin:slack_token"}, p.RuleIDs())
 	out := redact(t, p, "key AKIAIOSFODNN7EXAMPLE card 4111 1111 1111 1111 mail a@example.com")
 	assert.NotContains(t, out, "AKIAIOSFODNN7EXAMPLE")
 	assert.NotContains(t, out, "4111")
@@ -104,7 +104,7 @@ func TestEmptyPolicyNeedsExplicitAllow(t *testing.T) {
 	// AllowNoop does not weaken a recording-enabled target.
 	p, err = EffectivePolicy(PolicyInput{AllowNoop: true, RecordingEnabled: true, Session: sess})
 	require.NoError(t, err)
-	assert.Equal(t, 4, p.Len())
+	assert.Equal(t, 6, p.Len())
 }
 
 func TestFailsClosedOnInvalid(t *testing.T) {
