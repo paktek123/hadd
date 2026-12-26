@@ -150,23 +150,24 @@ func (cardDetector) Find(b []byte) []Span {
 			}
 			break
 		}
-		matched := false
 		for n := len(pos); n >= 13; n-- {
 			end := pos[n-1] + 1
 			if end < len(b) && isDigit(b[end]) {
 				continue // window ends inside a longer digit run
 			}
 			if luhnValid(b[i:end]) {
-				out = append(out, Span{i, end})
-				i = end
-				matched = true
+				// Spans must not overlap: extend the previous one.
+				if m := len(out); m > 0 && i < out[m-1].End {
+					out[m-1].End = max(out[m-1].End, end)
+				} else {
+					out = append(out, Span{i, end})
+				}
 				break
 			}
 		}
-		if matched {
-			continue
-		}
-		for i < len(b) && isDigit(b[i]) { // retry from the next digit group
+		// Always go on from the next digit group, also after a match: a window
+		// that began in an unrelated number can end partway through a card.
+		for i < len(b) && isDigit(b[i]) {
 			i++
 		}
 	}

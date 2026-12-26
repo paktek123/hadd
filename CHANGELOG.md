@@ -6,11 +6,65 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
-* kubernetes targets: the API and Go SDK define `ca_certificate` and `tls_server_name`, and the API refuses both as not yet supported on create and update. Nothing is stored until the code that enforces them exists. (Refs [#406](https://github.com/paktek123/hadd/issues/406))
-* security: creating or approving an access request is refused as not yet supported unless the scope is a project and every grant has exactly the action `authorize-session`, the only access an approval can give. Refs [#3](https://github.com/paktek123/hadd/issues/3)
-* security: the external authorizer now receives the user's `group_ids` and `role_ids`; before, both were empty, so rules keyed on them never matched. Refs #3
+* fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87.
+* security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
+* fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
+* fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
+* security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3.
+* docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
+
+## 0.22.4 (2026/12/26)
+
+### Major changes
+
+None in this release.
+
+### Minor changes and bug fixes
+
+* security: creating or approving an access request is refused as not yet supported unless the scope is a project and every grant has exactly the action `authorize-session`, the only access an approval can give. Refs [#3](https://github.com/paktek123/hadd/issues/3) ([PR #626](https://github.com/paktek123/hadd/pull/626))
+* security: the external authorizer now receives the user's `group_ids` and `role_ids`; before, both were empty, so rules keyed on them never matched. Refs #3 ([PR #658](https://github.com/paktek123/hadd/pull/658))
 * Runbooks: create, update and delete are recorded in the audit log, before the
   change, and are refused if the record cannot be written. They were system
+  events before. ([#666](https://github.com/paktek123/hadd/issues/666)) ([PR #667](https://github.com/paktek123/hadd/pull/667))
+* fix: in a process that runs a controller and a worker, shutting down the worker no longer closes the network event sinks, so the events the controller writes while it shuts down are delivered. Refs [#54](https://github.com/paktek123/hadd/issues/54) ([PR #673](https://github.com/paktek123/hadd/pull/673))
+* security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3) ([PR #674](https://github.com/paktek123/hadd/pull/674))
+* fix: the `access_request.expired` notification is now sent for a pending request that expires. Before, it could not be built and only a notify-failed audit event was written. Refs [#90](https://github.com/paktek123/hadd/issues/90) ([PR #675](https://github.com/paktek123/hadd/pull/675))
+* fix: a `notifier` url with a fragment is refused when the configuration loads. Before, the controller started and then left the access request API unregistered. Refs [#90](https://github.com/paktek123/hadd/issues/90) ([PR #676](https://github.com/paktek123/hadd/pull/676))
+* fix: when the collector refuses one request of a split `http` sink batch for good, the remaining requests are still sent. Refs [#54](https://github.com/paktek123/hadd/issues/54) ([PR #677](https://github.com/paktek123/hadd/pull/677))
+* fix: records an OTLP collector rejects in a successful reply are counted as dropped, not delivered, and one refused request of a split batch no longer stops the rest. Refs [#54](https://github.com/paktek123/hadd/issues/54) ([PR #678](https://github.com/paktek123/hadd/pull/678))
+* fix: runbook permission checks now apply grants made on the `children` of a parent scope. Before, those users were refused. Refs [#89](https://github.com/paktek123/hadd/issues/89) ([PR #679](https://github.com/paktek123/hadd/pull/679))
+* fix: the access request audit record shows a supported grant whatever order its segments are written in. Before, a reordered grant was logged as `not-shown`. Refs [#3](https://github.com/paktek123/hadd/issues/3) ([PR #680](https://github.com/paktek123/hadd/pull/680))
+* fix: an access request justification with a NUL byte or invalid UTF-8 is refused as invalid before anything is audited, instead of failing at the database. Refs [#3](https://github.com/paktek123/hadd/issues/3) ([PR #681](https://github.com/paktek123/hadd/pull/681))
+* security: the guardrail rule set hash now changes when a rule is disabled, so a delivered set with a rule switched off no longer passes the hash check. Refs [#88](https://github.com/paktek123/hadd/issues/88) ([PR #682](https://github.com/paktek123/hadd/pull/682))
+* fix: listing or reading a session recording export whose response has no scope no longer crashes the CLI. Refs [#14](https://github.com/paktek123/hadd/issues/14) ([PR #683](https://github.com/paktek123/hadd/pull/683))
+* security: when a session reaches the blocked command limit, its other open ssh connections can no longer open channels or run commands. Refs [#88](https://github.com/paktek123/hadd/issues/88) ([PR #684](https://github.com/paktek123/hadd/pull/684))
+* security: the runbook lint also catches a shell run by path (`/bin/sh -c`), with `c` grouped with other flags (`sh -ce`) or after several flags. Refs [#89](https://github.com/paktek123/hadd/issues/89) ([PR #685](https://github.com/paktek123/hadd/pull/685))
+* fix: with `-output-curl-string`, approving, denying, cancelling or revoking an access request prints the decision request instead of the version read. Refs [#3](https://github.com/paktek123/hadd/issues/3) ([PR #686](https://github.com/paktek123/hadd/pull/686))
+* security: the worker now picks the proxy handler from the target type and the session input the controller sends, and refuses any session it cannot run with everything enforced. Ssh and kubernetes sessions with session input reach their target only through the worker route. Plain tcp, rdp and ssh sessions are relayed as before. ([#665](https://github.com/paktek123/hadd/issues/665)) ([PR #689](https://github.com/paktek123/hadd/pull/689))
+* event sinks: an OTLP `url` with a query string now posts to `.../v1/logs?query`; the logs path used to be appended inside the query (Refs #54). ([PR #695](https://github.com/paktek123/hadd/pull/695))
+* event sinks: a network sink key written next to the `syslog`, `otlp` or `http` block instead of inside it now fails the config load; it used to be ignored (Refs #54). ([PR #696](https://github.com/paktek123/hadd/pull/696))
+* event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54). ([PR #697](https://github.com/paktek123/hadd/pull/697))
+* netguard: an IPv6 address with a zone no longer slips past the blocked address ranges (Refs #90). ([PR #698](https://github.com/paktek123/hadd/pull/698))
+* netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54). ([PR #699](https://github.com/paktek123/hadd/pull/699))
+* access requests: the `cancelled` notification is now sent; with the database it was always refused for a missing decision time (Refs #90, #3). ([PR #700](https://github.com/paktek123/hadd/pull/700))
+* guardrails: a prefix rule ending in white space (`sudo `) now matches `sudo reboot`; it used to match almost nothing (Refs #88). ([PR #701](https://github.com/paktek123/hadd/pull/701))
+* session recording scratch store: a recording marked incomplete no longer keeps quota reserved for writes it can never make (Refs #12). ([PR #702](https://github.com/paktek123/hadd/pull/702))
+* cli: `hadd connect` no longer ends on a hangup that the parent asked it to ignore, for example under `nohup` (Refs #398). ([PR #703](https://github.com/paktek123/hadd/pull/703))
+* cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string (an explicit `null` is refused too); it used to drop the value and fall back to the default trust (Refs #398). ([PR #703](https://github.com/paktek123/hadd/pull/703))
+* cli: `session-recordings download -o` no longer destroys an existing file when the download fails, and reports a failed final write (Refs #14). ([PR #704](https://github.com/paktek123/hadd/pull/704))
+* access requests: a grant must be written as `ids=...;type=...;actions=...` with each key once; JSON grants, repeated keys and other keys are refused because the audit log could not show them (Refs #3). ([PR #705](https://github.com/paktek123/hadd/pull/705))
+* runbooks: create refuses a `scope_id` that is not a scope id, so caller text can no longer reach the audit record (Refs #89). ([PR #706](https://github.com/paktek123/hadd/pull/706))
+* runbooks: a name or script path holding a bidirectional or C1 control character is refused (Refs #89). ([PR #707](https://github.com/paktek123/hadd/pull/707))
+* runbooks: listing no longer runs one authorization check per definition to find its parent scope (Refs #89). ([PR #708](https://github.com/paktek123/hadd/pull/708))
+* access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3). ([PR #709](https://github.com/paktek123/hadd/pull/709))
+* cli: giving a target alias together with `-id`, `-target-id`, `-target-name` or `-authz-token` is now refused; one of them used to win silently (Refs #671). ([PR #711](https://github.com/paktek123/hadd/pull/711))
+
+### Internal
+
+* kubernetes targets: the API and Go SDK define `ca_certificate` and `tls_server_name`, and the API refuses both as not yet supported on create and update. Nothing is stored until the code that enforces them exists. (Refs [#406](https://github.com/paktek123/hadd/issues/406)) ([PR #586](https://github.com/paktek123/hadd/pull/586))
+* vault: the credential store and library tests now start a Vault 2.2.3 server (test only, no behaviour change). Vault 2.2 is listed as supported only once CI has passed against it (Refs #688). ([PR #693](https://github.com/paktek123/hadd/pull/693))
+* kubernetes targets: the controller now accepts the `kubernetes://` session endpoint when it builds the worker session input, so a session on a target with stored TLS trust material is relayed by the kubernetes handler. It used to expect `tcp://` and refused every kubernetes session. The API does not accept the trust material yet (Refs #26, #339). ([PR #694](https://github.com/paktek123/hadd/pull/694))
+* docs: a page on referring to targets by alias, with CLI and API examples (Refs #671). ([PR #710](https://github.com/paktek123/hadd/pull/710))
   events before. ([#666](https://github.com/paktek123/hadd/issues/666))
 * fix: in a process that runs a controller and a worker, shutting down the worker no longer closes the network event sinks, so the events the controller writes while it shuts down are delivered. Refs [#54](https://github.com/paktek123/hadd/issues/54)
 * security: a session allowed by an approved access request now ends no later than the request. Before, it lasted the full session maximum of the target. Refs [#3](https://github.com/paktek123/hadd/issues/3)
@@ -47,7 +101,18 @@ fork, which is independent of HashiCorp.
 * access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3).
 * docs: a page on referring to targets by alias, with CLI and API examples (Refs #671).
 * cli: giving a target alias together with `-id`, `-target-id`, `-target-name` or `-authz-token` is now refused; one of them used to win silently (Refs #671).
-* docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
+* docs: the README lists the HashiCorp Vault releases that CI tests (Vault 2.2.3). A test fails when the README table and `internal/credential/vaultversions/versions.txt` differ. Refs #688, #672.
+* worker: a worker with a `bsr` KMS now builds the ssh recording spec provider. Recording is still refused: there is no finalizer, and the controller does not yet send the credential metadata a recording needs. Refs #713.
+* security: the worker refuses a session for which the controller sent no session input, instead of relaying `tcp://`, `rdp://` and `ssh://` sessions as plain TCP. Upgrade controllers before workers. (#691)
+* worker: add the production ssh recording finalizer (validate, upload, then remove scratch data). The worker does not build it yet, because there is no production bucket source, so recording stays refused. Refs #714.
+* cli: the help of `hadd connect` and of the `hadd targets` commands shows how to give a target alias in place of the target id. Refs #671.
+* docs: a proposal for where the web UI source lives, with the license of `boundary-ui` at the pinned commit (`docs/rfc/ui-source.md`). Refs #670.
+* security: a `policy_engine`, `access_requests` or `notifier` block written inside `controller`, `worker` or `events` now stops startup with an error. Before, it was ignored, so for example no external authorizer ran. Refs #3.
+* security: the syslog TLS sink no longer counts a batch as delivered when the collector rejects the connection after the handshake, for example over a missing client certificate. Each TLS batch now waits up to one second for the collector to close. Refs #54.
+* security: `hadd access-requests` prints the justification in its own indented section, so a long justification can no longer wrap into a line that looks like the `Grants` section. Refs #3.
+* fix: `hadd access-requests` refuses a `-version` that does not fit in 32 bits, or is negative, instead of sending a different number. Refs #3.
+* fix: a runbook parameter `regex` that contains a NUL byte is refused as invalid. Before, it passed validation and the database write failed with an internal error. Refs #89.
+* security: card number masking no longer leaves the end of a card visible when an unrelated number comes just before it. Refs #87.
 
 ## 0.22.3 (2026/12/25)
 
