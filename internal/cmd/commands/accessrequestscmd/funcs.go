@@ -116,13 +116,14 @@ func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]accessrequ
 }
 
 // parseDurationSeconds parses an integer number of seconds or a duration
-// string. It rejects zero, negative and out-of-range values.
+// string. It rejects zero, negative, out-of-range and
+// fractional-second values.
 func parseDurationSeconds(in string) (uint32, bool) {
 	if n, err := strconv.ParseUint(in, 10, 32); err == nil {
 		return uint32(n), n > 0
 	}
 	d, err := time.ParseDuration(in)
-	if err != nil || d < time.Second || d.Seconds() > math.MaxUint32 {
+	if err != nil || d < time.Second || d%time.Second != 0 || d.Seconds() > math.MaxUint32 {
 		return 0, false
 	}
 	return uint32(d.Seconds()), true

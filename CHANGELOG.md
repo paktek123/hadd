@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * fix: an access request written with `id=` can be approved by a holder of the same grant written with `ids=`. Refs #3.
 * fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
 * feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
+* fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
 
 ## 0.22.4 (2026/12/26)
 
