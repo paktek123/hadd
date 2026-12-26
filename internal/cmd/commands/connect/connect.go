@@ -153,6 +153,10 @@ func (c *Command) Help() string {
 			"",
 			`      $ hadd connect -target-id ttcp_1234567890`,
 			"",
+			"  The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd connect prod-db`,
+			"",
 			"",
 		}) + c.Flags().Help()
 
@@ -165,6 +169,10 @@ func (c *Command) Help() string {
 			"  Example:",
 			"",
 			fmt.Sprintf(`      $ hadd connect %s -target-id ttcp_1234567890`, c.Func),
+			"",
+			"  The same, with a target alias as the first argument:",
+			"",
+			fmt.Sprintf(`      $ hadd connect %s prod-db`, c.Func),
 			"",
 			"",
 		}) + c.Flags().Help()
