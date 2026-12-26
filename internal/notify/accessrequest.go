@@ -21,6 +21,7 @@ const (
 	KindDenied    Kind = "denied"
 	KindExpired   Kind = "expired"
 	KindCancelled Kind = "cancelled"
+	KindRevoked   Kind = "revoked"
 )
 
 // summaries are fixed templates. They never include request fields, so no
@@ -31,6 +32,7 @@ var summaries = map[Kind]string{
 	KindDenied:    "An access request was denied.",
 	KindExpired:   "An access request expired.",
 	KindCancelled: "An access request was cancelled.",
+	KindRevoked:   "An approved access request was revoked.",
 }
 
 // FromAccessRequest builds the notification Event for a lifecycle step of an
@@ -47,7 +49,7 @@ func FromAccessRequest(req accessrequest.Request, kind Kind) (Event, error) {
 	switch kind {
 	case KindRequested:
 		ts = req.CreatedAt
-	case KindApproved, KindDenied, KindCancelled:
+	case KindApproved, KindDenied, KindCancelled, KindRevoked:
 		ts = req.DecidedAt
 	case KindExpired:
 		ts = req.ExpiresAt
@@ -91,6 +93,7 @@ var arKinds = map[accessrequest.NotifyKind]Kind{
 	accessrequest.NotifyDenied:    KindDenied,
 	accessrequest.NotifyCancelled: KindCancelled,
 	accessrequest.NotifyExpired:   KindExpired,
+	accessrequest.NotifyRevoked:   KindRevoked,
 }
 
 // Notify implements accessrequest.Notifier.

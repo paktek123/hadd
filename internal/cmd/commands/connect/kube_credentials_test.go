@@ -126,7 +126,7 @@ func TestKubeconfigFromCredential(t *testing.T) {
 			if tc.name == "bad local address" {
 				addr = "nonsense"
 			}
-			path, cleanup, err := kubeconfigFromCredential(tc.cred, addr, tc.sni)
+			path, cleanup, err := kubeconfigFromCredential(tc.cred, addr, tc.sni, nil)
 			if tc.wantErr {
 				require.Error(t, err)
 				assert.Empty(t, path)

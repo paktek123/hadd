@@ -26,3 +26,12 @@ func TestPrefixRule_BlankIsRefused(t *testing.T) {
 		assert.Error(t, err, "%q", p)
 	}
 }
+
+// Command lines lose their leading space before matching, so a pattern written
+// with one must still match.
+func TestPrefixRule_LeadingSpace(t *testing.T) {
+	m, err := newMatcher(Rule{ID: "r1", Match: Match{Kind: MatchPrefix, Pattern: " \trm"}})
+	require.NoError(t, err)
+	assert.True(t, m.match("rm -rf /"))
+	assert.False(t, m.match("rmdir x"))
+}
