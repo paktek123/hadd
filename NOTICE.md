@@ -31,6 +31,7 @@ files in:
 - `internal/netguard`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/auth/mfa`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`

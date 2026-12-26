@@ -55,6 +55,7 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/netguard/**",
+    "internal/auth/mfa/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",

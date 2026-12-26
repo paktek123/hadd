@@ -43,6 +43,7 @@ fork, which is independent of HashiCorp.
 * security: `hadd connect kube` verifies a kubernetes target with the CA certificate and TLS server name stored on the target, carried in the session authorization. It refuses a session without both, and `-host` cannot replace the name. Refs #406, #26.
 * worker: add a bounded fan-out of live session output that never delays the session. Library only; no one can observe a session yet. Refs #72.
 * tests: fix malformed JSON in the SSH, RDP and TCP target tests that made `TestAuthorizeSessionTypedCredentials` fail against Vault.
+* feat: library for time-based one-time passwords (RFC 6238) with replay refusal. Password authentication does not use it yet. Refs #50.
 
 ## 0.22.5 (2026/12/26)
 
