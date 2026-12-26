@@ -394,13 +394,21 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 		return nil, fmt.Errorf("error creating ssh recording scratch store: %w", err)
 	}
 
-	// The recording factory is installed only when every dependency exists. Only
-	// the scratch store and the finalize reporter are built
-	// (sshRecordingDepsFor); no production SpecProvider or finalizer exists
-	// yet, so this
-	// uninstalls the factory and logs why: recording-required sessions stay
-	// refused (fail closed).
-	if _, err := installSSHRecording(ctx, sshRecordingDepsFor(w.sshScratch, event.WriteSysEvent), event.WriteSysEvent); err != nil {
+	// The recording factory is installed only when every dependency exists. No
+	// production finalizer exists yet, so this uninstalls the factory and logs
+	// why: recording-required sessions stay refused (fail closed).
+	recordingDeps := sshRecordingDepsFor(w.sshScratch, event.WriteSysEvent)
+	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, &managedSessionSource{
+		manager: func() session.Manager { return w.sessionManager },
+		workerId: func() string {
+			info := w.LastRoutingInfoSuccess()
+			if info == nil {
+				return ""
+			}
+			return info.GetWorkerId()
+		},
+	}, event.WriteSysEvent)
+	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error installing ssh recording: %w", err)
 	}
 

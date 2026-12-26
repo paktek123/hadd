@@ -167,7 +167,13 @@ func EffectivePolicy(in PolicyInput) (*Policy, error) {
 		rules = append(rules, r)
 	}
 
-	c, err := Compile(rules, in.Session, in.Limits)
+	// The built-in rules of a recorded session do not use up the default rule
+	// limit of the configured rules. An explicit limit is a total.
+	limits := in.Limits
+	if in.RecordingEnabled && limits.MaxRules == 0 {
+		limits.MaxRules = DefaultLimits().MaxRules + len(builtinRules(in.IncludeEmail))
+	}
+	c, err := Compile(rules, in.Session, limits)
 	if err != nil {
 		return nil, err
 	}
