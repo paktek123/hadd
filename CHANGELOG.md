@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* feat: the controller can build an ssh session input that carries an injected credential encrypted to the worker. Nothing sets a credential yet, so credential injection is still not enabled. Refs #5.
 
 ## 0.22.5 (2026/12/26)
 
