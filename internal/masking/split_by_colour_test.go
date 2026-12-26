@@ -21,3 +21,13 @@ func TestColourCodesInsideAValueDoNotBypassDetectors(t *testing.T) {
 	// A two byte sequence before a value does not hide it either.
 	assert.NotContains(t, redactAll(t, "\x1b(B"+testAWS+" x"), testAWS)
 }
+
+// The byte after ESC and an intermediate byte is scanned as data as well, so
+// an escape sequence pattern cannot take the first byte of a value.
+func TestShortEscapeSequenceDoesNotSwallowAValue(t *testing.T) {
+	for _, prefix := range []string{"\x1b ", "\x1b(", "\x1b#"} {
+		got := redactAll(t, prefix+testAWS+" x")
+		assert.NotContains(t, got, testAWS[1:], "%q", prefix)
+		assert.Contains(t, got, "[REDACTED:aws_access_key]", "%q", prefix)
+	}
+}

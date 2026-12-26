@@ -217,14 +217,19 @@ func (n named) countLabel() string {
 // kinded is implemented by detectors whose Name is replacement text.
 type kinded interface{ kind() string }
 
-// csiRe matches CSI sequences and the shorter escape sequences such as ESC ( B.
-var csiRe = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|[ -/]+[0-~])`)
+// csiRe matches CSI sequences.
+var csiRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
 
-// blankControlSequences returns a copy of b with every CSI escape sequence
-// overwritten by NUL bytes.
-func blankControlSequences(b []byte) []byte {
+// escRe also matches the shorter escape sequences such as ESC ( B. Their final
+// byte can be the first byte of a value that follows ESC and an intermediate
+// byte, so views made with it only add to the views made with csiRe.
+var escRe = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|[ -/]+[0-~])`)
+
+// blankControlSequences returns a copy of b with every match of re overwritten
+// by NUL bytes.
+func blankControlSequences(re *regexp.Regexp, b []byte) []byte {
 	out := bytes.Clone(b)
-	for _, loc := range csiRe.FindAllIndex(out, -1) {
+	for _, loc := range re.FindAllIndex(out, -1) {
 		clear(out[loc[0]:loc[1]])
 	}
 	return out
@@ -237,8 +242,8 @@ type view struct {
 	off []int
 }
 
-// stripControlSequences returns a copy of b with every escape sequence removed.
-func stripControlSequences(b []byte) view {
+// stripControlSequences returns a copy of b with every match of re removed.
+func stripControlSequences(re *regexp.Regexp, b []byte) view {
 	v := view{b: make([]byte, 0, len(b)), off: make([]int, 0, len(b))}
 	next := 0
 	add := func(to int) {
@@ -247,7 +252,7 @@ func stripControlSequences(b []byte) view {
 			v.off = append(v.off, i)
 		}
 	}
-	for _, loc := range csiRe.FindAllIndex(b, -1) {
+	for _, loc := range re.FindAllIndex(b, -1) {
 		add(loc[0])
 		next = loc[1]
 	}
@@ -272,10 +277,18 @@ func (r *Redactor) scan(b []byte) (spans []named, partial int, partialBy named, 
 	// removed, whose offsets are mapped back to b.
 	views := []view{{b: b}}
 	if bytes.IndexByte(b, 0x1b) >= 0 {
-		blanked, stripped := blankControlSequences(b), stripControlSequences(b)
-		defer clear(blanked)
-		defer clear(stripped.b)
-		views = []view{{b: blanked}, stripped}
+		res := []*regexp.Regexp{csiRe}
+		// The shorter sequences only need their own views when one is there.
+		if len(escRe.FindAllIndex(b, -1)) != len(csiRe.FindAllIndex(b, -1)) {
+			res = append(res, escRe)
+		}
+		views = nil
+		for _, re := range res {
+			blanked, stripped := blankControlSequences(re, b), stripControlSequences(re, b)
+			defer clear(blanked)
+			defer clear(stripped.b)
+			views = append(views, view{b: blanked}, stripped)
+		}
 	}
 	var all []named
 	for _, v := range views {
