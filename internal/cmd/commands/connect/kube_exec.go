@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 
+	apiproxy "github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/targets"
 )
 
@@ -17,10 +18,18 @@ func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
 	if c == nil || c.CredentialSource == nil || c.CredentialSource.CredentialType != "json" {
 		return nil
 	}
+	m := c.Credential
 	if c.Secret != nil && c.Secret.Decoded != nil {
-		return c.Secret.Decoded
+		m = c.Secret.Decoded
 	}
-	return c.Credential
+	// A Vault KV version 2 secret arrives as exactly "data" and "metadata". Unwrap
+	// here so that kubecreds.Parse never sees the wrapper.
+	if data, ok := m["data"].(map[string]any); ok && len(m) == 2 {
+		if _, ok := m["metadata"].(map[string]any); ok {
+			return data
+		}
+	}
+	return m
 }
 
 // kubeExecInputs is the result of preparing a kubernetes connect session.
@@ -60,27 +69,27 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 		return nil, errors.New("brokered kubernetes credentials require the https scheme")
 	}
 
-	host := f.flagKubeHost
-	if f.trust != nil {
-		if host != "" {
-			return nil, errors.New("-host cannot override the TLS server name stored on a kubernetes target")
-		}
-		host = f.trust.serverName
+	// A target's stored name wins and cannot be overridden. Otherwise -host
+	// wins, then the name in a brokered kubeconfig, then the endpoint host.
+	if f.trust != nil && f.flagKubeHost != "" {
+		return nil, errors.New("-host cannot override the TLS server name stored on a kubernetes target")
 	}
-	if host == "" && endpoint != "" {
+	var endpointHost string
+	if f.trust == nil && f.flagKubeHost == "" && endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
 			return nil, errors.New("error parsing endpoint URL")
 		}
-		host = u.Hostname()
+		endpointHost = u.Hostname()
 	}
-	host = strings.TrimSuffix(host, "/")
+	host := strings.TrimSuffix(f.flagKubeHost, "/")
 
 	var targetCA []byte
 	if f.trust != nil {
+		host = strings.TrimSuffix(f.trust.serverName, "/")
 		targetCA = []byte(f.trust.caCertificate)
 	}
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, targetCA)
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, targetCA, endpointHost)
 	if err != nil {
 		return nil, err
 	}
@@ -102,4 +111,37 @@ func requireKubeconfigForKubernetesTarget(targetType string, in *kubeExecInputs)
 		return nil
 	}
 	return errors.New("the kubernetes target session carries no usable brokered json credential; refusing to connect without it")
+}
+
+// dropUsedCredential removes the credential that went into the kubeconfig, so
+// that it is not printed. A secret with extra keys, such as a token next to a
+// password, is parsed as a password or key credential rather than as an
+// unspecified one, so every class is checked.
+func dropUsedCredential(creds apiproxy.Credentials, used *targets.SessionCredential) apiproxy.Credentials {
+	if used == nil {
+		return creds
+	}
+	kept := creds.Unspecified[:0:0]
+	for _, u := range creds.Unspecified {
+		if u != used {
+			kept = append(kept, u)
+		}
+	}
+	creds.Unspecified = kept
+	for i := range creds.UsernamePassword {
+		if creds.UsernamePassword[i].Raw == used {
+			creds.UsernamePassword[i].Consumed = true
+		}
+	}
+	for i := range creds.Password {
+		if creds.Password[i].Raw == used {
+			creds.Password[i].Consumed = true
+		}
+	}
+	for i := range creds.SshPrivateKey {
+		if creds.SshPrivateKey[i].Raw == used {
+			creds.SshPrivateKey[i].Consumed = true
+		}
+	}
+	return creds
 }
