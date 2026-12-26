@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
 * fix: a UDP syslog sink whose collector name resolves to several addresses tries the next one when the first cannot be reached, such as an IPv6 address on an IPv4-only controller, instead of dropping every event. Refs #54.
+* security: a sink with two `http`, `syslog` or `otlp` blocks, or two otlp `headers` blocks, is refused at load. Before, the blocks were silently merged, so one destination got no events and the other block's settings applied to the one kept. Refs #54.
 
 ## 0.22.5 (2026/12/26)
 
