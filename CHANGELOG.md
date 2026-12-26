@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
