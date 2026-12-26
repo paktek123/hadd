@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"math"
@@ -317,6 +318,14 @@ func (c *Command) Run(args []string) (retCode int) {
 		return base.CommandUserError
 	}
 
+	// Parsing stops at the first argument that is not a flag, so anything left
+	// would be ignored along with every flag after it. Arguments for the client
+	// go after "--".
+	if len(f.Args()) > 0 {
+		c.PrintCliError(errors.New("Unexpected argument; an alias must come first, and client arguments go after --"))
+		return base.CommandUserError
+	}
+
 	if c.flagListenPort < 0 || c.flagListenPort > math.MaxUint16 {
 		c.PrintCliError(errors.New("Invalid listen port supplied"))
 		return base.CommandCliError
@@ -328,13 +337,21 @@ func (c *Command) Run(args []string) (retCode int) {
 	switch {
 	case alias != "":
 		// The alias must not silently win over another way of naming the
-		// session. A scope alone is not refused: it may come from the
-		// environment.
-		if c.flagTargetId != "" || c.flagTargetName != "" || c.flagAuthzToken != "" {
+		// session.
+		var typedScope bool
+		f.Visit(func(fl *flag.Flag) {
+			if fl.Name == "target-scope-id" || fl.Name == "target-scope-name" {
+				typedScope = true
+			}
+		})
+		if typedScope || c.flagTargetId != "" || c.flagTargetName != "" || c.flagAuthzToken != "" {
 			c.PrintCliError(errors.New("Cannot specify a Target alias and also other lookup parameters"))
 			return base.CommandUserError
 		}
 		c.flagTargetId = alias
+		// A scope that was not typed came from the environment. Sending it
+		// would turn alias resolution off on the controller.
+		c.FlagScopeId, c.FlagScopeName = "", ""
 	case c.flagAuthzToken != "":
 		switch {
 		case c.flagTargetId != "":
@@ -827,13 +844,7 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			// credential is not printed.
 			defer func() { _ = kubeIn.Cleanup() }()
 			envs = append(envs, kubeIn.Env...)
-			kept := creds.Unspecified[:0:0]
-			for _, u := range creds.Unspecified {
-				if u != kubeIn.Used {
-					kept = append(kept, u)
-				}
-			}
-			creds.Unspecified = kept
+			creds = dropUsedCredential(creds, kubeIn.Used)
 			break
 		}
 		// No credential file to remove: leave SIGHUP as it was.

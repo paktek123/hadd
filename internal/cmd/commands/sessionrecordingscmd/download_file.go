@@ -5,6 +5,7 @@ package sessionrecordingscmd
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -32,6 +33,11 @@ func createOutputFile(path string, noClobber bool) (f *os.File, created bool, er
 		return f, true, nil
 	case noClobber || !errors.Is(err, fs.ErrExist):
 		return nil, false, err
+	}
+	// A link to a missing file would be created through the link and then
+	// kept, truncated, if the download failed. Refuse it.
+	if _, serr := os.Stat(path); errors.Is(serr, fs.ErrNotExist) {
+		return nil, false, fmt.Errorf("%s is a symbolic link to a file that does not exist", path)
 	}
 	f, err = os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, downloadFileMode)
 	return f, false, err
