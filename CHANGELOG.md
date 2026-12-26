@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* feat: library parsing the SCIM `eq` filter and refusing every other form. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
