@@ -89,7 +89,7 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 		host = strings.TrimSuffix(f.trust.serverName, "/")
 		targetCA = []byte(f.trust.caCertificate)
 	}
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, targetCA, endpointHost)
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, f.flagKubeNamespace, targetCA, endpointHost)
 	if err != nil {
 		return nil, err
 	}

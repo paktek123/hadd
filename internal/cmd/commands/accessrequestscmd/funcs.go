@@ -36,7 +36,7 @@ func init() {
 
 func extraActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
-		"create":  {flagJustification, flagGrant, flagDuration},
+		"create":  {flagJustification, flagGrant, flagTarget, flagDuration},
 		"approve": {"id", "version", flagDuration},
 		"deny":    {"id", "version"},
 		"cancel":  {"id", "version"},
@@ -47,6 +47,7 @@ func extraActionsFlagsMapFuncImpl() map[string][]string {
 type extraCmdVars struct {
 	flagJustification string
 	flagGrants        []string
+	flagTargets       []string
 	flagDuration      string
 }
 
@@ -64,6 +65,12 @@ func extraFlagsFuncImpl(c *Command, set *base.FlagSets, f *base.FlagSet) {
 				Name:   flagGrant,
 				Target: &c.flagGrants,
 				Usage:  "A grant string being requested. May be specified multiple times.",
+			})
+		case flagTarget:
+			f.StringSliceVar(&base.StringSliceVar{
+				Name:   flagTarget,
+				Target: &c.flagTargets,
+				Usage:  "A target id or target alias to request authorize-session on. May be specified multiple times. An alias is resolved to the target id before the request is sent; only the id is sent.",
 			})
 		case flagDuration:
 			f.StringVar(&base.StringVar{
@@ -85,8 +92,17 @@ func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]accessrequ
 	if c.flagJustification != "" {
 		*opts = append(*opts, accessrequests.WithJustification(c.flagJustification))
 	}
-	if len(c.flagGrants) > 0 {
-		*opts = append(*opts, accessrequests.WithGrants(c.flagGrants))
+	grants := c.flagGrants
+	if len(c.flagTargets) > 0 {
+		added, err := targetGrants(c, c.flagTargets)
+		if err != nil {
+			c.PrintCliError(err)
+			return false
+		}
+		grants = append(grants, added...)
+	}
+	if len(grants) > 0 {
+		*opts = append(*opts, accessrequests.WithGrants(grants))
 	}
 	if c.flagDuration != "" {
 		secs, ok := parseDurationSeconds(c.flagDuration)
@@ -133,6 +149,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"    Create an access request:",
 			"",
 			`      $ hadd access-requests create -scope-id p_1234567890 -grant 'ids=*;type=target;actions=authorize-session' -duration-seconds 3600 -justification 'incident 42'`,
+			"",
+			"    Ask for one target by its alias or id:",
+			"",
+			"      $ hadd access-requests create -scope-id p_1234567890 -target prod-db -duration-seconds 1h",
 			"",
 			"  Please see the access-requests subcommand help for detailed usage information.",
 		})

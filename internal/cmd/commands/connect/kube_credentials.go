@@ -22,7 +22,7 @@ import (
 // It fails closed: any error returns no path and no file is left behind. On
 // success the caller must call cleanup. Errors never contain credential
 // material.
-func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName string, targetCA []byte, fallbackServerName ...string) (string, func() error, error) {
+func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName, namespace string, targetCA []byte, fallbackServerName ...string) (string, func() error, error) {
 	res, err := kubecreds.Parse(cred)
 	if err != nil {
 		return "", nil, err
@@ -32,6 +32,7 @@ func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName stri
 		ProxyAddr:     localAddr,
 		TLSServerName: tlsServerName,
 		Token:         res.Token,
+		Namespace:     namespace,
 	}
 	if in.TLSServerName == "" {
 		in.TLSServerName = res.TLSServerName
