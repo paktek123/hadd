@@ -14,6 +14,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"syscall"
@@ -149,7 +150,32 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) (err error) {
 			return ErrDelivery
 		}
 	}
+	if tc, ok := conn.(*tls.Conn); ok {
+		return checkRejection(tc)
+	}
 	return nil
+}
+
+// rejectionWait bounds the wait for a collector to answer the end of a batch.
+const rejectionWait = time.Second
+
+// checkRejection ends the sending side and waits briefly for the collector.
+// With TLS 1.3 the handshake and the writes succeed before the server has
+// checked the client certificate, so a refusal only arrives as a later alert.
+// A collector that closes or stays silent is taken to have accepted the batch;
+// an alert that arrives after the wait is still missed.
+func checkRejection(c *tls.Conn) error {
+	if err := c.CloseWrite(); err != nil {
+		return ErrDelivery
+	}
+	_ = c.SetReadDeadline(time.Now().Add(rejectionWait))
+	var one [1]byte
+	_, err := c.Read(one[:])
+	var ne net.Error
+	if err == nil || errors.Is(err, io.EOF) || (errors.As(err, &ne) && ne.Timeout()) {
+		return nil
+	}
+	return ErrDelivery
 }
 
 // dial connects only through the netguard egress guard: the destination is
