@@ -45,6 +45,7 @@ fork, which is independent of HashiCorp.
 * tests: fix malformed JSON in the SSH, RDP and TCP target tests that made `TestAuthorizeSessionTypedCredentials` fail against Vault.
 * feat: library for time-based one-time passwords (RFC 6238) with replay refusal. Password authentication does not use it yet. Refs #50.
 * feat: library to generate and match one-time MFA recovery codes, storing only hashes. Password authentication does not use it yet. Refs #50.
+* feat: library to generate and check SCIM bearer tokens, storing only their hash. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
