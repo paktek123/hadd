@@ -44,6 +44,14 @@ func kubeOptions(c *Command, set *base.FlagSets) {
 		Completion: complete.PredictNothing,
 		Usage:      `Specifies the scheme to use.`,
 	})
+
+	f.StringVar(&base.StringVar{
+		Name:       "namespace",
+		Target:     &c.flagKubeNamespace,
+		EnvVar:     fmt.Sprintf("HADD_CONNECT_%s_NAMESPACE", strings.ToUpper(c.Func)),
+		Completion: complete.PredictNothing,
+		Usage:      `Specifies the Kubernetes namespace the client uses by default. It is written into the generated kubeconfig, or passed as --namespace when no credential is brokered.`,
+	})
 }
 
 type kubeFlags struct {
@@ -52,7 +60,8 @@ type kubeFlags struct {
 	flagKubeScheme string
 	// trust is the stored trust material of a kubernetes target, set per
 	// session; nil for other target types.
-	trust *kubeTrust
+	trust             *kubeTrust
+	flagKubeNamespace string
 }
 
 func (f *kubeFlags) defaultExec() string {
@@ -61,6 +70,9 @@ func (f *kubeFlags) defaultExec() string {
 
 func (f *kubeFlags) buildArgs(c *Command, port, ip, addr string) ([]string, error) {
 	var args []string
+	if err := validateNamespace(f.flagKubeNamespace); err != nil {
+		return nil, err
+	}
 	host := f.flagKubeHost
 	if host == "" && c.sessInfo.Endpoint != "" {
 		hostUrl := c.sessInfo.Endpoint
@@ -77,6 +89,9 @@ func (f *kubeFlags) buildArgs(c *Command, port, ip, addr string) ([]string, erro
 			args = append(args, "--tls-server-name", host)
 		}
 		args = append(args, "--server", fmt.Sprintf("%s://%s", f.flagKubeScheme, addr))
+		if f.flagKubeNamespace != "" {
+			args = append(args, "--namespace", f.flagKubeNamespace)
+		}
 	}
 	return args, nil
 }
