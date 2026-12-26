@@ -99,8 +99,9 @@ func TestBuildSessionInput(t *testing.T) {
 //
 // The one exception is injected_credential on the message. It is an opaque
 // bytes field holding an SshInjectedCredential encrypted to the assigned
-// worker, which only that worker can decrypt (see ssh_session_input.proto). The
-// builder arguments get no exception.
+// worker, which only that worker can decrypt (see ssh_session_input.proto). On
+// the builder arguments the one exception is InjectedCredential (#790), the
+// input that is encrypted into that field.
 func TestSessionInputHasNoCredentialFields(t *testing.T) {
 	bad := []string{"password", "passphrase", "secret", "token", "private", "credential"}
 	const encryptedField = "injected_credential"
@@ -108,6 +109,13 @@ func TestSessionInputHasNoCredentialFields(t *testing.T) {
 	var argNames []string
 	rt := reflect.TypeOf(SessionInputArgs{})
 	for i := 0; i < rt.NumField(); i++ {
+		// The one credential argument is typed, so that no plain credential
+		// field can be added next to it unnoticed. It only reaches the message
+		// through Encrypt.
+		if f := rt.Field(i); f.Name == "InjectedCredential" {
+			assert.Equal(t, reflect.TypeOf((*InjectedCredentialArgs)(nil)), f.Type)
+			continue
+		}
 		argNames = append(argNames, rt.Field(i).Name)
 	}
 	var msgNames []string
