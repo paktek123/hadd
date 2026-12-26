@@ -11,6 +11,7 @@ fork, which is independent of HashiCorp.
 * fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
 * fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
 * security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3.
+* docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 
 ## 0.22.4 (2026/12/26)
 
