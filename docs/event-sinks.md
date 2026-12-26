@@ -132,9 +132,9 @@ address or secret reference):
 | `otlp` with `batch_size = 5000` | `otlp batch_size must be between 1 and 1000` |
 | unknown key such as `skip_verify` | the configuration fails to parse |
 
-End-to-end walk-through (use case 1): add the `otlp` sink from the example in
-the configuration section, export `OTLP_TOKEN` in the controller environment and
-start the controller. If the variable is unset, startup fails and no events are
+End-to-end walk-through (use case 1): add the `otlp` sink from the example under
+[Recipes](#recipes-datadog-and-elastic), export `OTLP_AUTHORIZATION`
+(`Bearer <token>`) in the controller environment and start the controller. If the variable is unset, startup fails and no events are
 sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
 and each event is one log record whose `event.type` attribute is the event type.
 
