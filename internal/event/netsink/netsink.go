@@ -218,7 +218,7 @@ func NewSyslog(cfg *event.SyslogSinkTypeConfig, deps Deps) (*Sink, error) {
 	if err != nil {
 		return nil, err
 	}
-	sc := syslogsink.Config{Network: network, Address: cfg.Address, Resolver: deps.Resolver, AllowedCIDRs: prefixes}
+	sc := syslogsink.Config{Network: network, Address: cfg.Address, ServerName: cfg.ServerName, Resolver: deps.Resolver, AllowedCIDRs: prefixes}
 	if cfg.CAFile != "" {
 		pem, err := readFileRef(cfg.CAFile)
 		if err != nil {

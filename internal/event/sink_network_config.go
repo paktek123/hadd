@@ -36,7 +36,10 @@ const (
 	HTTPFormatJSON = "json"
 )
 
-var secretEnvNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+var (
+	secretEnvNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	serverNameRe    = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
+)
 
 // HTTPSinkTypeConfig configures an https event sink (Splunk HEC or generic
 // JSON webhook). The token is a secret reference, never an inline value.
@@ -54,6 +57,7 @@ type SyslogSinkTypeConfig struct {
 	Address           string   `hcl:"address"` // host:port
 	InsecurePlaintext bool     `hcl:"insecure_plaintext"`
 	CAFile            string   `hcl:"ca_file"`          // file:///abs/path
+	ServerName        string   `hcl:"server_name"`      // name verified in the certificate, tls only
 	ClientCertFile    string   `hcl:"client_cert_file"` // file:///abs/path
 	ClientKeyFile     string   `hcl:"client_key_file"`  // file:///abs/path
 	AllowPrivateCIDRs []string `hcl:"allow_private_cidrs"`
@@ -168,7 +172,7 @@ func (c *SyslogSinkTypeConfig) Validate() error {
 		if !c.InsecurePlaintext {
 			return netSinkErr("plaintext syslog (tcp, udp) requires insecure_plaintext = true")
 		}
-		if c.CAFile != "" || c.ClientCertFile != "" || c.ClientKeyFile != "" {
+		if c.CAFile != "" || c.ServerName != "" || c.ClientCertFile != "" || c.ClientKeyFile != "" {
 			return netSinkErr("tls options require network tls")
 		}
 	default:
@@ -178,6 +182,9 @@ func (c *SyslogSinkTypeConfig) Validate() error {
 		return netSinkErr("syslog address must be host:port")
 	} else if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
 		return netSinkErr("syslog address port must be a number from 1 to 65535")
+	}
+	if c.ServerName != "" && (len(c.ServerName) > 253 || !serverNameRe.MatchString(c.ServerName)) {
+		return netSinkErr("syslog server_name must be a host name")
 	}
 	if c.CAFile != "" {
 		if err := validateFileRef("syslog ca_file", c.CAFile); err != nil {
