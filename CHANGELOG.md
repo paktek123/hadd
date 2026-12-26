@@ -106,6 +106,7 @@ None in this release.
 * security: `hadd access-requests` prints the justification in its own indented section, so a long justification can no longer wrap into a line that looks like the `Grants` section. Refs #3.
 * fix: `hadd access-requests` refuses a `-version` that does not fit in 32 bits, or is negative, instead of sending a different number. Refs #3.
 * fix: a runbook parameter `regex` that contains a NUL byte is refused as invalid. Before, it passed validation and the database write failed with an internal error. Refs #89.
+* security: card number masking no longer leaves the end of a card visible when an unrelated number comes just before it. Refs #87.
 
 ## 0.22.3 (2026/12/25)
 
