@@ -135,11 +135,17 @@ func NewHTTP(cfg *event.HTTPSinkTypeConfig, deps Deps) (*Sink, error) {
 	if err != nil {
 		return nil, err
 	}
+	roots := deps.RootCAs
+	if cfg.CAFile != "" {
+		if roots, err = loadCAFile(cfg.CAFile); err != nil {
+			return nil, err
+		}
+	}
 	hs, err := httpsink.New(httpsink.Config{
 		Format:       httpsink.Format(cfg.Format),
 		URL:          cfg.URL,
 		Token:        token,
-		RootCAs:      deps.RootCAs,
+		RootCAs:      roots,
 		Resolver:     deps.Resolver,
 		AllowedCIDRs: prefixes,
 	})
@@ -199,6 +205,20 @@ func readFileRef(ref string) ([]byte, error) {
 	return b, nil
 }
 
+// loadCAFile reads a ca_file reference. A file that cannot be read or holds no
+// certificate fails closed: the system roots are never used in its place.
+func loadCAFile(ref string) (*x509.CertPool, error) {
+	pem, err := readFileRef(ref)
+	if err != nil {
+		return nil, fmt.Errorf("%w: ca_file unavailable", ErrBuild)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pem) {
+		return nil, fmt.Errorf("%w: ca_file has no certificates", ErrBuild)
+	}
+	return pool, nil
+}
+
 // NewSyslog builds the pipeline for a syslog sink. Each entry is wrapped in an
 // RFC 5424 message (local0, info, app "boundary", msgid "event"). An entry
 // that cannot be framed (for example too large for a UDP datagram) is counted
@@ -220,15 +240,9 @@ func NewSyslog(cfg *event.SyslogSinkTypeConfig, deps Deps) (*Sink, error) {
 	}
 	sc := syslogsink.Config{Network: network, Address: cfg.Address, Resolver: deps.Resolver, AllowedCIDRs: prefixes}
 	if cfg.CAFile != "" {
-		pem, err := readFileRef(cfg.CAFile)
-		if err != nil {
-			return nil, fmt.Errorf("%w: ca_file unavailable", ErrBuild)
+		if sc.RootCAs, err = loadCAFile(cfg.CAFile); err != nil {
+			return nil, err
 		}
-		pool := x509.NewCertPool()
-		if !pool.AppendCertsFromPEM(pem) {
-			return nil, fmt.Errorf("%w: ca_file has no certificates", ErrBuild)
-		}
-		sc.RootCAs = pool
 	}
 	if cfg.ClientCertFile != "" {
 		certPEM, err1 := readFileRef(cfg.ClientCertFile)

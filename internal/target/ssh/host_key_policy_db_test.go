@@ -48,8 +48,9 @@ func TestRepository_HostKeyPolicyReadBack(t *testing.T) {
 	repo, err := target.NewRepository(ctx, rw, rw, testKms)
 	require.NoError(t, err)
 
-	for _, n := range []int{0, 1, 16} {
-		t.Run(fmt.Sprintf("%d entries", n), func(t *testing.T) {
+	// 8 keys and 8 cas is the largest policy: the limit is on the two together.
+	for _, n := range []int{0, 1, 8} {
+		t.Run(fmt.Sprintf("%d entries", 2*n), func(t *testing.T) {
 			keys, cas := dbTestKeys(t, n), dbTestKeys(t, n)
 			tgt, err := target.New(ctx, targetssh.Subtype, proj.PublicId, target.WithName(fmt.Sprintf("policy-%d", n)), target.WithDefaultPort(22))
 			require.NoError(t, err)
