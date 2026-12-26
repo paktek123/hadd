@@ -128,6 +128,29 @@ and update or remove its destination.
 With `-scope-id` or `-scope-name`, `authorize-session` treats the value as a
 target name in that scope, not as an alias.
 
+## Which commands take an alias
+
+| Command | Alias | How |
+|---|---|---|
+| `hadd connect` and its subcommands (`connect ssh`, `connect postgres`, ...) | yes | first argument, in place of `-target-id` |
+| `hadd targets read`, `update`, `delete` | yes | first argument, in place of `-id` |
+| `hadd targets add-host-sources`, `set-host-sources`, `remove-host-sources` | yes | first argument, in place of `-id` |
+| `hadd targets add-credential-sources`, `set-credential-sources`, `remove-credential-sources` | yes | first argument, in place of `-id` |
+| `hadd targets authorize-session` | yes | first argument, in place of `-id` |
+| `hadd aliases create target`, `hadd aliases update target` | no | `-destination-id` takes a target id |
+| Grant strings, in `hadd roles add-grants` and `hadd access-requests create -grant` | no | `ids=` takes ids only |
+
+Both forms of one command:
+
+```shell-session
+$ hadd targets read -id ttcp_1234567890
+$ hadd targets read prod-db
+```
+
+Both act on the same target and need the same grants. Grant strings never take
+an alias, because a grant must keep naming the same target after an alias is
+pointed somewhere else.
+
 ## Configuration reference
 
 | Field | CLI flag | Default | Limits | Example |
@@ -148,6 +171,9 @@ target name in that scope, not as an alias.
   gives no access to the target.
 * The controller swaps the alias for the target id before it authorizes the
   request.
+* The audit event of an API request made with an alias holds the target id in
+  the request details, and the fields `alias_id` and `alias_value` for the alias
+  that was used.
 * Alias values are visible in requests and in the alias list. Do not put secrets
   or sensitive information in them.
 
