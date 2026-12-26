@@ -328,6 +328,9 @@ func extraRdpFlagsHandlingFuncImpl(c *RdpCommand, _ *base.FlagSets, opts *[]targ
 	return true
 }
 
-func extraRdpSynopsisFuncImpl(_ *RdpCommand) string {
-	return "Create a rdp-type target (HCP only)"
+func extraRdpSynopsisFuncImpl(c *RdpCommand) string {
+	if c.Func == "update" {
+		return "Update a rdp-type target"
+	}
+	return "Create a rdp-type target"
 }

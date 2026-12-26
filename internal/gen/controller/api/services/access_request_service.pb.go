@@ -381,11 +381,14 @@ func (x *CreateAccessRequestResponse) GetItem() *accessrequests.AccessRequest {
 }
 
 type ApproveAccessRequestRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`            // @gotags: `class:"public" eventstream:"observation"`
-	Version       uint32                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`            // @gotags: `class:"public" eventstream:"observation"`
+	Version uint32                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty" class:"public"` // @gotags: `class:"public"`
+	// duration_seconds, when set, grants access for less time than requested. It
+	// may not be longer than the requested duration. Zero grants what was asked.
+	DurationSeconds uint32 `protobuf:"varint,3,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ApproveAccessRequestRequest) Reset() {
@@ -428,6 +431,13 @@ func (x *ApproveAccessRequestRequest) GetId() string {
 func (x *ApproveAccessRequestRequest) GetVersion() uint32 {
 	if x != nil {
 		return x.Version
+	}
+	return 0
+}
+
+func (x *ApproveAccessRequestRequest) GetDurationSeconds() uint32 {
+	if x != nil {
+		return x.DurationSeconds
 	}
 	return 0
 }
@@ -795,10 +805,11 @@ const file_controller_api_services_v1_access_request_service_proto_rawDesc = "" 
 	"\x04item\x18\x01 \x01(\v29.controller.api.resources.accessrequests.v1.AccessRequestR\x04item\"~\n" +
 	"\x1bCreateAccessRequestResponse\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\x12M\n" +
-	"\x04item\x18\x02 \x01(\v29.controller.api.resources.accessrequests.v1.AccessRequestR\x04item\"G\n" +
+	"\x04item\x18\x02 \x01(\v29.controller.api.resources.accessrequests.v1.AccessRequestR\x04item\"r\n" +
 	"\x1bApproveAccessRequestRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\rR\aversion\"m\n" +
+	"\aversion\x18\x02 \x01(\rR\aversion\x12)\n" +
+	"\x10duration_seconds\x18\x03 \x01(\rR\x0fdurationSeconds\"m\n" +
 	"\x1cApproveAccessRequestResponse\x12M\n" +
 	"\x04item\x18\x01 \x01(\v29.controller.api.resources.accessrequests.v1.AccessRequestR\x04item\"D\n" +
 	"\x18DenyAccessRequestRequest\x12\x0e\n" +
