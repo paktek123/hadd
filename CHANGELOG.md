@@ -7,6 +7,10 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* Access requests: `access_requests { pending_ttl = "1h" }` sets how long a
+  request may wait for a decision before it expires. The default stays 24h; a
+  value that is zero, negative, unparsable or above 7 days stops startup.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes

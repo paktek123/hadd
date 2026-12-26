@@ -20,6 +20,9 @@ type AccessRequestsConfig struct {
 	// MaxTTL caps the approved access duration. Required and positive when
 	// Enabled is true.
 	MaxTTL time.Duration
+	// PendingTTL is how long a request may stay undecided. Zero selects the
+	// default of 24 hours.
+	PendingTTL time.Duration
 }
 
 // maxAccessRequestsTTL is the hard ceiling for access_requests.max_ttl. A larger
@@ -32,7 +35,7 @@ const maxAccessRequestsTTL = 7 * 24 * time.Hour
 // them yet, and accepting a setting that does nothing would give false
 // assurance (enforcement-first).
 var accessRequestsKeys = map[string]bool{
-	"enabled": true, "max_ttl": true, "default_ttl": true, "require_justification": true,
+	"enabled": true, "max_ttl": true, "pending_ttl": true, "default_ttl": true, "require_justification": true,
 }
 
 // accessRequestsUnsupported are keys that parse but are not enforced yet.
@@ -79,6 +82,8 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 	var raw struct {
 		Enabled bool   `hcl:"enabled"`
 		MaxTTL  string `hcl:"max_ttl"`
+		// A pointer, so that an empty value is refused instead of read as absent.
+		PendingTTL *string `hcl:"pending_ttl"`
 	}
 	if err := hcl.DecodeObject(&raw, items[0].Val); err != nil {
 		return nil, fmt.Errorf("access_requests: invalid block: %w", err)
@@ -96,6 +101,19 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 			return nil, fmt.Errorf("access_requests: max_ttl must not exceed %s", maxAccessRequestsTTL)
 		}
 		cfg.MaxTTL = d
+	}
+	if raw.PendingTTL != nil {
+		d, err := time.ParseDuration(*raw.PendingTTL)
+		if err != nil {
+			return nil, fmt.Errorf("access_requests: pending_ttl is not a valid duration")
+		}
+		if d <= 0 {
+			return nil, fmt.Errorf("access_requests: pending_ttl must be greater than zero")
+		}
+		if d > maxAccessRequestsTTL {
+			return nil, fmt.Errorf("access_requests: pending_ttl must not exceed %s", maxAccessRequestsTTL)
+		}
+		cfg.PendingTTL = d
 	}
 	if cfg.Enabled && cfg.MaxTTL == 0 {
 		return nil, fmt.Errorf("access_requests: max_ttl is required when enabled")
