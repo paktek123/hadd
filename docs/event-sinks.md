@@ -228,7 +228,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
-| `address` | syslog | string | required | `host:port` | `logs.example.com:6514` |
+| `address` | syslog | string | required | `host:port`, port a number from 1 to 65535 | `logs.example.com:6514` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
