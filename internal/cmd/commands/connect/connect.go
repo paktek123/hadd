@@ -643,6 +643,10 @@ func (c *Command) Run(args []string) (retCode int) {
 	}
 
 	if c.flagExec != "" {
+		// Released when Run returns, so it also covers the removal of the
+		// credential files below.
+		stopHangup := c.cancelOnHangupForCredentialFiles()
+		defer stopHangup()
 		c.execCmdReturnValue = atomic.NewInt32(0)
 		c.handleExec(clientProxy, passthroughArgs)
 	}
