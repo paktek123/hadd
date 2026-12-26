@@ -28,6 +28,7 @@ func TestHandlerName(t *testing.T) {
 	other := pack(t, &emptypb.Empty{})
 	garbled := &anypb.Any{TypeUrl: ssh.TypeUrl, Value: []byte{0xff}}
 	rules := &services.SessionRuleSets{}
+	plain := pack(t, &services.PlainRelaySessionInput{})
 
 	tests := []struct {
 		name     string
@@ -55,6 +56,11 @@ func TestHandlerName(t *testing.T) {
 		{"kubernetes input ssh endpoint", kube, "ssh://h:22", nil, "", ErrMismatch},
 		{"rules with tcp", nil, "tcp://h:1", rules, "", ErrUnenforced},
 		{"rules with kubernetes", kube, "kubernetes://h:6443", rules, "", ErrUnenforced},
+		{"plain relay tcp", plain, "tcp://h:1", nil, proxy.TcpHandlerName, nil},
+		{"plain relay rdp", plain, "rdp://h:3389", nil, proxy.TcpHandlerName, nil},
+		{"plain relay ssh", plain, "ssh://h:22", nil, proxy.TcpHandlerName, nil},
+		{"plain relay kubernetes", plain, "kubernetes://h:6443", nil, "", ErrMismatch},
+		{"plain relay with rules", plain, "ssh://h:22", rules, "", ErrUnenforced},
 		{"empty endpoint", nil, "", nil, "", ErrEndpoint},
 		{"endpoint without host", nil, "tcp:", nil, "", ErrEndpoint},
 		{"unparsable endpoint", nil, "://", nil, "", ErrEndpoint},
