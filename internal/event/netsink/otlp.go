@@ -46,12 +46,17 @@ func NewOTLP(cfg *event.OTLPSinkTypeConfig, deps Deps) (*Sink, error) {
 	if batch == 0 {
 		batch = BatchSize
 	}
+	prefixes, err := parseCIDRs(cfg.AllowPrivateCIDRs)
+	if err != nil {
+		return nil, err
+	}
 	s, err := otlpsink.New(otlpsink.Config{
-		URL:      cfg.URL,
-		Headers:  headers,
-		Timeout:  timeout,
-		RootCAs:  deps.RootCAs,
-		Resolver: deps.Resolver,
+		URL:          cfg.URL,
+		Headers:      headers,
+		Timeout:      timeout,
+		RootCAs:      deps.RootCAs,
+		Resolver:     deps.Resolver,
+		AllowedCIDRs: prefixes,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: otlp transport", ErrBuild)
