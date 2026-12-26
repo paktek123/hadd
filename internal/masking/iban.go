@@ -3,7 +3,10 @@
 
 package masking
 
-import "regexp"
+import (
+	"bytes"
+	"regexp"
+)
 
 // ibanRe matches an IBAN written without spaces, or in the printed form of
 // groups of four.
@@ -20,16 +23,31 @@ func (ibanDetector) Name() string { return string(KindIBAN) }
 
 func (ibanDetector) Find(b []byte) []Span {
 	var out []Span
-	for _, loc := range ibanRe.FindAllIndex(b, -1) {
+	// Every search starts at the start of b or at a space or the end of a
+	// match, so \b means the same in the slice as in b.
+	for i := 0; i < len(b); {
+		loc := ibanRe.FindIndex(b[i:])
+		if loc == nil {
+			break
+		}
+		start, matchEnd := i+loc[0], i+loc[1]
 		// The printed form can run into a following upper case word, so
 		// trailing groups are dropped until the number checks out.
-		for end := loc[1]; end > loc[0]; {
-			if validIBAN(b[loc[0]:end]) {
-				out = append(out, Span{loc[0], end})
-				break
+		end := matchEnd
+		for end > start && !validIBAN(b[start:end]) {
+			for end--; end > start && b[end] != ' '; end-- {
 			}
-			for end--; end > loc[0] && b[end] != ' '; end-- {
-			}
+		}
+		if end > start {
+			out = append(out, Span{start, end})
+			i = end
+			continue
+		}
+		// The candidate is not an IBAN, but one may start in a later group.
+		if sp := bytes.IndexByte(b[start:matchEnd], ' '); sp >= 0 {
+			i = start + sp
+		} else {
+			i = matchEnd
 		}
 	}
 	return out

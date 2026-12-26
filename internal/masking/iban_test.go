@@ -25,6 +25,11 @@ func TestIBANDetector(t *testing.T) {
 		assert.Equal(t, []string{iban}, found("pay "+iban+" today"), iban)
 		assert.Equal(t, []string{iban}, found(iban+" EUR"), iban)
 	}
+	// An IBAN after another one, or after something that looks like the start
+	// of one, is still found.
+	two := []string{"BE68 5390 0754 7034", "DE89 3704 0044 0532 0130 00"}
+	assert.Equal(t, two, found(two[0]+" "+two[1]))
+	assert.Equal(t, two[1:], found("AB12 "+two[1]))
 	for _, in := range []string{
 		"GB82WEST12345698765433", "gb82west12345698765432", "XGB82WEST12345698765432",
 		"GB82 WEST 1234", "AB12CDEFGHIJKLMNOP",
