@@ -12,7 +12,7 @@ import (
 
 var networkSinkKeys = map[string]map[string]bool{
 	"http": {
-		"url": true, "token": true, "format": true,
+		"url": true, "token": true, "format": true, "ca_file": true,
 		"allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 	"syslog": {
@@ -21,7 +21,7 @@ var networkSinkKeys = map[string]map[string]bool{
 		"allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 	"otlp": {
-		"url": true, "headers": true, "batch_size": true,
+		"url": true, "headers": true, "batch_size": true, "ca_file": true,
 		"timeout": true, "delivery_guarantee": true,
 	},
 }

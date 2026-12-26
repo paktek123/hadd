@@ -44,6 +44,7 @@ type HTTPSinkTypeConfig struct {
 	URL               string   `hcl:"url"`
 	Token             string   `hcl:"token"` // env://NAME or file:///abs/path
 	Format            string   `hcl:"format"`
+	CAFile            string   `hcl:"ca_file"` // file:///abs/path, replaces the system roots
 	AllowPrivateCIDRs []string `hcl:"allow_private_cidrs"`
 	DeliveryGuarantee string   `hcl:"delivery_guarantee"`
 }
@@ -137,6 +138,11 @@ func (c *HTTPSinkTypeConfig) Validate() error {
 	}
 	if err := validateSecretRef("http token", c.Token); err != nil {
 		return err
+	}
+	if c.CAFile != "" {
+		if err := validateFileRef("http ca_file", c.CAFile); err != nil {
+			return err
+		}
 	}
 	switch c.Format {
 	case HTTPFormatHEC, HTTPFormatJSON:
