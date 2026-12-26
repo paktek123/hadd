@@ -22,7 +22,7 @@ func TestKubernetesSessionLookup(t *testing.T) {
 	stored, err := target.New(ctx, kubernetes.Subtype, "p_1234567890", target.WithName("n"))
 	require.NoError(t, err)
 	lookup := func(context.Context, string) (target.Target, error) { return stored, nil }
-	good := &session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "tcp://example.com:6443"}
+	good := &session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "kubernetes://example.com:6443"}
 
 	info, found, err := (&kubernetesSessionLookup{sess: good, lookup: lookup}).LookupKubernetesTarget(ctx, "s_1")
 	require.NoError(t, err)
@@ -39,7 +39,8 @@ func TestKubernetesSessionLookup(t *testing.T) {
 		"lookup error": {good, func(context.Context, string) (target.Target, error) {
 			return nil, errors.New("canary-secret")
 		}, "s_1"},
-		"userinfo":   {&session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "tcp://u:p@example.com:6443"}, lookup, "s_1"},
+		"userinfo":   {&session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "kubernetes://u:p@example.com:6443"}, lookup, "s_1"},
+		"tcp scheme": {&session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "tcp://example.com:6443"}, lookup, "s_1"},
 		"bad scheme": {&session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "http://example.com:6443"}, lookup, "s_1"},
 		"nil target": {good, func(context.Context, string) (target.Target, error) { return nil, nil }, "s_1"},
 	} {
@@ -53,7 +54,7 @@ func TestKubernetesSessionLookup(t *testing.T) {
 func TestKubernetesContextFor(t *testing.T) {
 	t.Parallel()
 	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
-	kube := &session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "tcp://example.com:6443"}
+	kube := &session.Session{PublicId: "s_1", TargetId: "tkube_1", Endpoint: "kubernetes://example.com:6443"}
 	failing := &workerServiceServer{kubernetesTargetRepoFn: func(...target.Option) (*target.Repository, error) {
 		return nil, errors.New("canary-secret")
 	}}

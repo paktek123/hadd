@@ -41,6 +41,20 @@ func rejectUnknownNetworkSinkKeys(sink ast.Node) error {
 		if outside && len(obj.List.Filter(block).Items) > 0 {
 			return fmt.Errorf("sink %q: delivery_guarantee must be set inside the %q block", block, block)
 		}
+		if len(obj.List.Filter(block).Items) > 0 {
+			// The same holds for every other key of the block. `format` is
+			// also a key of the sink itself.
+			var misplaced []string
+			for k := range allowed {
+				if k != "format" && len(obj.List.Filter(k).Items) > 0 {
+					misplaced = append(misplaced, k)
+				}
+			}
+			if len(misplaced) > 0 {
+				sort.Strings(misplaced)
+				return fmt.Errorf("sink %q: keys %v must be set inside the %q block", block, misplaced, block)
+			}
+		}
 		for _, item := range obj.List.Filter(block).Items {
 			inner, ok := item.Val.(*ast.ObjectType)
 			if !ok {
