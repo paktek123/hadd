@@ -319,7 +319,10 @@ func (c *Command) Run(args []string) (retCode int) {
 
 	switch {
 	case alias != "":
-		if c.flagTargetId != "" && (c.flagTargetName != "" || c.FlagScopeId != "" || c.FlagScopeName != "") {
+		// The alias must not silently win over another way of naming the
+		// session. A scope alone is not refused: it may come from the
+		// environment.
+		if c.flagTargetId != "" || c.flagTargetName != "" || c.flagAuthzToken != "" {
 			c.PrintCliError(errors.New("Cannot specify a Target alias and also other lookup parameters"))
 			return base.CommandUserError
 		}
