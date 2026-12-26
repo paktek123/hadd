@@ -47,6 +47,15 @@ fork, which is independent of HashiCorp.
 * access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3).
 * docs: a page on referring to targets by alias, with CLI and API examples (Refs #671).
 * cli: giving a target alias together with `-id`, `-target-id`, `-target-name` or `-authz-token` is now refused; one of them used to win silently (Refs #671).
+* docs: the README lists the HashiCorp Vault releases that CI tests (Vault 2.2.3). A test fails when the README table and `internal/credential/vaultversions/versions.txt` differ. Refs #688, #672.
+* worker: a worker with a `bsr` KMS now builds the ssh recording spec provider. Recording is still refused: there is no finalizer, and the controller does not yet send the credential metadata a recording needs. Refs #713.
+* security: the worker refuses a session for which the controller sent no session input, instead of relaying `tcp://`, `rdp://` and `ssh://` sessions as plain TCP. Upgrade controllers before workers. (#691)
+* worker: add the production ssh recording finalizer (validate, upload, then remove scratch data). The worker does not build it yet, because there is no production bucket source, so recording stays refused. Refs #714.
+* cli: the help of `hadd connect` and of the `hadd targets` commands shows how to give a target alias in place of the target id. Refs #671.
+* docs: a proposal for where the web UI source lives, with the license of `boundary-ui` at the pinned commit (`docs/rfc/ui-source.md`). Refs #670.
+* security: a `policy_engine`, `access_requests` or `notifier` block written inside `controller`, `worker` or `events` now stops startup with an error. Before, it was ignored, so for example no external authorizer ran. Refs #3.
+* security: the syslog TLS sink no longer counts a batch as delivered when the collector rejects the connection after the handshake, for example over a missing client certificate. Each TLS batch now waits up to one second for the collector to close. Refs #54.
+* security: `hadd access-requests` prints the justification in its own indented section, so a long justification can no longer wrap into a line that looks like the `Grants` section. Refs #3.
 * fix: `hadd access-requests` refuses a `-version` that does not fit in 32 bits, or is negative, instead of sending a different number. Refs #3.
 
 ## 0.22.3 (2026/12/25)
