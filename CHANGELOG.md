@@ -57,6 +57,9 @@ fork, which is independent of HashiCorp.
 * security: the syslog TLS sink no longer counts a batch as delivered when the collector rejects the connection after the handshake, for example over a missing client certificate. Each TLS batch now waits up to one second for the collector to close. Refs #54.
 * security: `hadd access-requests` prints the justification in its own indented section, so a long justification can no longer wrap into a line that looks like the `Grants` section. Refs #3.
 * fix: `hadd access-requests` refuses a `-version` that does not fit in 32 bits, or is negative, instead of sending a different number. Refs #3.
+* test: `TestRotationTicking` waits for the worker's first credential rotation
+  instead of sleeping for a fixed time, so a slow or unlucky timer no longer
+  fails it.
 
 ## 0.22.3 (2026/12/25)
 
