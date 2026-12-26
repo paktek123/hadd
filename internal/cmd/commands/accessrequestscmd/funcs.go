@@ -76,6 +76,12 @@ func extraFlagsFuncImpl(c *Command, set *base.FlagSets, f *base.FlagSet) {
 }
 
 func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]accessrequests.Option) bool {
+	// The generated code converts the version to 32 bits. Refuse a value that
+	// would silently become a different version.
+	if c.Command != nil && (c.FlagVersion < 0 || c.FlagVersion > math.MaxUint32) {
+		c.PrintCliError(fmt.Errorf("version must be between 0 and %d", uint32(math.MaxUint32)))
+		return false
+	}
 	if c.flagJustification != "" {
 		*opts = append(*opts, accessrequests.WithJustification(c.flagJustification))
 	}
