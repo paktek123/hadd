@@ -55,6 +55,8 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		Clock:    accessrequest.SystemClock{},
 		NewId:    func() (string, error) { return db.NewPublicId(ctx, "ar") },
 		Notifier: notifier,
+
+		DefaultDuration: ar.DefaultTTL,
 	})
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "service could not be built")
