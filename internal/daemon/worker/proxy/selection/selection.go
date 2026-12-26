@@ -19,6 +19,7 @@ import (
 // Refusals. They carry no session content.
 var (
 	ErrEndpoint     = errors.New("selection: session endpoint is unusable")
+	ErrNoInput      = errors.New("selection: the controller sent no session input")
 	ErrUnknownInput = errors.New("selection: unknown or malformed session input")
 	ErrMismatch     = errors.New("selection: session input and endpoint do not agree")
 	ErrUnenforced   = errors.New("selection: no handler enforces a feature the session requires")
@@ -26,7 +27,7 @@ var (
 
 // Input is what the controller told the worker about one session.
 type Input struct {
-	// ProtocolContext is the session input, nil when none was sent.
+	// ProtocolContext is the session input. A session without one is refused.
 	ProtocolContext *anypb.Any
 	// Endpoint is the session endpoint URL.
 	Endpoint string
@@ -57,18 +58,14 @@ func HandlerName(in Input) (string, error) {
 	var name, scheme string
 	switch pc := in.ProtocolContext; {
 	case pc == nil:
-		// No session input: a plain relay. It enforces nothing, so it is only
-		// for the target types that need nothing enforced. Host key policy and
-		// recording travel inside the ssh session input, so the controller must
-		// send one whenever either is set.
-		switch u.Scheme {
-		case "tcp", "rdp", "ssh":
-			name, scheme = proxy.TcpHandlerName, u.Scheme
-		default:
-			return "", ErrMismatch
-		}
+		// The controller sends an explicit input for every session, so a
+		// missing one is never taken to mean a plain relay.
+		return "", ErrNoInput
 	case pc.MessageIs(&services.PlainRelaySessionInput{}):
-		// An explicit plain relay. Like a missing input it enforces nothing.
+		// An explicit plain relay. It enforces nothing, so it is only for the
+		// target types that need nothing enforced. Host key policy and recording
+		// travel inside the ssh session input, so the controller must send that
+		// input whenever either is set.
 		if pc.UnmarshalTo(&services.PlainRelaySessionInput{}) != nil {
 			return "", ErrUnknownInput
 		}
