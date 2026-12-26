@@ -68,6 +68,7 @@ fork, which is independent of HashiCorp.
 * feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
 * `hadd connect kube` has a `-namespace` flag that sets the default namespace of the Kubernetes client. An invalid name is refused. Refs #22.
 * masking: a rule can select a `us_ssn` detector for US Social Security numbers. Masking rules are not configurable yet. Refs #87.
+* feat: library parsing the SCIM `eq` filter and refusing every other form. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
