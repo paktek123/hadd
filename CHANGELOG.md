@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* scim: add parsing of the PatchOp that activates or deactivates a user, refusing what it can not apply in full. Library only. Refs #42.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
