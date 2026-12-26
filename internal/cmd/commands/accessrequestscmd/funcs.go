@@ -245,7 +245,7 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 	// section so that wrapping can never start one of its lines at the column of
 	// a section header.
 	if item.Justification != "" {
-		ret = append(ret, "", "  Justification:", "    "+stripControlChars(item.Justification))
+		ret = append(ret, "", "  Justification:", "    "+stripControlChars(oneLine(item.Justification)))
 	}
 	if len(item.Grants) > 0 {
 		ret = append(ret, "", "  Grants:")
@@ -266,4 +266,10 @@ func stripControlChars(in string) string {
 		}
 		return r
 	}, in)
+}
+
+// oneLine turns line breaks and tabs into spaces, so that removing control
+// characters afterwards does not join words together.
+func oneLine(in string) string {
+	return strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(in)
 }
