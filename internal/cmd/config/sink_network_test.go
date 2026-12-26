@@ -94,3 +94,12 @@ http { url = "https://siem.example.com/CANARYPATH"
 		})
 	}
 }
+
+// The refusal must say which key is misplaced and which block it belongs in.
+func TestParse_NetworkSinkMisplacedKeyMessage(t *testing.T) {
+	_, err := Parse(eventsHCL(`type = "syslog"
+ca_file = "/etc/hadd/ca.pem"
+syslog { address = "logs.example.com:6514" }`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `keys [ca_file] must be set inside the "syslog" block`)
+}
