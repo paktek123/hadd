@@ -15,8 +15,8 @@ import (
 // SetRecordingBucketRepos makes LookupSession read the recording bucket from
 // stored state. It is called once, before the service is registered. Missing
 // factories leave the default, which returns no bucket.
-func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.RepositoryFactory, buckets common.PluginStorageBucketRepoFactory) {
-	if targets == nil || buckets == nil || ws.sessionRepoFn == nil || ws.serversRepoFn == nil {
+func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.RepositoryFactory, buckets common.PluginStorageBucketRepoFactory, plugins common.PluginRepoFactory) {
+	if targets == nil || buckets == nil || plugins == nil || ws.sessionRepoFn == nil || ws.serversRepoFn == nil {
 		return
 	}
 	states := func(ctx context.Context, workerId string) (map[string]*plugin.StorageBucketCredentialState, error) {
@@ -40,7 +40,11 @@ func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.Repository
 			if err != nil {
 				return nil, err
 			}
-			src, err := newRepoRecordingBucketSource(ctx, repo, states, workerId)
+			pluginRepo, err := plugins()
+			if err != nil {
+				return nil, err
+			}
+			src, err := newRepoRecordingBucketSource(ctx, repo, pluginRepo, states, workerId)
 			if err != nil {
 				return nil, err
 			}

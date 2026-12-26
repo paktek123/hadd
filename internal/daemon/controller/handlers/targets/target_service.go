@@ -1180,6 +1180,9 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		ConnectionLimit:   t.GetSessionConnectionLimit(),
 		DefaultClientPort: t.GetDefaultClientPort(),
 	}
+	if err := setSessionTLSTrust(ctx, t, sad); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
 	marshaledSad, err := proto.Marshal(sad)
 	if err != nil {
 		return nil, err

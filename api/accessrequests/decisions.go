@@ -27,8 +27,8 @@ func (n AccessRequestUpdateResult) GetItem() *AccessRequest { return n.Item }
 // GetResponse returns the raw API response.
 func (n AccessRequestUpdateResult) GetResponse() *api.Response { return n.response }
 
-// The create options below are for Create only; passing them to a decision call
-// sends them in its body, where the server ignores or rejects them.
+// The options below set create fields. Of these, only WithDurationSeconds also
+// applies to a decision: on Approve it shortens the access granted.
 
 // WithJustification sets the free-text justification on a create request.
 func WithJustification(in string) Option {
@@ -40,7 +40,8 @@ func WithGrants(in []string) Option {
 	return func(o *options) { o.postMap["grants"] = in }
 }
 
-// WithDurationSeconds sets the requested access duration on a create request.
+// WithDurationSeconds sets the requested access duration on a create request,
+// or a shorter one on an approval.
 func WithDurationSeconds(in uint32) Option {
 	return func(o *options) { o.postMap["duration_seconds"] = in }
 }

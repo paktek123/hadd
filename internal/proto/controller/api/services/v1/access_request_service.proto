@@ -125,6 +125,9 @@ message CreateAccessRequestResponse {
 message ApproveAccessRequestRequest {
   string id = 1; // @gotags: `class:"public" eventstream:"observation"`
   uint32 version = 2; // @gotags: `class:"public"`
+  // duration_seconds, when set, grants access for less time than requested. It
+  // may not be longer than the requested duration. Zero grants what was asked.
+  uint32 duration_seconds = 3; // @gotags: `class:"public"`
 }
 
 message ApproveAccessRequestResponse {
