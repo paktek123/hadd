@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes

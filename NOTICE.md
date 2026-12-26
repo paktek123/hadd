@@ -25,6 +25,7 @@ files in:
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
 - `internal/masking`
 - `internal/guardrails`
+- `internal/dbaudit`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/notify` (including `slack` and `teams`)
