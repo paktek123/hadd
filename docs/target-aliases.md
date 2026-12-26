@@ -77,7 +77,8 @@ The delete operation completed successfully.
 
 ### Use an alias
 
-Give the alias as the first argument, before any flag:
+Give the alias as the first argument, before any flag. The alias takes the place
+of the target id, so do not combine it with `-id`, `-name` or a scope flag:
 
 ```shell-session
 $ hadd targets read prod-db
