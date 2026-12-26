@@ -73,6 +73,9 @@ func copyDownload(f *os.File, r io.Reader, created bool) error {
 // temporary file is closed. A symbolic link is followed, as a direct write
 // would. ok is false when path is not an existing regular file (a device, a
 // FIFO or nothing), which is then opened directly.
+//
+// The rename makes a new file: it is owned by the current user, keeps only the
+// old permission bits, and other hard links of the old file keep the old bytes.
 func replaceRegularFile(path string) (f *os.File, commit func() error, ok bool, err error) {
 	target, err := filepath.EvalSymlinks(path)
 	if err != nil {
