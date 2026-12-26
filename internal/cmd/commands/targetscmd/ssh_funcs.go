@@ -341,6 +341,9 @@ func extraSshFlagsHandlingFuncImpl(c *SshCommand, _ *base.FlagSets, opts *[]targ
 	return true
 }
 
-func extraSshSynopsisFuncImpl(_ *SshCommand) string {
-	return "Create a ssh-type target (HCP only)"
+func extraSshSynopsisFuncImpl(c *SshCommand) string {
+	if c.Func == "update" {
+		return "Update a ssh-type target"
+	}
+	return "Create a ssh-type target"
 }
