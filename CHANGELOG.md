@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* security: `hadd connect mysql` quotes and escapes a brokered password in the option file, so `#` and backslashes no longer change it, and refuses a password with a line break or NUL, which would have added options to the file. ([issue #796](https://github.com/paktek123/hadd/issues/796))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
