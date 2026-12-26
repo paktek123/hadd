@@ -134,10 +134,28 @@ func (s *Service) Create(ctx context.Context, actor Actor, scopeId string, grant
 // requester, must hold ApproveAction and every requested grant, and the grants
 // must still match the hash recorded at creation.
 func (s *Service) Approve(ctx context.Context, actor Actor, id string) (Request, error) {
+	return s.ApproveFor(ctx, actor, id, 0)
+}
+
+// ApproveFor is Approve with an approver-chosen limit on how long access
+// lasts. Zero grants the requested duration. A limit can only shorten it: a
+// negative or longer one is refused and nothing changes. The request keeps the
+// requested Duration; ExpiresAt carries the shorter end.
+func (s *Service) ApproveFor(ctx context.Context, actor Actor, id string, limit time.Duration) (Request, error) {
 	return s.decide(ctx, id, NotifyApproved, func(r Request, now time.Time) (Request, Event, error) {
 		out, err := RecordApproval(r, ApproverContext(actor), now, s.cfg.Policy, s.cfg.Options...)
 		if err != nil {
 			return r, Event{}, err
+		}
+		switch {
+		case limit < 0:
+			return r, Event{}, fmt.Errorf("%w: duration must be positive", ErrInvalidInput)
+		case limit > r.Duration:
+			return r, Event{}, ErrDurationTooLong
+		case limit > 0:
+			if end := now.Add(limit); end.Before(out.ExpiresAt) {
+				out.ExpiresAt = end
+			}
 		}
 		ev, err := NewApproveEvent(out)
 		return out, ev, err

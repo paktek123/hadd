@@ -7,6 +7,10 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* Access requests: `access-requests approve -duration-seconds` (API field
+  `duration_seconds`) grants access for less time than was requested. A longer
+  value is refused.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
