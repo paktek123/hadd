@@ -193,6 +193,10 @@ func compileParam(p Parameter) (compiledParam, error) {
 	}
 	switch p.Type {
 	case TypeString:
+		// A NUL byte compiles but cannot be stored.
+		if strings.ContainsRune(p.Regex, 0) {
+			return cp, fmt.Errorf("runbook: parameter %q has an invalid RE2 regex", p.Name)
+		}
 		if p.Regex == "" || len(p.Regex) > MaxRegexLen {
 			return cp, fmt.Errorf("runbook: string parameter %q needs a regex of at most %d bytes", p.Name, MaxRegexLen)
 		}

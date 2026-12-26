@@ -32,6 +32,16 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Policy engine configuration | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
+## HashiCorp Vault compatibility
+
+hadd's Vault credential stores and libraries are tested in CI against these Vault releases. Other releases may work but are not tested.
+
+| Server | Tested version | Behaviour changes |
+|---|---|---|
+| `vault` | 2.2.3 | None found: the existing Vault tests passed without changes. A few tests start an older release of their own (1.12.2 or 1.20.0) for the case they cover; that does not make those releases supported. |
+
+The list lives in [internal/credential/vaultversions/versions.txt](internal/credential/vaultversions/versions.txt), and a test fails when this table and the list differ.
+
 ## Build and test
 
 You need the Go version in [.go-version](.go-version).
