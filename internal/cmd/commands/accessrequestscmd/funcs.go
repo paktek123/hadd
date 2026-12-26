@@ -215,9 +215,6 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 	if item.DurationSeconds != 0 {
 		nonAttributeMap["Duration Seconds"] = item.DurationSeconds
 	}
-	if item.Justification != "" {
-		nonAttributeMap["Justification"] = stripControlChars(item.Justification)
-	}
 	if item.DecidedBy != "" {
 		nonAttributeMap["Decided By"] = item.DecidedBy
 	}
@@ -236,6 +233,12 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 		"",
 		"Access request information:",
 		base.WrapMap(2, maxLength+2, nonAttributeMap),
+	}
+	// The justification is the requester's own text. It gets its own indented
+	// section so that wrapping can never start one of its lines at the column of
+	// a section header.
+	if item.Justification != "" {
+		ret = append(ret, "", "  Justification:", "    "+stripControlChars(item.Justification))
 	}
 	if len(item.Grants) > 0 {
 		ret = append(ret, "", "  Grants:")
