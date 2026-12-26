@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * test: `TestRotationTicking` waits for the worker's first credential rotation instead of sleeping for a fixed time, so a slow or unlucky timer no longer fails it. Refs #779.
 * security: an access request grant written so that the audit log could not show it (for example `type=Target` or a repeated action) is now refused. Refs #3.
 * fix: a syslog event sink whose port is not a number from 1 to 65535 is now refused at load. Before, the controller started and lost every event sent to that sink. Refs #54.
+* fix: more than 32 `notifier` blocks are refused at load, instead of loading and leaving the access request API unregistered. Refs #90.
 
 ## 0.22.4 (2026/12/26)
 

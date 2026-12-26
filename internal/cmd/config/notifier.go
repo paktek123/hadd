@@ -9,6 +9,7 @@ import (
 
 	"github.com/hashicorp/hcl"
 	"github.com/hashicorp/hcl/hcl/ast"
+	"github.com/paktek123/hadd/internal/notify"
 	"github.com/paktek123/hadd/internal/notify/sender"
 )
 
@@ -98,6 +99,11 @@ func parseNotifiers(root *ast.ObjectList) ([]sender.Destination, error) {
 			}
 		}
 		out = append(out, d)
+	}
+	// The fan-out refuses a longer list, which would leave the access request
+	// API unregistered at run time. Refuse it at load instead.
+	if len(out) > notify.MaxFanOutNotifiers {
+		return nil, fmt.Errorf("at most %d notifier blocks are supported", notify.MaxFanOutNotifiers)
 	}
 	return out, nil
 }
