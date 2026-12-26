@@ -46,7 +46,9 @@ func newMatcher(r Rule) (matcher, error) {
 	m := matcher{id: r.ID, action: r.Action}
 	switch r.Match.Kind {
 	case MatchPrefix:
-		p := r.Match.Pattern
+		// The word boundary is checked below, so trailing space in the pattern
+		// must not ask for a second one ("sudo " has to match "sudo reboot").
+		p := strings.TrimRightFunc(r.Match.Pattern, unicode.IsSpace)
 		m.match = func(s string) bool {
 			if !strings.HasPrefix(s, p) {
 				return false

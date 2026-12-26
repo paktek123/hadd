@@ -6,6 +6,7 @@ package source
 import (
 	"errors"
 	"strings"
+	"unicode"
 )
 
 // ErrInvalidRef is returned for anything but a full lowercase 40-hex commit SHA.
@@ -46,7 +47,7 @@ func ValidatePath(p string) error {
 		return ErrInvalidPath
 	}
 	for _, r := range p {
-		if r < 0x20 || r == 0x7f {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || unicode.Is(unicode.Bidi_Control, r) {
 			return ErrInvalidPath
 		}
 	}

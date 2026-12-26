@@ -1,0 +1,20 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// PlainRelaySessionInput is the explicit statement, carried in the
+// protocol_context of the session authorization, that a session needs nothing
+// enforced by the worker and may be relayed as plain tcp. The controller sends
+// it so that a missing session input can be told apart from this decision. It
+// holds only the ids that bind the session to its connection.
+message PlainRelaySessionInput {
+  // session_id is the id of the authorized session.
+  string session_id = 10;
+  // connection_id is the id of the authorized connection.
+  string connection_id = 20;
+}
