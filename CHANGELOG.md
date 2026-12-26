@@ -50,6 +50,7 @@ fork, which is independent of HashiCorp.
 * docs: the README lists the HashiCorp Vault releases that CI tests (Vault 2.2.3). A test fails when the README table and `internal/credential/vaultversions/versions.txt` differ. Refs #688, #672.
 * worker: a worker with a `bsr` KMS now builds the ssh recording spec provider. Recording is still refused: there is no finalizer, and the controller does not yet send the credential metadata a recording needs. Refs #713.
 * security: the worker refuses a session for which the controller sent no session input, instead of relaying `tcp://`, `rdp://` and `ssh://` sessions as plain TCP. Upgrade controllers before workers. (#691)
+* worker: add the production ssh recording finalizer (validate, upload, then remove scratch data). The worker does not build it yet, because there is no production bucket source, so recording stays refused. Refs #714.
 
 ## 0.22.3 (2026/12/25)
 
