@@ -7,6 +7,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87.
+* security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
 
 ## 0.22.4 (2026/12/26)
 
