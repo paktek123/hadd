@@ -5,6 +5,7 @@ package targetscmd
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"time"
 
@@ -203,6 +204,11 @@ func extraRdpFlagsHandlingFuncImpl(c *RdpCommand, _ *base.FlagSets, opts *[]targ
 				c.UI.Error(fmt.Sprintf("Error parsing %q: %s", c.flagSessionMaxSeconds, err))
 				return false
 			}
+			// Converting a negative or too large value would wrap around.
+			if dur < time.Second || dur.Seconds() > math.MaxUint32 {
+				c.UI.Error(fmt.Sprintf("Error parsing %q: session-max-seconds must be between 1 second and %d seconds", c.flagSessionMaxSeconds, uint64(math.MaxUint32)))
+				return false
+			}
 			final = uint32(dur.Seconds())
 		}
 		*opts = append(*opts, targets.WithSessionMaxSeconds(final))
@@ -322,6 +328,9 @@ func extraRdpFlagsHandlingFuncImpl(c *RdpCommand, _ *base.FlagSets, opts *[]targ
 	return true
 }
 
-func extraRdpSynopsisFuncImpl(_ *RdpCommand) string {
-	return "Create a rdp-type target (HCP only)"
+func extraRdpSynopsisFuncImpl(c *RdpCommand) string {
+	if c.Func == "update" {
+		return "Update a rdp-type target"
+	}
+	return "Create a rdp-type target"
 }

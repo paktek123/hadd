@@ -70,7 +70,13 @@ func BuildEmailMessage(p EmailMessageParams, kind notify.Kind, requestID string,
 	base := strings.TrimRight(u.String(), "/")
 	link := base + "/access-requests/" + requestID
 	at = at.UTC()
-	msgID := fmt.Sprintf("<%s.%s.%d@%s>", kind, requestID, at.Unix(), u.Hostname())
+	// An IPv6 address is only allowed after the @ as a domain literal.
+	idHost := u.Hostname()
+	if strings.Contains(idHost, ":") {
+		idHost, _, _ = strings.Cut(idHost, "%")
+		idHost = "[IPv6:" + idHost + "]"
+	}
+	msgID := fmt.Sprintf("<%s.%s.%d@%s>", kind, requestID, at.Unix(), idHost)
 
 	var b strings.Builder
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
