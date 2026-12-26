@@ -33,6 +33,7 @@ fork, which is independent of HashiCorp.
 * event sinks: a network sink key written next to the `syslog`, `otlp` or `http` block instead of inside it now fails the config load; it used to be ignored (Refs #54).
 * event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54).
 * netguard: an IPv6 address with a zone no longer slips past the blocked address ranges (Refs #90).
+* netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54).
 
 ## 0.22.3 (2026/12/25)
 
