@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 
+	apiproxy "github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/targets"
 )
 
@@ -68,17 +69,19 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 		return nil, errors.New("brokered kubernetes credentials require the https scheme")
 	}
 
-	host := f.flagKubeHost
-	if host == "" && endpoint != "" {
+	// -host wins, then the name in a brokered kubeconfig, then the endpoint
+	// host.
+	var endpointHost string
+	if f.flagKubeHost == "" && endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
 			return nil, errors.New("error parsing endpoint URL")
 		}
-		host = u.Hostname()
+		endpointHost = u.Hostname()
 	}
-	host = strings.TrimSuffix(host, "/")
+	host := strings.TrimSuffix(f.flagKubeHost, "/")
 
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host)
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, endpointHost)
 	if err != nil {
 		return nil, err
 	}
@@ -100,4 +103,37 @@ func requireKubeconfigForKubernetesTarget(targetType string, in *kubeExecInputs)
 		return nil
 	}
 	return errors.New("the kubernetes target session carries no usable brokered json credential; refusing to connect without it")
+}
+
+// dropUsedCredential removes the credential that went into the kubeconfig, so
+// that it is not printed. A secret with extra keys, such as a token next to a
+// password, is parsed as a password or key credential rather than as an
+// unspecified one, so every class is checked.
+func dropUsedCredential(creds apiproxy.Credentials, used *targets.SessionCredential) apiproxy.Credentials {
+	if used == nil {
+		return creds
+	}
+	kept := creds.Unspecified[:0:0]
+	for _, u := range creds.Unspecified {
+		if u != used {
+			kept = append(kept, u)
+		}
+	}
+	creds.Unspecified = kept
+	for i := range creds.UsernamePassword {
+		if creds.UsernamePassword[i].Raw == used {
+			creds.UsernamePassword[i].Consumed = true
+		}
+	}
+	for i := range creds.Password {
+		if creds.Password[i].Raw == used {
+			creds.Password[i].Consumed = true
+		}
+	}
+	for i := range creds.SshPrivateKey {
+		if creds.SshPrivateKey[i].Raw == used {
+			creds.SshPrivateKey[i].Consumed = true
+		}
+	}
+	return creds
 }
