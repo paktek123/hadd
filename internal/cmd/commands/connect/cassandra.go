@@ -83,6 +83,9 @@ func (m *cassandraFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.C
 		}
 
 		if password != "" {
+			if err := checkCqlshPassword(password); err != nil {
+				return nil, nil, proxy.Credentials{}, err
+			}
 			passfile, err := os.CreateTemp("", "*")
 			if err != nil {
 				return nil, nil, proxy.Credentials{}, fmt.Errorf("Error saving cassandra password to tmp file: %w", err)

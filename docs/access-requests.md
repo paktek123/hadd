@@ -114,6 +114,27 @@ The API answers `InvalidArgument` with
 such as `ids=ttcp_1234567890;type=target;actions=authorize-session,read` gets
 `accessrequest: not yet supported: grants[0] actions must be exactly authorize-session`.
 
+Instead of writing the grant, name a target with `-target`, by its id or by a
+[target alias](target-aliases.md). `-target` may be repeated and combined with
+`-grant`. Each value adds the grant
+`ids=<target id>;type=target;actions=authorize-session`:
+
+```
+$ hadd access-requests create -scope-id p_1234567890 -target prod-db -duration-seconds 1h
+alias prod-db -> ttcp_1234567890
+```
+
+The command resolves the alias on your machine with your own token, prints the
+`alias ... -> ...` line to stderr and sends only the target id. The request, the
+approver and the audit log hold the id, so repointing the alias later changes
+nothing. Resolving needs permission to read the target. An unknown alias, an
+alias with no destination and a failed lookup all stop the command before any
+request is sent, with the same message:
+`Unable to resolve -target to a target id. Check the alias and your permission to read the target.`
+A grant string given to `-target` is refused with
+`-target takes one target id or target alias; use -grant for grant strings`.
+An alias inside a `-grant` value is not resolved.
+
 `-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
@@ -131,8 +152,20 @@ $ hadd access-requests list -scope-id p_1234567890 -format json
 
 A requester sees only their own requests. A caller who holds the approve grant
 for the scope sees every request in it. A request the caller may not see
-is reported as `access request not found`. `list` takes exactly one scope;
-`-recursive` is refused with `a single scope id is required`.
+is reported as `access request not found`.
+
+To see the requests of many projects at once, list recursively from an
+organisation or from `global`:
+
+```
+$ hadd access-requests list -scope-id o_1234567890 -recursive
+$ hadd access-requests list -scope-id global -recursive -filter '"/item/state" == "pending"'
+```
+
+Only projects where you hold the `list` grant appear, and in each one the same
+rule applies: all requests if you hold `approve` there, otherwise your own. The
+result is `forbidden` when no scope under the given one may be listed. The
+table output shows each request's scope id.
 
 `list` accepts `-filter`, an expression over the fields of each item, for
 example `-filter '"/item/state" == "pending"'`. An expression that cannot be
@@ -146,6 +179,21 @@ $ hadd access-requests deny    -id ar_1234567890
 $ hadd access-requests cancel  -id ar_1234567890
 $ hadd access-requests approve -id ar_1234567890 -version 1
 ```
+
+An approver who wants to grant less time than was asked passes
+`-duration-seconds` to `approve`:
+
+```
+$ hadd access-requests approve -id ar_1234567890 -duration-seconds 30m
+```
+
+It can only shorten: a value longer than the requested duration is refused with
+`invalid request` and the request stays `pending`. `duration_seconds` on the
+request keeps the requested value; `expiration_time` shows when access ends.
+The API field is `duration_seconds` on approve and the SDK option is
+`accessrequests.WithDurationSeconds`. A controller older than this option
+ignores the field and approves the full duration; the CLI reports that as an
+error, and direct API callers should check `expiration_time`.
 
 Without `-version` the command reads the request first and sends the version
 it read (check and set). With `-version`, the value must equal the current
@@ -224,24 +272,54 @@ The optional `access_requests` block is parsed at startup
 access_requests {
   enabled = true
   max_ttl = "8h"
+  # An unanswered request lapses after an hour (default 24h).
+  pending_ttl = "1h"
 }
 ```
 
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
 | `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
-| `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the requested duration: a longer one is refused at create (`invalid request`), and again at approve. | `"8h"` |
+| `max_ttl` | duration string | none | Required when `enabled` is `true`; at least 1 second; at most 7 days. Caps the requested duration: a longer one is refused at create (`invalid request`), and again at approve. | `"8h"` |
+| `default_ttl` | duration string | none | Whole seconds, at least 1s, at most `max_ttl`. Used when a request names no duration. | `"1h"` |
+| `pending_ttl` | duration string | `"24h"` | Greater than zero; at most 7 days. A request not decided within it can no longer be approved, denied or cancelled, and is marked `expired`. | `"1h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
 `access_requests: max_ttl is required when enabled`,
 `access_requests: max_ttl must be greater than zero`,
-`access_requests: max_ttl must not exceed 168h0m0s`, and
+`access_requests: max_ttl must be at least 1s`,
+`access_requests: max_ttl must not exceed 168h0m0s`,
+`access_requests: pending_ttl is not a valid duration`,
+`access_requests: pending_ttl must be greater than zero`,
+`access_requests: pending_ttl must not exceed 168h0m0s`, and
 `access_requests: keys [...] are not yet supported (no enforcement exists)` for
-`default_ttl` and `require_justification`.
+`require_justification` (a justification is always required).
+
+With `default_ttl`, a request that names no duration gets that duration:
+
+```hcl
+access_requests {
+  enabled     = true
+  max_ttl     = "8h"
+  default_ttl = "1h"
+}
+```
+
+```
+$ hadd access-requests create -scope-id p_1234567890 \
+    -grant 'ids=ttcp_1234567890;type=target;actions=authorize-session' \
+    -justification 'incident 42'
+```
+
+The request shows `Duration Seconds: 3600`. Without `default_ttl` the same
+command is refused. A `default_ttl` over `max_ttl` stops startup with
+`access_requests: default_ttl must not exceed max_ttl`, and a value under 1s or
+with a fraction of a second with
+`access_requests: default_ttl must be a whole number of seconds, at least 1s`.
 
 Request limits applied by the service: at most 64 grants, a justification of
 at most 1024 bytes, a positive duration, and a pending request that is not
-decided within 24 hours expires.
+decided within `pending_ttl` (24 hours unless set) expires.
 
 Each controller looks for due requests when it starts and then every minute.
 
@@ -274,17 +352,17 @@ Each controller looks for due requests when it starts and then every minute.
 * A session on a target named by an approved request ends no later than the
   request does, even if a standing grant would also allow it.
 * Revoking does not end a session that was already authorized; it stops new
-  authorizations. No notification is sent for a revoke, and the user who
+  authorizations. A revoke sends a `revoked` notification, and the user who
   revoked is recorded in the audit event.
 * If the API cannot be registered (for example a configured notifier cannot be
   built), approved requests grant nothing until that is fixed. The controller
   writes the system events `access request API not registered` and
   `access request overlay not configured`.
-* `list` takes a single scope; `-recursive` is refused.
+* `list -recursive` is not paginated.
 * Requests are accepted only in project scopes, for grants whose only action is
   `authorize-session`.
 * A grant is written as `ids=...;type=...;actions=...` (`id=` also works), each
   key at most once, with no trailing `;`. A JSON grant, any other key or a
   repeated key is refused as not yet supported.
 * At most 64 grants per request, a justification of at most 1024 bytes.
-* `default_ttl` and `require_justification` are refused at startup.
+* `require_justification` is refused at startup.

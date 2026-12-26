@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"math"
@@ -40,6 +41,8 @@ type SessionInfo struct {
 	Type            string                       `json:"-"`
 	TargetId        string                       `json:"-"`
 	HostId          string                       `json:"-"`
+	CaCertificate   string                       `json:"-"`
+	TlsServerName   string                       `json:"-"`
 	Credentials     []*targets.SessionCredential `json:"credentials,omitempty"`
 }
 
@@ -317,6 +320,14 @@ func (c *Command) Run(args []string) (retCode int) {
 		return base.CommandUserError
 	}
 
+	// Parsing stops at the first argument that is not a flag, so anything left
+	// would be ignored along with every flag after it. Arguments for the client
+	// go after "--".
+	if len(f.Args()) > 0 {
+		c.PrintCliError(errors.New("Unexpected argument; an alias must come first, and client arguments go after --"))
+		return base.CommandUserError
+	}
+
 	if c.flagListenPort < 0 || c.flagListenPort > math.MaxUint16 {
 		c.PrintCliError(errors.New("Invalid listen port supplied"))
 		return base.CommandCliError
@@ -328,13 +339,21 @@ func (c *Command) Run(args []string) (retCode int) {
 	switch {
 	case alias != "":
 		// The alias must not silently win over another way of naming the
-		// session. A scope alone is not refused: it may come from the
-		// environment.
-		if c.flagTargetId != "" || c.flagTargetName != "" || c.flagAuthzToken != "" {
+		// session.
+		var typedScope bool
+		f.Visit(func(fl *flag.Flag) {
+			if fl.Name == "target-scope-id" || fl.Name == "target-scope-name" {
+				typedScope = true
+			}
+		})
+		if typedScope || c.flagTargetId != "" || c.flagTargetName != "" || c.flagAuthzToken != "" {
 			c.PrintCliError(errors.New("Cannot specify a Target alias and also other lookup parameters"))
 			return base.CommandUserError
 		}
 		c.flagTargetId = alias
+		// A scope that was not typed came from the environment. Sending it
+		// would turn alias resolution off on the controller.
+		c.FlagScopeId, c.FlagScopeName = "", ""
 	case c.flagAuthzToken != "":
 		switch {
 		case c.flagTargetId != "":
@@ -438,6 +457,8 @@ func (c *Command) Run(args []string) (retCode int) {
 			Type:            sad.Type,
 			TargetId:        sad.TargetId,
 			HostId:          sad.HostId,
+			CaCertificate:   sad.CaCertificate,
+			TlsServerName:   sad.TlsServerName,
 		}
 
 	default:
@@ -511,6 +532,14 @@ func (c *Command) Run(args []string) (retCode int) {
 		}()
 
 		authzString = sa.AuthorizationToken
+
+		// The target's stored trust material travels in the token.
+		sad, err := sa.GetSessionAuthorizationData()
+		if err != nil {
+			c.PrintCliError(fmt.Errorf("Error decoding session authorization data: %w", err))
+			return base.CommandCliError
+		}
+		c.sessInfo.CaCertificate, c.sessInfo.TlsServerName = sad.CaCertificate, sad.TlsServerName
 	}
 
 	connsLeftCh := make(chan int32)
@@ -814,6 +843,13 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		// file exists and deferred before the cleanup, so it also covers it.
 		stopHangup := cancelOnHangup(c.proxyCancel)
 		defer stopHangup()
+		trust, err := kubeTargetTrust(c.sessInfo.Type, c.sessInfo.CaCertificate, c.sessInfo.TlsServerName)
+		if err != nil {
+			c.PrintCliError(err)
+			c.execCmdReturnValue.Store(int32(2))
+			return
+		}
+		c.trust = trust
 		kubeIn, err := c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Failed to prepare kubeconfig: %w", err))
