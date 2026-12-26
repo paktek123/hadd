@@ -663,7 +663,7 @@ func (r *Repository) resolveQuery(
 	return "", errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("invalid resource type: %v", res))
 }
 
-// PrincipalsForUser returns the sorted ids of the groups userId belongs to and
+// PrincipalsForUser returns the sorted ids of the groups and managed groups userId belongs to and
 // of the roles that apply to it: assigned directly, through a group or a
 // managed group, or to the anonymous and any-authenticated-user principals.
 func (r *Repository) PrincipalsForUser(ctx context.Context, userId string) (groupIds, roleIds []string, err error) {
