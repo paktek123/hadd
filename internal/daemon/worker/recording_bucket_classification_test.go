@@ -23,7 +23,7 @@ func TestRecordingBucketFieldClassification(t *testing.T) {
 	}
 	rb := reflect.TypeOf(services.RecordingBucket{})
 	require.Equal(t, "secret", classOf(rb, "Secret"))
-	for _, f := range []string{"StorageBucketId", "BucketName", "BucketPrefix", "StoragePluginId"} {
+	for _, f := range []string{"StorageBucketId", "BucketName", "BucketPrefix", "StoragePluginId", "StoragePluginName", "BucketAttributes"} {
 		require.Equal(t, "public", classOf(rb, f), f)
 	}
 	resp := reflect.TypeOf(services.LookupSessionResponse{})

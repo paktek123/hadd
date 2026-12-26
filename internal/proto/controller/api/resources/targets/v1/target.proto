@@ -492,6 +492,14 @@ message SessionAuthorizationData {
 
   // Output only. A default port to listen on for client connections.
   uint32 default_client_port = 160 [json_name = "default_client_port"]; // @gotags: `class:"public"`
+
+  // Output only. For kubernetes targets, the PEM CA bundle stored on the
+  // target that the client verifies the API server against.
+  string ca_certificate = 170 [json_name = "ca_certificate"]; // @gotags: `class:"public"`
+
+  // Output only. For kubernetes targets, the TLS server name stored on the
+  // target.
+  string tls_server_name = 180 [json_name = "tls_server_name"]; // @gotags: `class:"public"`
 }
 
 // SessionAuthorization contains all fields related to authorization for a Session. It's in the Targets package because it's returned by a Target's authorize action.
