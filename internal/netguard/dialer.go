@@ -43,6 +43,7 @@ var blockedPrefixes = mustPrefixes(
 	"64:ff9b:1::/48",  // local-use NAT64
 	"2002::/16",       // 6to4: can embed any IPv4 address
 	"100::/64",        // discard-only
+	"fec0::/10",       // deprecated site-local
 	"2001:db8::/32",   // documentation
 )
 
