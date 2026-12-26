@@ -45,6 +45,7 @@ var blockedPrefixes = mustPrefixes(
 	"168.63.129.16/32", // Azure platform endpoint, a public address
 	"192.88.99.0/24",   // deprecated 6to4 relay anycast
 	"100::/64",         // discard-only
+	"fec0::/10",        // deprecated site-local
 	"2001:db8::/32",    // documentation
 )
 

@@ -132,9 +132,9 @@ address or secret reference):
 | `otlp` with `batch_size = 5000` | `otlp batch_size must be between 1 and 1000` |
 | unknown key such as `skip_verify` | the configuration fails to parse |
 
-End-to-end walk-through (use case 1): add the `otlp` sink from the example in
-the configuration section, export `OTLP_TOKEN` in the controller environment and
-start the controller. If the variable is unset, startup fails and no events are
+End-to-end walk-through (use case 1): add the `otlp` sink from the example under
+[Recipes](#recipes-datadog-and-elastic), export `OTLP_AUTHORIZATION`
+(`Bearer <token>`) in the controller environment and start the controller. If the variable is unset, startup fails and no events are
 sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
 and each event is one log record whose `event.type` attribute is the event type.
 
@@ -228,7 +228,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
-| `address` | syslog | string | required | `host:port` | `logs.example.com:6514` |
+| `address` | syslog | string | required | `host:port`, port a number from 1 to 65535 | `logs.example.com:6514` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
@@ -267,8 +267,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
   a rejected token): the batch is dropped and counted at once. Other failures are
   retried first.
-  A network sink includes entries that never reached the queue, such as a
-  syslog message too large for a UDP datagram, so shutdown reports them too.
+- The dropped count of a network sink includes entries that never reached the
+  queue, such as a syslog message too large for a UDP datagram, so shutdown
+  reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.
