@@ -31,9 +31,11 @@ const (
 	SyslogNetworkTCP = "tcp"
 	SyslogNetworkUDP = "udp"
 
-	// HTTPFormatHEC and HTTPFormatJSON are the request body formats.
+	// HTTPFormatHEC, HTTPFormatJSON and HTTPFormatDatadog are the request formats.
 	HTTPFormatHEC  = "hec"
 	HTTPFormatJSON = "json"
+	// HTTPFormatDatadog is the Datadog logs intake format.
+	HTTPFormatDatadog = "datadog"
 )
 
 var secretEnvNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -145,9 +147,9 @@ func (c *HTTPSinkTypeConfig) Validate() error {
 		}
 	}
 	switch c.Format {
-	case HTTPFormatHEC, HTTPFormatJSON:
+	case HTTPFormatHEC, HTTPFormatJSON, HTTPFormatDatadog:
 	default:
-		return netSinkErr(`http format must be "hec" or "json"`)
+		return netSinkErr(`http format must be "hec", "json" or "datadog"`)
 	}
 	if err := validateAllowCIDRs(c.AllowPrivateCIDRs); err != nil {
 		return err

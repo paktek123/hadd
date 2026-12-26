@@ -21,6 +21,7 @@ const (
 	NotifyDenied    NotifyKind = "denied"
 	NotifyCancelled NotifyKind = "cancelled"
 	NotifyExpired   NotifyKind = "expired"
+	NotifyRevoked   NotifyKind = "revoked"
 )
 
 // AuditSink receives the audit event of every transition before the
@@ -62,6 +63,9 @@ type ServiceConfig struct {
 	NotifyTimeout time.Duration
 	Clock         Clock
 	NewId         IDGenerator
+	// DefaultDuration is the duration of a request that names none. Zero means
+	// such a request is refused. It may not exceed Policy.MaxTTL.
+	DefaultDuration time.Duration
 	// Options are the lifecycle limits (pending age, justification length,
 	// grant count). The duration cap is always Policy.MaxTTL.
 	Options []Option
@@ -81,6 +85,9 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	}
 	if cfg.Policy.MaxTTL <= 0 {
 		return nil, fmt.Errorf("%w: max TTL must be positive", ErrInvalidPolicy)
+	}
+	if cfg.DefaultDuration < 0 || cfg.DefaultDuration > cfg.Policy.MaxTTL {
+		return nil, fmt.Errorf("%w: default duration must not exceed max TTL", ErrInvalidPolicy)
 	}
 	opts := append(append([]Option(nil), cfg.Options...), WithMaxDuration(cfg.Policy.MaxTTL))
 	if err := getOpts(opts...).valid(); err != nil {
@@ -109,6 +116,9 @@ func (s *Service) Create(ctx context.Context, actor Actor, scopeId string, grant
 	id, err := s.cfg.NewId()
 	if err != nil {
 		return Request{}, fmt.Errorf("%w: id generation failed", ErrInvalidInput)
+	}
+	if duration == 0 {
+		duration = s.cfg.DefaultDuration
 	}
 	r, err := New(s.cfg.Clock, id, actor.Id, scopeId, grants, justification, duration, s.cfg.Options...)
 	if err != nil {
@@ -174,9 +184,9 @@ func (s *Service) Cancel(ctx context.Context, actor Actor, id string) (Request, 
 
 // Revoke ends an approved request before its expiry, so its grants stop
 // applying to the next authorization decision. The actor must be the requester
-// (giving up their own access) or hold ApproveAction. No notification is sent.
+// (giving up their own access) or hold ApproveAction.
 func (s *Service) Revoke(ctx context.Context, actor Actor, id string) (Request, error) {
-	return s.decide(ctx, id, "", func(r Request, now time.Time) (Request, Event, error) {
+	return s.decide(ctx, id, NotifyRevoked, func(r Request, now time.Time) (Request, Event, error) {
 		if !actor.CanApprove && actor.Id != r.RequesterId {
 			return r, Event{}, ErrApproverNotAuthorized
 		}
@@ -216,7 +226,8 @@ func (s *Service) decide(ctx context.Context, id string, kind NotifyKind, f func
 		n := out
 		// The database keeps no approval row for a cancelled request, so the
 		// reloaded value has no decision time and the notice would be refused.
-		if n.DecidedAt.IsZero() {
+		// A revocation is timed by itself, not by the earlier approval.
+		if n.DecidedAt.IsZero() || kind == NotifyRevoked {
 			n.DecidedAt = next.DecidedAt
 		}
 		s.notify(ctx, kind, n)
