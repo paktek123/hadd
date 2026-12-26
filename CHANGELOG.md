@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* feat: library to generate and match one-time MFA recovery codes, storing only hashes. Password authentication does not use it yet. Refs #50.
 
 ## 0.22.5 (2026/12/26)
 
