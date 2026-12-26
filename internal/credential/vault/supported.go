@@ -29,7 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const DefaultVaultVersion = "1.15.1"
+const DefaultVaultVersion = "2.2.3"
 
 var (
 	vaultRepository    = "hashicorp/vault"

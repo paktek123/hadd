@@ -66,6 +66,12 @@ syslog { address = "logs.example.com:6514"
 		"plaintext syslog": `type = "syslog"
 syslog { network = "tcp"
  address = "logs.example.com:514" }`,
+		"ca_file outside the block": `type = "syslog"
+ca_file = "/etc/hadd/ca.pem"
+syslog { address = "logs.example.com:6514" }`,
+		"timeout outside the block": `type = "otlp"
+timeout = "5s"
+otlp { url = "https://collector.example.com/CANARYPATH" }`,
 		"wildcard cidr": `type = "http"
 http { url = "https://siem.example.com/CANARYPATH"
  token = "env://T"
@@ -87,4 +93,13 @@ http { url = "https://siem.example.com/CANARYPATH"
 			}
 		})
 	}
+}
+
+// The refusal must say which key is misplaced and which block it belongs in.
+func TestParse_NetworkSinkMisplacedKeyMessage(t *testing.T) {
+	_, err := Parse(eventsHCL(`type = "syslog"
+ca_file = "/etc/hadd/ca.pem"
+syslog { address = "logs.example.com:6514" }`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `keys [ca_file] must be set inside the "syslog" block`)
 }

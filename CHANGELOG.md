@@ -27,6 +27,13 @@ fork, which is independent of HashiCorp.
 * security: the runbook lint also catches a shell run by path (`/bin/sh -c`), with `c` grouped with other flags (`sh -ce`) or after several flags. Refs [#89](https://github.com/paktek123/hadd/issues/89)
 * fix: with `-output-curl-string`, approving, denying, cancelling or revoking an access request prints the decision request instead of the version read. Refs [#3](https://github.com/paktek123/hadd/issues/3)
 * security: the worker now picks the proxy handler from the target type and the session input the controller sends, and refuses any session it cannot run with everything enforced. Ssh and kubernetes sessions with session input reach their target only through the worker route. Plain tcp, rdp and ssh sessions are relayed as before. ([#665](https://github.com/paktek123/hadd/issues/665))
+* vault: the credential store and library tests now start a Vault 2.2.3 server (test only, no behaviour change). Vault 2.2 is listed as supported only once CI has passed against it (Refs #688).
+* kubernetes targets: the controller now accepts the `kubernetes://` session endpoint when it builds the worker session input, so a session on a target with stored TLS trust material is relayed by the kubernetes handler. It used to expect `tcp://` and refused every kubernetes session. The API does not accept the trust material yet (Refs #26, #339).
+* event sinks: an OTLP `url` with a query string now posts to `.../v1/logs?query`; the logs path used to be appended inside the query (Refs #54).
+* event sinks: a network sink key written next to the `syslog`, `otlp` or `http` block instead of inside it now fails the config load; it used to be ignored (Refs #54).
+* event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54).
+* netguard: an IPv6 address with a zone no longer slips past the blocked address ranges (Refs #90).
+* netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54).
 
 ## 0.22.3 (2026/12/25)
 
@@ -307,7 +314,7 @@ None.
 
 * docs: `docs/ssh-host-key-policy.md` lists the merged but unwired host key policy pieces (refused API attributes, `RequireForFeatures`, `EmitChange`, `SshPolicyFromTarget`, `NewSshProtocolContext`) so the status page matches main (Refs #364).
 * docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).
-* netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54).
+* controller: tcp, rdp and ssh sessions that need nothing enforced now carry an explicit `PlainRelaySessionInput`, and the worker's handler selection runs them with the tcp handler. A missing input is still accepted; refusing it follows in #691 (Refs #690).
 
 ## 0.22.0 (2026/12/10)
 

@@ -59,7 +59,7 @@ func mustPrefixes(s ...string) []netip.Prefix {
 // address), private (RFC 1918 and unique-local IPv6), unspecified, multicast
 // and other special-purpose ranges.
 func BlockedIP(ip netip.Addr) bool {
-	ip = ip.Unmap()
+	ip = ip.Unmap().WithZone("") // a zoned address matches no prefix
 	if !ip.IsValid() {
 		return true
 	}
@@ -77,7 +77,7 @@ func BlockedIP(ip netip.Addr) bool {
 
 // AllowedIP applies the block list and the explicit per-notifier allowlist.
 func AllowedIP(ip netip.Addr, allow []netip.Prefix) bool {
-	ip = ip.Unmap()
+	ip = ip.Unmap().WithZone("") // a zoned address matches no prefix
 	for _, p := range allow {
 		if p.Contains(ip) {
 			return true
