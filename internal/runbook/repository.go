@@ -129,7 +129,9 @@ func (s StoredDefinition) validate() error {
 	if s.Id == "" || s.ScopeId == "" {
 		return fmt.Errorf("%w: id and scope id are required", ErrInvalidInput)
 	}
-	if s.Name == "" || len(s.Name) > MaxNameLen || !printable(s.Name) {
+	// printableText allows newlines and tabs, for descriptions; a name is one
+	// line, so those are refused on top of it.
+	if s.Name == "" || len(s.Name) > MaxNameLen || !printableText(s.Name) || strings.ContainsAny(s.Name, "\n\t") {
 		return fmt.Errorf("%w: invalid name", ErrInvalidInput)
 	}
 	if len(s.Description) > 4096 || !printableText(s.Description) {

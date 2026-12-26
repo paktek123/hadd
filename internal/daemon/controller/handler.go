@@ -252,11 +252,15 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			services.RegisterRunbookServiceServer(s, rs)
 		}
 	}
-	if _, ok := currentServices[services.AccessRequestService_ServiceDesc.ServiceName]; !ok {
+	// The access request grant overlay of the target service is only built
+	// when this is true.
+	_, accessRequestAPI := currentServices[services.AccessRequestService_ServiceDesc.ServiceName]
+	if !accessRequestAPI {
 		// Registered only when access_requests is enabled and valid; otherwise it
 		// stays unregistered (fail closed). Each RPC needs an access_requests:* grant.
 		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); as != nil {
 			services.RegisterAccessRequestServiceServer(s, as)
+			accessRequestAPI = true
 			c.tickerWg.Add(1)
 			go func() {
 				defer c.tickerWg.Done()
@@ -306,7 +310,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if authz != nil {
 			ts = ts.WithSessionAuthorizer(withPrincipals(authz, iamPrincipals(c.IamRepoFn)))
 		}
-		if p := buildAccessRequestOverlay(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests); p != nil {
+		if p := buildAccessRequestOverlay(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, accessRequestAPI); p != nil {
 			ts = ts.WithGrantOverlay(p)
 		}
 		services.RegisterTargetServiceServer(s, ts)

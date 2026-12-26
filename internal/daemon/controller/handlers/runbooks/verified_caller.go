@@ -70,7 +70,7 @@ func (r *VerifiedCallerResolver) Caller(ctx context.Context) (Caller, error) {
 	if res.UserId == "" || res.UserId == anonymousUserId {
 		return Caller{}, errUnauthenticated
 	}
-	parent := func(scopeId string) string { return r.parentScopeId(ctx, scopeId) }
+	parent := rememberParent(func(scopeId string) string { return r.parentScopeId(ctx, scopeId) })
 	return Caller{UserId: res.UserId, ACL: res.ACL(), ParentScope: parent}, nil
 }
 
@@ -89,4 +89,22 @@ func (r *VerifiedCallerResolver) parentScopeId(ctx context.Context, scopeId stri
 		return ""
 	}
 	return res.Scope.ParentScopeId
+}
+
+// rememberParent looks each scope up once per request: a list asks for the
+// parent of every definition, and each lookup is a full authorization check. A
+// lookup that found nothing is tried again. The result is used by one request
+// only, so it is not safe for concurrent use.
+func rememberParent(lookup func(string) string) func(string) string {
+	seen := map[string]string{}
+	return func(scopeId string) string {
+		if p, ok := seen[scopeId]; ok {
+			return p
+		}
+		p := lookup(scopeId)
+		if p != "" {
+			seen[scopeId] = p
+		}
+		return p
+	}
 }

@@ -200,6 +200,9 @@ func (s *Store) markIncompleteLocked(d string, r *recording) error {
 			return err
 		}
 		r.state = stateIncomplete
+		// Nothing more can be written, so the unused reservation is returned.
+		s.used -= r.reserved
+		r.reserved = 0
 	}
 	return nil
 }
