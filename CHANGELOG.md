@@ -34,6 +34,7 @@ fork, which is independent of HashiCorp.
 * event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54).
 * netguard: an IPv6 address with a zone no longer slips past the blocked address ranges (Refs #90).
 * netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54).
+* access requests: the `cancelled` notification is now sent; with the database it was always refused for a missing decision time (Refs #90, #3).
 
 ## 0.22.3 (2026/12/25)
 
