@@ -57,6 +57,7 @@ project {
     "internal/netguard/**",
     "internal/auth/mfa/**",
     "internal/scim/**",
+    "internal/aianalyzer/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",
