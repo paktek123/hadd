@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* security: closing the terminal of `hadd connect ssh`, `postgres`, `mysql` or `cassandra` no longer leaves the temporary file that holds a brokered password or private key. Only `connect kube` handled this before. ([issue #798](https://github.com/paktek123/hadd/issues/798))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
