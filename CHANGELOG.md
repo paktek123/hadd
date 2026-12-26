@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 * fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87.
 * security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
 * fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
+* fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
 
 ## 0.22.4 (2026/12/26)
 
