@@ -267,8 +267,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
   a rejected token): the batch is dropped and counted at once. Other failures are
   retried first.
-  A network sink includes entries that never reached the queue, such as a
-  syslog message too large for a UDP datagram, so shutdown reports them too.
+- The dropped count of a network sink includes entries that never reached the
+  queue, such as a syslog message too large for a UDP datagram, so shutdown
+  reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.
