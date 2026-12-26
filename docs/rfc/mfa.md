@@ -1,0 +1,62 @@
+# RFC: multi-factor authentication (TOTP)
+
+Status: Proposed. Needs technical and security approval before the authenticate
+flow changes.  
+Tracking: epic #50, issue #51
+
+## Summary
+
+A password account can enrol a TOTP factor. After that the password alone does
+not give a token.
+
+The code parameters (RFC 6238, HMAC-SHA1, 6 digits, 30 seconds, one step of
+skew, 160 bit secret) follow the security decision recorded on #50.
+
+## Storage
+
+Per account: the secret, encrypted with the scope's KMS key; the last accepted
+time step; the recovery codes as hashes; the failed attempt count and lock time.
+These live in the database so that every controller sees them.
+
+## Enrolment
+
+1. The authenticated user asks to enrol and receives the secret and an
+   `otpauth://` URI, once.
+2. The factor is active only after the user sends a valid code.
+3. Activation returns the recovery codes, once.
+
+Removing or replacing a factor needs a current code or a recovery code. An
+administrator with a specific grant can reset it for a user who lost both; that
+is audited.
+
+## Authentication
+
+`authenticate` with login name and password returns, for an enrolled account, a
+challenge in place of a token. The challenge is short lived, bound to the auth
+method and account, and can only be exchanged, together with a code, for a
+token. A client that does not know about challenges gets no token.
+
+- A code at or below the last accepted step is refused, checked and stored in
+  one transaction.
+- Five failures within 15 minutes lock the factor for 15 minutes. Password
+  failures and code failures answer the same way.
+- A recovery code works once.
+
+## Step-up (later)
+
+A target option that requires a code entered within a set time before
+`authorize-session`. It is rejected as "not yet supported" until the controller
+checks it.
+
+## Limits
+
+TOTP does not stop a phishing page that relays codes in real time. That needs
+WebAuthn, which is out of scope. SMS is excluded by #50.
+
+## Order of work
+
+1. TOTP, recovery code, challenge and lockout libraries. They are in review for
+   #50 and #52; two lanes wrote overlapping packages, so one set has to be
+   chosen.
+2. Migration and repository.
+3. Authenticate flow (#53), then enrolment API and CLI, documentation.
