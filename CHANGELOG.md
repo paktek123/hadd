@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* docs: RFC for `postgres` and `mysql` protocol targets with credential injection and query audit (`docs/rfc/database-targets.md`). Design only; neither target type exists yet. Refs #29.
 
 ## 0.22.5 (2026/12/26)
 
