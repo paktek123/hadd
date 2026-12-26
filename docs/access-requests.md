@@ -274,7 +274,7 @@ Each controller looks for due requests when it starts and then every minute.
 * A session on a target named by an approved request ends no later than the
   request does, even if a standing grant would also allow it.
 * Revoking does not end a session that was already authorized; it stops new
-  authorizations. No notification is sent for a revoke, and the user who
+  authorizations. A revoke sends a `revoked` notification, and the user who
   revoked is recorded in the audit event.
 * If the API cannot be registered (for example a configured notifier cannot be
   built), approved requests grant nothing until that is fixed. The controller

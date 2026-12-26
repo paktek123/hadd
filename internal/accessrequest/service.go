@@ -21,6 +21,7 @@ const (
 	NotifyDenied    NotifyKind = "denied"
 	NotifyCancelled NotifyKind = "cancelled"
 	NotifyExpired   NotifyKind = "expired"
+	NotifyRevoked   NotifyKind = "revoked"
 )
 
 // AuditSink receives the audit event of every transition before the
@@ -174,9 +175,9 @@ func (s *Service) Cancel(ctx context.Context, actor Actor, id string) (Request, 
 
 // Revoke ends an approved request before its expiry, so its grants stop
 // applying to the next authorization decision. The actor must be the requester
-// (giving up their own access) or hold ApproveAction. No notification is sent.
+// (giving up their own access) or hold ApproveAction.
 func (s *Service) Revoke(ctx context.Context, actor Actor, id string) (Request, error) {
-	return s.decide(ctx, id, "", func(r Request, now time.Time) (Request, Event, error) {
+	return s.decide(ctx, id, NotifyRevoked, func(r Request, now time.Time) (Request, Event, error) {
 		if !actor.CanApprove && actor.Id != r.RequesterId {
 			return r, Event{}, ErrApproverNotAuthorized
 		}
@@ -216,7 +217,8 @@ func (s *Service) decide(ctx context.Context, id string, kind NotifyKind, f func
 		n := out
 		// The database keeps no approval row for a cancelled request, so the
 		// reloaded value has no decision time and the notice would be refused.
-		if n.DecidedAt.IsZero() {
+		// A revocation is timed by itself, not by the earlier approval.
+		if n.DecidedAt.IsZero() || kind == NotifyRevoked {
 			n.DecidedAt = next.DecidedAt
 		}
 		s.notify(ctx, kind, n)
