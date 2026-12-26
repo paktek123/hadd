@@ -19,6 +19,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd targets update` describes the kubernetes subcommand as updating a target, not creating one. Refs #22.
 * fix: `hadd session-recordings read` shows the end time in its own `End Time` row instead of overwriting `Updated Time` with it. Refs #14.
 * docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
+* fix: `hadd targets` help describes the `ssh` and `rdp` update subcommands as updates, and no longer calls these target types "HCP only". Refs #1.
 
 ## 0.22.5 (2026/12/26)
 
