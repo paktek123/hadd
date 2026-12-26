@@ -78,6 +78,20 @@ func normalizeGrant(g string) string {
 	return strings.Join(parts, ";")
 }
 
+// idsKey rewrites the id= key of a normalised grant to ids=, its synonym, so
+// that a held and a requested grant compare equal whichever was written. It is
+// for that comparison only: GrantHash keeps the text as stored.
+func idsKey(n string) string {
+	parts := strings.Split(n, ";")
+	for i, p := range parts {
+		if v, ok := strings.CutPrefix(p, "id="); ok {
+			parts[i] = "ids=" + v
+		}
+	}
+	sort.Strings(parts)
+	return strings.Join(parts, ";")
+}
+
 // GrantHash returns the hex SHA-256 over the sorted, de-duplicated,
 // normalised grant strings. Entries are length-prefixed so different grant
 // lists can never produce the same input.
@@ -157,14 +171,14 @@ func ValidateApproval(req Request, approver ApproverContext, now time.Time, poli
 	}
 	held := make(map[string]struct{}, len(approver.Grants))
 	for _, g := range approver.Grants {
-		held[normalizeGrant(g)] = struct{}{}
+		held[idsKey(normalizeGrant(g))] = struct{}{}
 	}
 	for _, g := range req.Grants {
 		n := normalizeGrant(g)
 		if n == "" {
 			return fmt.Errorf("%w: empty grant", ErrInvalidInput)
 		}
-		if _, ok := held[n]; ok {
+		if _, ok := held[idsKey(n)]; ok {
 			continue
 		}
 		if isWildcardGrant(n) {

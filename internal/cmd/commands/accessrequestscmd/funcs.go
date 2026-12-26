@@ -100,13 +100,14 @@ func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]accessrequ
 }
 
 // parseDurationSeconds parses an integer number of seconds or a duration
-// string. It rejects zero, negative and out-of-range values.
+// string. It rejects zero, negative, out-of-range and
+// fractional-second values.
 func parseDurationSeconds(in string) (uint32, bool) {
 	if n, err := strconv.ParseUint(in, 10, 32); err == nil {
 		return uint32(n), n > 0
 	}
 	d, err := time.ParseDuration(in)
-	if err != nil || d < time.Second || d.Seconds() > math.MaxUint32 {
+	if err != nil || d < time.Second || d%time.Second != 0 || d.Seconds() > math.MaxUint32 {
 		return 0, false
 	}
 	return uint32(d.Seconds()), true
@@ -244,7 +245,7 @@ func printItemTable(item *accessrequests.AccessRequest, resp *api.Response) stri
 	// section so that wrapping can never start one of its lines at the column of
 	// a section header.
 	if item.Justification != "" {
-		ret = append(ret, "", "  Justification:", "    "+stripControlChars(item.Justification))
+		ret = append(ret, "", "  Justification:", "    "+stripControlChars(oneLine(item.Justification)))
 	}
 	if len(item.Grants) > 0 {
 		ret = append(ret, "", "  Grants:")
@@ -265,4 +266,10 @@ func stripControlChars(in string) string {
 		}
 		return r
 	}, in)
+}
+
+// oneLine turns line breaks and tabs into spaces, so that removing control
+// characters afterwards does not join words together.
+func oneLine(in string) string {
+	return strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(in)
 }
