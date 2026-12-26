@@ -71,7 +71,7 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 	}
 	host = strings.TrimSuffix(host, "/")
 
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host)
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, f.flagKubeNamespace)
 	if err != nil {
 		return nil, err
 	}

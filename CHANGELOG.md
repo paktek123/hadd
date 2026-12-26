@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* `hadd connect kube` has a `-namespace` flag that sets the default namespace of the Kubernetes client. An invalid name is refused. Refs #22.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
