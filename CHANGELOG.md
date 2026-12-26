@@ -43,6 +43,7 @@ fork, which is independent of HashiCorp.
 * access requests: a grant must be written as `ids=...;type=...;actions=...` with each key once; JSON grants, repeated keys and other keys are refused because the audit log could not show them (Refs #3).
 * runbooks: create refuses a `scope_id` that is not a scope id, so caller text can no longer reach the audit record (Refs #89).
 * runbooks: a name or script path holding a bidirectional or C1 control character is refused (Refs #89).
+* runbooks: listing no longer runs one authorization check per definition to find its parent scope (Refs #89).
 
 ## 0.22.3 (2026/12/25)
 
