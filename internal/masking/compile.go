@@ -8,6 +8,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 // Compiled is an immutable, validated rule set for one session. It is not
@@ -165,7 +166,9 @@ func checkReplacement(s string, max int) error {
 		return fmt.Errorf("replacement must be literal text (no placeholders or back-references)")
 	}
 	for _, c := range s {
-		if c < 0x20 || c == 0x7f {
+		// Format characters include the bidirectional overrides, which change
+		// how the surrounding terminal line reads.
+		if unicode.IsControl(c) || unicode.Is(unicode.Cf, c) {
 			return fmt.Errorf("replacement contains control characters")
 		}
 	}
