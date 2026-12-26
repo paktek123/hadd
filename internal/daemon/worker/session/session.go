@@ -248,6 +248,14 @@ func (s *sess) GetEndpoint() string {
 	return s.resp.GetEndpoint()
 }
 
+// GetTargetId returns the id of the session's target, as sent by the
+// controller.
+func (s *sess) GetTargetId() string {
+	s.lock.RLock()
+	defer s.lock.RUnlock()
+	return s.resp.GetTargetId()
+}
+
 func (s *sess) GetUserId() string {
 	s.lock.RLock()
 	defer s.lock.RUnlock()

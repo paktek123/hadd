@@ -691,6 +691,29 @@ func Load(ctx context.Context, paths []string, wrapperPath string) (*Config, err
 // the code that enforces them exists (#411).
 var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules"}
 
+// topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
+// top level of the configuration.
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier"}
+
+// refuseNestedBlocks refuses a top-level-only block written inside the
+// controller, worker or events block.
+func refuseNestedBlocks(list *ast.ObjectList) error {
+	for _, parent := range []string{"controller", "worker", "events"} {
+		for _, item := range list.Filter(parent).Items {
+			obj, ok := item.Val.(*ast.ObjectType)
+			if !ok {
+				continue
+			}
+			for _, key := range topLevelOnlyBlocks {
+				if len(obj.List.Filter(key).Items) > 0 {
+					return fmt.Errorf("%s: must be a top-level block, not inside %q", key, parent)
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func Parse(d string) (*Config, error) {
 	obj, err := hcl.Parse(d)
 	if err != nil {
@@ -710,6 +733,11 @@ func Parse(d string) (*Config, error) {
 			if len(list.Filter(key).Items) > 0 {
 				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
 			}
+		}
+		// These blocks are read only at the top level. Written inside another
+		// block they would be ignored and nothing would enforce them.
+		if err := refuseNestedBlocks(list); err != nil {
+			return nil, err
 		}
 	}
 

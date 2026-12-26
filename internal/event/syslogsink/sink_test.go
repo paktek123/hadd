@@ -271,6 +271,29 @@ func TestTLSRefusals(t *testing.T) {
 	})
 }
 
+// A collector that refuses the client certificate does so after the TLS 1.3
+// handshake. The batch must not count as delivered.
+func TestTLSClientCertificateRefused(t *testing.T) {
+	cert, pool := testCert(t, "collector.test")
+	ln, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		ClientAuth:   tls.RequireAnyClientCert,
+		MinVersion:   tls.VersionTLS13,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		c, err := ln.Accept()
+		if err == nil {
+			_, _ = io.Copy(io.Discard, c)
+			c.Close()
+		}
+	}()
+	s, err := syslogsink.New(syslogsink.Config{Network: syslogsink.TLS, AllowedCIDRs: loopback, Address: ln.Addr().String(), RootCAs: pool, ServerName: "collector.test"})
+	require.NoError(t, err)
+	require.ErrorIs(t, s.Send(context.Background(), [][]byte{[]byte("x")}), syslogsink.ErrDelivery)
+}
+
 type fakeResolver map[string][]netip.Addr
 
 func (f fakeResolver) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
