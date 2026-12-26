@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* docs: an RFC proposes TOTP multi-factor authentication: storage, enrolment, the challenge in the authenticate flow and lockout. Refs #51.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
