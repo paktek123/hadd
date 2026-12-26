@@ -131,8 +131,20 @@ $ hadd access-requests list -scope-id p_1234567890 -format json
 
 A requester sees only their own requests. A caller who holds the approve grant
 for the scope sees every request in it. A request the caller may not see
-is reported as `access request not found`. `list` takes exactly one scope;
-`-recursive` is refused with `a single scope id is required`.
+is reported as `access request not found`.
+
+To see the requests of many projects at once, list recursively from an
+organisation or from `global`:
+
+```
+$ hadd access-requests list -scope-id o_1234567890 -recursive
+$ hadd access-requests list -scope-id global -recursive -filter '"/item/state" == "pending"'
+```
+
+Only projects where you hold the `list` grant appear, and in each one the same
+rule applies: all requests if you hold `approve` there, otherwise your own. The
+result is `forbidden` when no scope under the given one may be listed. The
+table output shows each request's scope id.
 
 `list` accepts `-filter`, an expression over the fields of each item, for
 example `-filter '"/item/state" == "pending"'`. An expression that cannot be
@@ -146,6 +158,21 @@ $ hadd access-requests deny    -id ar_1234567890
 $ hadd access-requests cancel  -id ar_1234567890
 $ hadd access-requests approve -id ar_1234567890 -version 1
 ```
+
+An approver who wants to grant less time than was asked passes
+`-duration-seconds` to `approve`:
+
+```
+$ hadd access-requests approve -id ar_1234567890 -duration-seconds 30m
+```
+
+It can only shorten: a value longer than the requested duration is refused with
+`invalid request` and the request stays `pending`. `duration_seconds` on the
+request keeps the requested value; `expiration_time` shows when access ends.
+The API field is `duration_seconds` on approve and the SDK option is
+`accessrequests.WithDurationSeconds`. A controller older than this option
+ignores the field and approves the full duration; the CLI reports that as an
+error, and direct API callers should check `expiration_time`.
 
 Without `-version` the command reads the request first and sends the version
 it read (check and set). With `-version`, the value must equal the current
@@ -304,7 +331,7 @@ Each controller looks for due requests when it starts and then every minute.
   built), approved requests grant nothing until that is fixed. The controller
   writes the system events `access request API not registered` and
   `access request overlay not configured`.
-* `list` takes a single scope; `-recursive` is refused.
+* `list -recursive` is not paginated.
 * Requests are accepted only in project scopes, for grants whose only action is
   `authorize-session`.
 * A grant is written as `ids=...;type=...;actions=...` (`id=` also works), each
