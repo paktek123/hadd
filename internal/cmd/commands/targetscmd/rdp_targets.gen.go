@@ -119,17 +119,19 @@ func (c *RdpCommand) Run(args []string) int {
 	var alias string
 	alias, args = base.ExtractAliasFromArgs(args)
 
+	if err := f.Parse(args); err != nil {
+		c.PrintCliError(err)
+		return base.CommandUserError
+	}
+
+	// Checked after parsing: before it the flag is always empty and a flag
+	// would silently win over the alias.
 	if alias != "" {
 		if c.FlagId != "" {
 			c.PrintCliError(errors.New("Cannot specify both an alias and id; choose one or the other"))
 			return base.CommandUserError
 		}
 		c.FlagId = alias
-	}
-
-	if err := f.Parse(args); err != nil {
-		c.PrintCliError(err)
-		return base.CommandUserError
 	}
 
 	if strutil.StrListContains(flagsRdpMap[c.Func], "id") && c.FlagId == "" {
