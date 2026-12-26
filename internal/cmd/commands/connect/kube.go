@@ -50,6 +50,9 @@ type kubeFlags struct {
 	flagKubeStyle  string
 	flagKubeHost   string
 	flagKubeScheme string
+	// trust is the stored trust material of a kubernetes target, set per
+	// session; nil for other target types.
+	trust *kubeTrust
 }
 
 func (f *kubeFlags) defaultExec() string {

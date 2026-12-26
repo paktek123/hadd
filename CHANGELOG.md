@@ -40,6 +40,7 @@ fork, which is independent of HashiCorp.
 * ai analyzer: add the risk level and action table of a statement analyzer, failing closed when a statement can not be classified. Library only; nothing calls it yet. Refs #252.
 * fix: an `access_requests` `max_ttl` below one second is refused at load. Before, the controller started and then refused every request. Refs #3.
 * feat: the `http` and `otlp` event sinks take `ca_file`, a PEM file with the certificate authorities to trust for the collector, as `syslog` already does. Refs #54.
+* security: `hadd connect kube` verifies a kubernetes target with the CA certificate and TLS server name stored on the target, carried in the session authorization. It refuses a session without both, and `-host` cannot replace the name. Refs #406, #26.
 
 ## 0.22.5 (2026/12/26)
 

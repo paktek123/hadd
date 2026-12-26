@@ -41,6 +41,8 @@ type SessionInfo struct {
 	Type            string                       `json:"-"`
 	TargetId        string                       `json:"-"`
 	HostId          string                       `json:"-"`
+	CaCertificate   string                       `json:"-"`
+	TlsServerName   string                       `json:"-"`
 	Credentials     []*targets.SessionCredential `json:"credentials,omitempty"`
 }
 
@@ -455,6 +457,8 @@ func (c *Command) Run(args []string) (retCode int) {
 			Type:            sad.Type,
 			TargetId:        sad.TargetId,
 			HostId:          sad.HostId,
+			CaCertificate:   sad.CaCertificate,
+			TlsServerName:   sad.TlsServerName,
 		}
 
 	default:
@@ -528,6 +532,14 @@ func (c *Command) Run(args []string) (retCode int) {
 		}()
 
 		authzString = sa.AuthorizationToken
+
+		// The target's stored trust material travels in the token.
+		sad, err := sa.GetSessionAuthorizationData()
+		if err != nil {
+			c.PrintCliError(fmt.Errorf("Error decoding session authorization data: %w", err))
+			return base.CommandCliError
+		}
+		c.sessInfo.CaCertificate, c.sessInfo.TlsServerName = sad.CaCertificate, sad.TlsServerName
 	}
 
 	connsLeftCh := make(chan int32)
@@ -827,6 +839,13 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		// file exists and deferred before the cleanup, so it also covers it.
 		stopHangup := cancelOnHangup(c.proxyCancel)
 		defer stopHangup()
+		trust, err := kubeTargetTrust(c.sessInfo.Type, c.sessInfo.CaCertificate, c.sessInfo.TlsServerName)
+		if err != nil {
+			c.PrintCliError(err)
+			c.execCmdReturnValue.Store(int32(2))
+			return
+		}
+		c.trust = trust
 		kubeIn, err := c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Failed to prepare kubeconfig: %w", err))
