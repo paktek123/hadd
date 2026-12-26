@@ -12,6 +12,7 @@ fork, which is independent of HashiCorp.
 * fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
 * security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
+* fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 
 ## 0.22.4 (2026/12/26)
 
