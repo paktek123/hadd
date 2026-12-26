@@ -50,6 +50,7 @@ fork, which is independent of HashiCorp.
 * ai analyzer: add a trigger that selects which statements are classified, matching a keyword anywhere in the statement. Library only. Refs #252.
 * ai analyzer: add redaction of secrets, quoted strings and numbers from a statement before it is sent to a model. Library only. Refs #252.
 * ai analyzer: add a bounded, expiring cache of classifier results keyed on a digest of the whole statement. Library only. Refs #252.
+* database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
 
 ## 0.22.5 (2026/12/26)
 

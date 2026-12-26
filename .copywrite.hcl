@@ -51,6 +51,7 @@ project {
     "internal/db/sqltest/tests/runbook/**",
     "internal/masking/**",
     "internal/guardrails/**",
+    "internal/dbaudit/**",
     "internal/policyhook/**",
     "internal/credential/vaultversions/**",
     "internal/notify/**",
