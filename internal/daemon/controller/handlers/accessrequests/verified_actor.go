@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/accessrequest"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
@@ -45,13 +46,22 @@ type VerifiedActorResolver struct {
 	verify verifyFunc
 	// aclOf extracts the verified ACL; a field so tests can supply grants.
 	aclOf func(res *auth.VerifyResults) perms.ACL
+	// scopesFor lists the candidate scopes under a root; a field so tests can
+	// supply them.
+	scopesFor func(ctx context.Context, res *auth.VerifyResults, rootScopeId string) (map[string]*scopes.ScopeInfo, error)
 }
 
 var _ ActorResolver = (*VerifiedActorResolver)(nil)
 
 // NewVerifiedActorResolver returns a resolver backed by auth.Verify.
 func NewVerifiedActorResolver() *VerifiedActorResolver {
-	return &VerifiedActorResolver{verify: auth.Verify, aclOf: (*auth.VerifyResults).ACL}
+	return &VerifiedActorResolver{
+		verify: auth.Verify,
+		aclOf:  (*auth.VerifyResults).ACL,
+		scopesFor: func(ctx context.Context, res *auth.VerifyResults, root string) (map[string]*scopes.ScopeInfo, error) {
+			return res.ScopesAuthorizedForList(ctx, root, resource.AccessRequest)
+		},
+	}
 }
 
 // Actor authenticates the request. An empty scopeId authenticates only.
@@ -247,4 +257,50 @@ func (r *VerifiedActorResolver) Allowed(ctx context.Context, scopeId string, act
 		Id:            anyRequestId,
 		Type:          resource.AccessRequest,
 	}, act, res.UserId).Authorized
+}
+
+// ListScopes implements ActorResolver. ScopesAuthorizedForList also returns
+// the children of a listable scope, so every candidate is checked against the
+// ACL again, exactly as a single-scope list does.
+func (r *VerifiedActorResolver) ListScopes(ctx context.Context, rootScopeId string) (string, map[string]bool, error) {
+	if r == nil || r.verify == nil || r.scopesFor == nil || rootScopeId == "" {
+		return "", nil, errUnauthenticated
+	}
+	res := r.verify(ctx, resource.AccessRequest,
+		auth.WithScopeId(scope.Global.String()),
+		auth.WithAction(action.List),
+		auth.WithRecursive(true),
+		auth.WithAnonymousUserNotAllowed(true),
+		auth.WithRecoveryTokenNotAllowed(true),
+	)
+	if res.Error != nil && !errors.Is(res.Error, handlers.ForbiddenError()) {
+		return "", nil, errUnauthenticated
+	}
+	if res.UserId == "" || res.UserId == anonymousUserId {
+		return "", nil, errUnauthenticated
+	}
+	candidates, err := r.scopesFor(ctx, &res, rootScopeId)
+	if errors.Is(err, handlers.ForbiddenError()) {
+		return "", nil, ErrNoListScopes
+	}
+	if err != nil {
+		return "", nil, errors.New("accessrequests: scopes could not be listed")
+	}
+	aclOf := r.aclOf
+	if aclOf == nil {
+		aclOf = (*auth.VerifyResults).ACL
+	}
+	acl := aclOf(&res)
+	out := make(map[string]bool, len(candidates))
+	for id, info := range candidates {
+		want := perms.Resource{ScopeId: id, ParentScopeId: info.GetParentScopeId(), Id: anyRequestId, Type: resource.AccessRequest}
+		if !acl.Allowed(want, action.List, res.UserId).Authorized {
+			continue
+		}
+		out[id] = acl.Allowed(want, action.Approve, res.UserId).Authorized
+	}
+	if len(out) == 0 {
+		return "", nil, ErrNoListScopes
+	}
+	return res.UserId, out, nil
 }

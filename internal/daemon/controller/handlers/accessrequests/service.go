@@ -36,7 +36,16 @@ type ActorResolver interface {
 	// action on access requests in the scope. Wildcard grants never count. Any
 	// failure means false (fail closed).
 	Allowed(ctx context.Context, scopeId string, act action.Type) bool
+	// ListScopes returns the authenticated caller's id and, for rootScopeId
+	// and the scopes below it, those where the caller holds the explicit list
+	// grant on access requests. The value says whether the caller may also
+	// approve there. ErrNoListScopes means there is none.
+	ListScopes(ctx context.Context, rootScopeId string) (string, map[string]bool, error)
 }
+
+// ErrNoListScopes means the caller may list access requests in no scope under
+// the requested one.
+var ErrNoListScopes = errors.New("accessrequests: no scope may be listed")
 
 // Service implements pbs.AccessRequestServiceServer.
 //
@@ -145,8 +154,11 @@ func (s *Service) GetAccessRequest(ctx context.Context, req *pbs.GetAccessReques
 
 // ListAccessRequests lists the requests of one scope the caller may see.
 func (s *Service) ListAccessRequests(ctx context.Context, req *pbs.ListAccessRequestsRequest) (*pbs.ListAccessRequestsResponse, error) {
-	if req.GetScopeId() == "" || req.GetRecursive() {
-		return nil, status.Error(codes.InvalidArgument, "a single scope id is required")
+	if req.GetScopeId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "a scope id is required")
+	}
+	if req.GetRecursive() {
+		return s.listRecursive(ctx, req)
 	}
 	a, err := s.actors.Actor(ctx, req.GetScopeId())
 	if err != nil || a.Id == "" {
@@ -171,6 +183,50 @@ func (s *Service) ListAccessRequests(ctx context.Context, req *pbs.ListAccessReq
 	out := &pbs.ListAccessRequestsResponse{ResponseType: "complete"}
 	for _, r := range rs {
 		if !visible(a, r) {
+			continue
+		}
+		if item := toPB(r); filter.Match(item) {
+			out.Items = append(out.Items, item)
+		}
+	}
+	return out, nil
+}
+
+// listRecursive lists the requests of every scope under the requested one in
+// which the caller holds the list grant. Visibility within a scope is the same
+// as for a single-scope list.
+func (s *Service) listRecursive(ctx context.Context, req *pbs.ListAccessRequestsRequest) (*pbs.ListAccessRequestsResponse, error) {
+	userId, scopes, err := s.actors.ListScopes(ctx, req.GetScopeId())
+	switch {
+	case errors.Is(err, ErrNoListScopes):
+		return nil, errForbidden
+	case errors.Is(err, errUnauthenticated) || (err == nil && userId == ""):
+		return nil, status.Error(codes.Unauthenticated, "unauthenticated")
+	case err != nil:
+		return nil, status.Error(codes.Internal, "internal error")
+	case len(scopes) == 0:
+		return nil, errForbidden
+	}
+	filter, err := handlers.NewFilter(ctx, req.GetFilter())
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid filter")
+	}
+	var f accessrequest.ListFilter
+	f.RequesterId = userId
+	for _, canApprove := range scopes {
+		if canApprove {
+			f.RequesterId = "" // other people's requests are visible somewhere
+			break
+		}
+	}
+	rs, err := s.repo.List(ctx, f)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	out := &pbs.ListAccessRequestsResponse{ResponseType: "complete"}
+	for _, r := range rs {
+		canApprove, listed := scopes[r.ScopeId]
+		if !listed || !visible(accessrequest.Actor{Id: userId, CanApprove: canApprove}, r) {
 			continue
 		}
 		if item := toPB(r); filter.Match(item) {

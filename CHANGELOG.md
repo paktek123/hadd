@@ -7,6 +7,10 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* Access requests: `access-requests list -recursive` lists the requests of
+  every project under an organisation or `global` in which the caller holds the
+  list grant.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
