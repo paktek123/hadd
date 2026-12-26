@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* docs: RFC for RDP credential injection and session recording (`docs/rfc/rdp-injection-recording.md`). Design only; nothing changes for `rdp` targets yet. Refs #35.
 
 ## 0.22.5 (2026/12/26)
 
