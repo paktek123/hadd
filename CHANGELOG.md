@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* ai analyzer: add a trigger that selects which statements are classified, matching a keyword anywhere in the statement. Library only. Refs #252.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
