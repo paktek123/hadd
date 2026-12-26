@@ -18,6 +18,7 @@ fork, which is independent of HashiCorp.
 * fix: a connection refused because the session cannot be looked up or no route to the egress worker is found no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd targets update` describes the kubernetes subcommand as updating a target, not creating one. Refs #22.
 * fix: `hadd session-recordings read` shows the end time in its own `End Time` row instead of overwriting `Updated Time` with it. Refs #14.
+* docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
 
 ## 0.22.5 (2026/12/26)
 
