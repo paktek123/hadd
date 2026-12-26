@@ -39,7 +39,10 @@ func TestParseAccessRequests(t *testing.T) {
 		{name: "bad pending_ttl", hcl: `access_requests { enabled = true max_ttl = "1h" pending_ttl = "soon" }`, wantErr: true},
 		{name: "bad duration", hcl: `access_requests { enabled = true max_ttl = "soon" }`, wantErr: true},
 		{name: "unknown key", hcl: `access_requests { enabled = true max_ttl = "1h" bogus = 1 }`, wantErr: true},
-		{name: "default_ttl not yet supported", hcl: `access_requests { enabled = true max_ttl = "1h" default_ttl = "10m" }`, wantErr: true},
+		{name: "default_ttl over max_ttl", hcl: `access_requests { enabled = true max_ttl = "1h" default_ttl = "2h" }`, wantErr: true},
+		{name: "default_ttl zero", hcl: `access_requests { enabled = true max_ttl = "1h" default_ttl = "0s" }`, wantErr: true},
+		{name: "default_ttl empty", hcl: `access_requests { enabled = true max_ttl = "1h" default_ttl = "" }`, wantErr: true},
+		{name: "default_ttl fraction", hcl: `access_requests { enabled = true max_ttl = "1h" default_ttl = "1500ms" }`, wantErr: true},
 		{name: "require_justification not yet supported", hcl: `access_requests { enabled = true max_ttl = "1h" require_justification = true }`, wantErr: true},
 		{name: "two blocks", hcl: `access_requests {}
 access_requests {}`, wantErr: true},

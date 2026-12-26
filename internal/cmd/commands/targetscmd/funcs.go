@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"strings"
 	"time"
@@ -322,13 +323,27 @@ func extraFlagsFuncImpl(c *Command, _ *base.FlagSets, f *base.FlagSet) {
 	}
 }
 
-func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]targets.Option) bool {
+func extraFlagsHandlingFuncImpl(c *Command, f *base.FlagSets, opts *[]targets.Option) bool {
 	// This is custom logic because of the authorized-session handling. If we
 	// support all resources to be looked up by name + scope info we can
 	// eventually graduate this out to the main template.
 	if strutil.StrListContains(flagsMap[c.Func], "id") {
 		switch c.Func {
 		case "authorize-session":
+			// With an id or alias, a scope that was not typed came from the
+			// environment and is not part of the request.
+			if c.FlagId != "" {
+				typed := map[string]bool{}
+				if f != nil {
+					f.Visit(func(fl *flag.Flag) { typed[fl.Name] = true })
+				}
+				if !typed["scope-id"] {
+					c.FlagScopeId = ""
+				}
+				if !typed["scope-name"] {
+					c.FlagScopeName = ""
+				}
+			}
 			if c.FlagId == "" &&
 				(c.FlagName == "" ||
 					(c.FlagScopeId == "" && c.FlagScopeName == "")) {

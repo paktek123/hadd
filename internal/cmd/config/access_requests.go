@@ -23,6 +23,9 @@ type AccessRequestsConfig struct {
 	// PendingTTL is how long a request may stay undecided. Zero selects the
 	// default of 24 hours.
 	PendingTTL time.Duration
+	// DefaultTTL is the duration of a request that names none. Zero means a
+	// request must name one.
+	DefaultTTL time.Duration
 }
 
 // maxAccessRequestsTTL is the hard ceiling for access_requests.max_ttl. A larger
@@ -30,17 +33,17 @@ type AccessRequestsConfig struct {
 // set by the security reviewer decision on issue #322.
 const maxAccessRequestsTTL = 7 * 24 * time.Hour
 
-// accessRequestsKeys are the only keys the stanza accepts. default_ttl and
-// require_justification are recognised but rejected: no approval code enforces
-// them yet, and accepting a setting that does nothing would give false
-// assurance (enforcement-first).
+// accessRequestsKeys are the only keys the stanza accepts.
+// require_justification is recognised but rejected: no code reads it, and
+// accepting a setting that does nothing would give false assurance
+// (enforcement-first).
 var accessRequestsKeys = map[string]bool{
 	"enabled": true, "max_ttl": true, "pending_ttl": true, "default_ttl": true, "require_justification": true,
 }
 
 // accessRequestsUnsupported are keys that parse but are not enforced yet.
 var accessRequestsUnsupported = map[string]bool{
-	"default_ttl": true, "require_justification": true,
+	"require_justification": true,
 }
 
 // parseAccessRequests parses the optional `access_requests { ... }` block.
@@ -80,8 +83,9 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 		return nil, fmt.Errorf("access_requests: keys %v are not yet supported (no enforcement exists)", unsupported)
 	}
 	var raw struct {
-		Enabled bool   `hcl:"enabled"`
-		MaxTTL  string `hcl:"max_ttl"`
+		Enabled    bool   `hcl:"enabled"`
+		MaxTTL     string `hcl:"max_ttl"`
+		DefaultTTL string `hcl:"default_ttl"`
 		// A pointer, so that an empty value is refused instead of read as absent.
 		PendingTTL *string `hcl:"pending_ttl"`
 	}
@@ -96,6 +100,10 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 		}
 		if d <= 0 {
 			return nil, fmt.Errorf("access_requests: max_ttl must be greater than zero")
+		}
+		// Requests ask for whole seconds, so a smaller cap refuses them all.
+		if d < time.Second {
+			return nil, fmt.Errorf("access_requests: max_ttl must be at least 1s")
 		}
 		if d > maxAccessRequestsTTL {
 			return nil, fmt.Errorf("access_requests: max_ttl must not exceed %s", maxAccessRequestsTTL)
@@ -117,6 +125,19 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 	}
 	if cfg.Enabled && cfg.MaxTTL == 0 {
 		return nil, fmt.Errorf("access_requests: max_ttl is required when enabled")
+	}
+	// An empty string is refused too: it would read as a default that is set.
+	if len(obj.List.Filter("default_ttl").Items) > 0 {
+		d, err := time.ParseDuration(raw.DefaultTTL)
+		switch {
+		case err != nil:
+			return nil, fmt.Errorf("access_requests: default_ttl is not a valid duration")
+		case d < time.Second || d%time.Second != 0:
+			return nil, fmt.Errorf("access_requests: default_ttl must be a whole number of seconds, at least 1s")
+		case d > cfg.MaxTTL:
+			return nil, fmt.Errorf("access_requests: default_ttl must not exceed max_ttl")
+		}
+		cfg.DefaultTTL = d
 	}
 	return cfg, nil
 }

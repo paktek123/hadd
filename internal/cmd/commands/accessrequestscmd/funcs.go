@@ -37,7 +37,7 @@ func init() {
 func extraActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
 		"create":  {flagJustification, flagGrant, flagDuration},
-		"approve": {"id", "version"},
+		"approve": {"id", "version", flagDuration},
 		"deny":    {"id", "version"},
 		"cancel":  {"id", "version"},
 		"revoke":  {"id", "version"},
@@ -69,7 +69,7 @@ func extraFlagsFuncImpl(c *Command, set *base.FlagSets, f *base.FlagSet) {
 			f.StringVar(&base.StringVar{
 				Name:   flagDuration,
 				Target: &c.flagDuration,
-				Usage:  "The requested access duration, as an integer number of seconds or a duration string such as 1h.",
+				Usage:  durationUsage(c.Func),
 			})
 		}
 	}
@@ -97,6 +97,14 @@ func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]accessrequ
 		*opts = append(*opts, accessrequests.WithDurationSeconds(secs))
 	}
 	return true
+}
+
+func durationUsage(fn string) string {
+	const format = " An integer number of seconds or a duration string such as 1h."
+	if fn == "approve" {
+		return "Grant access for less time than was requested. It may not be longer than the requested duration." + format
+	}
+	return "The requested access duration." + format
 }
 
 // parseDurationSeconds parses an integer number of seconds or a duration
@@ -168,7 +176,32 @@ func executeExtraActionsImpl(c *Command, origResp *api.Response, origItem *acces
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	if c.Func == "approve" && c.flagDuration != "" {
+		if err := checkShortened(res.GetItem(), c.flagDuration); err != nil {
+			return nil, nil, nil, err
+		}
+	}
 	return res.GetResponse(), res.GetItem(), nil, nil
+}
+
+// shortenedSkew allows for the difference between the controller and database
+// clocks, which stamp the expiry and the decision.
+const shortenedSkew = time.Minute
+
+// checkShortened fails unless the approval really is limited to the requested
+// duration. A controller that does not know the field ignores it and approves
+// for the full request, which the approver must not mistake for success.
+func checkShortened(item *accessrequests.AccessRequest, duration string) error {
+	secs, ok := parseDurationSeconds(duration)
+	if ok && item != nil && !item.DecidedTime.IsZero() && !item.ExpirationTime.IsZero() &&
+		item.ExpirationTime.Sub(item.DecidedTime) <= time.Duration(secs)*time.Second+shortenedSkew {
+		return nil
+	}
+	id := "(unknown)"
+	if item != nil && item.Id != "" {
+		id = stripControlChars(item.Id)
+	}
+	return fmt.Errorf("access request %s was approved, but the controller did not apply -duration-seconds; revoke it if the longer access is not wanted", id)
 }
 
 // The justification is intentionally not printed in list output.
