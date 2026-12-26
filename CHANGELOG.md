@@ -25,6 +25,7 @@ fork, which is independent of HashiCorp.
 * fix: the kubernetes target CA certificate validation refuses text, broken blocks and PEM headers around the certificates. Refs #26.
 * fix: a recording export with the largest possible size limit no longer writes nothing and reports success. Refs #14.
 * docs: the access requests page sets a `max_ttl` that its examples fit and says the cap applies when a request is created. Refs #3.
+* security: the outbound network guard now blocks the IPv6 site-local range `fec0::/10`. Refs #54.
 
 ## 0.22.4 (2026/12/26)
 
