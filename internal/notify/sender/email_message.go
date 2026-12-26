@@ -33,6 +33,7 @@ var emailKinds = map[notify.Kind]struct{ subject, text string }{
 	notify.KindDenied:    {"Boundary access request: denied", "An access request was denied."},
 	notify.KindExpired:   {"Boundary access request: expired", "An access request expired."},
 	notify.KindCancelled: {"Boundary access request: cancelled", "An access request was cancelled."},
+	notify.KindRevoked:   {"Boundary access request: revoked", "An approved access request was revoked."},
 }
 
 // EmailMessageParams are the operator-configured values of a message.
