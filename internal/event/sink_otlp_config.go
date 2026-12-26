@@ -35,11 +35,12 @@ var otlpHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 // values are secret references (env:// or file://), never inline values, and
 // are never printed.
 type OTLPSinkTypeConfig struct {
-	URL               string            `hcl:"url"`                // https collector base URL
-	Headers           map[string]string `hcl:"headers"`            // header name to env:// or file:// secret reference
-	BatchSize         int               `hcl:"batch_size"`         // records per request, 0 for the default
-	Timeout           string            `hcl:"timeout"`            // request timeout such as "10s", empty for the default
-	DeliveryGuarantee string            `hcl:"delivery_guarantee"` // only best-effort is accepted
+	URL               string            `hcl:"url"`                 // https collector base URL
+	Headers           map[string]string `hcl:"headers"`             // header name to env:// or file:// secret reference
+	BatchSize         int               `hcl:"batch_size"`          // records per request, 0 for the default
+	Timeout           string            `hcl:"timeout"`             // request timeout such as "10s", empty for the default
+	AllowPrivateCIDRs []string          `hcl:"allow_private_cidrs"` // private destinations the collector may resolve to
+	DeliveryGuarantee string            `hcl:"delivery_guarantee"`  // only best-effort is accepted
 }
 
 // Redaction: the url, header references and every other field are never
@@ -99,6 +100,9 @@ func (c *OTLPSinkTypeConfig) Validate() error {
 		if d < otlpMinTimeout || d > otlpMaxTimeout {
 			return netSinkErr(fmt.Sprintf("otlp timeout must be between %s and %s", otlpMinTimeout, otlpMaxTimeout))
 		}
+	}
+	if err := validateAllowCIDRs(c.AllowPrivateCIDRs); err != nil {
+		return err
 	}
 	return validateNetworkDelivery(c.DeliveryGuarantee)
 }

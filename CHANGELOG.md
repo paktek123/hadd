@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* event sinks: the `otlp` block accepts `allow_private_cidrs`, as `http` and `syslog` already do, so a collector on a private network can be used. Private destinations are still refused by default and wildcard prefixes are rejected.
 
 ## 0.22.5 (2026/12/26)
 
