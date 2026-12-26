@@ -36,6 +36,7 @@ fork, which is independent of HashiCorp.
 * netguard: each address of a destination now gets a share of the dial time, so one unreachable address no longer blocks delivery to the others (Refs #90, #54).
 * access requests: the `cancelled` notification is now sent; with the database it was always refused for a missing decision time (Refs #90, #3).
 * guardrails: a prefix rule ending in white space (`sudo `) now matches `sudo reboot`; it used to match almost nothing (Refs #88).
+* session recording scratch store: a recording marked incomplete no longer keeps quota reserved for writes it can never make (Refs #12).
 
 ## 0.22.3 (2026/12/25)
 
