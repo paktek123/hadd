@@ -47,6 +47,7 @@ fork, which is independent of HashiCorp.
 * access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3).
 * docs: a page on referring to targets by alias, with CLI and API examples (Refs #671).
 * cli: giving a target alias together with `-id`, `-target-id`, `-target-name` or `-authz-token` is now refused; one of them used to win silently (Refs #671).
+* security: the worker refuses a session for which the controller sent no session input, instead of relaying `tcp://`, `rdp://` and `ssh://` sessions as plain TCP. Upgrade controllers before workers. (#691)
 
 ## 0.22.3 (2026/12/25)
 
