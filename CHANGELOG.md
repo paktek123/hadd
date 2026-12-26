@@ -39,6 +39,7 @@ fork, which is independent of HashiCorp.
 * session recording scratch store: a recording marked incomplete no longer keeps quota reserved for writes it can never make (Refs #12).
 * cli: `hadd connect` no longer ends on a hangup that the parent asked it to ignore, for example under `nohup` (Refs #398).
 * cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string (an explicit `null` is refused too); it used to drop the value and fall back to the default trust (Refs #398).
+* cli: `session-recordings download -o` no longer destroys an existing file when the download fails, and reports a failed final write (Refs #14).
 
 ## 0.22.3 (2026/12/25)
 

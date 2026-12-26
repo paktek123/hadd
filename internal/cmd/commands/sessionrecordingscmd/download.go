@@ -137,6 +137,7 @@ func (c *DownloadCommand) Run(args []string) int {
 
 	var outFile *os.File
 	var created bool
+	var commit func() error
 	switch c.FlagOutputFile {
 	case "-":
 		outFile = os.Stdout
@@ -149,7 +150,15 @@ func (c *DownloadCommand) Run(args []string) int {
 		created = true
 		defer outFile.Close()
 	default:
-		outFile, created, err = createOutputFile(c.FlagOutputFile, c.FlagNoClobber)
+		replacing := false
+		if !c.FlagNoClobber {
+			outFile, commit, replacing, err = replaceRegularFile(c.FlagOutputFile)
+		}
+		if replacing {
+			created = true // the temporary file is removed on failure
+		} else {
+			outFile, created, err = createOutputFile(c.FlagOutputFile, c.FlagNoClobber)
+		}
 		switch {
 		case errors.Is(err, fs.ErrExist):
 			c.PrintCliError(fmt.Errorf("Error trying to overwrite to an existing file %q when \"-nc\" was provided", c.FlagOutputFile))
@@ -164,6 +173,22 @@ func (c *DownloadCommand) Run(args []string) int {
 	if err := copyDownload(outFile, result, created); err != nil {
 		c.PrintCliError(fmt.Errorf("Error reading download stream: %w", err))
 		return base.CommandCliError
+	}
+	if c.FlagOutputFile != "-" {
+		// A delayed write failure is only reported by Close.
+		if err := outFile.Close(); err != nil {
+			if created {
+				_ = os.Remove(outFile.Name())
+			}
+			c.PrintCliError(fmt.Errorf("Error writing download file: %w", err))
+			return base.CommandCliError
+		}
+	}
+	if commit != nil {
+		if err := commit(); err != nil {
+			c.PrintCliError(fmt.Errorf("Unable to replace %q: %w", c.FlagOutputFile, err))
+			return base.CommandCliError
+		}
 	}
 	return base.CommandSuccess
 }
