@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* feat: library reading SAML identity provider metadata, refusing DTDs and non-https endpoints. No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
