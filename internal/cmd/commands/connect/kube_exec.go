@@ -18,10 +18,18 @@ func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
 	if c == nil || c.CredentialSource == nil || c.CredentialSource.CredentialType != "json" {
 		return nil
 	}
+	m := c.Credential
 	if c.Secret != nil && c.Secret.Decoded != nil {
-		return c.Secret.Decoded
+		m = c.Secret.Decoded
 	}
-	return c.Credential
+	// A Vault KV version 2 secret arrives as exactly "data" and "metadata". Unwrap
+	// here so that kubecreds.Parse never sees the wrapper.
+	if data, ok := m["data"].(map[string]any); ok && len(m) == 2 {
+		if _, ok := m["metadata"].(map[string]any); ok {
+			return data
+		}
+	}
+	return m
 }
 
 // kubeExecInputs is the result of preparing a kubernetes connect session.
@@ -61,17 +69,27 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 		return nil, errors.New("brokered kubernetes credentials require the https scheme")
 	}
 
-	host := f.flagKubeHost
-	if host == "" && endpoint != "" {
+	// A target's stored name wins and cannot be overridden. Otherwise -host
+	// wins, then the name in a brokered kubeconfig, then the endpoint host.
+	if f.trust != nil && f.flagKubeHost != "" {
+		return nil, errors.New("-host cannot override the TLS server name stored on a kubernetes target")
+	}
+	var endpointHost string
+	if f.trust == nil && f.flagKubeHost == "" && endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
 			return nil, errors.New("error parsing endpoint URL")
 		}
-		host = u.Hostname()
+		endpointHost = u.Hostname()
 	}
-	host = strings.TrimSuffix(host, "/")
+	host := strings.TrimSuffix(f.flagKubeHost, "/")
 
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host)
+	var targetCA []byte
+	if f.trust != nil {
+		host = strings.TrimSuffix(f.trust.serverName, "/")
+		targetCA = []byte(f.trust.caCertificate)
+	}
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, f.flagKubeNamespace, targetCA, endpointHost)
 	if err != nil {
 		return nil, err
 	}

@@ -48,13 +48,22 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "notifier could not be built")
 		return nil, nil
 	}
+	// The service (which refuses a late decision) and the sweeper (which
+	// records the expiry) must use the same pending limit.
+	var limits []accessrequest.Option
+	if ar.PendingTTL > 0 {
+		limits = append(limits, accessrequest.WithMaxPendingAge(ar.PendingTTL))
+	}
 	core, err := accessrequest.NewService(accessrequest.ServiceConfig{
+		Options:  limits,
 		Repo:     repo,
 		Policy:   policy,
 		Audit:    accessRequestAuditEmitter{write: writeFeatureAudit},
 		Clock:    accessrequest.SystemClock{},
 		NewId:    func() (string, error) { return db.NewPublicId(ctx, "ar") },
 		Notifier: notifier,
+
+		DefaultDuration: ar.DefaultTTL,
 	})
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "service could not be built")
@@ -66,7 +75,7 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		return nil, nil
 	}
 	// The sweeper shares the notifier so that email send caps stay global.
-	sweeper, err := accessrequest.NewSweeper(repo, accessRequestAuditEmitter{write: writeFeatureAudit}, accessrequest.WithSweeperNotifier(notifier))
+	sweeper, err := accessrequest.NewSweeper(repo, accessRequestAuditEmitter{write: writeFeatureAudit}, accessrequest.WithSweeperNotifier(notifier), accessrequest.WithSweepOptions(limits...))
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "expiry sweeper could not be built")
 		return nil, nil
