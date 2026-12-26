@@ -26,6 +26,7 @@ files in:
 - `internal/masking`
 - `internal/guardrails`
 - `internal/policyhook`
+- `internal/credential/vaultversions`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/event/syslogfmt`
