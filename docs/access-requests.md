@@ -223,7 +223,7 @@ The optional `access_requests` block is parsed at startup
 ```hcl
 access_requests {
   enabled = true
-  max_ttl = "1h"
+  max_ttl = "8h"
 }
 ```
 
@@ -231,7 +231,7 @@ access_requests {
 |---|---|---|---|---|
 | `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
 | `default_ttl` | duration string | none | Whole seconds, at least 1s, at most `max_ttl`. Used when a request names no duration. | `"1h"` |
-| `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the approved duration. | `"1h"` |
+| `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the requested duration: a longer one is refused at create (`invalid request`), and again at approve. | `"8h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
 `access_requests: max_ttl is required when enabled`,
