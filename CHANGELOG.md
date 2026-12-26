@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* mfa: add generation of a TOTP shared secret and its otpauth URI. Library only. Refs #52.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
