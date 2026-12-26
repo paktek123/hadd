@@ -8,6 +8,7 @@ This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
 * fix: a UDP syslog sink whose collector name resolves to several addresses tries the next one when the first cannot be reached, such as an IPv6 address on an IPv4-only controller, instead of dropping every event. Refs #54.
+* tests: fix malformed JSON in the SSH, RDP and TCP target tests that made `TestAuthorizeSessionTypedCredentials` fail against Vault.
 
 ## 0.22.5 (2026/12/26)
 
