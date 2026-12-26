@@ -147,6 +147,21 @@ $ hadd access-requests cancel  -id ar_1234567890
 $ hadd access-requests approve -id ar_1234567890 -version 1
 ```
 
+An approver who wants to grant less time than was asked passes
+`-duration-seconds` to `approve`:
+
+```
+$ hadd access-requests approve -id ar_1234567890 -duration-seconds 30m
+```
+
+It can only shorten: a value longer than the requested duration is refused with
+`invalid request` and the request stays `pending`. `duration_seconds` on the
+request keeps the requested value; `expiration_time` shows when access ends.
+The API field is `duration_seconds` on approve and the SDK option is
+`accessrequests.WithDurationSeconds`. A controller older than this option
+ignores the field and approves the full duration; the CLI reports that as an
+error, and direct API callers should check `expiration_time`.
+
 Without `-version` the command reads the request first and sends the version
 it read (check and set). With `-version`, the value must equal the current
 version or the server answers `version conflict`. `approve` and `deny` are for

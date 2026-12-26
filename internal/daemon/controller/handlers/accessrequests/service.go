@@ -208,7 +208,7 @@ func (s *Service) ApproveAccessRequest(ctx context.Context, req *pbs.ApproveAcce
 	if err != nil {
 		return nil, err
 	}
-	r, err := s.svc.Approve(ctx, a, req.GetId())
+	r, err := s.svc.ApproveFor(ctx, a, req.GetId(), time.Duration(req.GetDurationSeconds())*time.Second)
 	if err != nil {
 		return nil, mapErr(err)
 	}
