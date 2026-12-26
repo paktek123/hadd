@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"strings"
 	"time"
@@ -322,13 +323,14 @@ func extraFlagsFuncImpl(c *Command, _ *base.FlagSets, f *base.FlagSet) {
 	}
 }
 
-func extraFlagsHandlingFuncImpl(c *Command, _ *base.FlagSets, opts *[]targets.Option) bool {
+func extraFlagsHandlingFuncImpl(c *Command, f *base.FlagSets, opts *[]targets.Option) bool {
 	// This is custom logic because of the authorized-session handling. If we
 	// support all resources to be looked up by name + scope info we can
 	// eventually graduate this out to the main template.
 	if strutil.StrListContains(flagsMap[c.Func], "id") {
 		switch c.Func {
 		case "authorize-session":
+			dropEnvScopeForAlias(c, f)
 			if c.FlagId == "" &&
 				(c.FlagName == "" ||
 					(c.FlagScopeId == "" && c.FlagScopeName == "")) {
@@ -896,4 +898,25 @@ func exampleOutput() string {
 		},
 	}
 	return printItemTable(item, nil)
+}
+
+// dropEnvScopeForAlias clears a scope that came from HADD_SCOPE_ID or
+// HADD_SCOPE_NAME when the target was named by an alias: the alias is then the
+// whole lookup, as it is for hadd connect. An id given with -id, or a scope
+// given as a flag, is left alone so that the two are still refused together.
+func dropEnvScopeForAlias(c *Command, f *base.FlagSets) {
+	if f == nil || c.FlagId == "" {
+		return
+	}
+	set := map[string]bool{}
+	f.Visit(func(fl *flag.Flag) { set[fl.Name] = true })
+	if set["id"] {
+		return
+	}
+	if !set["scope-id"] {
+		c.FlagScopeId = ""
+	}
+	if !set["scope-name"] {
+		c.FlagScopeName = ""
+	}
 }
