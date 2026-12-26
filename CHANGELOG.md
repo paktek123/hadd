@@ -20,6 +20,7 @@ fork, which is independent of HashiCorp.
 * fix: more than 32 `notifier` blocks are refused at load, instead of loading and leaving the access request API unregistered. Refs #90.
 * fix: an access request written with `id=` can be approved by a holder of the same grant written with `ids=`. Refs #3.
 * fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
+* feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
 
 ## 0.22.4 (2026/12/26)
 
