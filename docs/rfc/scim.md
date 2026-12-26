@@ -1,0 +1,82 @@
+# RFC: SCIM provisioning
+
+Status: Proposed. Needs technical and security approval before any endpoint is
+wired.  
+Tracking: epic #40, issue #41
+
+## Summary
+
+An identity provider creates, updates and deactivates users and groups in hadd
+over SCIM 2.0 (RFC 7643 and 7644).
+
+## Mapping
+
+| SCIM | hadd |
+| --- | --- |
+| `User` | one `iam` user with one account on a chosen OIDC or LDAP auth method |
+| `userName` | the value matched against the account's login subject or name |
+| `externalId` | stored with the link and unique per provisioning source |
+| `displayName` | user name shown in hadd |
+| `active` | whether the user may authenticate and use sessions |
+| `Group` | one `iam` group, owned by the provisioning source |
+| `members` | group members, only users owned by the same source |
+
+A provisioning source belongs to one scope and one auth method. It can change
+only the users and groups it created. It cannot adopt an existing user by
+matching a name or an email address: that would let the identity provider take
+over a locally managed account. Linking an existing user is an explicit
+administrator action.
+
+A provisioned group gets no grants by itself. An administrator adds it to roles.
+
+## Deactivation
+
+`active: false` and `DELETE` take effect in one transaction:
+
+- the user's auth tokens are revoked;
+- the user's sessions are cancelled;
+- new authentication for the user is refused.
+
+The response is success only when all three are stored. Deactivation keeps the
+user so that audit records still resolve. `DELETE` removes the link and
+deactivates; it does not remove the hadd user.
+
+## Tokens
+
+One or more bearer tokens per source: 256 random bits, stored as a hash,
+compared in constant time, shown once, with an expiry and immediate revocation.
+A token works only on the SCIM path and only for its source. Creating and
+revoking needs a grant on the source and is audited.
+
+## API shape
+
+`/scim/v2/{source id}/Users`, `/Groups` and `/ServiceProviderConfig`, on the API
+listener. Supported: create, read, replace, patch, delete and list with paging
+and the filters `userName eq`, `externalId eq` and, for groups,
+`displayName eq`.
+
+## Errors and idempotency
+
+| Case | Answer |
+| --- | --- |
+| Missing or bad token, or unknown source | 401, the same body for both |
+| Object of another source, or unknown id | 404 |
+| Create with an `externalId` or `userName` already in use | 409 `uniqueness` |
+| Unsupported filter | 400 `invalidFilter` |
+| Unsupported patch operation or path | 400 `invalidPath`, nothing applied |
+| Deactivating an inactive user, or removing an absent member | success, no change |
+
+A patch is applied completely or not at all.
+
+## Audit
+
+One event per change with the source id, token id, object id and the names of
+the changed attributes. No tokens and no attribute values.
+
+## Order of work
+
+1. Parsers and token library (in review as several pull requests for #42; two
+   lanes wrote overlapping packages, so one set has to be chosen).
+2. Migration and repository for sources, tokens and links.
+3. Deactivation enforcement in authentication and sessions.
+4. The endpoint (#42, #43), then token management (#44).
