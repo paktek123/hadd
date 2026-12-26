@@ -6,6 +6,49 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+
+* fix: a UDP syslog sink whose collector name resolves to several addresses tries the next one when the first cannot be reached, such as an IPv6 address on an IPv4-only controller, instead of dropping every event. Refs #54.
+* security: a sink with two `http`, `syslog` or `otlp` blocks, or two otlp `headers` blocks, is refused at load. Before, the blocks were silently merged, so one destination got no events and the other block's settings applied to the one kept. Refs #54.
+* security: `hadd connect` and the `hadd targets` commands refuse an argument that follows the flags. Before, it was silently ignored together with every flag after it, so `hadd targets delete -id <id> prod-db` deleted `<id>`. Refs #671.
+* security: a guardrail `prefix` rule written with leading space, such as `" rm"`, now blocks the command. Before, it was accepted and never matched. Refs #88.
+* fix: an ssh target host key policy that the worker would always refuse, with one key both pinned and a host CA or more than 16 entries across the two lists, is now refused when set. Refs #362.
+* fix: the grant `type=access-request;actions=create,list`, the usual form for collection actions, now allows creating and listing access requests. Before, only the `ids=*` form did. Refs #3.
+* fix: with an IPv6 `controller_address`, the notification email `Message-ID` is now well formed. Refs #90.
+* docs: the runbooks page states that only the API has a recursive list; the CLI has no `-recursive` flag. Refs #89.
+* fix: a connection refused because the session cannot be looked up or no route to the egress worker is found no longer counts against the session's connection limit. Refs #1.
+* fix: `hadd targets update` describes the kubernetes subcommand as updating a target, not creating one. Refs #22.
+* fix: `hadd session-recordings read` shows the end time in its own `End Time` row instead of overwriting `Updated Time` with it. Refs #14.
+* docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
+* fix: `hadd targets` help describes the `ssh` and `rdp` update subcommands as updates, and no longer calls these target types "HCP only". Refs #1.
+* fix: `hadd connect <alias>` works when `HADD_CONNECT_TARGET_SCOPE_ID` or `HADD_CONNECT_TARGET_SCOPE_NAME` is exported, and a scope flag typed next to an alias is refused. Refs #671.
+* fix: `hadd targets authorize-session` with an alias or `-id` no longer fails when `HADD_SCOPE_ID` or `HADD_SCOPE_NAME` is exported. Refs #671.
+* fix: `hadd connect kube` keeps the `tls-server-name` of a brokered kubeconfig instead of replacing it with the endpoint host; `-host` still wins. Refs #26.
+* fix: `hadd connect kube` accepts a token from a Vault KV version 2 secret and from the Vault Kubernetes secrets engine (`service_account_token`), which it refused as an unsupported credential shape. Refs #26.
+* security: a secret split by terminal colour codes, as `grep --color` prints it, is now masked, and a two byte escape sequence before a secret no longer hides it. Refs #87.
+* feat: the audit event of an API request made with a target alias records `alias_id` and `alias_value` next to the resolved target id. Refs #671.
+* feat: the `http` event sink takes `format = "datadog"` and sends to the Datadog logs intake with the API key in `DD-API-KEY`. Refs #54.
+* feat: masking has `github_token` and `slack_token` detectors, and recorded sessions apply both with the other built-in detectors. Refs #87.
+* feat: `access_requests` takes `default_ttl`, the duration of an access request that names none. It may not exceed `max_ttl`. Refs #3.
+
+## 0.22.5 (2026/12/26)
+
+### Major changes
+
+None in this release.
+
+### Minor changes and bug fixes
+
+* fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87. ([PR #727](https://github.com/paktek123/hadd/pull/727))
+* security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87. ([PR #728](https://github.com/paktek123/hadd/pull/728))
+* fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90. ([PR #729](https://github.com/paktek123/hadd/pull/729))
+* fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3. ([PR #731](https://github.com/paktek123/hadd/pull/731))
+* security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3. ([PR #732](https://github.com/paktek123/hadd/pull/732))
+* fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1. ([PR #734](https://github.com/paktek123/hadd/pull/734))
+* fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14. ([PR #735](https://github.com/paktek123/hadd/pull/735))
+
+### Internal
+
+* docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54. ([PR #733](https://github.com/paktek123/hadd/pull/733))
 * fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87.
 * security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
 * fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
@@ -21,13 +64,18 @@ fork, which is independent of HashiCorp.
 * fix: an access request written with `id=` can be approved by a holder of the same grant written with `ids=`. Refs #3.
 * fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
 * fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
-* feat: `access_requests` takes `default_ttl`, the duration of an access request that names none. It may not exceed `max_ttl`. Refs #3.
 * security: `masking_rules` and `guardrail_rules` blocks written inside `controller`, `worker` or `events` are now refused like top-level ones, instead of being silently ignored. Refs #411.
 * fix: the kubernetes target CA certificate validation refuses text, broken blocks and PEM headers around the certificates. Refs #26.
 * fix: a recording export with the largest possible size limit no longer writes nothing and reports success. Refs #14.
 * docs: the access requests page sets a `max_ttl` that its examples fit and says the cap applies when a request is created. Refs #3.
 * security: the outbound network guard now blocks the IPv6 site-local range `fec0::/10`. Refs #54.
 * docs: the policy engine page no longer lists a `grants_deny` audit reason that the controller never writes. Refs #3.
+* docs: the OTLP walk-through on the event sinks page names the variable the controller reads and links the right example. Refs #54.
+* security: `hadd targets` `-session-max-seconds` for ssh, tcp and rdp targets refuses negative, sub-second and too large durations, which wrapped around to a different session lifetime.
+* fix: an empty first argument, such as an unset shell variable, no longer makes the CLI panic. Refs #671.
+* fix: `hadd session-recordings download -output` refuses a symbolic link to a missing file, which could keep a truncated recording after a failed download. Refs #14.
+* security: `hadd connect kube` no longer prints a brokered credential whose token it wrote to the kubeconfig when the secret also has password, username or private key fields. Refs #26.
+* fix: an empty first argument, such as `hadd targets read ""` or `hadd connect "$UNSET"`, no longer crashes the CLI. Refs #671.
 
 ## 0.22.4 (2026/12/26)
 
