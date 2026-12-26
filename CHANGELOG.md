@@ -55,6 +55,9 @@ fork, which is independent of HashiCorp.
 * masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
 * feat: the controller can build an ssh session input that carries an injected credential encrypted to the worker. Nothing sets a credential yet, so credential injection is still not enabled. Refs #5.
 * fix: `hadd connect redis` now starts `redis-cli` with `--askpass` when no password is brokered. The flag was put in the environment, so it was never prompted. ([issue #794](https://github.com/paktek123/hadd/issues/794))
+* Access requests: `access_requests { pending_ttl = "1h" }` sets how long a
+  request may wait for a decision before it expires. The default stays 24h; a
+  value that is zero, negative, unparsable or above 7 days stops startup.
 
 ## 0.22.5 (2026/12/26)
 

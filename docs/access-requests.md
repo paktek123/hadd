@@ -251,20 +251,26 @@ The optional `access_requests` block is parsed at startup
 access_requests {
   enabled = true
   max_ttl = "8h"
+  # An unanswered request lapses after an hour (default 24h).
+  pending_ttl = "1h"
 }
 ```
 
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
 | `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
-| `default_ttl` | duration string | none | Whole seconds, at least 1s, at most `max_ttl`. Used when a request names no duration. | `"1h"` |
 | `max_ttl` | duration string | none | Required when `enabled` is `true`; at least 1 second; at most 7 days. Caps the requested duration: a longer one is refused at create (`invalid request`), and again at approve. | `"8h"` |
+| `default_ttl` | duration string | none | Whole seconds, at least 1s, at most `max_ttl`. Used when a request names no duration. | `"1h"` |
+| `pending_ttl` | duration string | `"24h"` | Greater than zero; at most 7 days. A request not decided within it can no longer be approved, denied or cancelled, and is marked `expired`. | `"1h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
 `access_requests: max_ttl is required when enabled`,
 `access_requests: max_ttl must be greater than zero`,
 `access_requests: max_ttl must be at least 1s`,
-`access_requests: max_ttl must not exceed 168h0m0s`, and
+`access_requests: max_ttl must not exceed 168h0m0s`,
+`access_requests: pending_ttl is not a valid duration`,
+`access_requests: pending_ttl must be greater than zero`,
+`access_requests: pending_ttl must not exceed 168h0m0s`, and
 `access_requests: keys [...] are not yet supported (no enforcement exists)` for
 `require_justification` (a justification is always required).
 
@@ -292,7 +298,7 @@ with a fraction of a second with
 
 Request limits applied by the service: at most 64 grants, a justification of
 at most 1024 bytes, a positive duration, and a pending request that is not
-decided within 24 hours expires.
+decided within `pending_ttl` (24 hours unless set) expires.
 
 Each controller looks for due requests when it starts and then every minute.
 
