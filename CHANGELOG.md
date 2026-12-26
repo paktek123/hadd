@@ -11,6 +11,7 @@ fork, which is independent of HashiCorp.
 * security: a sink with two `http`, `syslog` or `otlp` blocks, or two otlp `headers` blocks, is refused at load. Before, the blocks were silently merged, so one destination got no events and the other block's settings applied to the one kept. Refs #54.
 * security: `hadd connect` and the `hadd targets` commands refuse an argument that follows the flags. Before, it was silently ignored together with every flag after it, so `hadd targets delete -id <id> prod-db` deleted `<id>`. Refs #671.
 * security: a guardrail `prefix` rule written with leading space, such as `" rm"`, now blocks the command. Before, it was accepted and never matched. Refs #88.
+* fix: an ssh target host key policy that the worker would always refuse, with one key both pinned and a host CA or more than 16 entries across the two lists, is now refused when set. Refs #362.
 
 ## 0.22.5 (2026/12/26)
 
