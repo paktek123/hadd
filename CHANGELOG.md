@@ -42,6 +42,7 @@ fork, which is independent of HashiCorp.
 * feat: the `http` and `otlp` event sinks take `ca_file`, a PEM file with the certificate authorities to trust for the collector, as `syslog` already does. Refs #54.
 * security: `hadd connect kube` verifies a kubernetes target with the CA certificate and TLS server name stored on the target, carried in the session authorization. It refuses a session without both, and `-host` cannot replace the name. Refs #406, #26.
 * worker: add a bounded fan-out of live session output that never delays the session. Library only; no one can observe a session yet. Refs #72.
+* tests: fix malformed JSON in the SSH, RDP and TCP target tests that made `TestAuthorizeSessionTypedCredentials` fail against Vault.
 
 ## 0.22.5 (2026/12/26)
 
