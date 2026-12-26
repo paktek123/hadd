@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* mfa: add an RFC 6238 one-time password library that refuses a reused code. Library only; no sign-in flow uses it yet. Refs #52.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
