@@ -50,6 +50,7 @@ project {
     "internal/masking/**",
     "internal/guardrails/**",
     "internal/policyhook/**",
+    "internal/scim/**",
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/netguard/**",
