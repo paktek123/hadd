@@ -67,6 +67,17 @@ func HandlerName(in Input) (string, error) {
 		default:
 			return "", ErrMismatch
 		}
+	case pc.MessageIs(&services.PlainRelaySessionInput{}):
+		// An explicit plain relay. Like a missing input it enforces nothing.
+		if pc.UnmarshalTo(&services.PlainRelaySessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		switch u.Scheme {
+		case "tcp", "rdp", "ssh":
+			name, scheme = proxy.TcpHandlerName, u.Scheme
+		default:
+			return "", ErrMismatch
+		}
 	case pc.MessageIs(&services.SshSessionInput{}):
 		if pc.UnmarshalTo(&services.SshSessionInput{}) != nil {
 			return "", ErrUnknownInput
