@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/paktek123/hadd/internal/db"
@@ -134,8 +135,15 @@ func (s *Service) audit(ctx context.Context, op string, d runbook.StoredDefiniti
 	return s.emit.Emit(ctx, WriteEvent{Op: op, RunbookId: d.Id, ScopeId: d.ScopeId, PrincipalId: c.UserId, Version: d.Version, Timestamp: s.now()})
 }
 
+var scopeIdShape = regexp.MustCompile(`^(global|[op]_[A-Za-z0-9]{10})$`)
+
 // Create validates and stores a definition.
 func (s *Service) Create(ctx context.Context, c Caller, r Request) (runbook.StoredDefinition, error) {
+	// The scope id is written to the audit log before the insert, so it must
+	// have the shape of one.
+	if !scopeIdShape.MatchString(r.ScopeId) {
+		return runbook.StoredDefinition{}, fmt.Errorf("%w: scope_id is not a scope id", ErrInvalid)
+	}
 	if !s.allowed(c, r.ScopeId, "", action.Create) {
 		return runbook.StoredDefinition{}, ErrForbidden
 	}
@@ -291,6 +299,11 @@ func (s *Service) auditPinned(ctx context.Context, op string, d runbook.StoredDe
 // fetches anything; the result is refused by run and approval binding until a
 // verified script hash exists.
 func (s *Service) CreatePinned(ctx context.Context, c Caller, r PinnedRequest) (runbook.StoredDefinition, error) {
+	// The scope id is written to the audit log before the insert, so it must
+	// have the shape of one.
+	if !scopeIdShape.MatchString(r.ScopeId) {
+		return runbook.StoredDefinition{}, fmt.Errorf("%w: scope_id is not a scope id", ErrInvalid)
+	}
 	if !s.allowed(c, r.ScopeId, "", action.Create) {
 		return runbook.StoredDefinition{}, ErrForbidden
 	}
