@@ -272,6 +272,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.
+- A `tcp` or `tls` syslog message over 64 KiB (65536 bytes, header included) is
+  dropped and counted. A large event, such as an audit record of a long list
+  response, can exceed it.
 - The `otlp` sink leaves out an event larger than 512 KiB and sends the rest of
   the batch; the whole batch is then counted as dropped.
 - The `otlp` sink sends a batch of more than 512 KiB as several requests. If a
