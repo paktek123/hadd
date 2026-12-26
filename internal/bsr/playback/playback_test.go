@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"strings"
 	"testing"
 
@@ -18,11 +19,14 @@ import (
 const secret = "hunter2-TYPED-PASSWORD"
 
 type fakeSource struct {
-	ct  string
-	err error
+	prog string
+	ct   string
+	err  error
 }
 
 func (s fakeSource) ChannelType(context.Context) (string, error) { return s.ct, s.err }
+
+func (s fakeSource) SessionProgram(context.Context) (string, error) { return s.prog, s.err }
 
 type fakeValidator struct {
 	res   Result
@@ -90,16 +94,17 @@ func TestExport(t *testing.T) {
 		wantConvert int
 		wantFormat  Format
 	}{
-		{"valid shell exports asciicast", fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("CAST")}, nil, nil, "CAST", 1, Asciicast},
-		{"valid exec exports raw log", fakeSource{ct: "exec"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("RAW")}, nil, nil, "RAW", 1, RawLog},
-		{"invalid", fakeSource{ct: "shell"}, &fakeValidator{res: Result{Valid: false, Complete: true}}, &fakeConverter{out: str("x")}, nil, ErrInvalidRecording, "", 0, ""},
-		{"incomplete", fakeSource{ct: "shell"}, &fakeValidator{res: Result{Valid: true, Complete: false}}, &fakeConverter{out: str("x")}, nil, ErrIncompleteRecording, "", 0, ""},
-		{"validator error", fakeSource{ct: "shell"}, &fakeValidator{err: errors.New("bad " + secret)}, &fakeConverter{out: str("x")}, nil, ErrInvalidRecording, "", 0, ""},
+		{"valid shell exports asciicast", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("CAST")}, nil, nil, "CAST", 1, Asciicast},
+		{"valid exec exports raw log", fakeSource{ct: "session", prog: "exec"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("RAW")}, nil, nil, "RAW", 1, RawLog},
+		{"invalid", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: Result{Valid: false, Complete: true}}, &fakeConverter{out: str("x")}, nil, ErrInvalidRecording, "", 0, ""},
+		{"incomplete", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: Result{Valid: true, Complete: false}}, &fakeConverter{out: str("x")}, nil, ErrIncompleteRecording, "", 0, ""},
+		{"validator error", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{err: errors.New("bad " + secret)}, &fakeConverter{out: str("x")}, nil, ErrInvalidRecording, "", 0, ""},
 		{"channel type error", fakeSource{err: errors.New(secret)}, &fakeValidator{res: valid()}, &fakeConverter{out: str("x")}, nil, ErrConversionFailed, "", 0, ""},
-		{"converter start error", fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{err: errors.New(secret)}, nil, ErrConversionFailed, "", 1, Asciicast},
-		{"converter error mid-stream", fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: func() io.Reader { return &failAfter{data: "partial", err: errors.New(secret)} }}, nil, ErrConversionFailed, "", 1, Asciicast},
-		{"output too large", fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("0123456789")}, []Option{WithMaxBytes(5)}, ErrOutputTooLarge, "", 1, Asciicast},
-		{"output exactly at limit", fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("01234")}, []Option{WithMaxBytes(5)}, nil, "01234", 1, Asciicast},
+		{"converter start error", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{err: errors.New(secret)}, nil, ErrConversionFailed, "", 1, Asciicast},
+		{"converter error mid-stream", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: func() io.Reader { return &failAfter{data: "partial", err: errors.New(secret)} }}, nil, ErrConversionFailed, "", 1, Asciicast},
+		{"output too large", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("0123456789")}, []Option{WithMaxBytes(5)}, ErrOutputTooLarge, "", 1, Asciicast},
+		{"output exactly at limit", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("01234")}, []Option{WithMaxBytes(5)}, nil, "01234", 1, Asciicast},
+		{"largest limit", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("01234")}, []Option{WithMaxBytes(math.MaxInt64)}, nil, "01234", 1, Asciicast},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -129,7 +134,7 @@ func TestConverterNeverCalledWhenValidationFails(t *testing.T) {
 	for _, res := range []Result{{}, {Valid: false, Complete: true}, {Valid: true, Complete: false}} {
 		conv := &fakeConverter{out: str("x")}
 		var dst bytes.Buffer
-		require.Error(t, Export(context.Background(), fakeSource{ct: "shell"}, &fakeValidator{res: res}, conv, &dst))
+		require.Error(t, Export(context.Background(), fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: res}, conv, &dst))
 		assert.Zero(t, conv.calls)
 		assert.Zero(t, dst.Len())
 	}
@@ -141,7 +146,7 @@ func TestExportContextCancellation(t *testing.T) {
 		cancel()
 		val := &fakeValidator{res: valid()}
 		var dst bytes.Buffer
-		err := Export(ctx, fakeSource{ct: "shell"}, val, &fakeConverter{out: str("x")}, &dst)
+		err := Export(ctx, fakeSource{ct: "session", prog: "shell"}, val, &fakeConverter{out: str("x")}, &dst)
 		require.ErrorIs(t, err, context.Canceled)
 		assert.Zero(t, val.calls)
 		assert.Zero(t, dst.Len())
@@ -150,7 +155,7 @@ func TestExportContextCancellation(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		conv := &fakeConverter{out: func() io.Reader { cancel(); return strings.NewReader("data") }}
 		var dst bytes.Buffer
-		err := Export(ctx, fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, conv, &dst)
+		err := Export(ctx, fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, conv, &dst)
 		require.ErrorIs(t, err, context.Canceled)
 		assert.Zero(t, dst.Len())
 	})
@@ -159,7 +164,7 @@ func TestExportContextCancellation(t *testing.T) {
 func TestExportRejectsNilArguments(t *testing.T) {
 	var nilSrc *fakeSource
 	ok := func() (Source, Validator, Converter, io.Writer) {
-		return fakeSource{ct: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("x")}, &bytes.Buffer{}
+		return fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("x")}, &bytes.Buffer{}
 	}
 	s, v, c, d := ok()
 	assert.ErrorIs(t, Export(context.Background(), nil, v, c, d), ErrInvalidParameter)

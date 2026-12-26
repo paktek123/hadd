@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 )
 
 var (
@@ -37,13 +38,20 @@ const (
 	RawLog Format = "raw"
 )
 
-// ShellChannelType is the channel type exported as asciicast.
-const ShellChannelType = "shell"
+// The recorder stores the ssh channel type, which is "session" for a shell, an
+// exec or a subsystem alike. The session program tells them apart, and only a
+// shell is exported as asciicast.
+const (
+	SessionChannelType = "session"
+	ShellProgram       = "shell"
+)
 
 // Source identifies the recording (channel) to export.
 type Source interface {
 	// ChannelType returns the SSH channel type of the recording.
 	ChannelType(ctx context.Context) (string, error)
+	// SessionProgram returns the program of a session channel.
+	SessionProgram(ctx context.Context) (string, error)
 }
 
 // Result is the outcome of validating a recording.
@@ -92,8 +100,14 @@ func Export(ctx context.Context, src Source, v Validator, c Converter, dst io.Wr
 		return ErrConversionFailed
 	}
 	format := RawLog
-	if ct == ShellChannelType {
-		format = Asciicast
+	if ct == SessionChannelType {
+		prog, err := src.SessionProgram(ctx)
+		if err != nil {
+			return ErrConversionFailed
+		}
+		if prog == ShellProgram {
+			format = Asciicast
+		}
 	}
 
 	rc, err := c.Convert(ctx, src, format)
@@ -104,7 +118,11 @@ func Export(ctx context.Context, src Source, v Validator, c Converter, dst io.Wr
 
 	// Buffer the output, reading one byte past the limit to detect overflow.
 	var buf bytes.Buffer
-	n, err := io.Copy(&buf, io.LimitReader(&ctxReader{ctx: ctx, r: rc}, opts.maxBytes+1))
+	limit := opts.maxBytes
+	if limit < math.MaxInt64 {
+		limit++
+	}
+	n, err := io.Copy(&buf, io.LimitReader(&ctxReader{ctx: ctx, r: rc}, limit))
 	if cerr := ctx.Err(); cerr != nil {
 		return cerr
 	}
