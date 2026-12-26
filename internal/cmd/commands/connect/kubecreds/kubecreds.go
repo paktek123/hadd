@@ -249,19 +249,23 @@ func parseKubeconfig(cred map[string]any, wrapped bool) (*Result, error) {
 		res.Server, _ = c.Cluster["server"].(string)
 		// A trust field of the wrong type must not be dropped: that would
 		// swap the pinned CA or server name for the defaults.
-		for field, dst := range map[string]*string{
-			"certificate-authority-data": &res.CertificateAuthorityData,
-			"tls-server-name":            &res.TLSServerName,
+		// A slice, so the reported field does not depend on map order.
+		for _, f := range []struct {
+			name string
+			dst  *string
+		}{
+			{"certificate-authority-data", &res.CertificateAuthorityData},
+			{"tls-server-name", &res.TLSServerName},
 		} {
-			v, present := c.Cluster[field]
+			v, present := c.Cluster[f.name]
 			if !present {
 				continue
 			}
 			str, ok := v.(string)
 			if !ok {
-				return nil, errors.New(field + " must be a string")
+				return nil, errors.New(f.name + " must be a string")
 			}
-			*dst = str
+			*f.dst = str
 		}
 	}
 	if n != 1 {

@@ -306,9 +306,9 @@ None.
 * controller: add a descriptor test (`recording_bucket_canary_test.go`) that fails if the secret `RecordingBucket` or a `recording_bucket` field becomes reachable from the client-facing `AuthorizeSessionResponse`, `SessionAuthorization` or `SessionAuthorizationData` (Refs #528). Test only; `LookupSession` still does not fill the bucket.
 
 * docs: `docs/ssh-host-key-policy.md` lists the merged but unwired host key policy pieces (refused API attributes, `RequireForFeatures`, `EmitChange`, `SshPolicyFromTarget`, `NewSshProtocolContext`) so the status page matches main (Refs #364).
-* docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).* cli: `hadd connect` no longer ends on a hangup that the parent asked it to ignore, for example under `nohup` (Refs #398).
-* cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string; it used to drop the value and fall back to the default trust (Refs #398).
-* cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string; it used to drop the value and fall back to the default trust (Refs #398).
+* docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).
+* cli: `hadd connect` no longer ends on a hangup that the parent asked it to ignore, for example under `nohup` (Refs #398).
+* cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string (an explicit `null` is refused too); it used to drop the value and fall back to the default trust (Refs #398).
 
 ## 0.22.0 (2026/12/10)
 
