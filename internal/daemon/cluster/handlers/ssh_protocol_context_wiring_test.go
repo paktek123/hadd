@@ -47,7 +47,7 @@ func TestSshSessionTargetSource(t *testing.T) {
 	}
 }
 
-// Only a session that is not ssh keeps the default hook. An ssh session with no
+// A tcp or rdp session gets the explicit plain-relay input. An ssh session with no
 // usable target repository, and a missing session, are refused.
 func TestProtocolContextFor(t *testing.T) {
 	t.Parallel()
@@ -57,9 +57,12 @@ func TestProtocolContextFor(t *testing.T) {
 		return ws.protocolContextFor(sess)(context.Background(), nil, nil, nil, req, nil, "sc_1", nil)
 	}
 
-	pc, err := call(&workerServiceServer{}, &session.Session{PublicId: "s_1", TargetId: "ttcp_1"})
-	require.NoError(t, err)
-	assert.Nil(t, pc)
+	for _, id := range []string{"ttcp_1", "trdp_1"} {
+		pc, err := call(&workerServiceServer{}, &session.Session{PublicId: "s_1", TargetId: id})
+		require.NoError(t, err, id)
+		require.NotNil(t, pc, id)
+		assert.True(t, pc.MessageIs(&pbs.PlainRelaySessionInput{}), id)
+	}
 
 	failing := &workerServiceServer{targetRepoFn: func(...target.Option) (*target.Repository, error) {
 		return nil, errors.New("canary-secret")
@@ -96,7 +99,8 @@ func TestSshSessionProtocolContext(t *testing.T) {
 
 	pc, err = call(lookupTarget(false, ""), nil)
 	require.NoError(t, err)
-	assert.Nil(t, pc, "features off is unchanged")
+	require.NotNil(t, pc)
+	assert.True(t, pc.MessageIs(&pbs.PlainRelaySessionInput{}), "features off is an explicit plain relay")
 
 	pc, err = call(lookupTarget(true, ""), nil)
 	require.Error(t, err, "recording with no host key policy")

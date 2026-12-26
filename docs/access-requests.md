@@ -276,8 +276,15 @@ Each controller looks for due requests when it starts and then every minute.
 * Revoking does not end a session that was already authorized; it stops new
   authorizations. No notification is sent for a revoke, and the user who
   revoked is recorded in the audit event.
+* If the API cannot be registered (for example a configured notifier cannot be
+  built), approved requests grant nothing until that is fixed. The controller
+  writes the system events `access request API not registered` and
+  `access request overlay not configured`.
 * `list` takes a single scope; `-recursive` is refused.
 * Requests are accepted only in project scopes, for grants whose only action is
   `authorize-session`.
+* A grant is written as `ids=...;type=...;actions=...` (`id=` also works), each
+  key at most once, with no trailing `;`. A JSON grant, any other key or a
+  repeated key is refused as not yet supported.
 * At most 64 grants per request, a justification of at most 1024 bytes.
 * `default_ttl` and `require_justification` are refused at startup.
