@@ -4,9 +4,10 @@
 // Package kubeproxy_test drives a kubernetes target end to end: a test
 // controller and worker, the local session proxy and a fake API server.
 //
-// Kubernetes sessions are not enabled yet, so it pins the fail-closed state:
-// no byte of a kubernetes session reaches the API server. The worker never
-// relays a kubernetes endpoint as plain tcp (proxy/selection).
+// The worker relays raw bytes, so TLS is end to end between the client and the
+// API server. A target without stored trust material is refused, and the worker
+// never relays a kubernetes endpoint as plain tcp (proxy/selection). The API
+// does not accept trust material yet, so only a stored target can have it.
 package kubeproxy_test
 
 import (
@@ -191,8 +192,16 @@ func TestKubernetesTargetProxy(t *testing.T) {
 		require.NoError(t, err)
 		refused(t, created.Item.Id)
 	})
-	t.Run("target with trust material is refused too", func(t *testing.T) {
-		refused(t, newTarget(t, "trusted", caPEM, apiServerName))
+	t.Run("target with trust material is relayed with TLS end to end", func(t *testing.T) {
+		body, err := probe(t, newTarget(t, "trusted", caPEM, apiServerName), caPEM)
+		require.NoError(t, err)
+		assert.Contains(t, body, "v0.0.0-test")
+	})
+	t.Run("the client verifies the API server itself", func(t *testing.T) {
+		otherCA, _ := testServerCert(t)
+		body, err := probe(t, newTarget(t, "other-ca-client", caPEM, apiServerName), otherCA)
+		require.Error(t, err)
+		assert.Empty(t, body)
 	})
 	// The control shows that the harness does reach the fake API server.
 	t.Run("tcp target on the same address reaches the API server", func(t *testing.T) {

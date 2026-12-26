@@ -213,7 +213,13 @@ func (s *Service) decide(ctx context.Context, id string, kind NotifyKind, f func
 		return cur, err
 	}
 	if kind != "" {
-		s.notify(ctx, kind, out)
+		n := out
+		// The database keeps no approval row for a cancelled request, so the
+		// reloaded value has no decision time and the notice would be refused.
+		if n.DecidedAt.IsZero() {
+			n.DecidedAt = next.DecidedAt
+		}
+		s.notify(ctx, kind, n)
 	}
 	return out, nil
 }
