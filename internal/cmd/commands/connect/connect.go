@@ -93,6 +93,9 @@ type Command struct {
 	// Cassandra
 	cassandraFlags
 
+	// Mssql
+	mssqlFlags
+
 	// Redis
 	redisFlags
 
@@ -130,6 +133,8 @@ func (c *Command) Synopsis() string {
 		return cassandraSynopsis
 	case "redis":
 		return redisSynopsis
+	case "mssql":
+		return mssqlSynopsis
 	case "rdp":
 		return rdpSynopsis
 	case "ssh":
@@ -275,6 +280,8 @@ func (c *Command) Flags() *base.FlagSets {
 
 	case "redis":
 		redisOptions(c, set)
+	case "mssql":
+		mssqlOptions(c, set)
 
 	case "rdp":
 		rdpOptions(c, set)
@@ -374,6 +381,8 @@ func (c *Command) Run(args []string) (retCode int) {
 			c.flagExec = c.cassandraFlags.defaultExec()
 		case "redis":
 			c.flagExec = c.redisFlags.defaultExec()
+		case "mssql":
+			c.flagExec = c.mssqlFlags.defaultExec()
 		case "rdp":
 			c.flagExec = c.rdpFlags.defaultExec()
 		case "kube":
@@ -790,6 +799,16 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		args = append(args, redisArgs...)
 		envs = append(envs, redisEnvs...)
 		creds = redisCreds
+
+	case "mssql":
+		mssqlArgs, mssqlEnvs, mssqlCreds, mssqlErr := c.mssqlFlags.buildArgs(c, port, host, addr, creds)
+		if mssqlErr != nil {
+			argsErr = mssqlErr
+			break
+		}
+		args = append(args, mssqlArgs...)
+		envs = append(envs, mssqlEnvs...)
+		creds = mssqlCreds
 
 	case "rdp":
 		args = append(args, c.rdpFlags.buildArgs(c, port, host, addr)...)
