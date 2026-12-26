@@ -47,7 +47,7 @@ func TestKubeconfigFromCredential_FakeAPIServer(t *testing.T) {
 
 	addr := srv.Listener.Addr().String()
 	// example.com is one of the SANs of the httptest certificate.
-	path, cleanup, err := kubeconfigFromCredential(cred, addr, "example.com", "")
+	path, cleanup, err := kubeconfigFromCredential(cred, addr, "example.com", "", nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = cleanup() })
 
