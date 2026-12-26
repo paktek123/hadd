@@ -54,6 +54,8 @@ fork, which is independent of HashiCorp.
 * database audit: add a reader of the statements a MySQL client sends. Library only. Refs #32.
 * masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
 * Access requests: `access_requests { pending_ttl = "1h" }` sets how long a
+  request may wait for a decision before it expires. The default stays 24h; a
+  value that is zero, negative, unparsable or above 7 days stops startup.
 
 ## 0.22.5 (2026/12/26)
 
