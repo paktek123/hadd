@@ -155,7 +155,8 @@ CRLF) of a secret file is ignored.
 - There is no `fail_open`: every error, timeout or invalid response denies.
 - Each decision writes an audit event with operation
   `authorize-session/<allow|deny>/<reason>`. The reasons are `allow`, `deny`,
-  `error`, `timeout`, `invalid_response` and `grants_deny`. The event fields are
+  `error`, `timeout` and `invalid_response`. A request the grants refuse is not
+  sent to the authorizer and writes no policy-engine event. The event fields are
   the request id, principal id, target id, authorizer id, decision, reason and
   latency.
 - Request and response bodies, the URL and the secret are never logged or

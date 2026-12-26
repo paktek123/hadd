@@ -709,6 +709,11 @@ func refuseNestedBlocks(list *ast.ObjectList) error {
 					return fmt.Errorf("%s: must be a top-level block, not inside %q", key, parent)
 				}
 			}
+			for _, key := range unsupportedRuleStanzas {
+				if len(obj.List.Filter(key).Items) > 0 {
+					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
+				}
+			}
 		}
 	}
 	return nil
