@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* docs: an RFC proposes live session observation and moderated sessions: the stream path, `observe` and `moderate` grants and the moderator requirement. Refs #71.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
