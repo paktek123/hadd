@@ -11,7 +11,9 @@ import (
 
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	"github.com/paktek123/hadd/internal/target/rdp"
 	"github.com/paktek123/hadd/internal/target/ssh"
+	"github.com/paktek123/hadd/internal/target/tcp"
 )
 
 var errSshSessionTarget = errors.New("handlers: ssh session target could not be read")
@@ -32,7 +34,11 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 	if sess == nil {
 		return NewSshProtocolContext(nil)
 	}
-	if target.SubtypeFromId(sess.TargetId) != ssh.Subtype {
+	switch target.SubtypeFromId(sess.TargetId) {
+	case ssh.Subtype:
+	case tcp.Subtype, rdp.Subtype:
+		return plainRelayFallback(getProtocolContext)
+	default:
 		return getProtocolContext
 	}
 	if ws.targetRepoFn == nil {
