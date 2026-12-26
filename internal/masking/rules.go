@@ -12,6 +12,7 @@ type DetectorKind string
 // Detector kinds.
 const (
 	KindCreditCard   DetectorKind = "credit_card"
+	KindIBAN         DetectorKind = "iban"
 	KindEmail        DetectorKind = "email"
 	KindAWSAccessKey DetectorKind = "aws_access_key"
 	KindJWT          DetectorKind = "jwt"

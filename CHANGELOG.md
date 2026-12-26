@@ -52,6 +52,7 @@ fork, which is independent of HashiCorp.
 * ai analyzer: add a bounded, expiring cache of classifier results keyed on a digest of the whole statement. Library only. Refs #252.
 * database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
 * database audit: add a reader of the statements a MySQL client sends. Library only. Refs #32.
+* masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
 
 ## 0.22.5 (2026/12/26)
 
