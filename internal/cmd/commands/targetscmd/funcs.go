@@ -102,6 +102,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd targets read -id ttcp_1234567890`,
 			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets read prod-db`,
+			"",
 			"  Please see the targets subcommand help for detailed usage information.",
 		})
 	case "create":
@@ -126,6 +130,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd targets update tcp -id ttcp_1234567890 -name devops -description "For DevOps usage"`,
 			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets update tcp prod-db -description "For DevOps usage"`,
+			"",
 			"  Please see the typed subcommand help for detailed usage information.",
 		})
 	case "add-host-sources":
@@ -137,6 +145,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"    Add host sources to a tcp-type target:",
 			"",
 			`      $ hadd targets add-host-sources -id ttcp_1234567890 -host-source hsst_1234567890 -host-source hsst_0987654321`,
+			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets add-host-sources prod-db -host-source hsst_1234567890`,
 			"",
 			"",
 		})
@@ -150,6 +162,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd targets remove-host-sources -id ttcp_1234567890 -host-source hsst_1234567890 -host-source hsst_0987654321`,
 			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets remove-host-sources prod-db -host-source hsst_1234567890`,
+			"",
 			"",
 		})
 	case "set-host-sources":
@@ -161,6 +177,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"    Set host sources on a tcp-type target:",
 			"",
 			`      $ hadd targets set-host-sources -id ttcp_1234567890 -host-source hsst_1234567890`,
+			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets set-host-sources prod-db -host-source hsst_1234567890`,
 			"",
 			"",
 		})
@@ -174,6 +194,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd targets add-credential-sources -id ttcp_1234567890 -brokered-credential-source clvlt_1234567890 -brokered-credential-source clvlt_0987654321`,
 			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets add-credential-sources prod-db -brokered-credential-source clvlt_1234567890`,
+			"",
 			"",
 		})
 	case "remove-credential-sources":
@@ -186,6 +210,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd targets remove-credential-sources -id ttcp_1234567890 -brokered-credential-source clvlt_1234567890 -brokered-credential-source clvlt_0987654321`,
 			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets remove-credential-sources prod-db -brokered-credential-source clvlt_1234567890`,
+			"",
 			"",
 		})
 	case "set-credential-sources":
@@ -197,6 +225,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"    Set credential sources on a tcp-type target:",
 			"",
 			`      $ hadd targets set-credential-sources -id ttcp_1234567890 -brokered-credential-source clvlt_1234567890`,
+			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets set-credential-sources prod-db -brokered-credential-source clvlt_1234567890`,
 			"",
 			"",
 		})
@@ -213,6 +245,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"    Request an authorized session using the scope ID and target name:",
 			"",
 			`      $ hadd targets authorize-session -scope-id o_1234567890 -name prod-ssh`,
+			"",
+			"    The same, with a target alias as the first argument:",
+			"",
+			`      $ hadd targets authorize-session prod-db`,
 			"",
 			"",
 		})
