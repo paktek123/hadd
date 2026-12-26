@@ -22,12 +22,12 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/event/otlpjson"
 	"github.com/paktek123/hadd/internal/event/sinkqueue"
 	"github.com/paktek123/hadd/internal/netguard"
+	"golang.org/x/net/http/httpguts"
 )
 
 // Fixed errors. None of them echo the endpoint, a header value or an event.
@@ -95,7 +95,7 @@ func New(cfg Config) (*Sender, error) {
 		if !headerNameRe.MatchString(name) {
 			return nil, fmt.Errorf("%w: header name", ErrInvalidConfig)
 		}
-		if value == "" || strings.ContainsAny(value, "\r\n") {
+		if value == "" || !httpguts.ValidHeaderFieldValue(value) {
 			return nil, fmt.Errorf("%w: header value", ErrInvalidConfig)
 		}
 		headers[name] = value
@@ -128,7 +128,7 @@ func New(cfg Config) (*Sender, error) {
 		MaxResponseHeaderBytes: 16 << 10,
 	}
 	return &Sender{
-		endpoint: strings.TrimRight(u.String(), "/") + logsPath,
+		endpoint: u.JoinPath(logsPath).String(),
 		headers:  headers,
 		client: &http.Client{
 			Transport:     tr,
