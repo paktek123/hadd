@@ -37,6 +37,8 @@ fork, which is independent of HashiCorp.
 * access requests: the `cancelled` notification is now sent; with the database it was always refused for a missing decision time (Refs #90, #3).
 * guardrails: a prefix rule ending in white space (`sudo `) now matches `sudo reboot`; it used to match almost nothing (Refs #88).
 * session recording scratch store: a recording marked incomplete no longer keeps quota reserved for writes it can never make (Refs #12).
+* cli: `hadd connect` no longer ends on a hangup that the parent asked it to ignore, for example under `nohup` (Refs #398).
+* cli: `connect kube` refuses a kubeconfig whose `certificate-authority-data` or `tls-server-name` is not a string (an explicit `null` is refused too); it used to drop the value and fall back to the default trust (Refs #398).
 
 ## 0.22.3 (2026/12/25)
 
