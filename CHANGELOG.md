@@ -14,6 +14,7 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 * fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
+* security: a secret split by terminal colour codes, as `grep --color` prints it, is now masked, and a two byte escape sequence before a secret no longer hides it. Refs #87.
 
 ## 0.22.4 (2026/12/26)
 

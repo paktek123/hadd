@@ -217,7 +217,8 @@ func (n named) countLabel() string {
 // kinded is implemented by detectors whose Name is replacement text.
 type kinded interface{ kind() string }
 
-var csiRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
+// csiRe matches CSI sequences and the shorter escape sequences such as ESC ( B.
+var csiRe = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|[ -/]+[0-~])`)
 
 // blankControlSequences returns a copy of b with every CSI escape sequence
 // overwritten by NUL bytes.
@@ -227,6 +228,31 @@ func blankControlSequences(b []byte) []byte {
 		clear(out[loc[0]:loc[1]])
 	}
 	return out
+}
+
+// view is what the detectors see. off maps each of its offsets to the offset in
+// the original; nil means they are the same.
+type view struct {
+	b   []byte
+	off []int
+}
+
+// stripControlSequences returns a copy of b with every escape sequence removed.
+func stripControlSequences(b []byte) view {
+	v := view{b: make([]byte, 0, len(b)), off: make([]int, 0, len(b))}
+	next := 0
+	add := func(to int) {
+		for i := next; i < to; i++ {
+			v.b = append(v.b, b[i])
+			v.off = append(v.off, i)
+		}
+	}
+	for _, loc := range csiRe.FindAllIndex(b, -1) {
+		add(loc[0])
+		next = loc[1]
+	}
+	add(len(b))
+	return v
 }
 
 // scan returns merged spans (earliest start wins, overlaps merge, name of the
@@ -241,26 +267,40 @@ func (r *Redactor) scan(b []byte) (spans []named, partial int, partialBy named, 
 	partial = -1
 	// Detectors rely on word boundaries, which the final letter of a terminal
 	// colour code removes. They see a same-length copy with those codes blanked,
-	// so their offsets apply to b.
+	// so their offsets apply to b. A colour code inside a value, as added by
+	// `grep --color`, splits it there, so they also see a copy with the codes
+	// removed, whose offsets are mapped back to b.
+	views := []view{{b: b}}
 	if bytes.IndexByte(b, 0x1b) >= 0 {
-		b = blankControlSequences(b)
-		defer clear(b)
+		blanked, stripped := blankControlSequences(b), stripControlSequences(b)
+		defer clear(blanked)
+		defer clear(stripped.b)
+		views = []view{{b: blanked}, stripped}
 	}
 	var all []named
-	for _, d := range r.opt.detectors {
-		var kind string
-		if k, ok := d.(kinded); ok {
-			kind = k.kind()
-		}
-		for _, s := range d.Find(b) {
-			if s.Start < 0 || s.End > len(b) || s.Start >= s.End {
-				return nil, -1, named{}, fmt.Errorf("masking: detector %q returned an invalid span", d.Name())
+	for _, v := range views {
+		for _, d := range r.opt.detectors {
+			var kind string
+			if k, ok := d.(kinded); ok {
+				kind = k.kind()
 			}
-			all = append(all, named{Span: s, name: d.Name(), kind: kind})
-		}
-		if pd, ok := d.(partialDetector); ok {
-			if i := pd.Partial(b); i >= 0 && (partial < 0 || i < partial) {
-				partial, partialBy = i, named{name: d.Name(), kind: kind}
+			for _, s := range d.Find(v.b) {
+				if s.Start < 0 || s.End > len(v.b) || s.Start >= s.End {
+					return nil, -1, named{}, fmt.Errorf("masking: detector %q returned an invalid span", d.Name())
+				}
+				if v.off != nil {
+					s.Start, s.End = v.off[s.Start], v.off[s.End-1]+1
+				}
+				all = append(all, named{Span: s, name: d.Name(), kind: kind})
+			}
+			if pd, ok := d.(partialDetector); ok {
+				i := pd.Partial(v.b)
+				if v.off != nil && i >= 0 && i < len(v.off) {
+					i = v.off[i]
+				}
+				if i >= 0 && (partial < 0 || i < partial) {
+					partial, partialBy = i, named{name: d.Name(), kind: kind}
+				}
 			}
 		}
 	}
