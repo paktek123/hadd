@@ -7,6 +7,11 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* Recording bucket: `LookupSession` now gives the owning worker the storage
+  plugin name and the bucket's non-secret attributes next to the existing bucket
+  credential. A bucket whose plugin or attributes cannot be read is not sent.
+  Nothing uses these values yet, so recording stays unavailable.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
