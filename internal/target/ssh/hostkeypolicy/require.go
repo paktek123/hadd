@@ -39,7 +39,14 @@ func RequireForFeatures(featuresEnabled bool, keys, cas []string) error {
 	if err := ValidateHostKeys(keys); err != nil {
 		return err
 	}
-	seen := make(map[string]struct{}, len(cas))
+	seen := make(map[string]struct{}, total)
+	for _, key := range keys {
+		pub, err := parseEntry(key)
+		if err != nil {
+			return err
+		}
+		seen[ssh.FingerprintSHA256(pub)] = struct{}{}
+	}
 	for i, ca := range cas {
 		if err := ValidateHostCA(ca); err != nil {
 			return err
