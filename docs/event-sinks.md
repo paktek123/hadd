@@ -68,6 +68,20 @@ events {
 }
 ```
 
+A collector with a certificate from a private authority: add `ca_file` to the
+`http` or `otlp` block. Only the authorities in that file are then trusted for
+this sink. A file that cannot be read or holds no certificate stops the
+controller from starting.
+
+```hcl
+http {
+  url     = "https://splunk.internal.example.com:8088/services/collector"
+  token   = "env://SPLUNK_HEC_TOKEN"
+  format  = "hec"
+  ca_file = "file:///etc/hadd/siem-ca.pem"
+}
+```
+
 Datadog logs intake (body is a JSON array, the API key is sent in
 `DD-API-KEY`; use the intake URL of your Datadog site):
 
@@ -248,13 +262,14 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `url` | http, otlp | string | required | https only, no userinfo or fragment | `https://otel.example.com:4318` |
 | `token` | http | string | required | `env://NAME` or absolute `file://` | `env://SPLUNK_HEC_TOKEN` |
 | `format` | http | string | required | `hec`, `json` or `datadog` | `hec` |
+| `ca_file` | http, otlp, syslog | string | system roots | absolute `file://` PEM file of at most 64 KiB; replaces the system roots; syslog only with `tls` | `file:///etc/hadd/siem-ca.pem` |
 | `headers` | otlp | map | empty | at most 16, names `[A-Za-z0-9-]+`, unique ignoring case, not `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer` or `Connection`; values are secret references | `{ "Authorization" = "env://OTLP_TOKEN" }` |
 | `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
 | `address` | syslog | string | required | `host:port`, port a number from 1 to 65535 | `logs.example.com:6514` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
-| `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
+| `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
 | `delivery_guarantee` | all network sinks (inside the `http`, `syslog` or `otlp` block) | string | best-effort | `enforced` refused; refused outside the block | `best-effort` |
 
