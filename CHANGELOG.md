@@ -13,6 +13,7 @@ fork, which is independent of HashiCorp.
 * security: a guardrail `prefix` rule written with leading space, such as `" rm"`, now blocks the command. Before, it was accepted and never matched. Refs #88.
 * fix: an ssh target host key policy that the worker would always refuse, with one key both pinned and a host CA or more than 16 entries across the two lists, is now refused when set. Refs #362.
 * fix: the grant `type=access-request;actions=create,list`, the usual form for collection actions, now allows creating and listing access requests. Before, only the `ids=*` form did. Refs #3.
+* fix: with an IPv6 `controller_address`, the notification email `Message-ID` is now well formed. Refs #90.
 
 ## 0.22.5 (2026/12/26)
 
