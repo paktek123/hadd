@@ -93,6 +93,15 @@ syslog {
 }
 ```
 
+A collector reached by address whose certificate names a host:
+
+```hcl
+syslog {
+  address     = "192.0.2.10:6514"
+  server_name = "logs.example.com"
+}
+```
+
 Plaintext syslog is allowed only on an explicit opt-in:
 
 ```hcl
@@ -229,6 +238,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
 | `address` | syslog | string | required | `host:port`, port a number from 1 to 65535 | `logs.example.com:6514` |
+| `server_name` | syslog | string | host of `address` | host name, `tls` only; verified in the collector certificate | `logs.example.com` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
