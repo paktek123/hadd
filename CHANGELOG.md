@@ -22,6 +22,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
 * fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
 * security: `hadd connect kube` verifies a kubernetes target with the CA certificate and TLS server name stored on the target, carried in the session authorization. It refuses a session without both, and `-host` cannot replace the name. Refs #406, #26.
+* security: `masking_rules` and `guardrail_rules` blocks written inside `controller`, `worker` or `events` are now refused like top-level ones, instead of being silently ignored. Refs #411.
 
 ## 0.22.4 (2026/12/26)
 
