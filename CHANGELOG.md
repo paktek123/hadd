@@ -23,6 +23,9 @@ fork, which is independent of HashiCorp.
 * fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
 * security: `masking_rules` and `guardrail_rules` blocks written inside `controller`, `worker` or `events` are now refused like top-level ones, instead of being silently ignored. Refs #411.
 * feat: revoking an access request sends a `revoked` notification to the configured destinations. A destination with an `events` list receives it only if the list names `revoked`. Refs #90, #3.
+* fix: the kubernetes target CA certificate validation refuses text, broken blocks and PEM headers around the certificates. Refs #26.
+* fix: a recording export with the largest possible size limit no longer writes nothing and reports success. Refs #14.
+* docs: the access requests page sets a `max_ttl` that its examples fit and says the cap applies when a request is created. Refs #3.
 
 ## 0.22.4 (2026/12/26)
 
