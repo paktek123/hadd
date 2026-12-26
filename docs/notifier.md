@@ -205,8 +205,8 @@ An email message has one of five fixed subjects, for example
 
 1. Store the SMTP password where the controller can read it:
    `export SMTP_PASSWORD=<password>`.
-2. Add the `mail` block above, plus the `access_requests` block shown earlier, and start the controller. Expected result: the
-   controller starts and the access request API is registered.
+2. Add the `mail` block above, plus the `access_requests` block shown earlier,
+   and start the controller. Expected result: the controller starts and the access request API is registered.
 3. Create a request. Expected result: each address in `to` receives
    `Boundary access request: review needed` with a link to the request on
    `controller_address`.
