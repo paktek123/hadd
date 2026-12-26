@@ -20,6 +20,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd session-recordings read` shows the end time in its own `End Time` row instead of overwriting `Updated Time` with it. Refs #14.
 * docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
 * fix: `hadd targets` help describes the `ssh` and `rdp` update subcommands as updates, and no longer calls these target types "HCP only". Refs #1.
+* fix: `hadd connect <alias>` works when `HADD_CONNECT_TARGET_SCOPE_ID` or `HADD_CONNECT_TARGET_SCOPE_NAME` is exported, and a scope flag typed next to an alias is refused. Refs #671.
 
 ## 0.22.5 (2026/12/26)
 
