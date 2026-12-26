@@ -24,6 +24,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd targets authorize-session` with an alias or `-id` no longer fails when `HADD_SCOPE_ID` or `HADD_SCOPE_NAME` is exported. Refs #671.
 * fix: `hadd connect kube` keeps the `tls-server-name` of a brokered kubeconfig instead of replacing it with the endpoint host; `-host` still wins. Refs #26.
 * fix: `hadd connect kube` accepts a token from a Vault KV version 2 secret and from the Vault Kubernetes secrets engine (`service_account_token`), which it refused as an unsupported credential shape. Refs #26.
+* security: a secret split by terminal colour codes, as `grep --color` prints it, is now masked, and a two byte escape sequence before a secret no longer hides it. Refs #87.
 
 ## 0.22.5 (2026/12/26)
 
