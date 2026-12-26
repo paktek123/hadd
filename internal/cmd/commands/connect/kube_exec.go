@@ -17,10 +17,17 @@ func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
 	if c == nil || c.CredentialSource == nil || c.CredentialSource.CredentialType != "json" {
 		return nil
 	}
+	m := c.Credential
 	if c.Secret != nil && c.Secret.Decoded != nil {
-		return c.Secret.Decoded
+		m = c.Secret.Decoded
 	}
-	return c.Credential
+	// A Vault KV version 2 secret arrives as exactly "data" and "metadata".
+	if data, ok := m["data"].(map[string]any); ok && len(m) == 2 {
+		if _, ok := m["metadata"].(map[string]any); ok {
+			return data
+		}
+	}
+	return m
 }
 
 // kubeExecInputs is the result of preparing a kubernetes connect session.
