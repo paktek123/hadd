@@ -828,7 +828,7 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			c.execCmdReturnValue.Store(int32(2))
 			return
 		}
-		c.kubeFlags.trust = trust
+		c.trust = trust
 		kubeIn, err := c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Failed to prepare kubeconfig: %w", err))
