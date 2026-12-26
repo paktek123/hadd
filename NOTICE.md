@@ -28,6 +28,7 @@ files in:
 - `internal/dbaudit`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
+- `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/aianalyzer`

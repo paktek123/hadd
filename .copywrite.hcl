@@ -55,6 +55,7 @@ project {
     "internal/policyhook/**",
     "internal/credential/vaultversions/**",
     "internal/notify/**",
+    "internal/host/kubediscovery/**",
     "internal/netguard/**",
     "internal/auth/mfa/**",
     "internal/scim/**",
