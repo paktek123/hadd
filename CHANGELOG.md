@@ -15,6 +15,7 @@ fork, which is independent of HashiCorp.
 * fix: the grant `type=access-request;actions=create,list`, the usual form for collection actions, now allows creating and listing access requests. Before, only the `ids=*` form did. Refs #3.
 * fix: with an IPv6 `controller_address`, the notification email `Message-ID` is now well formed. Refs #90.
 * docs: the runbooks page states that only the API has a recursive list; the CLI has no `-recursive` flag. Refs #89.
+* fix: a connection refused because the session cannot be looked up or no route to the egress worker is found no longer counts against the session's connection limit. Refs #1.
 
 ## 0.22.5 (2026/12/26)
 
