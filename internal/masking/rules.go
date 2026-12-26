@@ -16,6 +16,7 @@ const (
 	KindAWSAccessKey DetectorKind = "aws_access_key"
 	KindJWT          DetectorKind = "jwt"
 	KindPrivateKey   DetectorKind = "private_key"
+	KindUSSSN        DetectorKind = "us_ssn"
 	KindRegex        DetectorKind = "regex"
 )
 

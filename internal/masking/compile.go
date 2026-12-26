@@ -125,6 +125,8 @@ func buildDetector(r Rule, l Limits) (Detector, error) {
 		d = JWTDetector()
 	case KindPrivateKey:
 		d = PrivateKeyDetector()
+	case KindUSSSN:
+		d = USSSNDetector()
 	case KindRegex:
 		if r.Regex == "" {
 			return nil, invalid(r.ID, "regex is required")
