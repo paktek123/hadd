@@ -53,6 +53,7 @@ fork, which is independent of HashiCorp.
 * database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
 * database audit: add a reader of the statements a MySQL client sends. Library only. Refs #32.
 * masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
+* feat: the controller can build an ssh session input that carries an injected credential encrypted to the worker. Nothing sets a credential yet, so credential injection is still not enabled. Refs #5.
 
 ## 0.22.5 (2026/12/26)
 
