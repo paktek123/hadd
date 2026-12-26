@@ -31,6 +31,7 @@ fork, which is independent of HashiCorp.
 * kubernetes targets: the controller now accepts the `kubernetes://` session endpoint when it builds the worker session input, so a session on a target with stored TLS trust material is relayed by the kubernetes handler. It used to expect `tcp://` and refused every kubernetes session. The API does not accept the trust material yet (Refs #26, #339).
 * event sinks: an OTLP `url` with a query string now posts to `.../v1/logs?query`; the logs path used to be appended inside the query (Refs #54).
 * event sinks: a network sink key written next to the `syslog`, `otlp` or `http` block instead of inside it now fails the config load; it used to be ignored (Refs #54).
+* event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54).
 
 ## 0.22.3 (2026/12/25)
 
