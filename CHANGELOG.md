@@ -37,6 +37,7 @@ fork, which is independent of HashiCorp.
 * Recording bucket: `LookupSession` now gives the owning worker the storage
 * Access requests: `access-requests approve -duration-seconds` (API field
 * Access requests: `access-requests list -recursive` lists the requests of
+* ai analyzer: add the risk level and action table of a statement analyzer, failing closed when a statement can not be classified. Library only; nothing calls it yet. Refs #252.
 
 ## 0.22.5 (2026/12/26)
 
