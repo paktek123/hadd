@@ -47,6 +47,7 @@ fork, which is independent of HashiCorp.
 * access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3).
 * docs: a page on referring to targets by alias, with CLI and API examples (Refs #671).
 * cli: giving a target alias together with `-id`, `-target-id`, `-target-name` or `-authz-token` is now refused; one of them used to win silently (Refs #671).
+* worker: a worker with a `bsr` KMS now builds the ssh recording spec provider. Recording is still refused: there is no finalizer, and the controller does not yet send the credential metadata a recording needs. Refs #713.
 
 ## 0.22.3 (2026/12/25)
 
