@@ -12,6 +12,7 @@ fork, which is independent of HashiCorp.
 * security: `hadd connect` and the `hadd targets` commands refuse an argument that follows the flags. Before, it was silently ignored together with every flag after it, so `hadd targets delete -id <id> prod-db` deleted `<id>`. Refs #671.
 * security: a guardrail `prefix` rule written with leading space, such as `" rm"`, now blocks the command. Before, it was accepted and never matched. Refs #88.
 * fix: an ssh target host key policy that the worker would always refuse, with one key both pinned and a host CA or more than 16 entries across the two lists, is now refused when set. Refs #362.
+* fix: the grant `type=access-request;actions=create,list`, the usual form for collection actions, now allows creating and listing access requests. Before, only the `ids=*` form did. Refs #3.
 
 ## 0.22.5 (2026/12/26)
 
