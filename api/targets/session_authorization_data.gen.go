@@ -25,4 +25,6 @@ type SessionAuthorizationData struct {
 	Endpoint          string            `json:"endpoint,omitempty"`
 	WorkerInfo        []*WorkerInfo     `json:"worker_info,omitempty"`
 	DefaultClientPort uint32            `json:"default_client_port,omitempty"`
+	CaCertificate     string            `json:"ca_certificate,omitempty"`
+	TlsServerName     string            `json:"tls_server_name,omitempty"`
 }
