@@ -276,9 +276,10 @@ Each controller looks for due requests when it starts and then every minute.
 * Revoking does not end a session that was already authorized; it stops new
   authorizations. No notification is sent for a revoke, and the user who
   revoked is recorded in the audit event.
-* If a configured notifier cannot be built, the API is not registered and
-  approved requests grant nothing until it is fixed. The controller writes the
-  system event `access request overlay not configured`.
+* If the API cannot be registered (for example a configured notifier cannot be
+  built), approved requests grant nothing until that is fixed. The controller
+  writes the system events `access request API not registered` and
+  `access request overlay not configured`.
 * `list` takes a single scope; `-recursive` is refused.
 * Requests are accepted only in project scopes, for grants whose only action is
   `authorize-session`.
