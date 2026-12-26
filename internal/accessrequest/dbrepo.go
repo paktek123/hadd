@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	wrappingKms "github.com/hashicorp/go-kms-wrapping/extras/kms/v2"
+
 	"github.com/paktek123/hadd/internal/accessrequest/store"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/db/timestamp"
@@ -129,6 +131,10 @@ func (d *DBRepository) Create(ctx context.Context, r Request) (Request, error) {
 
 	wrapper, err := d.kms.GetWrapper(ctx, r.ScopeId, kms.KeyPurposeOplog)
 	if err != nil {
+		// A scope with no keys does not exist: that is the caller's mistake.
+		if errors.Is(err, wrappingKms.ErrKeyNotFound) {
+			return Request{}, fmt.Errorf("%w: unknown scope", ErrInvalidInput)
+		}
 		return Request{}, fmt.Errorf("%s: unable to get oplog wrapper: %w", op, err)
 	}
 	row := allocRow()
