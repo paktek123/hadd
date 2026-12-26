@@ -84,7 +84,7 @@ func (r *redisFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Crede
 			envs = append(envs, fmt.Sprintf("REDISCLI_AUTH=%s", password))
 		} else {
 			// prompt for password if it wasn't provided
-			envs = append(envs, "--askpass")
+			args = append(args, "--askpass")
 		}
 	}
 

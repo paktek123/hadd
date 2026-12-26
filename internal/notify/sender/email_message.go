@@ -33,6 +33,7 @@ var emailKinds = map[notify.Kind]struct{ subject, text string }{
 	notify.KindDenied:    {"Boundary access request: denied", "An access request was denied."},
 	notify.KindExpired:   {"Boundary access request: expired", "An access request expired."},
 	notify.KindCancelled: {"Boundary access request: cancelled", "An access request was cancelled."},
+	notify.KindRevoked:   {"Boundary access request: revoked", "An approved access request was revoked."},
 }
 
 // EmailMessageParams are the operator-configured values of a message.
@@ -70,7 +71,13 @@ func BuildEmailMessage(p EmailMessageParams, kind notify.Kind, requestID string,
 	base := strings.TrimRight(u.String(), "/")
 	link := base + "/access-requests/" + requestID
 	at = at.UTC()
-	msgID := fmt.Sprintf("<%s.%s.%d@%s>", kind, requestID, at.Unix(), u.Hostname())
+	// An IPv6 address is only allowed after the @ as a domain literal.
+	idHost := u.Hostname()
+	if strings.Contains(idHost, ":") {
+		idHost, _, _ = strings.Cut(idHost, "%")
+		idHost = "[IPv6:" + idHost + "]"
+	}
+	msgID := fmt.Sprintf("<%s.%s.%d@%s>", kind, requestID, at.Unix(), idHost)
 
 	var b strings.Builder
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
