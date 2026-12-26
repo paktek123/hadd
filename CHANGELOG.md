@@ -75,6 +75,7 @@ fork, which is independent of HashiCorp.
 * security: closing the terminal of `hadd connect ssh`, `postgres`, `mysql` or `cassandra` no longer leaves the temporary file that holds a brokered password or private key. Only `connect kube` handled this before. ([issue #798](https://github.com/paktek123/hadd/issues/798))
 * feat: `hadd connect mssql` authorizes a session and starts `sqlcmd` against it. A brokered password is passed in `SQLCMDPASSWORD`, never on the command line. ([issue #799](https://github.com/paktek123/hadd/issues/799))
 * feat: a library that lists the Services or Pods matching a label selector in a Kubernetes cluster as host addresses, for a future Kubernetes host catalog. It needs the cluster CA and a token, and returns nothing on any error. Nothing calls it yet. Refs #61.
+* event sinks: OTLP log records of `error` events have severity `ERROR` instead of `INFO`, and records carry `severityNumber` so collectors can filter on it.
 
 ## 0.22.5 (2026/12/26)
 
