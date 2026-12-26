@@ -45,6 +45,7 @@ fork, which is independent of HashiCorp.
 * runbooks: a name or script path holding a bidirectional or C1 control character is refused (Refs #89).
 * runbooks: listing no longer runs one authorization check per definition to find its parent scope (Refs #89).
 * access requests: when the API is not registered (for example a notifier cannot be built), approved requests no longer grant anything, since nobody could revoke them (Refs #3).
+* docs: a page on referring to targets by alias, with CLI and API examples (Refs #671).
 
 ## 0.22.3 (2026/12/25)
 
