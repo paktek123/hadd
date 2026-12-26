@@ -90,9 +90,14 @@ func TestRotationTicking(t *testing.T) {
 	}, server.WithFetchNodeCredentialsRequest(req))
 	require.NoError(err)
 
-	// Wait for a short while; there will be an initial rotation of credentials
-	// after authentication
-	time.Sleep(rotationPeriod / 2)
+	// There will be an initial rotation of credentials after authentication.
+	// The worker checks for it on a jittered timer, so wait until it has
+	// happened rather than for a fixed time. AuthRotationNextRotation is only
+	// moved into the future once the worker has stored the rotated credentials.
+	authorizedAt := time.Now()
+	require.Eventually(func() bool {
+		return w.Worker().AuthRotationNextRotation.Load().After(authorizedAt)
+	}, time.Minute, 100*time.Millisecond, "worker did not rotate its initial credentials")
 
 	// Verify we see authorized credentials now
 	auths, err = workerAuthRepo.List(c.Context(), (*types.NodeInformation)(nil))
