@@ -71,6 +71,10 @@ func (m *mysqlFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Crede
 	case "mysql":
 		// Handle password first - defaults-file must be the first argument
 		if password != "" {
+			optionFile, err := mysqlOptionFile(password)
+			if err != nil {
+				return nil, nil, proxy.Credentials{}, err
+			}
 			passfile, err := os.CreateTemp("", "*")
 			if err != nil {
 				return nil, nil, proxy.Credentials{}, fmt.Errorf("Error saving MySQL password to tmp file: %w", err)
@@ -81,7 +85,7 @@ func (m *mysqlFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Crede
 				}
 				return nil
 			})
-			_, err = passfile.Write([]byte("[client]\npassword=" + password))
+			_, err = passfile.WriteString(optionFile)
 			if err != nil {
 				_ = passfile.Close()
 				return nil, nil, proxy.Credentials{}, fmt.Errorf("Error writing password file to %s: %w", passfile.Name(), err)
