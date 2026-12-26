@@ -317,6 +317,13 @@ func (c *Command) Run(args []string) (retCode int) {
 		return base.CommandUserError
 	}
 
+	// An argument left over after the flags, such as an alias written last,
+	// would be silently ignored and the command would act on something else.
+	if len(f.Args()) > 0 {
+		c.PrintCliError(fmt.Errorf("Unexpected arguments: %q. A target alias must come before the flags; arguments for the client go after --.", f.Args()))
+		return base.CommandUserError
+	}
+
 	if c.flagListenPort < 0 || c.flagListenPort > math.MaxUint16 {
 		c.PrintCliError(errors.New("Invalid listen port supplied"))
 		return base.CommandCliError

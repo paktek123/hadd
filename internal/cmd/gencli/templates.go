@@ -298,6 +298,13 @@ func (c *{{ camelCase .SubActionPrefix }}Command) Run(args []string) int {
 	}
 
    {{ if .UsesAlias }}
+	// An argument left over after the flags, such as an alias written last,
+	// would be silently ignored and the command would act on something else.
+	if len(f.Args()) > 0 {
+		c.PrintCliError(fmt.Errorf("Unexpected arguments: %q. A target alias must come before the flags.", f.Args()))
+		return base.CommandUserError
+	}
+
 	// Checked after parsing: before it the flag is always empty and a flag
 	// would silently win over the alias.
 	if alias != "" {
