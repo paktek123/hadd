@@ -241,10 +241,16 @@ func (r *VerifiedActorResolver) Allowed(ctx context.Context, scopeId string, act
 		aclOf = (*auth.VerifyResults).ACL
 	}
 	acl := aclOf(&res)
+	// create and list act on the collection, so they carry no id. That lets
+	// the usual type=access-request;actions=create,list grant authorize them.
+	id := anyRequestId
+	if act == action.Create || act == action.List {
+		id = ""
+	}
 	return acl.Allowed(perms.Resource{
 		ScopeId:       scopeId,
 		ParentScopeId: r.parentScopeId(ctx, scopeId),
-		Id:            anyRequestId,
+		Id:            id,
 		Type:          resource.AccessRequest,
 	}, act, res.UserId).Authorized
 }

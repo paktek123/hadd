@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 	"strings"
 	"testing"
 
@@ -103,6 +104,7 @@ func TestExport(t *testing.T) {
 		{"converter error mid-stream", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: func() io.Reader { return &failAfter{data: "partial", err: errors.New(secret)} }}, nil, ErrConversionFailed, "", 1, Asciicast},
 		{"output too large", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("0123456789")}, []Option{WithMaxBytes(5)}, ErrOutputTooLarge, "", 1, Asciicast},
 		{"output exactly at limit", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("01234")}, []Option{WithMaxBytes(5)}, nil, "01234", 1, Asciicast},
+		{"largest limit", fakeSource{ct: "session", prog: "shell"}, &fakeValidator{res: valid()}, &fakeConverter{out: str("01234")}, []Option{WithMaxBytes(math.MaxInt64)}, nil, "01234", 1, Asciicast},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
