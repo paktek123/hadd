@@ -13,6 +13,7 @@ import (
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // recordingTarget overrides only what the lookup reads.
@@ -34,7 +35,7 @@ func (f fixedBucketSource) LookupRecordingBucket(_ context.Context, id string) (
 	if f.err != nil {
 		return nil, f.err
 	}
-	return &RecordingBucketData{BucketId: id, State: f.state, Secret: []byte("fake-secret")}, nil
+	return &RecordingBucketData{BucketId: id, State: f.state, Secret: []byte("fake-secret"), PluginName: "aws", Attributes: &structpb.Struct{}}, nil
 }
 
 func TestRecordingBucketDepsLookup(t *testing.T) {
@@ -142,6 +143,6 @@ func TestRecordingBucketDepsLookupRefusals(t *testing.T) {
 func TestSetRecordingBucketReposMissingFactory(t *testing.T) {
 	t.Parallel()
 	ws := &workerServiceServer{}
-	ws.SetRecordingBucketRepos(nil, nil)
+	ws.SetRecordingBucketRepos(nil, nil, nil)
 	assert.Nil(t, ws.recordingBucketFn)
 }
