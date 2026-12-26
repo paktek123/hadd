@@ -19,6 +19,7 @@ const (
 	KindPrivateKey   DetectorKind = "private_key"
 	KindGitHubToken  DetectorKind = "github_token"
 	KindSlackToken   DetectorKind = "slack_token"
+	KindUSSSN        DetectorKind = "us_ssn"
 	KindRegex        DetectorKind = "regex"
 )
 
