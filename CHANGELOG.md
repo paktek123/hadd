@@ -32,6 +32,7 @@ fork, which is independent of HashiCorp.
 * event sinks: an OTLP `url` with a query string now posts to `.../v1/logs?query`; the logs path used to be appended inside the query (Refs #54).
 * event sinks: a network sink key written next to the `syslog`, `otlp` or `http` block instead of inside it now fails the config load; it used to be ignored (Refs #54).
 * event sinks: an OTLP header value holding a control character is now refused at startup instead of dropping every event (Refs #54).
+* netguard: an IPv6 address with a zone no longer slips past the blocked address ranges (Refs #90).
 
 ## 0.22.3 (2026/12/25)
 
