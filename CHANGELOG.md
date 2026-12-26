@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* feat: a library that lists the Services or Pods matching a label selector in a Kubernetes cluster as host addresses, for a future Kubernetes host catalog. It needs the cluster CA and a token, and returns nothing on any error. Nothing calls it yet. Refs #61.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
