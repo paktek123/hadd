@@ -114,6 +114,27 @@ The API answers `InvalidArgument` with
 such as `ids=ttcp_1234567890;type=target;actions=authorize-session,read` gets
 `accessrequest: not yet supported: grants[0] actions must be exactly authorize-session`.
 
+Instead of writing the grant, name a target with `-target`, by its id or by a
+[target alias](target-aliases.md). `-target` may be repeated and combined with
+`-grant`. Each value adds the grant
+`ids=<target id>;type=target;actions=authorize-session`:
+
+```
+$ hadd access-requests create -scope-id p_1234567890 -target prod-db -duration-seconds 1h
+alias prod-db -> ttcp_1234567890
+```
+
+The command resolves the alias on your machine with your own token, prints the
+`alias ... -> ...` line to stderr and sends only the target id. The request, the
+approver and the audit log hold the id, so repointing the alias later changes
+nothing. Resolving needs permission to read the target. An unknown alias, an
+alias with no destination and a failed lookup all stop the command before any
+request is sent, with the same message:
+`Unable to resolve -target to a target id. Check the alias and your permission to read the target.`
+A grant string given to `-target` is refused with
+`-target takes one target id or target alias; use -grant for grant strings`.
+An alias inside a `-grant` value is not resolved.
+
 `-grant` may be repeated. `create` has no `-name` or `-description`. With
 `-format json` the response carries these fields: `id`, `scope_id`,
 `requester_id`, `grants`, `justification`, `duration_seconds`, `state`
