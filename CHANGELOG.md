@@ -7,6 +7,13 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * fix: the built-in masking rules of a recorded session no longer count against the rule limit, so a recorded session accepts as many configured rules as other sessions. Refs #87.
+* security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
+* fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
+* fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
+* security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3.
+* docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
+* fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
+* fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
 * test: `TestRotationTicking` waits for the worker's first credential rotation
   instead of sleeping for a fixed time, so a slow or unlucky timer no longer
   fails it.

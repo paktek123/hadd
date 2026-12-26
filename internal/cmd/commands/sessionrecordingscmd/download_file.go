@@ -87,6 +87,9 @@ func replaceRegularFile(path string) (f *os.File, commit func() error, ok bool, 
 	}
 	// CreateTemp creates the file readable by the owner only.
 	f, err = os.CreateTemp(filepath.Dir(target), ".hadd-download-*")
+	if errors.Is(err, fs.ErrPermission) {
+		return copyOverFile(target)
+	}
 	if err != nil {
 		return nil, nil, true, err
 	}
@@ -102,5 +105,42 @@ func replaceRegularFile(path string) (f *os.File, commit func() error, ok bool, 
 			return err
 		}
 		return nil
+	}, true, nil
+}
+
+// copyOverFile is replaceRegularFile for a directory that cannot hold a new
+// file. The download goes to the system temporary directory and is copied over
+// target only when it is complete, so a failed download keeps the old bytes. A
+// failure during the copy itself can leave target incomplete.
+func copyOverFile(target string) (f *os.File, commit func() error, ok bool, err error) {
+	// Refuse an unwritable target before downloading anything.
+	probe, err := os.OpenFile(target, os.O_WRONLY, 0)
+	if err != nil {
+		return nil, nil, true, err
+	}
+	if err := probe.Close(); err != nil {
+		return nil, nil, true, err
+	}
+	f, err = os.CreateTemp("", ".hadd-download-*")
+	if err != nil {
+		return nil, nil, true, err
+	}
+	tmp := f.Name()
+	return f, func() (err error) {
+		defer func() { _ = os.Remove(tmp) }()
+		in, err := os.Open(tmp)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(target, os.O_WRONLY|os.O_TRUNC, 0)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(out, in); err != nil {
+			_ = out.Close()
+			return err
+		}
+		return out.Close()
 	}, true, nil
 }

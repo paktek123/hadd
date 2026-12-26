@@ -325,7 +325,7 @@ func TestDBRepositoryContract(t *testing.T) {
 		r = mk(t, "ar_unknown_02", user.PublicId, t0)
 		r.ScopeId = "o_doesnotexist"
 		_, err = repo.Create(ctx, r)
-		require.Error(t, err)
+		require.ErrorIs(t, err, ErrInvalidInput)
 	})
 	t.Run("oplog entry is written", func(t *testing.T) {
 		require.NoError(t, db.TestVerifyOplog(t, rw, "ar_contract_01", db.WithOperation(oplog.OpType_OP_TYPE_CREATE), db.WithCreateNotBefore(time.Minute)))
