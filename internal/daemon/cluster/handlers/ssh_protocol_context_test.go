@@ -8,6 +8,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	stderrors "errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -52,6 +53,9 @@ func callSshHook(t *testing.T, l SshTargetLookup, req *pbs.AuthorizeConnectionRe
 	if err != nil || pc == nil {
 		return nil, err
 	}
+	if pc.MessageIs(&pbs.PlainRelaySessionInput{}) {
+		return nil, nil
+	}
 	in := &pbs.SshSessionInput{}
 	require.NoError(t, pc.UnmarshalTo(in))
 	return in, nil
@@ -77,7 +81,7 @@ func TestNewSshProtocolContext(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, l.info.PinnedHostKeys, in.GetPinnedHostKeys())
 	})
-	t.Run("features explicitly off leave the response unchanged", func(t *testing.T) {
+	t.Run("features explicitly off get no ssh input", func(t *testing.T) {
 		info := validSshInfo(t)
 		info.Features = SshFeaturesDisabled
 		info.RecordingEnabled = false
@@ -123,4 +127,44 @@ func TestNewSshProtocolContext(t *testing.T) {
 		_, err = callSshHook(t, &fakeSshLookup{info: validSshInfo(t)}, &pbs.AuthorizeConnectionRequest{})
 		require.Error(t, err)
 	})
+}
+
+// An ssh input is sent whenever injection, recording or a host key policy is
+// set; the explicit plain-relay input only when none is (security decision on
+// the handler selection order).
+func TestNewSshProtocolContext_plainRelayInvariant(t *testing.T) {
+	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1234567890"}
+	for _, injection := range []bool{false, true} {
+		for _, recording := range []bool{false, true} {
+			for _, policy := range []bool{false, true} {
+				name := fmt.Sprintf("injection=%t recording=%t policy=%t", injection, recording, policy)
+				info := validSshInfo(t)
+				info.Features = SshFeaturesDisabled
+				if injection {
+					info.Features = SshFeaturesEnabled
+				}
+				info.RecordingEnabled = recording
+				if !policy {
+					info.PinnedHostKeys = nil
+				}
+				pc, err := NewSshProtocolContext(&fakeSshLookup{info: info})(context.Background(), nil, nil, nil, req, nil, "sc_1234567890", nil)
+				if !injection && !recording && !policy {
+					require.NoError(t, err, name)
+					plain := &pbs.PlainRelaySessionInput{}
+					require.NoError(t, pc.UnmarshalTo(plain), name)
+					assert.Equal(t, "s_1234567890", plain.GetSessionId(), name)
+					assert.Equal(t, "sc_1234567890", plain.GetConnectionId(), name)
+					continue
+				}
+				if !policy {
+					require.Error(t, err, name)
+					assert.Nil(t, pc, name)
+					continue
+				}
+				require.NoError(t, err, name)
+				require.NotNil(t, pc, name)
+				assert.True(t, pc.MessageIs(&pbs.SshSessionInput{}), name)
+			}
+		}
+	}
 }

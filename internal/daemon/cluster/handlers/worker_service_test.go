@@ -457,6 +457,12 @@ func TestAuthorizeConnection(t *testing.T) {
 			}
 			require.NoError(t, err)
 			assert.NotEmpty(t, resp.GetConnectionId())
+			// A tcp session carries the explicit plain-relay input.
+			plain := &pbs.PlainRelaySessionInput{}
+			require.NoError(t, resp.GetProtocolContext().UnmarshalTo(plain))
+			assert.Equal(t, tc.sessionId, plain.GetSessionId())
+			assert.Equal(t, resp.GetConnectionId(), plain.GetConnectionId())
+			resp.ProtocolContext = nil
 			resp.ConnectionId = ""
 			assert.Empty(t, cmp.Diff(resp, tc.want, protocmp.Transform()))
 		})
