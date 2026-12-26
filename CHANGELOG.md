@@ -31,6 +31,7 @@ fork, which is independent of HashiCorp.
 * security: `hadd targets` `-session-max-seconds` for ssh, tcp and rdp targets refuses negative, sub-second and too large durations, which wrapped around to a different session lifetime.
 * fix: an empty first argument, such as an unset shell variable, no longer makes the CLI panic. Refs #671.
 * fix: `hadd session-recordings download -output` refuses a symbolic link to a missing file, which could keep a truncated recording after a failed download. Refs #14.
+* security: `hadd connect kube` no longer prints a brokered credential whose token it wrote to the kubeconfig when the secret also has password, username or private key fields. Refs #26.
 
 ## 0.22.4 (2026/12/26)
 
