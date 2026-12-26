@@ -97,6 +97,9 @@ type Dialer struct {
 	Allow []netip.Prefix
 	// Timeout bounds one connection attempt.
 	Timeout time.Duration
+
+	// dial replaces the connection attempt in tests; nil uses net.Dialer.
+	dial func(ctx context.Context, network, address string) (net.Conn, error)
 }
 
 func (d *Dialer) control(_, address string, _ syscall.RawConn) error {
@@ -138,10 +141,14 @@ func (d *Dialer) DialContext(ctx context.Context, network, address string) (net.
 		}
 	}
 	nd := &net.Dialer{Timeout: d.Timeout, Control: d.control}
+	dial := d.dial
+	if dial == nil {
+		dial = nd.DialContext
+	}
 	var lastErr error
 	for i, ip := range ips {
 		actx, cancel := attemptContext(ctx, d.Timeout, len(ips)-i)
-		conn, derr := nd.DialContext(actx, network, net.JoinHostPort(ip.Unmap().String(), port))
+		conn, derr := dial(actx, network, net.JoinHostPort(ip.Unmap().String(), port))
 		cancel()
 		if derr == nil {
 			return conn, nil
