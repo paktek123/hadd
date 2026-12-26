@@ -28,6 +28,7 @@ fork, which is independent of HashiCorp.
 * security: the outbound network guard now blocks the IPv6 site-local range `fec0::/10`. Refs #54.
 * docs: the policy engine page no longer lists a `grants_deny` audit reason that the controller never writes. Refs #3.
 * docs: the OTLP walk-through on the event sinks page names the variable the controller reads and links the right example. Refs #54.
+* security: `hadd targets` `-session-max-seconds` for ssh, tcp and rdp targets refuses negative, sub-second and too large durations, which wrapped around to a different session lifetime.
 
 ## 0.22.4 (2026/12/26)
 
