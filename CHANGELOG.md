@@ -35,8 +35,15 @@ fork, which is independent of HashiCorp.
 * security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 * fix: the recording export library chooses asciicast for a real shell recording, whose channel type is `session`, instead of always writing the raw log. Refs #14.
 * Recording bucket: `LookupSession` now gives the owning worker the storage
+  plugin name and the bucket's non-secret attributes next to the existing bucket
+  credential. A bucket whose plugin or attributes cannot be read is not sent.
+  Nothing uses these values yet, so recording stays unavailable.
 * Access requests: `access-requests approve -duration-seconds` (API field
+  `duration_seconds`) grants access for less time than was requested. A longer
+  value is refused.
 * Access requests: `access-requests list -recursive` lists the requests of
+  every project under an organisation or `global` in which the caller holds the
+  list grant.
 * ai analyzer: add the risk level and action table of a statement analyzer, failing closed when a statement can not be classified. Library only; nothing calls it yet. Refs #252.
 * fix: an `access_requests` `max_ttl` below one second is refused at load. Before, the controller started and then refused every request. Refs #3.
 * feat: the `http` and `otlp` event sinks take `ca_file`, a PEM file with the certificate authorities to trust for the collector, as `syslog` already does. Refs #54.
