@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* fix: `hadd connect redis` now starts `redis-cli` with `--askpass` when no password is brokered. The flag was put in the environment, so it was never prompted. ([issue #794](https://github.com/paktek123/hadd/issues/794))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
