@@ -107,9 +107,15 @@ func newAccessRequestOverlay(repo accessrequest.Repository, clock accessrequest.
 // approved requests from granting anything. A repository that
 // cannot be built is reported as a system event and leaves the overlay unset
 // (no extra grants), never an error that blocks startup.
-func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig) targets.GrantOverlayProvider {
+func buildAccessRequestOverlay(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig, apiRegistered bool) targets.GrantOverlayProvider {
 	const op = "controller.buildAccessRequestOverlay"
 	if ar == nil || !ar.Enabled {
+		return nil
+	}
+	// Without the API nobody could list or revoke requests, so approved
+	// requests grant nothing, whatever kept it from being registered.
+	if !apiRegistered {
+		event.WriteSysEvent(ctx, op, "access request overlay not configured", "reason", "access request API not registered")
 		return nil
 	}
 	repo, err := accessrequest.NewDBRepository(ctx, rw, rw, k)
