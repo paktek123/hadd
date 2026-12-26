@@ -38,7 +38,7 @@ A rule has:
 
 * `id`, `name`, `description`, `scope_id` (owning scope).
 * `detector`: either a built-in type (`credit_card` with Luhn check, `email`,
-  `aws_access_key`, `jwt`, `private_key`, `github_token`, `slack_token`) or a `regex` (RE2 syntax only, so
+  `aws_access_key`, `jwt`, `private_key`, `github_token`, `slack_token`, `us_ssn`) or a `regex` (RE2 syntax only, so
   matching is linear time; a compile-time length limit applies).
 * `replacement`: default `[REDACTED:<detector>]`; must not contain the matched
   text (no back-references to the match in the first iteration).

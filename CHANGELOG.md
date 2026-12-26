@@ -35,8 +35,15 @@ fork, which is independent of HashiCorp.
 * security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 * fix: the recording export library chooses asciicast for a real shell recording, whose channel type is `session`, instead of always writing the raw log. Refs #14.
 * Recording bucket: `LookupSession` now gives the owning worker the storage
+  plugin name and the bucket's non-secret attributes next to the existing bucket
+  credential. A bucket whose plugin or attributes cannot be read is not sent.
+  Nothing uses these values yet, so recording stays unavailable.
 * Access requests: `access-requests approve -duration-seconds` (API field
+  `duration_seconds`) grants access for less time than was requested. A longer
+  value is refused.
 * Access requests: `access-requests list -recursive` lists the requests of
+  every project under an organisation or `global` in which the caller holds the
+  list grant.
 * ai analyzer: add the risk level and action table of a statement analyzer, failing closed when a statement can not be classified. Library only; nothing calls it yet. Refs #252.
 * fix: an `access_requests` `max_ttl` below one second is refused at load. Before, the controller started and then refused every request. Refs #3.
 * feat: the `http` and `otlp` event sinks take `ca_file`, a PEM file with the certificate authorities to trust for the collector, as `syslog` already does. Refs #54.
@@ -46,6 +53,21 @@ fork, which is independent of HashiCorp.
 * feat: library for time-based one-time passwords (RFC 6238) with replay refusal. Password authentication does not use it yet. Refs #50.
 * feat: library to generate and match one-time MFA recovery codes, storing only hashes. Password authentication does not use it yet. Refs #50.
 * feat: library to generate and check SCIM bearer tokens, storing only their hash. No SCIM endpoint exists yet. Refs #40.
+* feat: library parsing SCIM user PATCH requests (rename and deactivate), refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
+* ai analyzer: add a trigger that selects which statements are classified, matching a keyword anywhere in the statement. Library only. Refs #252.
+* ai analyzer: add redaction of secrets, quoted strings and numbers from a statement before it is sent to a model. Library only. Refs #252.
+* ai analyzer: add a bounded, expiring cache of classifier results keyed on a digest of the whole statement. Library only. Refs #252.
+* database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
+* database audit: add a reader of the statements a MySQL client sends. Library only. Refs #32.
+* masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
+* feat: the controller can build an ssh session input that carries an injected credential encrypted to the worker. Nothing sets a credential yet, so credential injection is still not enabled. Refs #5.
+* fix: `hadd connect redis` now starts `redis-cli` with `--askpass` when no password is brokered. The flag was put in the environment, so it was never prompted. ([issue #794](https://github.com/paktek123/hadd/issues/794))
+* Access requests: `access_requests { pending_ttl = "1h" }` sets how long a
+  request may wait for a decision before it expires. The default stays 24h; a
+  value that is zero, negative, unparsable or above 7 days stops startup.
+* feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
+* `hadd connect kube` has a `-namespace` flag that sets the default namespace of the Kubernetes client. An invalid name is refused. Refs #22.
+* masking: a rule can select a `us_ssn` detector for US Social Security numbers. Masking rules are not configurable yet. Refs #87.
 * feat: library parsing the SCIM `eq` filter and refusing every other form. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)

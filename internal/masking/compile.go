@@ -117,6 +117,8 @@ func buildDetector(r Rule, l Limits) (Detector, error) {
 	switch r.Detector {
 	case KindCreditCard:
 		d = CardDetector()
+	case KindIBAN:
+		d = IBANDetector()
 	case KindEmail:
 		d = EmailDetector()
 	case KindAWSAccessKey:
@@ -129,6 +131,8 @@ func buildDetector(r Rule, l Limits) (Detector, error) {
 		d = GitHubTokenDetector()
 	case KindSlackToken:
 		d = SlackTokenDetector()
+	case KindUSSSN:
+		d = USSSNDetector()
 	case KindRegex:
 		if r.Regex == "" {
 			return nil, invalid(r.ID, "regex is required")
