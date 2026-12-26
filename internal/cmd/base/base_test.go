@@ -20,6 +20,11 @@ func Test_extractAliasFromArgs(t *testing.T) {
 			name: "no-args",
 		},
 		{
+			name:     "empty-first-arg",
+			args:     []string{"", "-flag", "value"},
+			wantArgs: []string{"-flag", "value"},
+		},
+		{
 			name:     "no-alias",
 			args:     []string{"-flag", "value"},
 			wantArgs: []string{"-flag", "value"},
