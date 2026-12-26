@@ -66,6 +66,7 @@ fork, which is independent of HashiCorp.
   request may wait for a decision before it expires. The default stays 24h; a
   value that is zero, negative, unparsable or above 7 days stops startup.
 * feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
+* `hadd connect kube` has a `-namespace` flag that sets the default namespace of the Kubernetes client. An invalid name is refused. Refs #22.
 
 ## 0.22.5 (2026/12/26)
 
