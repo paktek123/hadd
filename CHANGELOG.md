@@ -29,6 +29,7 @@ fork, which is independent of HashiCorp.
 * docs: the policy engine page no longer lists a `grants_deny` audit reason that the controller never writes. Refs #3.
 * docs: the OTLP walk-through on the event sinks page names the variable the controller reads and links the right example. Refs #54.
 * security: `hadd targets` `-session-max-seconds` for ssh, tcp and rdp targets refuses negative, sub-second and too large durations, which wrapped around to a different session lifetime.
+* fix: an empty first argument, such as an unset shell variable, no longer makes the CLI panic. Refs #671.
 
 ## 0.22.4 (2026/12/26)
 
