@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* security: `hadd connect cassandra` refuses a brokered password with a line break, NUL or outer white space, which the `cqlsh` credentials file would have split into more lines or changed. ([issue #797](https://github.com/paktek123/hadd/issues/797))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
