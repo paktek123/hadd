@@ -22,7 +22,6 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/event/otlpjson"
