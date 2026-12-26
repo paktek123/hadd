@@ -14,6 +14,7 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 * fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
+* security: `hadd connect` and the `hadd targets` commands refuse an argument that follows the flags. Before, it was silently ignored together with every flag after it, so `hadd targets delete -id <id> prod-db` deleted `<id>`. Refs #671.
 
 ## 0.22.4 (2026/12/26)
 
