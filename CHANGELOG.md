@@ -23,6 +23,16 @@ fork, which is independent of HashiCorp.
 * fix: `hadd connect <alias>` works when `HADD_CONNECT_TARGET_SCOPE_ID` or `HADD_CONNECT_TARGET_SCOPE_NAME` is exported, and a scope flag typed next to an alias is refused. Refs #671.
 * fix: `hadd targets authorize-session` with an alias or `-id` no longer fails when `HADD_SCOPE_ID` or `HADD_SCOPE_NAME` is exported. Refs #671.
 * fix: `hadd connect kube` keeps the `tls-server-name` of a brokered kubeconfig instead of replacing it with the endpoint host; `-host` still wins. Refs #26.
+* fix: `hadd connect kube` accepts a token from a Vault KV version 2 secret and from the Vault Kubernetes secrets engine (`service_account_token`), which it refused as an unsupported credential shape. Refs #26.
+* security: a secret split by terminal colour codes, as `grep --color` prints it, is now masked, and a two byte escape sequence before a secret no longer hides it. Refs #87.
+* feat: the audit event of an API request made with a target alias records `alias_id` and `alias_value` next to the resolved target id. Refs #671.
+* feat: the `http` event sink takes `format = "datadog"` and sends to the Datadog logs intake with the API key in `DD-API-KEY`. Refs #54.
+* feat: masking has `github_token` and `slack_token` detectors, and recorded sessions apply both with the other built-in detectors. Refs #87.
+* feat: `access_requests` takes `default_ttl`, the duration of an access request that names none. It may not exceed `max_ttl`. Refs #3.
+* feat: revoking an access request sends a `revoked` notification to the configured destinations. A destination with an `events` list receives it only if the list names `revoked`. Refs #90, #3.
+* docs: the target alias page lists which commands take an alias. Refs #671.
+* docs: the notifier page states that invalid notifier settings stop the controller from starting and that an enabled `access_requests` block is required. Refs #90.
+* security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 * fix: an `access_requests` `max_ttl` below one second is refused at load. Before, the controller started and then refused every request. Refs #3.
 
 ## 0.22.5 (2026/12/26)
