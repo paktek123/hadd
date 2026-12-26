@@ -48,6 +48,7 @@ fork, which is independent of HashiCorp.
 * feat: library to generate and check SCIM bearer tokens, storing only their hash. No SCIM endpoint exists yet. Refs #40.
 * feat: library parsing SCIM user PATCH requests (rename and deactivate), refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
 * ai analyzer: add a trigger that selects which statements are classified, matching a keyword anywhere in the statement. Library only. Refs #252.
+* ai analyzer: add redaction of secrets, quoted strings and numbers from a statement before it is sent to a model. Library only. Refs #252.
 
 ## 0.22.5 (2026/12/26)
 
