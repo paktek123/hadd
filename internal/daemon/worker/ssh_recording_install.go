@@ -22,18 +22,21 @@ type sshRecordingDeps struct {
 }
 
 // sshRecordingDepsFor returns the recording dependencies the worker can build
-// today. The scratch store and the finalize reporter exist; the finalizer and
-// the spec provider (BSR KMS wrapper) are still missing, so installSSHRecording keeps the
-// factory uninstalled and recording-required sessions stay refused. A nil
+// today. The finalizer is built only when finalizer inputs are given and
+// complete; the worker passes none yet (there is no production bucket source),
+// so installSSHRecording keeps the factory uninstalled and recording-required
+// sessions stay refused. A nil
 // store leaves the dependency absent (it is never wrapped in a non-nil
 // interface).
-func sshRecordingDepsFor(s *scratch.Store, write sysEventWriter) sshRecordingDeps {
+func sshRecordingDepsFor(s *scratch.Store, write sysEventWriter, finalizer ...sshFinalizerInputs) sshRecordingDeps {
 	// The finalize reporter only emits system events, so it is always built.
-	// The factory still needs the finalizer and the spec provider, which do not
-	// exist yet, so supplying the reporter enables nothing.
+	// The reporter alone enables nothing: the factory needs every dependency.
 	d := sshRecordingDeps{Reporter: sshFinalizeReporter{write: write}}
 	if s != nil {
 		d.Scratch = s
+	}
+	if len(finalizer) == 1 {
+		d.Finalizer = sshFinalizerFor(s, finalizer[0], write)
 	}
 	return d
 }
