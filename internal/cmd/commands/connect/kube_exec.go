@@ -61,6 +61,12 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 	}
 
 	host := f.flagKubeHost
+	if f.trust != nil {
+		if host != "" {
+			return nil, errors.New("-host cannot override the TLS server name stored on a kubernetes target")
+		}
+		host = f.trust.serverName
+	}
 	if host == "" && endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
@@ -70,7 +76,11 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 	}
 	host = strings.TrimSuffix(host, "/")
 
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host)
+	var targetCA []byte
+	if f.trust != nil {
+		targetCA = []byte(f.trust.caCertificate)
+	}
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, targetCA)
 	if err != nil {
 		return nil, err
 	}
