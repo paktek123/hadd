@@ -14,6 +14,13 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 * fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
+* test: `TestRotationTicking` waits for the worker's first credential rotation instead of sleeping for a fixed time, so a slow or unlucky timer no longer fails it. Refs #779.
+* security: an access request grant written so that the audit log could not show it (for example `type=Target` or a repeated action) is now refused. Refs #3.
+* fix: a syslog event sink whose port is not a number from 1 to 65535 is now refused at load. Before, the controller started and lost every event sent to that sink. Refs #54.
+* fix: more than 32 `notifier` blocks are refused at load, instead of loading and leaving the access request API unregistered. Refs #90.
+* fix: an access request written with `id=` can be approved by a holder of the same grant written with `ids=`. Refs #3.
+* fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
+* fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
 * security: `masking_rules` and `guardrail_rules` blocks written inside `controller`, `worker` or `events` are now refused like top-level ones, instead of being silently ignored. Refs #411.
 
 ## 0.22.4 (2026/12/26)
