@@ -38,11 +38,20 @@ func validateCACertificate(ctx context.Context, ca string) error {
 	rest := []byte(ca)
 	count := 0
 	for {
-		var block *pem.Block
-		block, rest = pem.Decode(rest)
+		// pem.Decode skips anything before the next BEGIN line, including a
+		// broken block, so require each block to start where the last ended.
+		rest = bytes.TrimSpace(rest)
+		if !bytes.HasPrefix(rest, []byte("-----BEGIN CERTIFICATE-----")) {
+			break
+		}
+		block, next := pem.Decode(rest)
 		if block == nil {
 			break
 		}
+		if bytes.Count(rest[:len(rest)-len(next)], []byte("-----BEGIN")) != 1 || len(block.Headers) != 0 {
+			return errors.New(ctx, errors.InvalidParameter, op, "ca certificate contains data outside PEM blocks")
+		}
+		rest = next
 		if block.Type != "CERTIFICATE" {
 			return errors.New(ctx, errors.InvalidParameter, op, "ca certificate must contain only CERTIFICATE blocks")
 		}
