@@ -29,6 +29,7 @@ files in:
 - `internal/credential/vaultversions`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
+- `internal/daemon/worker/observe`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`

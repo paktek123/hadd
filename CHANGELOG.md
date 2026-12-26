@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* worker: add a bounded fan-out of live session output that never delays the session. Library only; no one can observe a session yet. Refs #72.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
