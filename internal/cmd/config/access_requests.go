@@ -96,6 +96,10 @@ func parseAccessRequests(root *ast.ObjectList) (*AccessRequestsConfig, error) {
 		if d <= 0 {
 			return nil, fmt.Errorf("access_requests: max_ttl must be greater than zero")
 		}
+		// Requests ask for whole seconds, so a smaller cap refuses them all.
+		if d < time.Second {
+			return nil, fmt.Errorf("access_requests: max_ttl must be at least 1s")
+		}
 		if d > maxAccessRequestsTTL {
 			return nil, fmt.Errorf("access_requests: max_ttl must not exceed %s", maxAccessRequestsTTL)
 		}

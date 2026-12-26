@@ -117,6 +117,8 @@ func buildDetector(r Rule, l Limits) (Detector, error) {
 	switch r.Detector {
 	case KindCreditCard:
 		d = CardDetector()
+	case KindIBAN:
+		d = IBANDetector()
 	case KindEmail:
 		d = EmailDetector()
 	case KindAWSAccessKey:

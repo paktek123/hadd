@@ -69,10 +69,13 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 		return nil, errors.New("brokered kubernetes credentials require the https scheme")
 	}
 
-	// -host wins, then the name in a brokered kubeconfig, then the endpoint
-	// host.
+	// A target's stored name wins and cannot be overridden. Otherwise -host
+	// wins, then the name in a brokered kubeconfig, then the endpoint host.
+	if f.trust != nil && f.flagKubeHost != "" {
+		return nil, errors.New("-host cannot override the TLS server name stored on a kubernetes target")
+	}
 	var endpointHost string
-	if f.flagKubeHost == "" && endpoint != "" {
+	if f.trust == nil && f.flagKubeHost == "" && endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
 			return nil, errors.New("error parsing endpoint URL")
@@ -81,7 +84,12 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 	}
 	host := strings.TrimSuffix(f.flagKubeHost, "/")
 
-	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, endpointHost)
+	var targetCA []byte
+	if f.trust != nil {
+		host = strings.TrimSuffix(f.trust.serverName, "/")
+		targetCA = []byte(f.trust.caCertificate)
+	}
+	path, cleanup, err := kubeconfigFromCredential(pickedMap, localAddr, host, targetCA, endpointHost)
 	if err != nil {
 		return nil, err
 	}

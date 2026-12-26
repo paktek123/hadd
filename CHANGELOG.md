@@ -34,6 +34,25 @@ fork, which is independent of HashiCorp.
 * docs: the notifier page states that invalid notifier settings stop the controller from starting and that an enabled `access_requests` block is required. Refs #90.
 * security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 * fix: the recording export library chooses asciicast for a real shell recording, whose channel type is `session`, instead of always writing the raw log. Refs #14.
+* Recording bucket: `LookupSession` now gives the owning worker the storage
+* Access requests: `access-requests approve -duration-seconds` (API field
+* Access requests: `access-requests list -recursive` lists the requests of
+* ai analyzer: add the risk level and action table of a statement analyzer, failing closed when a statement can not be classified. Library only; nothing calls it yet. Refs #252.
+* fix: an `access_requests` `max_ttl` below one second is refused at load. Before, the controller started and then refused every request. Refs #3.
+* feat: the `http` and `otlp` event sinks take `ca_file`, a PEM file with the certificate authorities to trust for the collector, as `syslog` already does. Refs #54.
+* security: `hadd connect kube` verifies a kubernetes target with the CA certificate and TLS server name stored on the target, carried in the session authorization. It refuses a session without both, and `-host` cannot replace the name. Refs #406, #26.
+* worker: add a bounded fan-out of live session output that never delays the session. Library only; no one can observe a session yet. Refs #72.
+* tests: fix malformed JSON in the SSH, RDP and TCP target tests that made `TestAuthorizeSessionTypedCredentials` fail against Vault.
+* feat: library for time-based one-time passwords (RFC 6238) with replay refusal. Password authentication does not use it yet. Refs #50.
+* feat: library to generate and match one-time MFA recovery codes, storing only hashes. Password authentication does not use it yet. Refs #50.
+* feat: library to generate and check SCIM bearer tokens, storing only their hash. No SCIM endpoint exists yet. Refs #40.
+* feat: library parsing SCIM user PATCH requests (rename and deactivate), refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
+* ai analyzer: add a trigger that selects which statements are classified, matching a keyword anywhere in the statement. Library only. Refs #252.
+* ai analyzer: add redaction of secrets, quoted strings and numbers from a statement before it is sent to a model. Library only. Refs #252.
+* ai analyzer: add a bounded, expiring cache of classifier results keyed on a digest of the whole statement. Library only. Refs #252.
+* database audit: add a reader of the statements a PostgreSQL client sends. Library only. Refs #32.
+* database audit: add a reader of the statements a MySQL client sends. Library only. Refs #32.
+* masking: a rule can select an `iban` detector for international bank account numbers. Masking rules are not configurable yet. Refs #87.
 * feat: `hadd access-requests create` takes `-target` with a target id or alias. An alias is resolved to the id on the client, and only the id is sent. Refs #671.
 
 ## 0.22.5 (2026/12/26)
