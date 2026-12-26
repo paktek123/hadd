@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -200,7 +201,8 @@ func readFileRef(ref string) ([]byte, error) {
 }
 
 // NewSyslog builds the pipeline for a syslog sink. Each entry is wrapped in an
-// RFC 5424 message (local0, info, app "boundary", msgid "event"). An entry
+// RFC 5424 message (local0, app "boundary", severity and msgid from the event
+// type, see classify). An entry
 // that cannot be framed (for example too large for a UDP datagram) is counted
 // as dropped.
 func NewSyslog(cfg *event.SyslogSinkTypeConfig, deps Deps) (*Sink, error) {
@@ -255,12 +257,28 @@ func NewSyslog(cfg *event.SyslogSinkTypeConfig, deps Deps) (*Sink, error) {
 	}
 	host, _ := os.Hostname()
 	return &Sink{b: b, frame: func(p []byte) ([]byte, error) {
+		severity, msgID := classify(p)
 		return snd.Frame(syslogfmt.Message{
-			Facility: syslogfmt.FacilityLocal0, Severity: syslogfmt.SevInfo,
+			Facility: syslogfmt.FacilityLocal0, Severity: severity,
 			Timestamp: time.Now().UTC(), Hostname: safeHost(host),
-			AppName: "boundary", MsgID: "event", Msg: string(p),
+			AppName: "boundary", MsgID: msgID, Msg: string(p),
 		})
 	}}, nil
+}
+
+// classify picks the severity and MSGID of an event from the "type" of a JSON
+// event. Anything else is sent as an informational "event".
+func classify(p []byte) (syslogfmt.Severity, string) {
+	var meta struct {
+		Type syslogfmt.Kind `json:"type"`
+	}
+	if json.Unmarshal(p, &meta) == nil {
+		switch meta.Type {
+		case syslogfmt.KindAudit, syslogfmt.KindError, syslogfmt.KindSystem, syslogfmt.KindObservation:
+			return syslogfmt.SeverityFor(meta.Type), string(meta.Type)
+		}
+	}
+	return syslogfmt.SevInfo, "event"
 }
 
 // safeHost keeps only printable ASCII and falls back to the NILVALUE.
