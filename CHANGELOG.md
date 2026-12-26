@@ -31,6 +31,7 @@ fork, which is independent of HashiCorp.
 * feat: `access_requests` takes `default_ttl`, the duration of an access request that names none. It may not exceed `max_ttl`. Refs #3.
 * feat: revoking an access request sends a `revoked` notification to the configured destinations. A destination with an `events` list receives it only if the list names `revoked`. Refs #90, #3.
 * docs: the target alias page lists which commands take an alias. Refs #671.
+* docs: the notifier page states that invalid notifier settings stop the controller from starting and that an enabled `access_requests` block is required. Refs #90.
 
 ## 0.22.5 (2026/12/26)
 

@@ -127,10 +127,23 @@ A duplicate label gives `duplicate notifier "<name>"`.
 
 1. Put the shared secret (at least 16 bytes) in the controller environment:
    `export NOTIFY_SECRET=<token>`.
-2. Add the `ops-slack` block above to the controller configuration and start the
-   controller. Expected result: the controller starts and the access request API
-   is registered. If the destination is invalid the API is not registered and a
-   fixed-reason system event is written.
+2. Add the `ops-slack` block above and an enabled `access_requests` block to the
+   controller configuration:
+
+   ```hcl
+   access_requests {
+     enabled = true
+     max_ttl = "1h"
+   }
+   ```
+
+   Start the controller. Expected result: the controller starts and the access
+   request API is registered. A `notifier` block without an enabled
+   `access_requests` block stops startup with
+   `notifier: requires an enabled access_requests stanza`, and so does an
+   invalid notifier setting. If the secret cannot be read or is too short, the
+   controller starts but the API is not registered and a fixed-reason system
+   event is written.
 3. A user runs `hadd access-requests create ...`. Expected result: the request is
    created and the channel shows a message of type `access_request.requested`
    with the request id.
@@ -175,10 +188,10 @@ Operator checklist:
   (60 messages per minute, burst 20); a message must pass both. Three consecutive failures write one fixed-reason
   system event (destination index and recipient count only), then at most one
   per 10 minutes.
-- If an email destination cannot be built (invalid settings, unreadable
-  password reference), the controller does not register the access-request
-  API and writes a fixed-reason system event (fail closed). The controller
-  itself keeps running; it does not refuse to start.
+- Invalid email settings stop the controller from starting. If the settings are
+  valid but the destination cannot be built (an unreadable password reference),
+  the controller does not register the access-request API and writes a
+  fixed-reason system event (fail closed); the controller itself keeps running.
 - Email is configured only here: there is no API, CLI or database setting.
 
 An email message has one of six fixed subjects, for example
@@ -192,14 +205,13 @@ An email message has one of six fixed subjects, for example
 
 1. Store the SMTP password where the controller can read it:
    `export SMTP_PASSWORD=<password>`.
-2. Add the `mail` block above and start the controller. Expected result: the
-   controller starts and the access request API is registered.
+2. Add the `mail` block above, plus the `access_requests` block shown earlier,
+   and start the controller. Expected result: the controller starts and the access request API is registered.
 3. Create a request. Expected result: each address in `to` receives
    `Boundary access request: review needed` with a link to the request on
    `controller_address`.
-4. Misconfigure `tls_mode` (leave it out). Expected result: the destination
-   cannot be built, the access request API is not registered and a fixed-reason
-   system event is written.
+4. Misconfigure `tls_mode` (leave it out). Expected result: the controller does
+   not start; the error says the email settings were rejected.
 
 ## Configuration reference
 
