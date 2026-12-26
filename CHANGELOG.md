@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* docs: an RFC proposes SCIM provisioning: the mapping to users and groups, deactivation, bearer tokens and error rules. Refs #41.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
