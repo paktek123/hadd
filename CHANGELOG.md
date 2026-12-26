@@ -306,7 +306,8 @@ None.
 * controller: add a descriptor test (`recording_bucket_canary_test.go`) that fails if the secret `RecordingBucket` or a `recording_bucket` field becomes reachable from the client-facing `AuthorizeSessionResponse`, `SessionAuthorization` or `SessionAuthorizationData` (Refs #528). Test only; `LookupSession` still does not fill the bucket.
 
 * docs: `docs/ssh-host-key-policy.md` lists the merged but unwired host key policy pieces (refused API attributes, `RequireForFeatures`, `EmitChange`, `SshPolicyFromTarget`, `NewSshProtocolContext`) so the status page matches main (Refs #364).
-* docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).* access requests: a grant must be written as `ids=...;type=...;actions=...` with each key once; JSON grants, repeated keys and other keys are refused because the audit log could not show them (Refs #3).
+* docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).
+* access requests: a grant must be written as `ids=...;type=...;actions=...` with each key once; JSON grants, repeated keys and other keys are refused because the audit log could not show them (Refs #3).
 
 ## 0.22.0 (2026/12/10)
 

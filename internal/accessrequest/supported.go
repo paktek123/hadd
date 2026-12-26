@@ -28,7 +28,7 @@ func checkSupported(scopeId string, grants []string) error {
 	}
 	for i, s := range grants {
 		if !plainGrant(s) {
-			return fmt.Errorf("%w: grants[%d] must be written as ids=...;type=...;actions=..., each key at most once", ErrUnsupported, i)
+			return fmt.Errorf("%w: grants[%d] must be written as ids=...;type=...;actions=..., each key at most once, with no other keys, no spaces around keys and no trailing ";"", ErrUnsupported, i)
 		}
 		g, err := perms.Parse(context.Background(), perms.GrantTuple{
 			RoleScopeId:  scopeId,
