@@ -26,6 +26,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd connect kube` accepts a token from a Vault KV version 2 secret and from the Vault Kubernetes secrets engine (`service_account_token`), which it refused as an unsupported credential shape. Refs #26.
 * security: a secret split by terminal colour codes, as `grep --color` prints it, is now masked, and a two byte escape sequence before a secret no longer hides it. Refs #87.
 * feat: the audit event of an API request made with a target alias records `alias_id` and `alias_value` next to the resolved target id. Refs #671.
+* feat: the `http` event sink takes `format = "datadog"` and sends to the Datadog logs intake with the API key in `DD-API-KEY`. Refs #54.
 
 ## 0.22.5 (2026/12/26)
 
