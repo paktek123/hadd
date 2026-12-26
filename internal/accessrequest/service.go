@@ -62,6 +62,9 @@ type ServiceConfig struct {
 	NotifyTimeout time.Duration
 	Clock         Clock
 	NewId         IDGenerator
+	// DefaultDuration is the duration of a request that names none. Zero means
+	// such a request is refused. It may not exceed Policy.MaxTTL.
+	DefaultDuration time.Duration
 	// Options are the lifecycle limits (pending age, justification length,
 	// grant count). The duration cap is always Policy.MaxTTL.
 	Options []Option
@@ -81,6 +84,9 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	}
 	if cfg.Policy.MaxTTL <= 0 {
 		return nil, fmt.Errorf("%w: max TTL must be positive", ErrInvalidPolicy)
+	}
+	if cfg.DefaultDuration < 0 || cfg.DefaultDuration > cfg.Policy.MaxTTL {
+		return nil, fmt.Errorf("%w: default duration must not exceed max TTL", ErrInvalidPolicy)
 	}
 	opts := append(append([]Option(nil), cfg.Options...), WithMaxDuration(cfg.Policy.MaxTTL))
 	if err := getOpts(opts...).valid(); err != nil {
@@ -109,6 +115,9 @@ func (s *Service) Create(ctx context.Context, actor Actor, scopeId string, grant
 	id, err := s.cfg.NewId()
 	if err != nil {
 		return Request{}, fmt.Errorf("%w: id generation failed", ErrInvalidInput)
+	}
+	if duration == 0 {
+		duration = s.cfg.DefaultDuration
 	}
 	r, err := New(s.cfg.Clock, id, actor.Id, scopeId, grants, justification, duration, s.cfg.Options...)
 	if err != nil {
