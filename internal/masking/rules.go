@@ -16,6 +16,8 @@ const (
 	KindAWSAccessKey DetectorKind = "aws_access_key"
 	KindJWT          DetectorKind = "jwt"
 	KindPrivateKey   DetectorKind = "private_key"
+	KindGitHubToken  DetectorKind = "github_token"
+	KindSlackToken   DetectorKind = "slack_token"
 	KindRegex        DetectorKind = "regex"
 )
 
