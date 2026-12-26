@@ -171,6 +171,9 @@ pointed somewhere else.
   gives no access to the target.
 * The controller swaps the alias for the target id before it authorizes the
   request.
+* The audit event of an API request made with an alias holds the target id in
+  the request details, and the fields `alias_id` and `alias_value` for the alias
+  that was used.
 * Alias values are visible in requests and in the alias list. Do not put secrets
   or sensitive information in them.
 

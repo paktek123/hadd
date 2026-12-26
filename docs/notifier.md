@@ -13,8 +13,8 @@ Without notifications, an approver has to poll the console or the CLI, requests
 wait for hours, engineers work around the process, and the audit trail shows
 approvals that happened long after the need. With notifications, the review
 channel the team already watches receives a message when a request is created,
-and the requester's team hears when it is approved, denied, expired or
-cancelled.
+and the requester's team hears when it is approved, denied, expired,
+cancelled or revoked.
 
 - Security and compliance teams get a prompt, reviewable approval step, which
   supports an access-approval control, without asking approvers to learn a new
@@ -101,7 +101,7 @@ notifier "results" {
   type   = "webhook"
   url    = "https://results.example.com/hook"
   secret = "env://NOTIFY_SECRET"
-  events = ["approved", "denied"]   # requested, approved, denied, expired, cancelled
+  events = ["approved", "denied"]   # requested, approved, denied, expired, cancelled, revoked
 }
 ```
 
@@ -181,10 +181,10 @@ Operator checklist:
   itself keeps running; it does not refuse to start.
 - Email is configured only here: there is no API, CLI or database setting.
 
-An email message has one of five fixed subjects, for example
+An email message has one of six fixed subjects, for example
 `Boundary access request: review needed` (kind `requested`),
 `Boundary access request: approved`, `... denied`, `... expired` and
-`... cancelled`, a one-sentence body such as
+`... cancelled`, `... revoked`, a one-sentence body such as
 `An access request was approved.`, and a `Link:` line built from
 `controller_address`. At most 10 recipients are allowed in `to`.
 
@@ -208,7 +208,7 @@ An email message has one of five fixed subjects, for example
 | `type` | string | none (required) | `webhook`, `slack`, `teams`, `email` | `"slack"` |
 | `url` | string | none (required, not for email) | https, no userinfo | `"https://hooks.example.com/x"` |
 | `secret` | string | none (required, not for email) | `env://NAME` or absolute `file://`; at least 16 bytes | `"env://NOTIFY_SECRET"` |
-| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`; no empty list, no duplicates | `["requested"]` |
+| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`, `revoked`; no empty list, no duplicates | `["requested"]` |
 | `host` | string | none (email) | valid DNS host, at most 253 bytes | `"smtp.example.com"` |
 | `port` | number | none (email) | 1 to 65535 | `465` |
 | `tls_mode` | string | none (email, required) | `implicit` or `starttls` | `"implicit"` |
