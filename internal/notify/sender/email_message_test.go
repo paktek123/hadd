@@ -28,7 +28,7 @@ var testEmailTime = time.Date(2026, 12, 11, 9, 30, 0, 0, time.UTC)
 const testEmailID = "arq_1234567890"
 
 func TestBuildEmailMessageGolden(t *testing.T) {
-	for _, k := range []notify.Kind{notify.KindRequested, notify.KindApproved, notify.KindDenied, notify.KindExpired, notify.KindCancelled} {
+	for _, k := range []notify.Kind{notify.KindRequested, notify.KindApproved, notify.KindDenied, notify.KindExpired, notify.KindCancelled, notify.KindRevoked} {
 		t.Run(string(k), func(t *testing.T) {
 			got, err := BuildEmailMessage(testEmailParams, k, testEmailID, testEmailTime)
 			if err != nil {

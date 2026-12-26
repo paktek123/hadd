@@ -35,6 +35,7 @@ func TestRequireForFeatures(t *testing.T) {
 		{"features on, invalid ca", true, []string{key}, []string{canary}, true},
 		{"features on, duplicate keys", true, []string{key, key}, nil, true},
 		{"features on, duplicate cas", true, nil, []string{ca, ca}, true},
+		{"features on, same key pinned and as ca", true, []string{ca}, []string{ca}, true},
 		{"features on, keys plus ca exceed the bound", true, tooMany, []string{ca}, true},
 		{"features off, empty policy is optional", false, nil, nil, false},
 		{"features off, valid policy accepted", false, []string{key}, nil, false},
