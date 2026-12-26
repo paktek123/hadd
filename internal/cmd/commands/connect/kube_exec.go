@@ -21,7 +21,8 @@ func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
 	if c.Secret != nil && c.Secret.Decoded != nil {
 		m = c.Secret.Decoded
 	}
-	// A Vault KV version 2 secret arrives as exactly "data" and "metadata".
+	// A Vault KV version 2 secret arrives as exactly "data" and "metadata". Unwrap
+	// here so that kubecreds.Parse never sees the wrapper.
 	if data, ok := m["data"].(map[string]any); ok && len(m) == 2 {
 		if _, ok := m["metadata"].(map[string]any); ok {
 			return data

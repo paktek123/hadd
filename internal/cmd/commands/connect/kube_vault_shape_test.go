@@ -30,3 +30,20 @@ func TestPrepareKubeconfigVaultShapes(t *testing.T) {
 		require.NoError(t, in.Cleanup())
 	}
 }
+
+// Only a map that is exactly "data" and "metadata" objects is unwrapped. The
+// shapes here are fixtures after Vault's documented reply, not a recording.
+func TestKubeCredentialMapUnwrapGuards(t *testing.T) {
+	data := map[string]any{"token": "fake-token"}
+	meta := map[string]any{"version": 1}
+	assert.Equal(t, data, kubeCredentialMap(jsonCred(map[string]any{"data": data, "metadata": meta})))
+	for name, cred := range map[string]map[string]any{
+		"third key":          {"data": data, "metadata": meta, "kubeconfig": "x"},
+		"no metadata":        {"data": data, "other": meta},
+		"data not a map":     {"data": "x", "metadata": meta},
+		"metadata not a map": {"data": data, "metadata": "x"},
+		"data alone":         {"data": data},
+	} {
+		assert.Equal(t, cred, kubeCredentialMap(jsonCred(cred)), name)
+	}
+}
