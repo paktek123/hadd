@@ -68,6 +68,42 @@ events {
 }
 ```
 
+A collector with a certificate from a private authority: add `ca_file` to the
+`http` or `otlp` block. Only the authorities in that file are then trusted for
+this sink. A file that cannot be read or holds no certificate stops the
+controller from starting.
+
+```hcl
+http {
+  url     = "https://splunk.internal.example.com:8088/services/collector"
+  token   = "env://SPLUNK_HEC_TOKEN"
+  format  = "hec"
+  ca_file = "file:///etc/hadd/siem-ca.pem"
+}
+```
+
+Datadog logs intake (body is a JSON array, the API key is sent in
+`DD-API-KEY`; use the intake URL of your Datadog site):
+
+```hcl
+events {
+  sink {
+    name        = "datadog"
+    event_types = ["audit"]
+    format      = "cloudevents-json"
+    type        = "http"
+    http {
+      url    = "https://http-intake.logs.datadoghq.com/api/v2/logs"
+      token  = "env://DD_API_KEY"
+      format = "datadog"
+    }
+  }
+}
+```
+
+A request holds at most 1000 entries and 5 MB, so a larger batch is sent in
+several requests. An entry over 5 MB on its own is dropped and counted.
+
 Generic JSON webhook (body is a JSON array, `Authorization: Bearer <token>`):
 
 ```hcl
@@ -140,8 +176,10 @@ and each event is one log record whose `event.type` attribute is the event type.
 
 ## Recipes: Datadog and Elastic
 
-The `http` sink authenticates only with `Authorization: Splunk <token>` or
-`Authorization: Bearer <token>`. To reach Datadog or Elasticsearch, send `otlp`
+The `http` sink authenticates with `Authorization: Splunk <token>`,
+`Authorization: Bearer <token>` or, with `format = "datadog"`, `DD-API-KEY`.
+Datadog can be reached directly with that format. To reach Elasticsearch, or to
+reach Datadog through a collector, send `otlp`
 to an OpenTelemetry Collector that you run and let the collector forward. The
 collector needs a publicly resolvable hostname and a TLS certificate the
 controller trusts.
@@ -223,14 +261,15 @@ an `api.site` setting; set it if your account is not on the default US site.
 |---|---|---|---|---|---|
 | `url` | http, otlp | string | required | https only, no userinfo or fragment | `https://otel.example.com:4318` |
 | `token` | http | string | required | `env://NAME` or absolute `file://` | `env://SPLUNK_HEC_TOKEN` |
-| `format` | http | string | required | `hec` or `json` | `hec` |
+| `format` | http | string | required | `hec`, `json` or `datadog` | `hec` |
+| `ca_file` | http, otlp, syslog | string | system roots | absolute `file://` PEM file of at most 64 KiB; replaces the system roots; syslog only with `tls` | `file:///etc/hadd/siem-ca.pem` |
 | `headers` | otlp | map | empty | at most 16, names `[A-Za-z0-9-]+`, unique ignoring case, not `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Trailer` or `Connection`; values are secret references | `{ "Authorization" = "env://OTLP_TOKEN" }` |
 | `batch_size` | otlp | int | 100 | 1 to 1000 | `100` |
 | `timeout` | otlp | duration | `10s` | `1s` to `1m` | `10s` |
 | `network` | syslog | string | `tls` | `tls`, `tcp`, `udp` | `tls` |
 | `address` | syslog | string | required | `host:port`, port a number from 1 to 65535 | `logs.example.com:6514` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
-| `ca_file`, `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
+| `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
 | `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
 | `delivery_guarantee` | all network sinks (inside the `http`, `syslog` or `otlp` block) | string | best-effort | `enforced` refused; refused outside the block | `best-effort` |
 
@@ -251,7 +290,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 
 | Sink | Behaviour |
 |---|---|
-| `http` | `https` only, TLS 1.2 or later, no redirects and no proxy from the environment. A request body is at most 8 MiB, so a larger batch is sent in several requests; an entry that is not JSON or is over 8 MiB on its own is dropped. At most 4 KiB of the response is read. The timeout is 10s. With `format = "hec"` the body is one `{"event":<entry>}` object per entry, sent with `Authorization: Splunk <token>`. With `format = "json"` the body is a JSON array of the entries, sent with `Authorization: Bearer <token>`. The token must be at least 8 printable ASCII bytes. |
+| `http` | `https` only, TLS 1.2 or later, no redirects and no proxy from the environment. A request body is at most 8 MiB, so a larger batch is sent in several requests; an entry that is not JSON or is over 8 MiB on its own is dropped. At most 4 KiB of the response is read. The timeout is 10s. With `format = "hec"` the body is one `{"event":<entry>}` object per entry, sent with `Authorization: Splunk <token>`. With `format = "json"` the body is a JSON array of the entries, sent with `Authorization: Bearer <token>`. With `format = "datadog"` the body is the same array, sent with `DD-API-KEY: <token>`, at most 1000 entries and 5 MB per request. The token must be at least 8 printable ASCII bytes. |
 | `syslog` | RFC 5424. One datagram per entry for `udp`; octet-counted frames for `tcp` and `tls`. TLS is version 1.2 or later, with an optional CA file and client certificate (mutual TLS). TLS options on `tcp` or `udp` are refused. Dial and write time out after 5s. |
 | `otlp` | Each batch is one `ExportLogsServiceRequest` posted to `<url>/v1/logs`. Each event is one log record: the body is the event JSON, the severity is `INFO` and `event.type` carries the event type. A 5xx, 408 or 429 reply or a transport failure is retried, then the batch is dropped and counted. Other 4xx replies are not retried. |
 
@@ -267,8 +306,9 @@ an `api.site` setting; set it if your account is not on the default US site.
 - The `http` sink does not retry a 4xx reply other than 408 and 429 (for example
   a rejected token): the batch is dropped and counted at once. Other failures are
   retried first.
-  A network sink includes entries that never reached the queue, such as a
-  syslog message too large for a UDP datagram, so shutdown reports them too.
+- The dropped count of a network sink includes entries that never reached the
+  queue, such as a syslog message too large for a UDP datagram, so shutdown
+  reports them too.
 - While a sink is losing events, the controller or worker writes a warning with
   the count, at most once a minute, when the next event arrives. A `udp` syslog
   message over 2048 bytes is dropped.
