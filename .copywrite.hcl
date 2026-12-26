@@ -28,6 +28,8 @@ project {
     # written for hadd and licensed under MIT (see NOTICE.md);
     # copywrite would otherwise rewrite these headers to the upstream license.
     "internal/accessrequest/**",
+    "internal/aianalyzer/**",
+    "internal/daemon/worker/observe/**",
     "internal/proto/controller/api/resources/accessrequests/**",
     "internal/proto/controller/api/services/v1/access_request_service.proto",
     "sdk/pbs/controller/api/resources/accessrequests/**",
@@ -54,6 +56,9 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/netguard/**",
+    "internal/auth/mfa/**",
+    "internal/scim/**",
+    "internal/aianalyzer/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",
