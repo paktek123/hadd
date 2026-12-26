@@ -10,6 +10,7 @@ fork, which is independent of HashiCorp.
 * security: a masking rule `replacement` with a C1 control character or a Unicode format character, such as a bidirectional override, is now refused. Refs #87.
 * fix: a `file://` notifier secret that ends with a Windows line ending no longer keeps the carriage return, which broke SMTP logins and webhook signatures. Refs #90.
 * fix: creating an access request in a scope that does not exist is answered as an invalid request instead of an internal error. Refs #3.
+* security: the external authorizer's `group_ids` now includes the user's OIDC and LDAP managed groups. Before, a rule keyed on a managed group never matched. Refs #3.
 
 ## 0.22.4 (2026/12/26)
 
