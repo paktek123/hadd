@@ -827,13 +827,7 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			// credential is not printed.
 			defer func() { _ = kubeIn.Cleanup() }()
 			envs = append(envs, kubeIn.Env...)
-			kept := creds.Unspecified[:0:0]
-			for _, u := range creds.Unspecified {
-				if u != kubeIn.Used {
-					kept = append(kept, u)
-				}
-			}
-			creds.Unspecified = kept
+			creds = dropUsedCredential(creds, kubeIn.Used)
 			break
 		}
 		// No credential file to remove: leave SIGHUP as it was.
