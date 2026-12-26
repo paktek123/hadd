@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* feat: `hadd connect mssql` authorizes a session and starts `sqlcmd` against it. A brokered password is passed in `SQLCMDPASSWORD`, never on the command line. ([issue #799](https://github.com/paktek123/hadd/issues/799))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
