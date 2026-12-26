@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/paktek123/hadd/globals"
@@ -42,9 +43,20 @@ func checkSupported(scopeId string, grants []string) error {
 		if len(actions) != 1 || actions[0] != action.AuthorizeSession {
 			return fmt.Errorf("%w: grants[%d] actions must be exactly authorize-session", ErrUnsupported, i)
 		}
+		// A repeated or differently cased action parses to the same grant but
+		// the audit log cannot show it.
+		if !strings.Contains(";"+s+";", ";actions="+action.AuthorizeSession.String()+";") {
+			return fmt.Errorf("%w: grants[%d] actions must be exactly authorize-session", ErrUnsupported, i)
+		}
 	}
 	return nil
 }
+
+// The values the audit log can show. They match the controller's audit filter.
+var (
+	plainIds  = regexp.MustCompile(`^[A-Za-z0-9_*,]+$`)
+	plainType = regexp.MustCompile(`^[a-z-]+$`)
+)
 
 // plainGrant reports whether s is the text form with only the id (or ids),
 // type and actions keys, each at most once. That is the form the audit log can
@@ -58,6 +70,11 @@ func plainGrant(s string) bool {
 			k = "id"
 		}
 		if !ok || v == "" || (k != "id" && k != "type" && k != "actions") || seen[k] {
+			return false
+		}
+		// Other spellings, such as "Target" or a repeated action, parse to
+		// the same grant but cannot be written to the audit log.
+		if (k == "id" && !plainIds.MatchString(v)) || (k == "type" && !plainType.MatchString(v)) {
 			return false
 		}
 		seen[k] = true

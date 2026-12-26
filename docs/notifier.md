@@ -232,6 +232,8 @@ An email message has one of five fixed subjects, for example
 
 ## Limits
 
+- At most 32 `notifier` blocks; more stops startup with
+  `at most 32 notifier blocks are supported`.
 - Webhook defaults: 10 s timeout (hard maximum 30 s), 3 attempts (hard maximum
   5), 16 KiB body (hard maximum 64 KiB).
 - Email: 30 messages per minute per destination (burst 10) and 60 messages per
