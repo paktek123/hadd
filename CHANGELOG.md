@@ -6,6 +6,7 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+* event sinks: OTLP log records of `error` events have severity `ERROR` instead of `INFO`, and records carry `severityNumber` so collectors can filter on it.
 
 ## 0.22.5 (2026/12/26)
 

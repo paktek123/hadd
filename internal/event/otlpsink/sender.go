@@ -44,8 +44,10 @@ const (
 	MaxTimeout = time.Minute
 	// logsPath is the OTLP/HTTP JSON logs path appended to the configured base URL.
 	logsPath = "/v1/logs"
-	// severity is the OTLP severity text used for every record.
-	severity = "INFO"
+	// severity is the OTLP severity text of every record except error events,
+	// which use errorSeverity.
+	severity      = "INFO"
+	errorSeverity = "ERROR"
 	// eventTypeAttr is the record attribute that carries the event type.
 	eventTypeAttr = "event.type"
 )
@@ -188,6 +190,9 @@ func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
 			}
 		}
 		rec := otlpjson.LogRecord{Time: when, Severity: severity, Body: string(entry)}
+		if meta.Type == "error" {
+			rec.Severity = errorSeverity
+		}
 		if meta.Type != "" {
 			rec.Attributes = map[string]string{eventTypeAttr: meta.Type}
 		}
