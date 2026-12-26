@@ -28,6 +28,7 @@ fork, which is independent of HashiCorp.
 * feat: the audit event of an API request made with a target alias records `alias_id` and `alias_value` next to the resolved target id. Refs #671.
 * feat: the `http` event sink takes `format = "datadog"` and sends to the Datadog logs intake with the API key in `DD-API-KEY`. Refs #54.
 * feat: masking has `github_token` and `slack_token` detectors, and recorded sessions apply both with the other built-in detectors. Refs #87.
+* feat: `access_requests` takes `default_ttl`, the duration of an access request that names none. It may not exceed `max_ttl`. Refs #3.
 
 ## 0.22.5 (2026/12/26)
 

@@ -230,6 +230,7 @@ access_requests {
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
 | `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
+| `default_ttl` | duration string | none | Whole seconds, at least 1s, at most `max_ttl`. Used when a request names no duration. | `"1h"` |
 | `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the requested duration: a longer one is refused at create (`invalid request`), and again at approve. | `"8h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
@@ -237,7 +238,29 @@ Refusals at startup: `access_requests: unknown keys [...]`,
 `access_requests: max_ttl must be greater than zero`,
 `access_requests: max_ttl must not exceed 168h0m0s`, and
 `access_requests: keys [...] are not yet supported (no enforcement exists)` for
-`default_ttl` and `require_justification`.
+`require_justification` (a justification is always required).
+
+With `default_ttl`, a request that names no duration gets that duration:
+
+```hcl
+access_requests {
+  enabled     = true
+  max_ttl     = "8h"
+  default_ttl = "1h"
+}
+```
+
+```
+$ hadd access-requests create -scope-id p_1234567890 \
+    -grant 'ids=ttcp_1234567890;type=target;actions=authorize-session' \
+    -justification 'incident 42'
+```
+
+The request shows `Duration Seconds: 3600`. Without `default_ttl` the same
+command is refused. A `default_ttl` over `max_ttl` stops startup with
+`access_requests: default_ttl must not exceed max_ttl`, and a value under 1s or
+with a fraction of a second with
+`access_requests: default_ttl must be a whole number of seconds, at least 1s`.
 
 Request limits applied by the service: at most 64 grants, a justification of
 at most 1024 bytes, a positive duration, and a pending request that is not
@@ -287,4 +310,4 @@ Each controller looks for due requests when it starts and then every minute.
   key at most once, with no trailing `;`. A JSON grant, any other key or a
   repeated key is refused as not yet supported.
 * At most 64 grants per request, a justification of at most 1024 bytes.
-* `default_ttl` and `require_justification` are refused at startup.
+* `require_justification` is refused at startup.
