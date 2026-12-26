@@ -14,6 +14,25 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page states that a `tcp` or `tls` syslog message over 64 KiB is dropped and counted. Refs #54.
 * fix: a connection that is refused because its ssh or kubernetes session input cannot be built no longer counts against the session's connection limit. Refs #1.
 * fix: `hadd session-recordings download -output` can again overwrite a writable file in a directory where no new file can be created. The old file is still kept when the download fails. Refs #14.
+* test: `TestRotationTicking` waits for the worker's first credential rotation instead of sleeping for a fixed time, so a slow or unlucky timer no longer fails it. Refs #779.
+* security: an access request grant written so that the audit log could not show it (for example `type=Target` or a repeated action) is now refused. Refs #3.
+* fix: a syslog event sink whose port is not a number from 1 to 65535 is now refused at load. Before, the controller started and lost every event sent to that sink. Refs #54.
+* fix: more than 32 `notifier` blocks are refused at load, instead of loading and leaving the access request API unregistered. Refs #90.
+* fix: an access request written with `id=` can be approved by a holder of the same grant written with `ids=`. Refs #3.
+* fix: `hadd runbooks` and `hadd access-requests` table output turns line breaks and tabs in descriptions and justifications into spaces instead of dropping them, which joined words. Refs #89, #3.
+* fix: `hadd access-requests create` refuses a `-duration-seconds` value with a fraction of a second instead of silently rounding it down. Refs #3.
+* security: `masking_rules` and `guardrail_rules` blocks written inside `controller`, `worker` or `events` are now refused like top-level ones, instead of being silently ignored. Refs #411.
+* fix: the kubernetes target CA certificate validation refuses text, broken blocks and PEM headers around the certificates. Refs #26.
+* fix: a recording export with the largest possible size limit no longer writes nothing and reports success. Refs #14.
+* docs: the access requests page sets a `max_ttl` that its examples fit and says the cap applies when a request is created. Refs #3.
+* security: the outbound network guard now blocks the IPv6 site-local range `fec0::/10`. Refs #54.
+* docs: the policy engine page no longer lists a `grants_deny` audit reason that the controller never writes. Refs #3.
+* docs: the OTLP walk-through on the event sinks page names the variable the controller reads and links the right example. Refs #54.
+* security: `hadd targets` `-session-max-seconds` for ssh, tcp and rdp targets refuses negative, sub-second and too large durations, which wrapped around to a different session lifetime.
+* fix: an empty first argument, such as an unset shell variable, no longer makes the CLI panic. Refs #671.
+* fix: `hadd session-recordings download -output` refuses a symbolic link to a missing file, which could keep a truncated recording after a failed download. Refs #14.
+* security: `hadd connect kube` no longer prints a brokered credential whose token it wrote to the kubeconfig when the secret also has password, username or private key fields. Refs #26.
+* fix: an empty first argument, such as `hadd targets read ""` or `hadd connect "$UNSET"`, no longer crashes the CLI. Refs #671.
 * fix: `hadd connect kube` keeps the `tls-server-name` of a brokered kubeconfig instead of replacing it with the endpoint host; `-host` still wins. Refs #26.
 
 ## 0.22.4 (2026/12/26)

@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -175,6 +176,8 @@ func (c *SyslogSinkTypeConfig) Validate() error {
 	}
 	if host, port, err := net.SplitHostPort(c.Address); err != nil || host == "" || port == "" {
 		return netSinkErr("syslog address must be host:port")
+	} else if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+		return netSinkErr("syslog address port must be a number from 1 to 65535")
 	}
 	if c.CAFile != "" {
 		if err := validateFileRef("syslog ca_file", c.CAFile); err != nil {
