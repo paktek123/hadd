@@ -66,7 +66,7 @@ func (l *kubernetesSessionLookup) LookupKubernetesTarget(ctx context.Context, se
 		return fail()
 	}
 	u, err := url.Parse(l.sess.Endpoint)
-	if err != nil || u.Scheme != "tcp" || u.User != nil || u.Host == "" {
+	if err != nil || u.Scheme != kubernetes.Subtype.String() || u.User != nil || u.Host == "" {
 		return fail()
 	}
 	t, err := l.lookup(ctx, l.sess.TargetId)
