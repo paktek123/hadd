@@ -21,6 +21,8 @@ fork, which is independent of HashiCorp.
 * docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
 * fix: `hadd targets` help describes the `ssh` and `rdp` update subcommands as updates, and no longer calls these target types "HCP only". Refs #1.
 * fix: `hadd connect <alias>` works when `HADD_CONNECT_TARGET_SCOPE_ID` or `HADD_CONNECT_TARGET_SCOPE_NAME` is exported, and a scope flag typed next to an alias is refused. Refs #671.
+* fix: `hadd targets authorize-session` with an alias or `-id` no longer fails when `HADD_SCOPE_ID` or `HADD_SCOPE_NAME` is exported. Refs #671.
+* fix: `hadd connect kube` keeps the `tls-server-name` of a brokered kubeconfig instead of replacing it with the endpoint host; `-host` still wins. Refs #26.
 * fix: the recording export library chooses asciicast for a real shell recording, whose channel type is `session`, instead of always writing the raw log. Refs #14.
 
 ## 0.22.5 (2026/12/26)
