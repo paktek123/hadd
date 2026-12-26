@@ -203,7 +203,7 @@ func printItemTable(item *sessionrecordings.SessionRecording, resp *api.Response
 		nonAttributeMap["Start Time"] = item.StartTime.Local().Format(time.RFC1123)
 	}
 	if !item.EndTime.IsZero() {
-		nonAttributeMap["Updated Time"] = item.EndTime.Local().Format(time.RFC1123)
+		nonAttributeMap["End Time"] = item.EndTime.Local().Format(time.RFC1123)
 	}
 	if item.Duration.Duration != 0 {
 		nonAttributeMap[durationKey] = item.Duration.Seconds()

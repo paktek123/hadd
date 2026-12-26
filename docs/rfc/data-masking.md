@@ -38,7 +38,7 @@ A rule has:
 
 * `id`, `name`, `description`, `scope_id` (owning scope).
 * `detector`: either a built-in type (`credit_card` with Luhn check, `email`,
-  `aws_access_key`, `jwt`, `private_key`, `us_ssn`) or a `regex` (RE2 syntax only, so
+  `aws_access_key`, `jwt`, `private_key`, `github_token`, `slack_token`, `us_ssn`) or a `regex` (RE2 syntax only, so
   matching is linear time; a compile-time length limit applies).
 * `replacement`: default `[REDACTED:<detector>]`; must not contain the matched
   text (no back-references to the match in the first iteration).
@@ -142,7 +142,8 @@ These replace the earlier open security questions.
    in events. Events carry counts per time window only (no per-match events) and
    are emitted via the existing events package.
 3. **Mandatory built-ins.** On any target with `enable_session_recording=true`
-   the built-in detector set (credit_card, aws_access_key, jwt, private_key;
+   the built-in detector set (credit_card, aws_access_key, jwt, private_key,
+   and since this decision github_token and slack_token;
    email may be configurable as it is low sensitivity) is always applied and
    cannot be disabled by any scope. Disabling requires removing recording from
    the target. Fail closed if the built-in set cannot be loaded.
