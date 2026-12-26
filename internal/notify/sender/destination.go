@@ -138,7 +138,7 @@ type SecretResolver func(ref string) ([]byte, error)
 
 // DefaultSecretResolver reads env://NAME from the environment and
 // file:///abs/path from disk (at most maxSecretFileLen bytes, one trailing
-// newline trimmed). Errors never contain the reference or the value.
+// newline (LF or CRLF) trimmed). Errors never contain the reference or the value.
 func DefaultSecretResolver(ref string) ([]byte, error) {
 	switch {
 	case strings.HasPrefix(ref, envPrefix):
@@ -157,7 +157,12 @@ func DefaultSecretResolver(ref string) ([]byte, error) {
 		if err != nil || len(b) > maxSecretFileLen {
 			return nil, ErrSecretUnavailable
 		}
-		return []byte(strings.TrimSuffix(string(b), "\n")), nil
+		v := string(b)
+		// A file saved with Windows line endings ends with \r\n.
+		if trimmed, ok := strings.CutSuffix(v, "\n"); ok {
+			v = strings.TrimSuffix(trimmed, "\r")
+		}
+		return []byte(v), nil
 	}
 	return nil, ErrSecretUnavailable
 }

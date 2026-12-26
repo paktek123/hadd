@@ -903,6 +903,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ConnectionId,
 		ws.controllerExt,
 	); err != nil {
+		ws.discardRefusedConnection(ctx, connectionRepo, ret.ConnectionId)
 		return nil, err
 	} else {
 		ret.ProtocolContext = pc
@@ -910,6 +911,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
 		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
 		if err != nil {
+			ws.discardRefusedConnection(ctx, connectionRepo, ret.ConnectionId)
 			return nil, err
 		}
 		ret.ProtocolContext = pc
@@ -1006,4 +1008,14 @@ func (ws *workerServiceServer) CloseConnection(ctx context.Context, req *pbs.Clo
 func updateWorkerStorageBucketCredentialStates(ctx context.Context, repo *server.Repository, workerId string, states map[string]*plugin.StorageBucketCredentialState) {
 	const op = "handlers.updateWorkerStorageBucketCredentialStates"
 	return
+}
+
+// discardRefusedConnection removes the record of a connection that is refused
+// after it was authorized, so the refusal does not use up one of the session's
+// connections. A failure is logged and the refusal stands.
+func (ws *workerServiceServer) discardRefusedConnection(ctx context.Context, repo *session.ConnectionRepository, connectionId string) {
+	const op = "workers.(workerServiceServer).discardRefusedConnection"
+	if _, err := repo.DeleteConnection(context.WithoutCancel(ctx), connectionId); err != nil {
+		event.WriteError(ctx, op, err, event.WithInfoMsg("unable to discard a refused connection", "connection_id", connectionId))
+	}
 }

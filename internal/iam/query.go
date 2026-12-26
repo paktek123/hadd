@@ -186,11 +186,15 @@ const (
          and iam_grant.resource = any(@resources)
     )`
 
-	// principalsForUserQuery returns the ids of the user's groups and of every
-	// role that applies to the user, directly or through a group or managed
-	// group.
+	// principalsForUserQuery returns the ids of the user's groups and managed
+	// groups, and of every role that applies to the user, directly or through
+	// one of them.
 	principalsForUserQuery = resourceRoleGrantsForUsers + `
     select 'group' as kind, id from user_groups
+     union
+    select 'group' as kind, id from user_oidc_managed_groups
+     union
+    select 'group' as kind, id from user_ldap_managed_groups
      union
     select 'role' as kind, role_id from all_associated_roles
      order by 1, 2`
