@@ -52,6 +52,10 @@ var (
 	ErrCollectorReply = errors.New("otlpjson: collector did not accept the export")
 )
 
+// severityNumbers are the OTLP severity numbers of the severity texts in use.
+// Any other text is sent without a number.
+var severityNumbers = map[string]int{"INFO": 9, "WARN": 13, "ERROR": 17}
+
 type keyValue struct {
 	Key   string   `json:"key"`
 	Value anyValue `json:"value"`
@@ -62,10 +66,11 @@ type anyValue struct {
 }
 
 type logRecordJSON struct {
-	TimeUnixNano string     `json:"timeUnixNano"`
-	SeverityText string     `json:"severityText,omitempty"`
-	Body         anyValue   `json:"body"`
-	Attributes   []keyValue `json:"attributes,omitempty"`
+	TimeUnixNano   string     `json:"timeUnixNano"`
+	SeverityNumber int        `json:"severityNumber,omitempty"`
+	SeverityText   string     `json:"severityText,omitempty"`
+	Body           anyValue   `json:"body"`
+	Attributes     []keyValue `json:"attributes,omitempty"`
 }
 
 type scopeLogs struct {
@@ -108,10 +113,11 @@ func BuildLogsRequest(resourceAttrs map[string]string, records []LogRecord) ([]b
 			}
 		}
 		recs = append(recs, logRecordJSON{
-			TimeUnixNano: strconv.FormatInt(r.Time.UnixNano(), 10),
-			SeverityText: r.Severity,
-			Body:         anyValue{StringValue: r.Body},
-			Attributes:   sortedKeyValues(r.Attributes),
+			TimeUnixNano:   strconv.FormatInt(r.Time.UnixNano(), 10),
+			SeverityNumber: severityNumbers[r.Severity],
+			SeverityText:   r.Severity,
+			Body:           anyValue{StringValue: r.Body},
+			Attributes:     sortedKeyValues(r.Attributes),
 		})
 	}
 	req := exportLogsServiceRequest{
