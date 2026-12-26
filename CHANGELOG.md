@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes

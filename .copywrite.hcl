@@ -53,6 +53,7 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/netguard/**",
+    "internal/daemon/worker/proxy/postgres/upstreamauth/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",
