@@ -157,7 +157,7 @@ func New(cfg Config) (*Sender, error) {
 
 // frameOverhead bounds the bytes framing adds around one entry, including
 // the closing bracket of a JSON array.
-const frameOverhead = len(`{"time":253402300799.999,"event":}`)
+const frameOverhead = len(`{"event":}`)
 
 // split groups the sendable entries into batches whose request bodies fit in
 // MaxBodyBytes. skipped counts the entries that can never be sent: not valid
@@ -183,22 +183,6 @@ func split(batch [][]byte) (groups [][][]byte, skipped int) {
 	return groups, skipped
 }
 
-// eventTime reads the RFC 3339 "time" of an entry. Times outside the years the
-// HEC field and frameOverhead allow for are ignored.
-func eventTime(entry []byte) (time.Time, bool) {
-	var meta struct {
-		Time string `json:"time"`
-	}
-	if json.Unmarshal(entry, &meta) != nil {
-		return time.Time{}, false
-	}
-	t, err := time.Parse(time.RFC3339Nano, meta.Time)
-	if err != nil || t.Unix() < 0 || t.Year() > 9999 {
-		return time.Time{}, false
-	}
-	return t, true
-}
-
 // body builds the request body for one group returned by split.
 func (s *Sender) body(batch [][]byte) []byte {
 	var buf bytes.Buffer
@@ -208,11 +192,7 @@ func (s *Sender) body(batch [][]byte) []byte {
 	for i, e := range batch {
 		switch s.format {
 		case FormatHEC:
-			buf.WriteByte('{')
-			if t, ok := eventTime(e); ok {
-				fmt.Fprintf(&buf, `"time":%d.%03d,`, t.Unix(), t.Nanosecond()/int(time.Millisecond))
-			}
-			buf.WriteString(`"event":`)
+			buf.WriteString(`{"event":`)
 			buf.Write(e)
 			buf.WriteByte('}')
 		default:

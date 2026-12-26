@@ -7,7 +7,6 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 * event sinks: syslog messages carry the event type as MSGID and a severity that follows it (`error` for error events, `notice` for audit events) instead of `info` and `event` for everything. Non-JSON formats are unchanged.
-* event sinks: Splunk HEC requests set the `time` field from the event, so Splunk records when the event happened rather than when the batch arrived.
 
 ## 0.22.5 (2026/12/26)
 
