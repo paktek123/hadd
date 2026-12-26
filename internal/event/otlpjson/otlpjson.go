@@ -69,8 +69,8 @@ type logRecordJSON struct {
 	TimeUnixNano   string     `json:"timeUnixNano"`
 	SeverityNumber int        `json:"severityNumber,omitempty"`
 	SeverityText   string     `json:"severityText,omitempty"`
-	Body         anyValue   `json:"body"`
-	Attributes   []keyValue `json:"attributes,omitempty"`
+	Body           anyValue   `json:"body"`
+	Attributes     []keyValue `json:"attributes,omitempty"`
 }
 
 type scopeLogs struct {
@@ -116,8 +116,8 @@ func BuildLogsRequest(resourceAttrs map[string]string, records []LogRecord) ([]b
 			TimeUnixNano:   strconv.FormatInt(r.Time.UnixNano(), 10),
 			SeverityNumber: severityNumbers[r.Severity],
 			SeverityText:   r.Severity,
-			Body:         anyValue{StringValue: r.Body},
-			Attributes:   sortedKeyValues(r.Attributes),
+			Body:           anyValue{StringValue: r.Body},
+			Attributes:     sortedKeyValues(r.Attributes),
 		})
 	}
 	req := exportLogsServiceRequest{
