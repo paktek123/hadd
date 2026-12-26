@@ -51,6 +51,7 @@ fork, which is independent of HashiCorp.
 * worker: a worker with a `bsr` KMS now builds the ssh recording spec provider. Recording is still refused: there is no finalizer, and the controller does not yet send the credential metadata a recording needs. Refs #713.
 * security: the worker refuses a session for which the controller sent no session input, instead of relaying `tcp://`, `rdp://` and `ssh://` sessions as plain TCP. Upgrade controllers before workers. (#691)
 * worker: add the production ssh recording finalizer (validate, upload, then remove scratch data). The worker does not build it yet, because there is no production bucket source, so recording stays refused. Refs #714.
+* cli: the help of `hadd connect` and of the `hadd targets` commands shows how to give a target alias in place of the target id. Refs #671.
 
 ## 0.22.3 (2026/12/25)
 
