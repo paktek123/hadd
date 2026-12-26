@@ -34,6 +34,7 @@ fork, which is independent of HashiCorp.
 * docs: the notifier page states that invalid notifier settings stop the controller from starting and that an enabled `access_requests` block is required. Refs #90.
 * security: the outbound guard for notifiers, event sinks and the policy engine now blocks the Azure platform address `168.63.129.16` and the 6to4 relay range `192.88.99.0/24` unless allow-listed. Refs #90.
 * fix: the recording export library chooses asciicast for a real shell recording, whose channel type is `session`, instead of always writing the raw log. Refs #14.
+* Recording bucket: `LookupSession` now gives the owning worker the storage
 
 ## 0.22.5 (2026/12/26)
 

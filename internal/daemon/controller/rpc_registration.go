@@ -52,7 +52,7 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
-	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn)
+	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn)
 	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
@@ -83,7 +83,7 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		c.livenessTimeToStale,
 		c.ControllerExtension,
 	)
-	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn)
+	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn)
 	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
