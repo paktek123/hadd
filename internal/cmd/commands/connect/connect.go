@@ -318,6 +318,14 @@ func (c *Command) Run(args []string) (retCode int) {
 		return base.CommandUserError
 	}
 
+	// Parsing stops at the first argument that is not a flag, so anything left
+	// would be ignored along with every flag after it. Arguments for the client
+	// go after "--".
+	if len(f.Args()) > 0 {
+		c.PrintCliError(errors.New("Unexpected argument; an alias must come first, and client arguments go after --"))
+		return base.CommandUserError
+	}
+
 	if c.flagListenPort < 0 || c.flagListenPort > math.MaxUint16 {
 		c.PrintCliError(errors.New("Invalid listen port supplied"))
 		return base.CommandCliError

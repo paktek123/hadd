@@ -6,6 +6,20 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
+
+* fix: a UDP syslog sink whose collector name resolves to several addresses tries the next one when the first cannot be reached, such as an IPv6 address on an IPv4-only controller, instead of dropping every event. Refs #54.
+* security: a sink with two `http`, `syslog` or `otlp` blocks, or two otlp `headers` blocks, is refused at load. Before, the blocks were silently merged, so one destination got no events and the other block's settings applied to the one kept. Refs #54.
+* security: `hadd connect` and the `hadd targets` commands refuse an argument that follows the flags. Before, it was silently ignored together with every flag after it, so `hadd targets delete -id <id> prod-db` deleted `<id>`. Refs #671.
+* security: a guardrail `prefix` rule written with leading space, such as `" rm"`, now blocks the command. Before, it was accepted and never matched. Refs #88.
+* fix: an ssh target host key policy that the worker would always refuse, with one key both pinned and a host CA or more than 16 entries across the two lists, is now refused when set. Refs #362.
+* fix: the grant `type=access-request;actions=create,list`, the usual form for collection actions, now allows creating and listing access requests. Before, only the `ids=*` form did. Refs #3.
+* fix: with an IPv6 `controller_address`, the notification email `Message-ID` is now well formed. Refs #90.
+* docs: the runbooks page states that only the API has a recursive list; the CLI has no `-recursive` flag. Refs #89.
+* fix: a connection refused because the session cannot be looked up or no route to the egress worker is found no longer counts against the session's connection limit. Refs #1.
+* fix: `hadd targets update` describes the kubernetes subcommand as updating a target, not creating one. Refs #22.
+* fix: `hadd session-recordings read` shows the end time in its own `End Time` row instead of overwriting `Updated Time` with it. Refs #14.
+* docs: the event sinks page says which count includes entries that never reached the queue. Refs #54.
+* fix: `hadd targets` help describes the `ssh` and `rdp` update subcommands as updates, and no longer calls these target types "HCP only". Refs #1.
 * fix: `hadd connect <alias>` works when `HADD_CONNECT_TARGET_SCOPE_ID` or `HADD_CONNECT_TARGET_SCOPE_NAME` is exported, and a scope flag typed next to an alias is refused. Refs #671.
 
 ## 0.22.5 (2026/12/26)
