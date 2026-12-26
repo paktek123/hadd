@@ -25,7 +25,7 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 		fields["Name"] = stripControlChars(item.Name)
 	}
 	if item.Description != "" {
-		fields["Description"] = stripControlChars(item.Description)
+		fields["Description"] = stripControlChars(oneLine(item.Description))
 	}
 	if item.ScopeId != "" {
 		fields["Scope ID"] = item.ScopeId
@@ -124,4 +124,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 		"",
 		"  Please see the runbooks subcommand help for detailed usage information.",
 	}) + c.Flags().Help()
+}
+
+// oneLine turns line breaks and tabs into spaces, so that removing control
+// characters afterwards does not join words together.
+func oneLine(in string) string {
+	return strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\t", " ").Replace(in)
 }

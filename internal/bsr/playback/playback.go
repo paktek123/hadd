@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"math"
 )
 
 var (
@@ -104,7 +105,11 @@ func Export(ctx context.Context, src Source, v Validator, c Converter, dst io.Wr
 
 	// Buffer the output, reading one byte past the limit to detect overflow.
 	var buf bytes.Buffer
-	n, err := io.Copy(&buf, io.LimitReader(&ctxReader{ctx: ctx, r: rc}, opts.maxBytes+1))
+	limit := opts.maxBytes
+	if limit < math.MaxInt64 {
+		limit++
+	}
+	n, err := io.Copy(&buf, io.LimitReader(&ctxReader{ctx: ctx, r: rc}, limit))
 	if cerr := ctx.Err(); cerr != nil {
 		return cerr
 	}
