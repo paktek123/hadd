@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* security: `hadd connect postgres` escapes `:` and `\` in a brokered password, which used to break the login, and refuses a password with a line break or NUL, which would have added entries to the password file. ([issue #795](https://github.com/paktek123/hadd/issues/795))
+
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
