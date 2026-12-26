@@ -47,6 +47,10 @@ func (actorsByCtx) Allowed(ctx context.Context, _ string, _ action.Type) bool {
 	return ctx.Value(noGrantsKey{}) == nil
 }
 
+func (actorsByCtx) ListScopes(context.Context, string) (string, map[string]bool, error) {
+	return "", nil, ErrNoListScopes
+}
+
 type noGrantsKey struct{}
 
 func noGrants(ctx context.Context) context.Context {
@@ -129,7 +133,7 @@ func TestListOnlyVisible(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, resp.Items, 1)
 	_, err = s.ListAccessRequests(as(approver), &pbs.ListAccessRequestsRequest{ScopeId: "p_1", Recursive: true})
-	assert.Equal(t, codes.InvalidArgument, code(err))
+	assert.Equal(t, codes.PermissionDenied, code(err), "no listable scope")
 }
 
 func TestListFilter(t *testing.T) {
