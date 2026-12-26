@@ -230,11 +230,12 @@ access_requests {
 | Key | Type | Default | Limits | Example |
 |---|---|---|---|---|
 | `enabled` | bool | `false` | When `false`, nothing is built, the API is not registered and approved requests grant nothing. | `true` |
-| `max_ttl` | duration string | none | Required when `enabled` is `true`; greater than zero; at most 7 days. Caps the approved duration. | `"1h"` |
+| `max_ttl` | duration string | none | Required when `enabled` is `true`; at least 1 second; at most 7 days. Caps the approved duration. | `"1h"` |
 
 Refusals at startup: `access_requests: unknown keys [...]`,
 `access_requests: max_ttl is required when enabled`,
 `access_requests: max_ttl must be greater than zero`,
+`access_requests: max_ttl must be at least 1s`,
 `access_requests: max_ttl must not exceed 168h0m0s`, and
 `access_requests: keys [...] are not yet supported (no enforcement exists)` for
 `default_ttl` and `require_justification`.
