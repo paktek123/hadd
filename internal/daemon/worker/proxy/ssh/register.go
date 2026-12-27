@@ -73,6 +73,10 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	}
 	opts = slices.Clone(opts)
 	po := proxy.GetOpts(popts...)
+	// The key whose public half the client was told to pin.
+	if po.WithSshClientHostKey != nil {
+		cfg.ClientHostKey = po.WithSshClientHostKey
+	}
 	if err := applySessionRuleSets(controlCtx, &cfg, po.WithSessionRuleSets, po.WithSessionPrincipalId); err != nil {
 		return refuse(err)
 	}

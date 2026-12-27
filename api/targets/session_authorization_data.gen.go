@@ -27,4 +27,5 @@ type SessionAuthorizationData struct {
 	DefaultClientPort uint32            `json:"default_client_port,omitempty"`
 	CaCertificate     string            `json:"ca_certificate,omitempty"`
 	TlsServerName     string            `json:"tls_server_name,omitempty"`
+	SshWorkerHostKey  bool              `json:"ssh_worker_host_key,omitempty"`
 }
