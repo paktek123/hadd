@@ -31,6 +31,7 @@ files in:
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
+- `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
