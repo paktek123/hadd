@@ -183,6 +183,8 @@ Router.map(function () {
         );
       });
 
+      this.route('billing', function () {});
+
       this.route('policies', function () {
         this.route('new');
         this.route('policy', { path: ':policy_id' }, function () {});
