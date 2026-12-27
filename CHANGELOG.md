@@ -123,6 +123,7 @@ fork, which is independent of HashiCorp.
 * database proxy: a library that tells a PostgreSQL client its session is ready, forwarding only an allow-list of server parameters so the injected user name is not shown (`internal/daemon/worker/proxy/postgres/greeting`). Nothing calls it yet. Refs #31.
 * database proxy: the query audit record of the RFC, with the statement verb from a fixed list and its length, and never the statement text, values or server messages (`internal/dbaudit/queryaudit`). Nothing emits it yet. Refs #32.
 * database proxy: an allow-list of MySQL protocol commands for proxied sessions; `COM_CHANGE_USER`, replication and server administration commands are refused, and a server request for a client file is recognised (`internal/daemon/worker/proxy/mysql/commands`). Nothing calls it yet. Refs #33.
+* RDP proxy: a library for the X.224 connection request and confirm on both legs; standard RDP security is always refused and the server leg requires Network Level Authentication (`internal/daemon/worker/proxy/rdp/negotiation`). Nothing calls it yet. Refs #37.
 
 ## 0.22.5 (2026/12/26)
 
