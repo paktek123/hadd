@@ -135,15 +135,25 @@ func (q *request) body() ([]byte, bool) {
 	return b, true
 }
 
+// members returns every member of the group. LookupGroup stops at the list
+// limit, which would hide members from the checks below.
+func (q *request) members(ctx context.Context, groupId string) ([]*iam.GroupMember, error) {
+	return q.iam.ListGroupMembers(ctx, groupId, iam.WithLimit(-1))
+}
+
 // resource builds the resource of a managed group. Only members the source
 // manages are shown: the others are none of its business.
 func (q *request) resource(ctx context.Context, link scimstore.GroupLink) (scimresource.Group, error) {
-	group, members, err := q.iam.LookupGroup(ctx, link.GroupId)
+	group, _, err := q.iam.LookupGroup(ctx, link.GroupId)
 	if err != nil {
 		return scimresource.Group{}, err
 	}
 	if group == nil {
 		return scimresource.Group{}, scimstore.ErrNotFound
+	}
+	members, err := q.members(ctx, link.GroupId)
+	if err != nil {
+		return scimresource.Group{}, err
 	}
 	g := scimgroup.Group{DisplayName: group.Name, ExternalId: link.ExternalId}
 	for _, m := range members {
@@ -320,8 +330,8 @@ func (q *request) patchGroup() {
 	q.writeGroup(http.StatusOK, id)
 }
 
-// deleteGroup removes a group only if nothing but the source put anything in
-// it: SCIM never changes role principals or removes others' members.
+// deleteGroup removes a group only if no role has it as a principal and the
+// source manages every member.
 func (q *request) deleteGroup() {
 	ctx := q.r.Context()
 	id := q.r.PathValue("id")
@@ -334,7 +344,7 @@ func (q *request) deleteGroup() {
 		q.fail(err)
 		return
 	}
-	_, members, err := q.iam.LookupGroup(ctx, id)
+	members, err := q.members(ctx, id)
 	if err != nil {
 		q.fail(err)
 		return
