@@ -143,6 +143,12 @@ type Session struct {
 	// CorrelationId is the CorrelationId of the authorize-session request
 	CorrelationId string `json:"-" gorm:"default:null"`
 
+	// SshHostKeyPolicyKeys and SshHostKeyPolicyCas are the ssh target's host
+	// key policy as it was when the session was authorized, in the stored form.
+	// They are read by LookupSession and ignored by write operations.
+	SshHostKeyPolicyKeys string `json:"-" gorm:"-"`
+	SshHostKeyPolicyCas  string `json:"-" gorm:"-"`
+
 	tableName string `gorm:"-"`
 }
 
@@ -265,6 +271,7 @@ func (s *Session) Clone() any {
 			clone.StaticCredentials = append(clone.StaticCredentials, cp)
 		}
 	}
+	clone.SshHostKeyPolicyKeys, clone.SshHostKeyPolicyCas = s.SshHostKeyPolicyKeys, s.SshHostKeyPolicyCas
 	if s.TofuToken != nil {
 		clone.TofuToken = make([]byte, len(s.TofuToken))
 		copy(clone.TofuToken, s.TofuToken)
