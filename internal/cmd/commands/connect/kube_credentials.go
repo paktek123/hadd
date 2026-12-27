@@ -15,12 +15,14 @@ import (
 // The credential is validated with kubecreds.Parse, then rebuilt through
 // buildKubeconfig so the server is always localAddr and TLS verification is
 // never disabled. tlsServerName, when non-empty, takes precedence over any
-// tls-server-name carried by a full kubeconfig credential.
+// tls-server-name carried by a full kubeconfig credential. targetCA, when
+// non-empty, replaces the CA of the credential. fallbackServerName is used
+// only when neither tlsServerName nor the credential gives a name.
 //
 // It fails closed: any error returns no path and no file is left behind. On
 // success the caller must call cleanup. Errors never contain credential
 // material.
-func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName string) (string, func() error, error) {
+func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName, namespace string, targetCA []byte, fallbackServerName ...string) (string, func() error, error) {
 	res, err := kubecreds.Parse(cred)
 	if err != nil {
 		return "", nil, err
@@ -30,9 +32,13 @@ func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName stri
 		ProxyAddr:     localAddr,
 		TLSServerName: tlsServerName,
 		Token:         res.Token,
+		Namespace:     namespace,
 	}
 	if in.TLSServerName == "" {
 		in.TLSServerName = res.TLSServerName
+	}
+	if in.TLSServerName == "" && len(fallbackServerName) > 0 {
+		in.TLSServerName = fallbackServerName[0]
 	}
 	if res.CertificateAuthorityData != "" {
 		if in.CACertPEM, err = base64.StdEncoding.DecodeString(res.CertificateAuthorityData); err != nil {
@@ -46,6 +52,10 @@ func kubeconfigFromCredential(cred map[string]any, localAddr, tlsServerName stri
 		if in.ClientKeyPEM, err = base64.StdEncoding.DecodeString(res.ClientKeyData); err != nil {
 			return "", nil, errors.New("kubeconfig: client key data is not valid base64")
 		}
+	}
+
+	if len(targetCA) > 0 {
+		in.CACertPEM = targetCA
 	}
 
 	doc, err := buildKubeconfig(in)

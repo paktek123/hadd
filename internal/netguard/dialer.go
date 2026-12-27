@@ -31,20 +31,22 @@ type Resolver interface {
 }
 
 var blockedPrefixes = mustPrefixes(
-	"0.0.0.0/8",       // "this" network
-	"100.64.0.0/10",   // carrier-grade NAT (includes some cloud metadata addresses)
-	"192.0.0.0/24",    // IETF protocol assignments
-	"192.0.2.0/24",    // TEST-NET-1
-	"198.18.0.0/15",   // benchmarking
-	"198.51.100.0/24", // TEST-NET-2
-	"203.0.113.0/24",  // TEST-NET-3
-	"240.0.0.0/4",     // reserved
-	"64:ff9b::/96",    // NAT64: can embed any IPv4 address
-	"64:ff9b:1::/48",  // local-use NAT64
-	"2002::/16",       // 6to4: can embed any IPv4 address
-	"100::/64",        // discard-only
-	"fec0::/10",       // deprecated site-local
-	"2001:db8::/32",   // documentation
+	"0.0.0.0/8",        // "this" network
+	"100.64.0.0/10",    // carrier-grade NAT (includes some cloud metadata addresses)
+	"192.0.0.0/24",     // IETF protocol assignments
+	"192.0.2.0/24",     // TEST-NET-1
+	"198.18.0.0/15",    // benchmarking
+	"198.51.100.0/24",  // TEST-NET-2
+	"203.0.113.0/24",   // TEST-NET-3
+	"240.0.0.0/4",      // reserved
+	"64:ff9b::/96",     // NAT64: can embed any IPv4 address
+	"64:ff9b:1::/48",   // local-use NAT64
+	"2002::/16",        // 6to4: can embed any IPv4 address
+	"168.63.129.16/32", // Azure platform endpoint, a public address
+	"192.88.99.0/24",   // deprecated 6to4 relay anycast
+	"100::/64",         // discard-only
+	"fec0::/10",        // deprecated site-local
+	"2001:db8::/32",    // documentation
 )
 
 func mustPrefixes(s ...string) []netip.Prefix {
