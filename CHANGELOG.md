@@ -151,6 +151,7 @@ fork, which is independent of HashiCorp.
 * database proxy: a library that serves one PostgreSQL session on the worker. It logs in with the injected credential over verified TLS, relays the protocol, writes a query audit record for each statement and ends the connection when a record cannot be written. It also ends the connection, after sending the server's error, when a `COPY FROM STDIN` fails and the client had sent a `Sync` ahead of the copy data, as extended protocol clients do, because later answers could then be recorded against the wrong statement. The client's allowed startup parameters are now passed to the server (`internal/daemon/worker/proxy/postgres/relay`). No handler is registered, so nothing calls it yet. Refs #31, #32.
 * feat: SCIM group member changes can be applied, limited to groups and users the source manages. No SCIM endpoint exists yet. Refs #40.
 * docs: `docs/rfc/runbooks.md` is approved for building; a runbook run requires approval by default, bound to the commit, script hash, parameters, requester, target and session (owner decision on #89). Nothing is enabled. Closes #928.
+* runbooks: an approval binding now covers a hash of the parameter values, the requester, the target and the session, so an approval cannot be used for a different run. Not wired; nothing is enabled. Closes #934.
 * web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
 
 ## 0.22.5 (2026/12/26)
