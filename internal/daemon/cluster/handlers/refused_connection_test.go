@@ -6,12 +6,14 @@ package handlers
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/go-secure-stdlib/base62"
 	"github.com/paktek123/hadd/internal/authtoken"
+	"github.com/paktek123/hadd/internal/daemon/controller/downstream"
 	"github.com/paktek123/hadd/internal/db"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/host/static"
@@ -80,6 +82,14 @@ func TestAuthorizeConnection_RefusalUsesNoConnection(t *testing.T) {
 		_, err = s.AuthorizeConnection(ctx, &pbs.AuthorizeConnectionRequest{SessionId: sess.GetPublicId(), WorkerId: worker.GetPublicId()})
 		require.Error(t, err)
 		assert.NotContains(t, err.Error(), "connection limit")
+	}
+	// The same holds when no route to the egress worker can be found.
+	connectionRouteFn = func(_ context.Context, _ *server.Worker, _ *session.Session, _ *server.Repository, _ downstream.Graph) ([]string, error) {
+		return nil, errors.New("no route")
+	}
+	for range 2 {
+		_, err = s.AuthorizeConnection(ctx, &pbs.AuthorizeConnectionRequest{SessionId: sess.GetPublicId(), WorkerId: worker.GetPublicId()})
+		require.ErrorContains(t, err, "no route")
 	}
 	var count int
 	rows, err := rw.Query(ctx, "select count(*) from session_connection where session_id = ?", []any{sess.GetPublicId()})
