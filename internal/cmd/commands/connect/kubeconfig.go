@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"regexp"
 	"strconv"
 
 	"gopkg.in/yaml.v3"
@@ -39,6 +40,8 @@ type kubeconfigInput struct {
 	// Both must be set together.
 	ClientCertPEM []byte
 	ClientKeyPEM  []byte
+	// Namespace is the optional default namespace of the context.
+	Namespace string
 }
 
 type kubeconfigDoc struct {
@@ -83,6 +86,10 @@ func buildKubeconfig(in kubeconfigInput) ([]byte, error) {
 		return nil, errors.New("kubeconfig: client certificate and key must both be provided")
 	}
 
+	if err := validateNamespace(in.Namespace); err != nil {
+		return nil, err
+	}
+
 	cluster := map[string]any{
 		"server":          "https://" + net.JoinHostPort(host, port),
 		"tls-server-name": in.TLSServerName,
@@ -99,15 +106,20 @@ func buildKubeconfig(in kubeconfigInput) ([]byte, error) {
 		user["client-key-data"] = base64.StdEncoding.EncodeToString(in.ClientKeyPEM)
 	}
 
+	kubeContext := map[string]any{
+		"cluster": kubeconfigClusterName,
+		"user":    kubeconfigUserName,
+	}
+	if in.Namespace != "" {
+		kubeContext["namespace"] = in.Namespace
+	}
+
 	doc := kubeconfigDoc{
-		APIVersion: "v1",
-		Kind:       "Config",
-		Clusters:   []kubeconfigNamedItem{{Name: kubeconfigClusterName, Cluster: cluster}},
-		Users:      []kubeconfigNamedItem{{Name: kubeconfigUserName, User: user}},
-		Contexts: []kubeconfigNamedItem{{Name: kubeconfigContextName, Context: map[string]any{
-			"cluster": kubeconfigClusterName,
-			"user":    kubeconfigUserName,
-		}}},
+		APIVersion:     "v1",
+		Kind:           "Config",
+		Clusters:       []kubeconfigNamedItem{{Name: kubeconfigClusterName, Cluster: cluster}},
+		Users:          []kubeconfigNamedItem{{Name: kubeconfigUserName, User: user}},
+		Contexts:       []kubeconfigNamedItem{{Name: kubeconfigContextName, Context: kubeContext}},
 		CurrentContext: kubeconfigContextName,
 	}
 	out, err := yaml.Marshal(doc)
@@ -115,6 +127,18 @@ func buildKubeconfig(in kubeconfigInput) ([]byte, error) {
 		return nil, errors.New("kubeconfig: unable to encode document")
 	}
 	return out, nil
+}
+
+// namespacePattern is an RFC 1123 label, the form of a namespace name.
+var namespacePattern = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
+
+// validateNamespace accepts an empty value, meaning none was chosen, or a
+// valid namespace name.
+func validateNamespace(ns string) error {
+	if ns == "" || namespacePattern.MatchString(ns) {
+		return nil
+	}
+	return errors.New("invalid -namespace: use at most 63 lowercase letters, digits and '-', starting and ending with a letter or digit")
 }
 
 // rejectExecKubeconfig returns an error if the given kubeconfig document

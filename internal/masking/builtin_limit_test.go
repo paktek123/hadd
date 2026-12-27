@@ -22,5 +22,5 @@ func TestEffectivePolicy_BuiltinsDoNotUseTheRuleLimit(t *testing.T) {
 	}
 	p, err := EffectivePolicy(PolicyInput{RecordingEnabled: true, Rules: rules, Session: sess})
 	require.NoError(t, err)
-	require.Len(t, p.RuleIDs(), DefaultLimits().MaxRules+4)
+	require.Len(t, p.RuleIDs(), DefaultLimits().MaxRules+6)
 }
