@@ -85,6 +85,11 @@ Router.map(function () {
 
       this.route('sessions', function () {});
 
+      this.route('access-requests', function () {
+        this.route('new');
+        this.route('access-request', { path: ':access_request_id' });
+      });
+
       this.route('targets', function () {
         this.route('target', { path: ':target_id' }, function () {
           this.route('host-sources', function () {});

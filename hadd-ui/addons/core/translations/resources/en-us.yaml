@@ -1,6 +1,64 @@
 # Copyright (c) HashiCorp, Inc.
 # SPDX-License-Identifier: BUSL-1.1
 
+access-request:
+  title: Access Request
+  title_plural: Access Requests
+  description: Ask for time-limited access to targets. Someone else approves or denies each request.
+  titles:
+    new: New Access Request
+  actions:
+    approve: Approve
+    deny: Deny
+    cancel: Cancel request
+    revoke: Revoke
+  states:
+    pending: Pending
+    approved: Approved
+    denied: Denied
+    cancelled: Cancelled
+    expired: Expired
+    revoked: Revoked
+  form:
+    requester:
+      label: Requester
+    created:
+      label: Created
+    targets:
+      label: Targets
+      help: The targets you want to be able to connect to.
+    duration:
+      label: Duration in minutes
+      help: How long access should last after approval. The server refuses more than its maximum.
+    seconds:
+      label: Requested duration in seconds
+    justification:
+      label: Justification
+    grants:
+      label: Requested grants
+    decided_by:
+      label: Decided by
+    expires:
+      label: Access ends
+    shorten:
+      label: Approve for fewer minutes
+      help: Leave empty to approve the requested duration.
+  questions:
+    approve: Approve this access request?
+    deny: Deny this access request?
+    cancel: Cancel this access request?
+    revoke: Revoke this access? Sessions already authorized are not ended.
+  messages:
+    invalid-duration: The shorter duration must be at least 1 minute.
+    none:
+      title: No Access Requests
+      description: There are no access requests that you can see in this project.
+    disabled:
+      title: Access requests are not enabled
+      description: An operator must enable access_requests in the controller configuration.
+    forbidden:
+      title: You cannot list access requests
+      description: Ask an administrator for a grant on access requests in this project.
 account:
   title: Account
   title_plural: Accounts
