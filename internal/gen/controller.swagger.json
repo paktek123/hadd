@@ -9723,6 +9723,11 @@
           "type": "integer",
           "format": "int64",
           "title": ""
+        },
+        "duration_seconds": {
+          "type": "integer",
+          "format": "int64",
+          "description": "duration_seconds, when set, grants access for less time than requested. It\nmay not be longer than the requested duration. Zero grants what was asked."
         }
       }
     },
