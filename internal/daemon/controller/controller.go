@@ -329,6 +329,8 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			}
 		case enabledPlugin == base.EnabledPluginGCP && !c.conf.SkipPlugins:
 			fallthrough
+		case enabledPlugin == base.EnabledPluginAwsRds && !c.conf.SkipPlugins:
+			fallthrough
 		case enabledPlugin == base.EnabledPluginAws && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
 			client, cleanup, err := external_plugins.CreateHostPlugin(
