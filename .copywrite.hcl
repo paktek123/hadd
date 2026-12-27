@@ -61,6 +61,7 @@ project {
     "internal/scim/**",
     "internal/aianalyzer/**",
     "internal/auth/saml/**",
+    "internal/daemon/worker/proxy/postgres/upstreamauth/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",
