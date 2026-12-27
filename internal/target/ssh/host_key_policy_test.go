@@ -62,6 +62,11 @@ func TestSetHostKeyPolicyRefusals(t *testing.T) {
 		"too many cas":   {cas: tooMany(t)},
 		"duplicate keys": {keys: func() []string { k := testKey(t); return []string{k, k} }()},
 		"duplicate cas":  {cas: func() []string { k := testKey(t); return []string{k, k} }()},
+		"same key and ca": func() struct{ keys, cas []string } {
+			k := testKey(t)
+			return struct{ keys, cas []string }{[]string{k}, []string{k}}
+		}(),
+		"too many together": {keys: tooMany(t)[:10], cas: tooMany(t)[:10]},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
