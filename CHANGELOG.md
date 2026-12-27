@@ -173,6 +173,7 @@ fork, which is independent of HashiCorp.
 * notifications: add the library that reads a mapped user's approval authority without a hadd token, by the same grant rules as the API. Not wired. Closes #956.
 * session recording: the controller can create the record of a recorded session, only for the worker its connections are authorized on; nothing calls it yet (#916).
 * docs: the live session observation and moderated sessions design is approved. Note for the release that adds them: grants with `actions=*` on sessions will include `observe` and `moderate`. Refs #71.
+* feat: SAML assertion signature verification with gosaml2 and goxmldsig. SAML login is not available. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
