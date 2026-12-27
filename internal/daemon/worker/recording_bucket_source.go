@@ -6,6 +6,8 @@ package worker
 import (
 	"context"
 	"errors"
+
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // ErrRecordingBucketUnavailable is returned when no storage bucket can be
@@ -26,6 +28,11 @@ type SessionBucketRef struct {
 	BucketPrefix    string
 	StoragePluginId string
 	Secret          []byte `json:"-"`
+	// SessionId scopes the object keys of the session.
+	SessionId         string
+	StoragePluginName string
+	// Attributes are the non-secret attributes of the bucket.
+	Attributes *structpb.Struct
 }
 
 // String redacts the credential.

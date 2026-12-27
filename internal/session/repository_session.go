@@ -260,6 +260,11 @@ func (r *Repository) LookupSession(ctx context.Context, sessionId string, opt ..
 				return errors.Wrap(ctx, err, op)
 			}
 			session.Connections = connections
+
+			session.SshHostKeyPolicyKeys, session.SshHostKeyPolicyCas, err = fetchSshHostKeyPolicy(ctx, read, sessionId)
+			if err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
 			return nil
 		},
 	)

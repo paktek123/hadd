@@ -44,19 +44,20 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 	if ws.targetRepoFn == nil {
 		return NewSshProtocolContext(nil)
 	}
-	return sshSessionProtocolContext(sess, func(ctx context.Context, id string) (target.Target, error) {
+	lookup := func(ctx context.Context, id string) (target.Target, error) {
 		repo, err := ws.targetRepoFn()
 		if err != nil || repo == nil {
 			return nil, errSshSessionTarget
 		}
 		return repo.LookupTarget(ctx, id)
-	})
+	}
+	return sshSessionProtocolContext(sess, lookup, ws.sshInjectionFor(sess))
 }
 
 // sshSessionProtocolContext builds the hook for one ssh session from a stored
 // target lookup.
-func sshSessionProtocolContext(sess *session.Session, lookup func(context.Context, string) (target.Target, error)) SshProtocolContextFunc {
-	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, lookup)))
+func sshSessionProtocolContext(sess *session.Session, lookup func(context.Context, string) (target.Target, error), injection ...sshInjection) SshProtocolContextFunc {
+	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, lookup)), injection...)
 }
 
 // sshSessionTargetSource builds an SshTargetSource for one session. The target
@@ -77,6 +78,11 @@ func sshSessionTargetSource(sess *session.Session, lookup func(context.Context, 
 		t, err := lookup(ctx, sess.TargetId)
 		if err != nil || t == nil {
 			return fail()
+		}
+		// The host key policy is the one stored with the session when it was
+		// authorized, so a later edit of the target does not change it.
+		if st, ok := t.(*ssh.Target); ok && st != nil {
+			st.SetStoredHostKeyPolicy(sess.SshHostKeyPolicyKeys, sess.SshHostKeyPolicyCas)
 		}
 		var exp time.Time
 		if ts := sess.ExpirationTime.GetTimestamp(); ts != nil {

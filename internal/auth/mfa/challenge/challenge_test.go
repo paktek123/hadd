@@ -26,14 +26,16 @@ func TestChallenge(t *testing.T) {
 	p, _, _ := strings.Cut(other, ".")
 	_, sig, _ := strings.Cut(tok, ".")
 	for name, f := range map[string]func() (Claims, error){
-		"expired":        func() (Claims, error) { return Verify(key, tok, "ampw_1", now.Add(Lifetime)) },
-		"other method":   func() (Claims, error) { return Verify(key, tok, "ampw_2", now) },
-		"other key":      func() (Claims, error) { return Verify([]byte(strings.Repeat("x", 32)), tok, "ampw_1", now) },
-		"short key":      func() (Claims, error) { return Verify(nil, tok, "ampw_1", now) },
-		"swapped claims": func() (Claims, error) { return Verify(key, p+"."+sig, "ampw_1", now) },
-		"no signature":   func() (Claims, error) { return Verify(key, p, "ampw_1", now) },
-		"empty":          func() (Claims, error) { return Verify(key, "", "ampw_1", now) },
-		"oversized":      func() (Claims, error) { return Verify(key, strings.Repeat("a", 2000), "ampw_1", now) },
+		"expired":         func() (Claims, error) { return Verify(key, tok, "ampw_1", now.Add(Lifetime)) },
+		"other method":    func() (Claims, error) { return Verify(key, tok, "ampw_2", now) },
+		"other key":       func() (Claims, error) { return Verify([]byte(strings.Repeat("x", 32)), tok, "ampw_1", now) },
+		"short key":       func() (Claims, error) { return Verify(nil, tok, "ampw_1", now) },
+		"swapped claims":  func() (Claims, error) { return Verify(key, p+"."+sig, "ampw_1", now) },
+		"line feed":       func() (Claims, error) { return Verify(key, tok+"\n", "ampw_1", now) },
+		"carriage return": func() (Claims, error) { return Verify(key, tok+"\r", "ampw_1", now) },
+		"no signature":    func() (Claims, error) { return Verify(key, p, "ampw_1", now) },
+		"empty":           func() (Claims, error) { return Verify(key, "", "ampw_1", now) },
+		"oversized":       func() (Claims, error) { return Verify(key, strings.Repeat("a", 2000), "ampw_1", now) },
 	} {
 		_, err := f()
 		assert.ErrorIs(t, err, ErrInvalid, name)
