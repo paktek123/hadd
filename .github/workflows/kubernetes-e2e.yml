@@ -1,0 +1,89 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs internal/tests/kind/e2e.sh: "hadd connect kube" through a hadd dev
+# controller and worker against a real kind cluster. It runs when the
+# kubernetes target code changes. Tools and the node image are pinned and
+# checked by checksum. It uses no secrets.
+
+name: kubernetes-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/kubernetes-e2e.yml"
+      - "internal/tests/kind/**"
+      - "internal/target/kubernetes/**"
+      - "internal/daemon/controller/handlers/targets/kubernetes/**"
+      - "internal/daemon/cluster/handlers/kubernetes_*"
+      - "internal/daemon/worker/proxy/kube/**"
+      - "internal/daemon/worker/proxy/selection/**"
+      - "internal/cmd/commands/connect/kube*"
+      - "internal/cmd/commands/connect/kubecreds/**"
+      - "internal/cmd/commands/targetscmd/kubernetes_*"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/kubernetes-e2e.yml"
+      - "internal/tests/kind/**"
+      - "internal/target/kubernetes/**"
+      - "internal/daemon/controller/handlers/targets/kubernetes/**"
+      - "internal/daemon/cluster/handlers/kubernetes_*"
+      - "internal/daemon/worker/proxy/kube/**"
+      - "internal/daemon/worker/proxy/selection/**"
+      - "internal/cmd/commands/connect/kube*"
+      - "internal/cmd/commands/connect/kubecreds/**"
+      - "internal/cmd/commands/targetscmd/kubernetes_*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.33.0
+  KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+  KIND_NODE_IMAGE: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  KUBECTL_VERSION: v1.37.0
+  KUBECTL_SHA256: 6129359f4e1f3848a5572ccb0b26cf28b8ca08cef38c95a765b2f64a2c961a2f
+
+jobs:
+  kind:
+    name: kubernetes target against kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Install kind and kubectl
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL --retry 3 -o "$bin/kind" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+          curl -fsSL --retry 3 -o "$bin/kubectl" "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" | sha256sum --check --strict
+          chmod +x "$bin/kind" "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Build hadd
+        run: go build -o "$RUNNER_TEMP/hadd" ./cmd/hadd
+      - name: Create the cluster
+        run: kind create cluster --image "$KIND_NODE_IMAGE" --wait 3m
+      - name: Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          export PG_BIN
+          HADD_BIN="$RUNNER_TEMP/hadd" internal/tests/kind/e2e.sh

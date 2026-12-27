@@ -1,7 +1,9 @@
 # RFC: SCIM provisioning
 
-Status: Proposed. Needs technical and security approval before any endpoint is
-wired.  
+Status: Approved for building by the owner on 2026-12-27 (see the decision on
+#40). Where the security reviewer's safeguards on #40 differ from this
+design, the safeguards win. Nothing may accept a setting that is not yet
+enforced.  
 Tracking: epic #40, issue #41
 
 ## Summary

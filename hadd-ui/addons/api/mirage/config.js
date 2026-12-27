@@ -525,6 +525,38 @@ function routes() {
   this.del('/targets/:id');
   this.post('/targets/:idMethod', targetHandler);
 
+  // access request
+
+  this.get(
+    '/access-requests',
+    ({ accessRequests }, { queryParams: { scope_id: scopeId } }) => {
+      return accessRequests.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/access-requests/:id');
+  this.post('/access-requests', function ({ accessRequests }) {
+    const attrs = this.normalizedRequestAttrs();
+    return accessRequests.create({
+      ...attrs,
+      scope: { id: attrs.scopeId, type: 'project' },
+      state: 'pending',
+      version: 1,
+    });
+  });
+  this.post(
+    '/access-requests/:idMethod',
+    function ({ accessRequests }, { params: { idMethod } }) {
+      const [id, method] = idMethod.split(':');
+      const state = {
+        approve: 'approved',
+        deny: 'denied',
+        cancel: 'cancelled',
+        revoke: 'revoked',
+      }[method];
+      return accessRequests.find(id).update({ state });
+    },
+  );
+
   // session
 
   this.get(
