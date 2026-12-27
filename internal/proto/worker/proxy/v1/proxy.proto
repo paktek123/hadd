@@ -25,4 +25,7 @@ message HandshakeResult {
   google.protobuf.Timestamp expiration = 10;
   int32 connection_limit = 20;
   int32 connections_left = 30;
+  // For ssh sessions the worker terminates, the public half of the host key it
+  // presents on this connection, in authorized_keys format.
+  string ssh_host_public_key = 40;
 }
