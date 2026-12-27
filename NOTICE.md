@@ -31,6 +31,7 @@ files in:
 - `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
+- `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/auth/mfa`
