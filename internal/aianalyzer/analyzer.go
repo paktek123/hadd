@@ -28,6 +28,7 @@ const (
 	ReasonUnredactable    Reason = "unredactable"
 	ReasonBudgetSpent     Reason = "budget_spent"
 	ReasonClassifierError Reason = "classifier_error"
+	ReasonAuditError      Reason = "audit_error"
 )
 
 // Verdict is the decision for one statement. Level is empty when the
@@ -44,6 +45,11 @@ type Config struct {
 	Trigger    Trigger
 	Table      Table
 	Cache      *Cache[Level]
+	// Auditor records every triggered evaluation.
+	Auditor Auditor
+	// SessionId and TargetId identify the session in events.
+	SessionId string
+	TargetId  string
 	// Timeout bounds one classification.
 	Timeout time.Duration
 	// MaxCalls is the number of classifier calls the Analyzer may make.
@@ -63,6 +69,7 @@ type Analyzer struct {
 // NewAnalyzer returns an Analyzer.
 func NewAnalyzer(cfg Config) (*Analyzer, error) {
 	if cfg.Classifier == nil || len(cfg.Table.actions) == 0 || cfg.Cache == nil ||
+		cfg.Auditor == nil || cfg.SessionId == "" || cfg.TargetId == "" ||
 		cfg.Timeout <= 0 || cfg.MaxCalls <= 0 {
 		return nil, ErrInvalidConfig
 	}
@@ -72,15 +79,36 @@ func NewAnalyzer(cfg Config) (*Analyzer, error) {
 // Evaluate returns the decision for a statement. A statement the trigger does
 // not match is allowed and not sent. Every other statement is sent only after
 // Redact. When it can not be classified, for any reason, the action is the
-// Table's OnFailure action. A nil Analyzer blocks.
+// Table's OnFailure action. A nil Analyzer blocks. Every triggered
+// evaluation is audited; a statement whose event can not be written is
+// blocked, whatever the Table says.
 func (a *Analyzer) Evaluate(ctx context.Context, statement string) Verdict {
 	if a == nil {
 		return Verdict{Action: ActionBlock, Reason: ReasonClassifierError}
 	}
-	failed := func(r Reason) Verdict { return Verdict{Action: a.cfg.Table.OnFailure(), Reason: r} }
 	if !a.cfg.Trigger.Matches(statement) {
 		return Verdict{Action: ActionAllow, Reason: ReasonNotTriggered}
 	}
+	v := a.classify(ctx, statement)
+	// A cancelled session must not lose the record of its last statement.
+	actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
+	defer cancel()
+	if err := a.cfg.Auditor.Audit(actx, Event{
+		SessionId: a.cfg.SessionId,
+		TargetId:  a.cfg.TargetId,
+		Action:    v.Action,
+		Level:     v.Level,
+		Reason:    v.Reason,
+		Timestamp: time.Now(),
+	}); err != nil {
+		return Verdict{Action: ActionBlock, Reason: ReasonAuditError}
+	}
+	return v
+}
+
+// classify decides a triggered statement.
+func (a *Analyzer) classify(ctx context.Context, statement string) Verdict {
+	failed := func(r Reason) Verdict { return Verdict{Action: a.cfg.Table.OnFailure(), Reason: r} }
 	// Redact first: it also bounds the size of what is hashed for the cache.
 	redacted, err := Redact(statement)
 	if err != nil {
