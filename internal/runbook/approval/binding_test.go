@@ -22,7 +22,7 @@ const (
 func def(script string, names ...string) runbook.Definition {
 	d := runbook.Definition{Name: "restart-svc", Interpreter: runbook.InterpreterPosixSh, Script: []byte(script)}
 	for _, n := range names {
-		d.Parameters = append(d.Parameters, runbook.Parameter{Name: n, Type: runbook.TypeString})
+		d.Parameters = append(d.Parameters, runbook.Parameter{Name: n, Type: runbook.TypeString, Regex: "[A-Za-z0-9_.-]+"})
 	}
 	return d
 }
