@@ -52,6 +52,8 @@ type options struct {
 	WithEgressWorkerFilter     string
 	WithIngressWorkerFilter    string
 	WithTargetIds              []string
+	WithHostKeyPolicyKeys      []string
+	WithHostKeyPolicyCas       []string
 	WithAddress                string
 	WithStorageBucketId        string
 	WithEnableSessionRecording bool
@@ -254,6 +256,14 @@ func WithPermissions(perms []perms.Permission) Option {
 func WithAddress(address string) Option {
 	return func(o *options) {
 		o.WithAddress = address
+	}
+}
+
+// WithHostKeyPolicy provides the pinned host keys and host CAs of an ssh
+// target, in authorized_keys format. The subtype validates them.
+func WithHostKeyPolicy(keys, cas []string) Option {
+	return func(o *options) {
+		o.WithHostKeyPolicyKeys, o.WithHostKeyPolicyCas = keys, cas
 	}
 }
 
