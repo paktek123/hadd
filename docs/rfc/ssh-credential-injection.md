@@ -1,6 +1,6 @@
 # RFC: Credential injection for `ssh` targets
 
-Status: Draft  
+Status: Approved for building (owner decision, 2026-12-27, on epic #1); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #1, issue #4  
 Implemented by: #5, #6, #7, #8, #9 (none merged yet)
 
