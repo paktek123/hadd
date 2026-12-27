@@ -127,6 +127,7 @@ fork, which is independent of HashiCorp.
 * RDP proxy: a filter that removes static virtual channels, such as clipboard and drive redirection, from the client's network data unless a channel is named (`internal/daemon/worker/proxy/rdp/channels`). Nothing calls it yet. Refs #37.
 * database proxy: a library for both MySQL logins of a proxied session. It logs in to the server over verified TLS with `caching_sha2_password` or `mysql_native_password`, and discards the client's user name and authentication data without offering TLS, compression or `LOAD DATA LOCAL` (`internal/daemon/worker/proxy/mysql/handshake`). Nothing calls it yet. Refs #33.
 * database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
+* feat: database storage for SAML auth methods and accounts. SAML login is not available. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
