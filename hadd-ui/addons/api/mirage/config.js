@@ -593,6 +593,12 @@ function routes() {
 
   // auth-tokens
 
+  this.get(
+    '/auth-tokens',
+    ({ authTokens }, { queryParams: { scope_id: scopeId } }) => {
+      return authTokens.where((item) => item.scope?.id === scopeId);
+    },
+  );
   this.get('/auth-tokens/:id', function () {
     // Set to 401 or 404 to simulate token invalidation, which will
     // cause the session to fail restoration and logout the user.
