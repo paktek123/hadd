@@ -1,0 +1,122 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs the Vault credential store and library tests once for each release in
+# internal/credential/vaultversions/versions.txt. It uses no secrets.
+
+name: vault-compat
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/vault-compat.yml"
+      - "go.mod"
+      - "internal/credential/vault/**"
+      - "internal/credential/vaultversions/**"
+      - "internal/daemon/controller/handlers/credentiallibraries/**"
+      - "internal/daemon/controller/handlers/credentialstores/**"
+      - "internal/tests/api/credentiallibraries/**"
+      - "internal/tests/api/credentialstores/**"
+  schedule:
+    - cron: "17 4 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vault-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: read supported versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.read.outputs.list }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: read
+        shell: bash
+        # Only full release numbers reach the matrix. Any other line, or an
+        # empty list, fails the job.
+        run: |
+          set -euo pipefail
+          lines=$(sed -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' internal/credential/vaultversions/versions.txt)
+          if [ -z "$lines" ] || printf '%s\n' "$lines" | grep -qvE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "versions.txt is empty or has a line that is not a full version" >&2
+            exit 1
+          fi
+          echo "list=$(printf '%s\n' "$lines" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: vault ${{ matrix.vault }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        vault: ${{ fromJSON(needs.versions.outputs.list) }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hadd
+          POSTGRES_PASSWORD: hadd
+          POSTGRES_DB: hadd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hadd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: hadd
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "5432"
+      HADD_TEST_VAULT_VERSION: ${{ matrix.vault }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Prepare the test template database
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql_() { psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 5432 -U hadd "$@"; }
+          psql_ -d postgres -c "create user postgres superuser login" -c "create database hadd_template owner hadd"
+          # Base migrations first, then the oss migrations in numeric order.
+          for f in $(ls internal/db/schema/migrations/base/postgres/*.up.sql | sort); do
+            psql_ -d hadd_template -f "$f" > /dev/null
+          done
+          cd internal/db/schema/migrations/oss/postgres
+          last=""
+          for f in $(python3 -c "import glob; print('\n'.join(sorted(glob.glob('*/*.up.sql'), key=lambda p: (int(p.split('/')[0]), p.split('/')[1]))))"); do
+            psql_ -d hadd_template -f "$f" > /dev/null
+            last="$f"
+          done
+          major=$((10#${last%%/*}))
+          minor=$((10#$(basename "$last" | cut -d_ -f1)))
+          psql_ -d hadd_template -c "insert into hadd_schema_version (edition, version) values ('oss', $((major*1000+minor)))"
+          psql_ -d postgres -c "update pg_database set datistemplate = true, datallowconn = false where datname = 'hadd_template'"
+          echo "Template database ready at schema version $((major*1000+minor))"
+      - name: go test
+        run: >-
+          go test -p 2 -count=1 -timeout 30m
+          ./internal/credential/vault/...
+          ./internal/credential/vaultversions/...
+          ./internal/daemon/controller/handlers/credentiallibraries/...
+          ./internal/daemon/controller/handlers/credentialstores/...
+          ./internal/tests/api/credentiallibraries/...
+          ./internal/tests/api/credentialstores/...
