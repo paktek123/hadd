@@ -77,6 +77,7 @@ fork, which is independent of HashiCorp.
 * feat: a library that lists the Services or Pods matching a label selector in a Kubernetes cluster as host addresses, for a future Kubernetes host catalog. It needs the cluster CA and a token, and returns nothing on any error. Nothing calls it yet. Refs #61.
 * event sinks: OTLP log records of `error` events have severity `ERROR` instead of `INFO`, and records carry `severityNumber` so collectors can filter on it.
 * docs: RFC for `postgres` and `mysql` protocol targets with credential injection and query audit (`docs/rfc/database-targets.md`). Design only; neither target type exists yet. Refs #29.
+* docs: RFC for RDP credential injection and session recording (`docs/rfc/rdp-injection-recording.md`). Design only; nothing changes for `rdp` targets yet. Refs #35.
 
 ## 0.22.5 (2026/12/26)
 
