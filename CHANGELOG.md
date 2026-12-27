@@ -185,6 +185,7 @@ fork, which is independent of HashiCorp.
 * runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
 * guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
 * fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
+* web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
 
 ## 0.22.5 (2026/12/26)
 
