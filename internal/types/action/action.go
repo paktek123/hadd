@@ -81,6 +81,12 @@ const (
 	Deny                               Type = 67
 	Revoke                             Type = 68
 
+	// The actions below only name API routes, for rate limiting. Authorization
+	// uses another action and grants cannot name them; see RouteOnly.
+	StartMfaEnrolment   Type = 69
+	ConfirmMfaEnrolment Type = 70
+	RemoveMfa           Type = 71
+
 	// When adding new actions, be sure to update:
 	//
 	// * The Test_AnonRestrictions test: update the following line to include the last action:
@@ -156,6 +162,9 @@ var Map = map[string]Type{
 	Approve.String():                            Approve,
 	Deny.String():                               Deny,
 	Revoke.String():                             Revoke,
+	StartMfaEnrolment.String():                  StartMfaEnrolment,
+	ConfirmMfaEnrolment.String():                ConfirmMfaEnrolment,
+	RemoveMfa.String():                          RemoveMfa,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -238,7 +247,16 @@ func (a Type) String() string {
 		"approve",
 		"deny",
 		"revoke",
+		"start-mfa-enrolment",
+		"confirm-mfa-enrolment",
+		"remove-mfa",
 	}[a]
+}
+
+// RouteOnly reports whether a only names an API route, so that a grant naming
+// it would enforce nothing.
+func (a Type) RouteOnly() bool {
+	return a >= StartMfaEnrolment && a <= RemoveMfa
 }
 
 // IsActionOrParent tests whether the given action is either the same as the

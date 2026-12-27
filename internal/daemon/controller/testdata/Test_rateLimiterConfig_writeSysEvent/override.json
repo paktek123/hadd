@@ -7,6 +7,84 @@
     "data": {
       "limits": {
         "account": {
+          "confirm-mfa-enrolment": [
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
+          "remove-mfa": [
+            {
+              "action": "remove-mfa",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "remove-mfa",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "remove-mfa",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
+          "start-mfa-enrolment": [
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
           "change-password": [
             {
               "action": "change-password",
@@ -4101,7 +4179,7 @@
           ]
         }
       },
-      "max_size": 364182,
+      "max_size": 370185,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",

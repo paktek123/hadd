@@ -108,6 +108,33 @@ service AccountService {
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Sets the password for the provided account."};
   }
+
+  // StartMfaEnrolment: starts enrolling a second factor for the Account of the caller.
+  rpc StartMfaEnrolment(StartMfaEnrolmentRequest) returns (StartMfaEnrolmentResponse) {
+    option (google.api.http) = {
+      post: "/v1/accounts/{id}:start-mfa-enrolment"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Starts enrolling a second factor for the Account of the caller."};
+  }
+
+  // ConfirmMfaEnrolment: activates the second factor with a first code.
+  rpc ConfirmMfaEnrolment(ConfirmMfaEnrolmentRequest) returns (ConfirmMfaEnrolmentResponse) {
+    option (google.api.http) = {
+      post: "/v1/accounts/{id}:confirm-mfa-enrolment"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Activates the second factor with a first code."};
+  }
+
+  // RemoveMfa: removes the second factor of the Account of the caller.
+  rpc RemoveMfa(RemoveMfaRequest) returns (RemoveMfaResponse) {
+    option (google.api.http) = {
+      post: "/v1/accounts/{id}:remove-mfa"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Removes the second factor of the Account of the caller."};
+  }
 }
 
 message GetAccountRequest {
@@ -219,3 +246,44 @@ message ChangePasswordRequest {
 message ChangePasswordResponse {
   resources.accounts.v1.Account item = 1;
 }
+
+message StartMfaEnrolmentRequest {
+  // The ID of the password account of the caller.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // The current password for the account.
+  string password = 2; // @gotags: `class:"secret"`
+}
+
+message StartMfaEnrolmentResponse {
+  // The secret to add to an authenticator app, base32 encoded. It is only returned here.
+  string secret = 1; // @gotags: `class:"secret"`
+  // The same secret as an otpauth URL.
+  string url = 2; // @gotags: `class:"secret"`
+}
+
+message ConfirmMfaEnrolmentRequest {
+  // The ID of the password account of the caller.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // The current password for the account.
+  string password = 2; // @gotags: `class:"secret"`
+  // A code from the authenticator app.
+  string code = 3; // @gotags: `class:"secret"`
+}
+
+message ConfirmMfaEnrolmentResponse {
+  // Single use codes for when the authenticator is lost. They are only returned here.
+  repeated string recovery_codes = 1 [json_name = "recovery_codes"]; // @gotags: `class:"secret"`
+}
+
+message RemoveMfaRequest {
+  // The ID of the password account of the caller.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // The current password for the account.
+  string password = 2; // @gotags: `class:"secret"`
+  // A code from the authenticator app.
+  string code = 3; // @gotags: `class:"secret"`
+  // A recovery code, instead of a code.
+  string recovery_code = 4 [json_name = "recovery_code"]; // @gotags: `class:"secret"`
+}
+
+message RemoveMfaResponse {}

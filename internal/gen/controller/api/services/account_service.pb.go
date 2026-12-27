@@ -812,6 +812,330 @@ func (x *ChangePasswordResponse) GetItem() *accounts.Account {
 	return nil
 }
 
+type StartMfaEnrolmentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the password account of the caller.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The current password for the account.
+	Password      string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartMfaEnrolmentRequest) Reset() {
+	*x = StartMfaEnrolmentRequest{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartMfaEnrolmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartMfaEnrolmentRequest) ProtoMessage() {}
+
+func (x *StartMfaEnrolmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartMfaEnrolmentRequest.ProtoReflect.Descriptor instead.
+func (*StartMfaEnrolmentRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *StartMfaEnrolmentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *StartMfaEnrolmentRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+type StartMfaEnrolmentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The secret to add to an authenticator app, base32 encoded. It is only returned here.
+	Secret string `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// The same secret as an otpauth URL.
+	Url           string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartMfaEnrolmentResponse) Reset() {
+	*x = StartMfaEnrolmentResponse{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartMfaEnrolmentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartMfaEnrolmentResponse) ProtoMessage() {}
+
+func (x *StartMfaEnrolmentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartMfaEnrolmentResponse.ProtoReflect.Descriptor instead.
+func (*StartMfaEnrolmentResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *StartMfaEnrolmentResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *StartMfaEnrolmentResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type ConfirmMfaEnrolmentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the password account of the caller.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The current password for the account.
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// A code from the authenticator app.
+	Code          string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmMfaEnrolmentRequest) Reset() {
+	*x = ConfirmMfaEnrolmentRequest{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmMfaEnrolmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmMfaEnrolmentRequest) ProtoMessage() {}
+
+func (x *ConfirmMfaEnrolmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmMfaEnrolmentRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmMfaEnrolmentRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ConfirmMfaEnrolmentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ConfirmMfaEnrolmentRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *ConfirmMfaEnrolmentRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type ConfirmMfaEnrolmentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Single use codes for when the authenticator is lost. They are only returned here.
+	RecoveryCodes []string `protobuf:"bytes,1,rep,name=recovery_codes,proto3" json:"recovery_codes,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmMfaEnrolmentResponse) Reset() {
+	*x = ConfirmMfaEnrolmentResponse{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmMfaEnrolmentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmMfaEnrolmentResponse) ProtoMessage() {}
+
+func (x *ConfirmMfaEnrolmentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmMfaEnrolmentResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmMfaEnrolmentResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ConfirmMfaEnrolmentResponse) GetRecoveryCodes() []string {
+	if x != nil {
+		return x.RecoveryCodes
+	}
+	return nil
+}
+
+type RemoveMfaRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the password account of the caller.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The current password for the account.
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// A code from the authenticator app.
+	Code string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// A recovery code, instead of a code.
+	RecoveryCode  string `protobuf:"bytes,4,opt,name=recovery_code,proto3" json:"recovery_code,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMfaRequest) Reset() {
+	*x = RemoveMfaRequest{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMfaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMfaRequest) ProtoMessage() {}
+
+func (x *RemoveMfaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMfaRequest.ProtoReflect.Descriptor instead.
+func (*RemoveMfaRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *RemoveMfaRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RemoveMfaRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *RemoveMfaRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *RemoveMfaRequest) GetRecoveryCode() string {
+	if x != nil {
+		return x.RecoveryCode
+	}
+	return ""
+}
+
+type RemoveMfaResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveMfaResponse) Reset() {
+	*x = RemoveMfaResponse{}
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveMfaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveMfaResponse) ProtoMessage() {}
+
+func (x *RemoveMfaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_account_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveMfaResponse.ProtoReflect.Descriptor instead.
+func (*RemoveMfaResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_account_service_proto_rawDescGZIP(), []int{19}
+}
+
 var File_controller_api_services_v1_account_service_proto protoreflect.FileDescriptor
 
 const file_controller_api_services_v1_account_service_proto_rawDesc = "" +
@@ -864,7 +1188,25 @@ const file_controller_api_services_v1_account_service_proto_rawDesc = "" +
 	"\x10current_password\x18\x03 \x01(\tR\x10current_password\x12\"\n" +
 	"\fnew_password\x18\x04 \x01(\tR\fnew_password\"[\n" +
 	"\x16ChangePasswordResponse\x12A\n" +
-	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.accounts.v1.AccountR\x04item2\x9d\r\n" +
+	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.accounts.v1.AccountR\x04item\"F\n" +
+	"\x18StartMfaEnrolmentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"E\n" +
+	"\x19StartMfaEnrolmentResponse\x12\x16\n" +
+	"\x06secret\x18\x01 \x01(\tR\x06secret\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\"\\\n" +
+	"\x1aConfirmMfaEnrolmentRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\"E\n" +
+	"\x1bConfirmMfaEnrolmentResponse\x12&\n" +
+	"\x0erecovery_codes\x18\x01 \x03(\tR\x0erecovery_codes\"x\n" +
+	"\x10RemoveMfaRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12$\n" +
+	"\rrecovery_code\x18\x04 \x01(\tR\rrecovery_code\"\x13\n" +
+	"\x11RemoveMfaResponse2\xd6\x12\n" +
 	"\x0eAccountService\x12\xbc\x01\n" +
 	"\n" +
 	"GetAccount\x12-.controller.api.services.v1.GetAccountRequest\x1a..controller.api.services.v1.GetAccountResponse\"O\x92A-\x12+Gets a single account based on the input ID\x82\xd3\xe4\x93\x02\x19b\x04item\x12\x11/v1/accounts/{id}\x12\xb9\x01\n" +
@@ -873,7 +1215,10 @@ const file_controller_api_services_v1_account_service_proto_rawDesc = "" +
 	"\rUpdateAccount\x120.controller.api.services.v1.UpdateAccountRequest\x1a1.controller.api.services.v1.UpdateAccountResponse\"=\x92A\x15\x12\x13Updates an account.\x82\xd3\xe4\x93\x02\x1f:\x04itemb\x04item2\x11/v1/accounts/{id}\x12\xa7\x01\n" +
 	"\rDeleteAccount\x120.controller.api.services.v1.DeleteAccountRequest\x1a1.controller.api.services.v1.DeleteAccountResponse\"1\x92A\x15\x12\x13Deletes an account.\x82\xd3\xe4\x93\x02\x13*\x11/v1/accounts/{id}\x12\xcf\x01\n" +
 	"\vSetPassword\x12..controller.api.services.v1.SetPasswordRequest\x1a/.controller.api.services.v1.SetPasswordResponse\"_\x92A-\x12+Sets the password for the provided account.\x82\xd3\xe4\x93\x02):\x01*b\x04item\"\x1e/v1/accounts/{id}:set-password\x12\xdb\x01\n" +
-	"\x0eChangePassword\x121.controller.api.services.v1.ChangePasswordRequest\x1a2.controller.api.services.v1.ChangePasswordResponse\"b\x92A-\x12+Sets the password for the provided account.\x82\xd3\xe4\x93\x02,:\x01*b\x04item\"!/v1/accounts/{id}:change-password\x1a\xac\x02\x92A\xa8\x02\n" +
+	"\x0eChangePassword\x121.controller.api.services.v1.ChangePasswordRequest\x1a2.controller.api.services.v1.ChangePasswordResponse\"b\x92A-\x12+Sets the password for the provided account.\x82\xd3\xe4\x93\x02,:\x01*b\x04item\"!/v1/accounts/{id}:change-password\x12\xf6\x01\n" +
+	"\x11StartMfaEnrolment\x124.controller.api.services.v1.StartMfaEnrolmentRequest\x1a5.controller.api.services.v1.StartMfaEnrolmentResponse\"t\x92AA\x12?Starts enrolling a second factor for the Account of the caller.\x82\xd3\xe4\x93\x02*:\x01*\"%/v1/accounts/{id}:start-mfa-enrolment\x12\xed\x01\n" +
+	"\x13ConfirmMfaEnrolment\x126.controller.api.services.v1.ConfirmMfaEnrolmentRequest\x1a7.controller.api.services.v1.ConfirmMfaEnrolmentResponse\"e\x92A0\x12.Activates the second factor with a first code.\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/accounts/{id}:confirm-mfa-enrolment\x12\xcd\x01\n" +
+	"\tRemoveMfa\x12,.controller.api.services.v1.RemoveMfaRequest\x1a-.controller.api.services.v1.RemoveMfaResponse\"c\x92A9\x127Removes the second factor of the Account of the caller.\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/accounts/{id}:remove-mfa\x1a\xac\x02\x92A\xa8\x02\n" +
 	"\x0fAccount service\x12\x91\x01The account service exposes endpoints for interacting with accounts in Boundary. Accounts belong to an auth method and are associated with users.\x1a\x80\x01\n" +
 	"0Read about accounts in the Boundary domain model\x12Lhttps://developer.hashicorp.com/boundary/docs/concepts/domain-model/accountsBQ\xa2\xe3)\x04authZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
@@ -889,35 +1234,41 @@ func file_controller_api_services_v1_account_service_proto_rawDescGZIP() []byte 
 	return file_controller_api_services_v1_account_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_account_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_controller_api_services_v1_account_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_controller_api_services_v1_account_service_proto_goTypes = []any{
-	(*GetAccountRequest)(nil),      // 0: controller.api.services.v1.GetAccountRequest
-	(*GetAccountResponse)(nil),     // 1: controller.api.services.v1.GetAccountResponse
-	(*ListAccountsRequest)(nil),    // 2: controller.api.services.v1.ListAccountsRequest
-	(*ListAccountsResponse)(nil),   // 3: controller.api.services.v1.ListAccountsResponse
-	(*CreateAccountRequest)(nil),   // 4: controller.api.services.v1.CreateAccountRequest
-	(*CreateAccountResponse)(nil),  // 5: controller.api.services.v1.CreateAccountResponse
-	(*UpdateAccountRequest)(nil),   // 6: controller.api.services.v1.UpdateAccountRequest
-	(*UpdateAccountResponse)(nil),  // 7: controller.api.services.v1.UpdateAccountResponse
-	(*DeleteAccountRequest)(nil),   // 8: controller.api.services.v1.DeleteAccountRequest
-	(*DeleteAccountResponse)(nil),  // 9: controller.api.services.v1.DeleteAccountResponse
-	(*SetPasswordRequest)(nil),     // 10: controller.api.services.v1.SetPasswordRequest
-	(*SetPasswordResponse)(nil),    // 11: controller.api.services.v1.SetPasswordResponse
-	(*ChangePasswordRequest)(nil),  // 12: controller.api.services.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil), // 13: controller.api.services.v1.ChangePasswordResponse
-	(*accounts.Account)(nil),       // 14: controller.api.resources.accounts.v1.Account
-	(*fieldmaskpb.FieldMask)(nil),  // 15: google.protobuf.FieldMask
+	(*GetAccountRequest)(nil),           // 0: controller.api.services.v1.GetAccountRequest
+	(*GetAccountResponse)(nil),          // 1: controller.api.services.v1.GetAccountResponse
+	(*ListAccountsRequest)(nil),         // 2: controller.api.services.v1.ListAccountsRequest
+	(*ListAccountsResponse)(nil),        // 3: controller.api.services.v1.ListAccountsResponse
+	(*CreateAccountRequest)(nil),        // 4: controller.api.services.v1.CreateAccountRequest
+	(*CreateAccountResponse)(nil),       // 5: controller.api.services.v1.CreateAccountResponse
+	(*UpdateAccountRequest)(nil),        // 6: controller.api.services.v1.UpdateAccountRequest
+	(*UpdateAccountResponse)(nil),       // 7: controller.api.services.v1.UpdateAccountResponse
+	(*DeleteAccountRequest)(nil),        // 8: controller.api.services.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),       // 9: controller.api.services.v1.DeleteAccountResponse
+	(*SetPasswordRequest)(nil),          // 10: controller.api.services.v1.SetPasswordRequest
+	(*SetPasswordResponse)(nil),         // 11: controller.api.services.v1.SetPasswordResponse
+	(*ChangePasswordRequest)(nil),       // 12: controller.api.services.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),      // 13: controller.api.services.v1.ChangePasswordResponse
+	(*StartMfaEnrolmentRequest)(nil),    // 14: controller.api.services.v1.StartMfaEnrolmentRequest
+	(*StartMfaEnrolmentResponse)(nil),   // 15: controller.api.services.v1.StartMfaEnrolmentResponse
+	(*ConfirmMfaEnrolmentRequest)(nil),  // 16: controller.api.services.v1.ConfirmMfaEnrolmentRequest
+	(*ConfirmMfaEnrolmentResponse)(nil), // 17: controller.api.services.v1.ConfirmMfaEnrolmentResponse
+	(*RemoveMfaRequest)(nil),            // 18: controller.api.services.v1.RemoveMfaRequest
+	(*RemoveMfaResponse)(nil),           // 19: controller.api.services.v1.RemoveMfaResponse
+	(*accounts.Account)(nil),            // 20: controller.api.resources.accounts.v1.Account
+	(*fieldmaskpb.FieldMask)(nil),       // 21: google.protobuf.FieldMask
 }
 var file_controller_api_services_v1_account_service_proto_depIdxs = []int32{
-	14, // 0: controller.api.services.v1.GetAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 1: controller.api.services.v1.ListAccountsResponse.items:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 2: controller.api.services.v1.CreateAccountRequest.item:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 3: controller.api.services.v1.CreateAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 4: controller.api.services.v1.UpdateAccountRequest.item:type_name -> controller.api.resources.accounts.v1.Account
-	15, // 5: controller.api.services.v1.UpdateAccountRequest.update_mask:type_name -> google.protobuf.FieldMask
-	14, // 6: controller.api.services.v1.UpdateAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 7: controller.api.services.v1.SetPasswordResponse.item:type_name -> controller.api.resources.accounts.v1.Account
-	14, // 8: controller.api.services.v1.ChangePasswordResponse.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 0: controller.api.services.v1.GetAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 1: controller.api.services.v1.ListAccountsResponse.items:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 2: controller.api.services.v1.CreateAccountRequest.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 3: controller.api.services.v1.CreateAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 4: controller.api.services.v1.UpdateAccountRequest.item:type_name -> controller.api.resources.accounts.v1.Account
+	21, // 5: controller.api.services.v1.UpdateAccountRequest.update_mask:type_name -> google.protobuf.FieldMask
+	20, // 6: controller.api.services.v1.UpdateAccountResponse.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 7: controller.api.services.v1.SetPasswordResponse.item:type_name -> controller.api.resources.accounts.v1.Account
+	20, // 8: controller.api.services.v1.ChangePasswordResponse.item:type_name -> controller.api.resources.accounts.v1.Account
 	0,  // 9: controller.api.services.v1.AccountService.GetAccount:input_type -> controller.api.services.v1.GetAccountRequest
 	2,  // 10: controller.api.services.v1.AccountService.ListAccounts:input_type -> controller.api.services.v1.ListAccountsRequest
 	4,  // 11: controller.api.services.v1.AccountService.CreateAccount:input_type -> controller.api.services.v1.CreateAccountRequest
@@ -925,15 +1276,21 @@ var file_controller_api_services_v1_account_service_proto_depIdxs = []int32{
 	8,  // 13: controller.api.services.v1.AccountService.DeleteAccount:input_type -> controller.api.services.v1.DeleteAccountRequest
 	10, // 14: controller.api.services.v1.AccountService.SetPassword:input_type -> controller.api.services.v1.SetPasswordRequest
 	12, // 15: controller.api.services.v1.AccountService.ChangePassword:input_type -> controller.api.services.v1.ChangePasswordRequest
-	1,  // 16: controller.api.services.v1.AccountService.GetAccount:output_type -> controller.api.services.v1.GetAccountResponse
-	3,  // 17: controller.api.services.v1.AccountService.ListAccounts:output_type -> controller.api.services.v1.ListAccountsResponse
-	5,  // 18: controller.api.services.v1.AccountService.CreateAccount:output_type -> controller.api.services.v1.CreateAccountResponse
-	7,  // 19: controller.api.services.v1.AccountService.UpdateAccount:output_type -> controller.api.services.v1.UpdateAccountResponse
-	9,  // 20: controller.api.services.v1.AccountService.DeleteAccount:output_type -> controller.api.services.v1.DeleteAccountResponse
-	11, // 21: controller.api.services.v1.AccountService.SetPassword:output_type -> controller.api.services.v1.SetPasswordResponse
-	13, // 22: controller.api.services.v1.AccountService.ChangePassword:output_type -> controller.api.services.v1.ChangePasswordResponse
-	16, // [16:23] is the sub-list for method output_type
-	9,  // [9:16] is the sub-list for method input_type
+	14, // 16: controller.api.services.v1.AccountService.StartMfaEnrolment:input_type -> controller.api.services.v1.StartMfaEnrolmentRequest
+	16, // 17: controller.api.services.v1.AccountService.ConfirmMfaEnrolment:input_type -> controller.api.services.v1.ConfirmMfaEnrolmentRequest
+	18, // 18: controller.api.services.v1.AccountService.RemoveMfa:input_type -> controller.api.services.v1.RemoveMfaRequest
+	1,  // 19: controller.api.services.v1.AccountService.GetAccount:output_type -> controller.api.services.v1.GetAccountResponse
+	3,  // 20: controller.api.services.v1.AccountService.ListAccounts:output_type -> controller.api.services.v1.ListAccountsResponse
+	5,  // 21: controller.api.services.v1.AccountService.CreateAccount:output_type -> controller.api.services.v1.CreateAccountResponse
+	7,  // 22: controller.api.services.v1.AccountService.UpdateAccount:output_type -> controller.api.services.v1.UpdateAccountResponse
+	9,  // 23: controller.api.services.v1.AccountService.DeleteAccount:output_type -> controller.api.services.v1.DeleteAccountResponse
+	11, // 24: controller.api.services.v1.AccountService.SetPassword:output_type -> controller.api.services.v1.SetPasswordResponse
+	13, // 25: controller.api.services.v1.AccountService.ChangePassword:output_type -> controller.api.services.v1.ChangePasswordResponse
+	15, // 26: controller.api.services.v1.AccountService.StartMfaEnrolment:output_type -> controller.api.services.v1.StartMfaEnrolmentResponse
+	17, // 27: controller.api.services.v1.AccountService.ConfirmMfaEnrolment:output_type -> controller.api.services.v1.ConfirmMfaEnrolmentResponse
+	19, // 28: controller.api.services.v1.AccountService.RemoveMfa:output_type -> controller.api.services.v1.RemoveMfaResponse
+	19, // [19:29] is the sub-list for method output_type
+	9,  // [9:19] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -950,7 +1307,7 @@ func file_controller_api_services_v1_account_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_services_v1_account_service_proto_rawDesc), len(file_controller_api_services_v1_account_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
