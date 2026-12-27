@@ -146,12 +146,12 @@ func okAuth() Authorization {
 }
 
 // startServe runs Serve on one end of a pipe and returns a connected client.
-func startServe(t *testing.T, ctx context.Context, auth Authorization, up Upstream) (*ssh.Client, <-chan error) {
+func startServe(t *testing.T, ctx context.Context, auth Authorization, up Upstream, opt ...Option) (*ssh.Client, <-chan error) {
 	t.Helper()
 	hostKey := newSigner(t)
 	c1, c2 := tcpPair(t)
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, c2, hostKey, auth, up) }()
+	go func() { done <- Serve(ctx, c2, hostKey, auth, up, opt...) }()
 	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
 		User:            "anyone",
 		HostKeyCallback: ssh.FixedHostKey(hostKey.PublicKey()),

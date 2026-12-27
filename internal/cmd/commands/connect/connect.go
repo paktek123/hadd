@@ -31,19 +31,20 @@ import (
 )
 
 type SessionInfo struct {
-	Address         string                       `json:"address"`
-	Port            int                          `json:"port"`
-	Protocol        string                       `json:"protocol"`
-	Expiration      time.Time                    `json:"expiration"`
-	ConnectionLimit int32                        `json:"connection_limit"`
-	SessionId       string                       `json:"session_id"`
-	Endpoint        string                       `json:"-"`
-	Type            string                       `json:"-"`
-	TargetId        string                       `json:"-"`
-	HostId          string                       `json:"-"`
-	CaCertificate   string                       `json:"-"`
-	TlsServerName   string                       `json:"-"`
-	Credentials     []*targets.SessionCredential `json:"credentials,omitempty"`
+	Address          string                       `json:"address"`
+	Port             int                          `json:"port"`
+	Protocol         string                       `json:"protocol"`
+	Expiration       time.Time                    `json:"expiration"`
+	ConnectionLimit  int32                        `json:"connection_limit"`
+	SessionId        string                       `json:"session_id"`
+	Endpoint         string                       `json:"-"`
+	Type             string                       `json:"-"`
+	TargetId         string                       `json:"-"`
+	HostId           string                       `json:"-"`
+	CaCertificate    string                       `json:"-"`
+	SshWorkerHostKey bool                         `json:"-"`
+	TlsServerName    string                       `json:"-"`
+	Credentials      []*targets.SessionCredential `json:"credentials,omitempty"`
 }
 
 type ConnectionInfo struct {
@@ -113,6 +114,8 @@ type Command struct {
 	Func string
 
 	sessInfo SessionInfo
+	// pinned is set for a session whose worker's host key ssh must verify.
+	pinned *pinnedHostKeys
 
 	execCmdReturnValue *atomic.Int32
 	proxyCtx           context.Context
@@ -473,15 +476,16 @@ func (c *Command) Run(args []string) (retCode int) {
 			return base.CommandUserError
 		}
 		c.sessInfo = SessionInfo{
-			Protocol:        sad.Type,
-			ConnectionLimit: sad.ConnectionLimit,
-			SessionId:       sad.SessionId,
-			Endpoint:        sad.Endpoint,
-			Type:            sad.Type,
-			TargetId:        sad.TargetId,
-			HostId:          sad.HostId,
-			CaCertificate:   sad.CaCertificate,
-			TlsServerName:   sad.TlsServerName,
+			Protocol:         sad.Type,
+			ConnectionLimit:  sad.ConnectionLimit,
+			SessionId:        sad.SessionId,
+			Endpoint:         sad.Endpoint,
+			Type:             sad.Type,
+			TargetId:         sad.TargetId,
+			HostId:           sad.HostId,
+			CaCertificate:    sad.CaCertificate,
+			SshWorkerHostKey: sad.SshWorkerHostKey,
+			TlsServerName:    sad.TlsServerName,
 		}
 
 	default:
@@ -563,12 +567,23 @@ func (c *Command) Run(args []string) (retCode int) {
 			return base.CommandCliError
 		}
 		c.sessInfo.CaCertificate, c.sessInfo.TlsServerName = sad.CaCertificate, sad.TlsServerName
+		c.sessInfo.SshWorkerHostKey = sad.SshWorkerHostKey
 	}
 
 	connsLeftCh := make(chan int32)
 	apiProxyOpts := []apiproxy.Option{apiproxy.WithConnectionsLeftCh(connsLeftCh)}
 	if listenAddr.IsValid() {
 		apiProxyOpts = append(apiProxyOpts, apiproxy.WithListenAddrPort(listenAddr))
+	}
+	// Only "connect ssh" launches a client it can make verify the worker.
+	if c.sessInfo.SshWorkerHostKey && c.Func == "ssh" {
+		c.pinned, err = newPinnedHostKeys(c.sessInfo.SessionId)
+		if err != nil {
+			c.PrintCliError(err)
+			return base.CommandCliError
+		}
+		defer func() { _ = c.pinned.Remove() }()
+		apiProxyOpts = append(apiProxyOpts, apiproxy.WithSshHostKeyCallback(c.pinned.Add))
 	}
 	clientProxy, err = apiproxy.New(
 		c.proxyCtx,

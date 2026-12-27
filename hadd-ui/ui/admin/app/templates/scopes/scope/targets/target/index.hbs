@@ -62,6 +62,15 @@
                 {{on 'click' this.toggleFlyout}}
               />
             {{/if}}
+            {{#if (can 'create model' this.globalScope collection='aliases')}}
+              <Hds::Button
+                data-test-add-another-alias
+                @icon='plus'
+                @text={{t 'resources.target.actions.add-an-alias'}}
+                @color='secondary'
+                @route='scopes.scope.targets.target.create-alias'
+              />
+            {{/if}}
             {{#if this.showFlyOutComponent}}
               <Hds::Flyout
                 data-test-aliases-flyout
