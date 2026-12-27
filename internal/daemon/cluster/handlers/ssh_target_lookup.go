@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/paktek123/hadd/internal/credential"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/target"
@@ -60,13 +61,20 @@ func (l *sshTargetLookup) LookupSshTarget(ctx context.Context, sessionId string)
 	if pol.FeaturesEnabled {
 		features = SshFeaturesEnabled
 	}
+	var injection bool
+	for _, s := range sources {
+		if s == nil || s.CredentialPurpose() != credential.BrokeredPurpose {
+			injection = true
+		}
+	}
 	return SshTargetInfo{
-		TargetId:         t.GetPublicId(),
-		UpstreamAddress:  addr,
-		Features:         features,
-		RecordingEnabled: pol.RecordingEnabled,
-		PinnedHostKeys:   pol.PinnedHostKeys,
-		HostCAs:          pol.HostCAs,
-		Expiration:       exp,
+		InjectionRequired: injection,
+		TargetId:          t.GetPublicId(),
+		UpstreamAddress:   addr,
+		Features:          features,
+		RecordingEnabled:  pol.RecordingEnabled,
+		PinnedHostKeys:    pol.PinnedHostKeys,
+		HostCAs:           pol.HostCAs,
+		Expiration:        exp,
 	}, nil
 }
