@@ -8,7 +8,10 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/errors"
+	pluginrepo "github.com/paktek123/hadd/internal/plugin"
 	storageplugin "github.com/paktek123/hadd/internal/storage/plugin"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // storageBucketReader is the part of the storage plugin repository the
@@ -16,6 +19,12 @@ import (
 type storageBucketReader interface {
 	LookupStorageBucket(ctx context.Context, id string) (*storageplugin.StorageBucket, error)
 	LookupStorageBucketSecret(ctx context.Context, id string) (storageplugin.BucketSecret, error)
+}
+
+// storagePluginReader is the part of the plugin repository the
+// repository-backed source needs.
+type storagePluginReader interface {
+	LookupPlugin(ctx context.Context, id string, opt ...pluginrepo.Option) (*pluginrepo.Plugin, error)
 }
 
 // workerBucketStateLister returns the storage bucket credential states the
@@ -27,23 +36,24 @@ type workerBucketStateLister func(ctx context.Context, workerId string) (map[str
 // worker, so the credential state it reports is that worker's own.
 type repoRecordingBucketSource struct {
 	buckets  storageBucketReader
+	plugins  storagePluginReader
 	states   workerBucketStateLister
 	workerId string
 }
 
 // newRepoRecordingBucketSource returns a source for the given worker. Missing
 // dependencies or an empty worker id yield an error so callers fail closed.
-func newRepoRecordingBucketSource(ctx context.Context, buckets storageBucketReader, states workerBucketStateLister, workerId string) (*repoRecordingBucketSource, error) {
+func newRepoRecordingBucketSource(ctx context.Context, buckets storageBucketReader, plugins storagePluginReader, states workerBucketStateLister, workerId string) (*repoRecordingBucketSource, error) {
 	const op = "handlers.newRepoRecordingBucketSource"
-	if buckets == nil || states == nil || workerId == "" {
+	if buckets == nil || plugins == nil || states == nil || workerId == "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "recording bucket source is not configured")
 	}
-	return &repoRecordingBucketSource{buckets: buckets, states: states, workerId: workerId}, nil
+	return &repoRecordingBucketSource{buckets: buckets, plugins: plugins, states: states, workerId: workerId}, nil
 }
 
 // LookupRecordingBucket reads the bucket descriptor, the worker's credential
-// state and the decrypted secret, in that order, so the secret is only read
-// once the bucket exists. Every failure returns a fixed error that carries no
+// state, its plugin name and attributes, and the decrypted secret, in that
+// order, so the secret is only read once everything else is usable. Every failure returns a fixed error that carries no
 // bucket or secret data; recordingBucketForWorker drops it anyway.
 func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, bucketId string) (*RecordingBucketData, error) {
 	const op = "handlers.(*repoRecordingBucketSource).LookupRecordingBucket"
@@ -58,6 +68,14 @@ func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, b
 	if err != nil {
 		return nil, errors.New(ctx, errors.Internal, op, "storage bucket state could not be read")
 	}
+	p, err := s.plugins.LookupPlugin(ctx, sb.GetPluginId())
+	if err != nil || p == nil || p.Plugin == nil || p.GetPublicId() != sb.GetPluginId() || p.GetName() == "" {
+		return nil, errors.New(ctx, errors.Internal, op, "storage plugin could not be read")
+	}
+	attrs := &structpb.Struct{}
+	if err := proto.Unmarshal(sb.GetAttributes(), attrs); err != nil {
+		return nil, errors.New(ctx, errors.Internal, op, "storage bucket attributes could not be read")
+	}
 	secret, err := s.buckets.LookupStorageBucketSecret(ctx, bucketId)
 	if err != nil {
 		return nil, errors.New(ctx, errors.Internal, op, "storage bucket secret could not be read")
@@ -69,11 +87,13 @@ func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, b
 	out := make([]byte, len(secret.Bytes()))
 	copy(out, secret.Bytes())
 	return &RecordingBucketData{
-		BucketId: sb.GetPublicId(),
-		Name:     sb.GetBucketName(),
-		Prefix:   sb.GetBucketPrefix(),
-		PluginId: sb.GetPluginId(),
-		State:    states[bucketId],
-		Secret:   out,
+		BucketId:   sb.GetPublicId(),
+		Name:       sb.GetBucketName(),
+		Prefix:     sb.GetBucketPrefix(),
+		PluginId:   sb.GetPluginId(),
+		PluginName: p.GetName(),
+		Attributes: attrs,
+		State:      states[bucketId],
+		Secret:     out,
 	}, nil
 }

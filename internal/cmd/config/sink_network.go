@@ -12,7 +12,7 @@ import (
 
 var networkSinkKeys = map[string]map[string]bool{
 	"http": {
-		"url": true, "token": true, "format": true,
+		"url": true, "token": true, "format": true, "ca_file": true,
 		"allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 	"syslog": {
@@ -21,7 +21,7 @@ var networkSinkKeys = map[string]map[string]bool{
 		"allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 	"otlp": {
-		"url": true, "headers": true, "batch_size": true,
+		"url": true, "headers": true, "batch_size": true, "ca_file": true,
 		"timeout": true, "delivery_guarantee": true,
 	},
 }
@@ -38,6 +38,11 @@ func rejectUnknownNetworkSinkKeys(sink ast.Node) error {
 	// network block would be ignored while looking like it is in force.
 	outside := len(obj.List.Filter("delivery_guarantee").Items) > 0
 	for block, allowed := range networkSinkKeys {
+		// Two blocks would be merged: events would go to one destination only,
+		// with the other block's settings, such as allow_private_cidrs.
+		if len(obj.List.Filter(block).Items) > 1 {
+			return fmt.Errorf("sink %q: the %q block may be given only once", block, block)
+		}
 		if outside && len(obj.List.Filter(block).Items) > 0 {
 			return fmt.Errorf("sink %q: delivery_guarantee must be set inside the %q block", block, block)
 		}
@@ -59,6 +64,9 @@ func rejectUnknownNetworkSinkKeys(sink ast.Node) error {
 			inner, ok := item.Val.(*ast.ObjectType)
 			if !ok {
 				continue
+			}
+			if len(inner.List.Filter("headers").Items) > 1 {
+				return fmt.Errorf("sink %q block: headers may be given only once", block)
 			}
 			var unknown []string
 			for _, kv := range inner.List.Items {
