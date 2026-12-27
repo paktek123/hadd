@@ -118,6 +118,7 @@ fork, which is independent of HashiCorp.
 * feat: database listing and filtering of the users and groups a SCIM source manages. No SCIM endpoint exists yet. Refs #40.
 * feat: database operations to list and delete SCIM sources and list their tokens. No API or CLI manages them yet. Refs #40.
 * feat: database operations to count and replace MFA recovery codes; replacing needs a current TOTP code. Password login does not use the factor yet. Refs #50.
+* database proxy: a library that reads a PostgreSQL client's startup messages, declines encryption on the already encrypted client leg, discards the user name and refuses parameters outside an allow-list, including `replication` (`internal/daemon/worker/proxy/postgres/startup`). Nothing calls it yet. Refs #31.
 
 ## 0.22.5 (2026/12/26)
 
