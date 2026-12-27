@@ -129,6 +129,7 @@ fork, which is independent of HashiCorp.
 * database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
 * feat: database storage for SAML auth methods and accounts. SAML login is not available. Refs #45.
 * feat: database storage for outstanding SAML requests and used assertions, shared by all controllers. SAML login is not available. Refs #45.
+* security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
 
 ## 0.22.5 (2026/12/26)
 
