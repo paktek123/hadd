@@ -1200,8 +1200,11 @@ type SessionAuthorizationData struct {
 	// Output only. For kubernetes targets, the TLS server name stored on the
 	// target.
 	TlsServerName string `protobuf:"bytes,180,opt,name=tls_server_name,proto3" json:"tls_server_name,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Output only. For ssh targets, the worker terminates the ssh connection and
+	// sends its host key in the proxy handshake, which the client must pin.
+	SshWorkerHostKey bool `protobuf:"varint,190,opt,name=ssh_worker_host_key,proto3" json:"ssh_worker_host_key,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SessionAuthorizationData) Reset() {
@@ -1344,6 +1347,13 @@ func (x *SessionAuthorizationData) GetTlsServerName() string {
 		return x.TlsServerName
 	}
 	return ""
+}
+
+func (x *SessionAuthorizationData) GetSshWorkerHostKey() bool {
+	if x != nil {
+		return x.SshWorkerHostKey
+	}
+	return false
 }
 
 // SessionAuthorization contains all fields related to authorization for a Session. It's in the Targets package because it's returned by a Target's authorize action.
@@ -1877,7 +1887,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\n" +
 	"WorkerInfo\x12\x18\n" +
 	"\aaddress\x18\n" +
-	" \x01(\tR\aaddress\"\xd6\x05\n" +
+	" \x01(\tR\aaddress\"\x89\x06\n" +
 	"\x18SessionAuthorizationData\x12\x1e\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -1899,7 +1909,8 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\vworker_info\x18\x96\x01 \x03(\v2/.controller.api.resources.targets.v1.WorkerInfoR\vworker_info\x121\n" +
 	"\x13default_client_port\x18\xa0\x01 \x01(\rR\x13default_client_port\x12'\n" +
 	"\x0eca_certificate\x18\xaa\x01 \x01(\tR\x0eca_certificate\x12)\n" +
-	"\x0ftls_server_name\x18\xb4\x01 \x01(\tR\x0ftls_server_name\"\xad\x05\n" +
+	"\x0ftls_server_name\x18\xb4\x01 \x01(\tR\x0ftls_server_name\x121\n" +
+	"\x13ssh_worker_host_key\x18\xbe\x01 \x01(\bR\x13ssh_worker_host_key\"\xad\x05\n" +
 	"\x14SessionAuthorization\x12\x1e\n" +
 	"\n" +
 	"session_id\x18\n" +

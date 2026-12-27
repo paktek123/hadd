@@ -166,6 +166,13 @@
       />
     {{/if}}
 
+    {{! The server does not report this collection, so it is always listed }}
+    <Nav.Link
+      @icon='user-check'
+      @text={{t 'resources.access-request.title_plural'}}
+      @route='scopes.scope.access-requests'
+    />
+
     <Nav.Title>{{t
         'titles.scope-iam'
         scope=(t 'resources.project.title')
