@@ -86,12 +86,13 @@ export default class CacheDaemonHandler {
         }
 
         if (remainingQuery.query) {
-          const { search, filters } = remainingQuery.query;
+          const { search, searchIds, filters } = remainingQuery.query;
 
           searchQuery = generateMQLExpression({
             search: {
               text: search,
               fields: supportedTypes[type],
+              ids: searchIds,
             },
             filters,
           });
