@@ -144,7 +144,6 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * notifications: add a library that authenticates a Microsoft Teams outgoing-webhook approve or deny command (HMAC, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #930.
 
-
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
