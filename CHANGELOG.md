@@ -183,6 +183,7 @@ fork, which is independent of HashiCorp.
 * feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
 * runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
 * runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
+* guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
 * **On upgrade, review grants on sessions:** there are two new grant actions, `observe` and `moderate`, and a grant with `actions=*` on sessions includes both. Neither does anything yet: `POST /v1/sessions/{id}:observe` checks the `observe` grant and then answers that observing is not yet supported. Refs #70.
 
 ## 0.22.5 (2026/12/26)
