@@ -68,6 +68,7 @@ func encryptForNode(ctx context.Context, storage nodeenrollment.Storage, keyId s
 	defer func() {
 		clear(msg.PrivateKey)
 		clear(msg.Passphrase)
+		clear(msg.Certificate)
 	}()
 	if err := proto.Unmarshal(plaintext, msg); err != nil {
 		return nil, errSshInjection
@@ -80,9 +81,9 @@ func encryptForNode(ctx context.Context, storage nodeenrollment.Storage, keyId s
 }
 
 // sshInjectedArgs converts a stored worker credential. Only a username with a
-// password or a private key can be injected. Every other kind is refused,
-// including a signed certificate, which the session input cannot carry yet:
-// injecting its key without the certificate would authenticate differently.
+// password, a private key, or a private key with its signed certificate can be
+// injected. Every other kind is refused. A certificate credential missing
+// either half is refused: injecting a bare key would authenticate differently.
 func sshInjectedArgs(raw session.Credential) (*sshhandler.InjectedCredentialArgs, error) {
 	c := &pbs.Credential{}
 	if err := proto.Unmarshal(raw, c); err != nil {
@@ -99,6 +100,15 @@ func sshInjectedArgs(raw session.Credential) (*sshhandler.InjectedCredentialArgs
 			Username:   []byte(v.SshPrivateKey.GetUsername()),
 			PrivateKey: []byte(v.SshPrivateKey.GetPrivateKey()),
 			Passphrase: []byte(v.SshPrivateKey.GetPrivateKeyPassphrase()),
+		}, nil
+	case *pbs.Credential_SshCertificate:
+		if v.SshCertificate.GetPrivateKey() == "" || v.SshCertificate.GetCertificate() == "" {
+			return nil, errSshInjection
+		}
+		return &sshhandler.InjectedCredentialArgs{
+			Username:    []byte(v.SshCertificate.GetUsername()),
+			PrivateKey:  []byte(v.SshCertificate.GetPrivateKey()),
+			Certificate: []byte(v.SshCertificate.GetCertificate()),
 		}, nil
 	default:
 		return nil, errSshInjection

@@ -129,6 +129,24 @@ fork, which is independent of HashiCorp.
 * database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
 * feat: database storage for SAML auth methods and accounts. SAML login is not available. Refs #45.
 * feat: database storage for outstanding SAML requests and used assertions, shared by all controllers. SAML login is not available. Refs #45.
+* security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
+* security: cookie and redirect rewriting for the `http` target proxy. Cookies are named per target, so the cookie of one application never reaches another, and redirects to the application stay on the local listener. Nothing calls it yet. Refs #68.
+* feat: the upstream side of the `http` target proxy: verified TLS with no way to skip it, and injection of a Basic or Bearer credential that is never sent over plain http. Nothing calls it yet. Refs #68.
+* SSH credential injection: end-to-end test from the controller session input to the upstream server (#792).
+* `hadd targets create` and `update kubernetes` accept `-kube-ca-certificate` and `-kube-tls-server-name`, which a target needs before anyone can connect to it (#910).
+* SSH credential injection: a stored SSH certificate credential is carried to the worker with its private key. ssh targets still do not accept injected credentials (#912).
+* AI analyzer library: every triggered evaluation is audited with ids only, and a statement that cannot be recorded is blocked. Nothing uses the analyzer yet (#914).
+* test: the `access_request` SQL test now runs; its directory was not listed. The SQL test run fails if any test file is left unlisted. ([issue #918](https://github.com/paktek123/hadd/issues/918))
+* Vault: the controller writes a system event when a credential store's server is on a release line that is not tested with hadd. Nothing is refused (#917).
+* Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
+* feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
+* feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
+* feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
+* SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
+* docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
+* ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
+* ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
+* feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
 * database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
 
 ## 0.22.5 (2026/12/26)

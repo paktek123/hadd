@@ -27,14 +27,17 @@ files in:
 - `internal/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/httpproxy/requestaudit`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
+- `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/auth/saml`
@@ -45,6 +48,7 @@ files in:
 - `internal/event/httpsink`
 - `internal/event/sinkqueue`
 - `internal/event/netsink`
+- `internal/daemon/worker/proxy/httpproxy/guard`
 - `internal/event/otlpjson`
 - in `internal/event`: `sink_network_config*.go`; in `internal/cmd/config`: `sink_network*.go`
 - `internal/daemon/worker/recording/{finalize,scratch,upload,bsrfs}`
@@ -54,6 +58,15 @@ files in:
 - `internal/bsr/playback` and `internal/bsr/ssh/recorder`
 - in `internal/cmd/commands/connect`: `kube_credentials*.go`, `kubeconfig*.go`,
   `ssh_known_hosts*.go`, `ssh_pinned*.go` and the `kubecreds` package
+
+## The web UI: `hadd-ui/`
+
+`hadd-ui/` is a copy of `hashicorp/boundary-ui` at commit
+`2766be2c2e941020878f837af6188eb500579e31`, under the Business Source License
+1.1 in [`hadd-ui/LICENSE`](hadd-ui/LICENSE). Its files keep their headers and
+license, and the MIT license of this repository does not apply to them. Files
+written from scratch for hadd there carry the MIT header. The license does not
+grant the upstream names, logos or other trademarks.
 
 ## Upstream code: original license
 
