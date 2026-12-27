@@ -122,7 +122,24 @@ func NewRecordingFactory(deps RecordingFactoryDeps) (RecordingFactory, error) {
 	return &recordingFactory{deps: deps}, nil
 }
 
-// Wrap checks that the storage bucket takes writes, reserves scratch space, builds the BSR recorder over it and returns
+// storageChecker is implemented by a factory that can check a session's
+// storage before the worker connects to the target.
+type storageChecker interface {
+	checkStorage(ctx context.Context, sessionId string) error
+}
+
+// checkStorage refuses a session whose recording could not be stored.
+func (f *recordingFactory) checkStorage(ctx context.Context, sessionId string) error {
+	cctx, cancel := context.WithTimeout(ctx, bucketCheckTimeout)
+	defer cancel()
+	if err := f.deps.Bucket.CheckBucket(cctx, sessionId); err != nil || cctx.Err() != nil {
+		return errNew(ctx, "ssh.recordingFactory.checkStorage", "recording storage bucket is unavailable")
+	}
+	return nil
+}
+
+// Wrap checks that the storage bucket takes writes, reserves scratch space,
+// builds the BSR recorder over it and returns
 // the recording upstream. A reservation failure (for example quota exceeded)
 // returns an error before anything is dialled. A recorded session supports one
 // recorded connection on a worker: a later one is refused.
@@ -139,12 +156,10 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 		return nil, errNew(ctx, op, "incomplete recording spec")
 	}
 	sid := auth.SessionId
-	// Checked before anything is reserved or dialled: a session whose
-	// recording could not be stored does not start.
-	cctx, cancel := context.WithTimeout(ctx, bucketCheckTimeout)
-	defer cancel()
-	if err := f.deps.Bucket.CheckBucket(cctx, sid); err != nil || cctx.Err() != nil {
-		return nil, errNew(ctx, op, "recording storage bucket is unavailable")
+	// Checked again here, before anything is reserved, for a caller that did
+	// not check before opening the target connection.
+	if err := f.checkStorage(ctx, sid); err != nil {
+		return nil, err
 	}
 	if err := f.deps.Scratch.Reserve(sid, spec.Capacity); err != nil {
 		return nil, berrors.Wrap(ctx, err, berrors.Op(op), berrors.WithMsg("reserving recording capacity"))
