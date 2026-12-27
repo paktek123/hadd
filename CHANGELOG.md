@@ -124,6 +124,7 @@ fork, which is independent of HashiCorp.
 * database proxy: the query audit record of the RFC, with the statement verb from a fixed list and its length, and never the statement text, values or server messages (`internal/dbaudit/queryaudit`). Nothing emits it yet. Refs #32.
 * database proxy: an allow-list of MySQL protocol commands for proxied sessions; `COM_CHANGE_USER`, replication and server administration commands are refused, and a server request for a client file is recognised (`internal/daemon/worker/proxy/mysql/commands`). Nothing calls it yet. Refs #33.
 * RDP proxy: a library for the X.224 connection request and confirm on both legs; standard RDP security is always refused and the server leg requires Network Level Authentication (`internal/daemon/worker/proxy/rdp/negotiation`). Nothing calls it yet. Refs #37.
+* RDP proxy: a filter that removes static virtual channels, such as clipboard and drive redirection, from the client's network data unless a channel is named (`internal/daemon/worker/proxy/rdp/channels`). Nothing calls it yet. Refs #37.
 
 ## 0.22.5 (2026/12/26)
 
