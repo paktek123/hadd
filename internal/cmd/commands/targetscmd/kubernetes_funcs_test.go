@@ -100,7 +100,10 @@ func TestKubernetesTrustFlags(t *testing.T) {
 		})
 	}
 	// The flags register beside the CLI's own connection flags.
-	initKubernetesFlags()
+	// flagsOnce is shared by every target command, so the map is set here.
+	old := flagsKubernetesMap
+	t.Cleanup(func() { flagsKubernetesMap = old })
+	flagsKubernetesMap = extraKubernetesActionsFlagsMapFuncImpl()
 	for _, action := range []string{"create", "update"} {
 		c := &KubernetesCommand{Command: base.NewCommand(cli.NewMockUi()), Func: action}
 		require.NotPanics(t, func() {
