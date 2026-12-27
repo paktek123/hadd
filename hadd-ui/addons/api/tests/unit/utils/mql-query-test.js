@@ -36,6 +36,19 @@ module('Unit | Utility | mql-query', function () {
       );
     });
 
+    test('it ORs further ids with the search', function (assert) {
+      const result = generateMQLSearchExpression({
+        text: 'prod',
+        fields: ['name'],
+        ids: ['ttcp_1', 'ttcp_2'],
+      });
+
+      assert.strictEqual(
+        result,
+        '(name % "prod" or id = "ttcp_1" or id = "ttcp_2")',
+      );
+    });
+
     test('it generates null when search is empty', function (assert) {
       const result = generateMQLSearchExpression({
         text: '',

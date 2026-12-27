@@ -65,8 +65,9 @@ type Request struct {
 	Params map[string]string
 	// Approved is the binding that was approved; it must match exactly.
 	Approved approval.Binding
-	// RunbookID, PrincipalID, TargetID and TargetScopeID identify the run.
-	RunbookID, PrincipalID, TargetID, TargetScopeID string
+	// RunbookID, PrincipalID, TargetID, TargetScopeID and SessionID identify
+	// the run. SessionID is the existing target session it runs through.
+	RunbookID, PrincipalID, TargetID, TargetScopeID, SessionID string
 	// LintPassMarker is the caller's explicit lint override (see
 	// runbook.WithLintPassMarker).
 	LintPassMarker bool
@@ -142,7 +143,9 @@ func (r *Runner) Run(ctx context.Context, req Request) (res Result, err error) {
 	if !selected(compiled.Selector(), req.TargetID, req.TargetScopeID) {
 		return reject(ErrNotPermitted)
 	}
-	current, err := approval.Bind(def, pin)
+	current, err := approval.Bind(def, pin, approval.Subject{
+		RequesterID: req.PrincipalID, TargetID: req.TargetID, SessionID: req.SessionID, Params: vals,
+	})
 	if err != nil {
 		return reject(err)
 	}
@@ -157,6 +160,7 @@ func (r *Runner) Run(ctx context.Context, req Request) (res Result, err error) {
 	in := runbook.EventInput{
 		Type: runbook.EventRunStarted, RunbookId: req.RunbookID, CommitSHA: pin.SHA, ScriptSHA256: pin.ScriptSHA256,
 		Params: vals, PrincipalId: req.PrincipalID, TargetId: req.TargetID,
+		SessionId: req.SessionID,
 		Timestamp: r.now(), LintPassMarker: compiled.LintMarkerUsed(),
 	}
 	if err := r.emit(ctx, in); err != nil { // start event precedes the Executor call
@@ -164,7 +168,7 @@ func (r *Runner) Run(ctx context.Context, req Request) (res Result, err error) {
 	}
 
 	res, execErr := r.execute(ctx, RenderedBinding{Invocation: inv, Binding: current, TargetID: req.TargetID, PrincipalID: req.PrincipalID})
-	in.Type, in.Timestamp, in.Outcome, in.SessionId = runbook.EventRunFinished, r.now(), runbook.OutcomeSuccess, res.SessionID
+	in.Type, in.Timestamp, in.Outcome, in.SessionId = runbook.EventRunFinished, r.now(), runbook.OutcomeSuccess, req.SessionID
 	if execErr != nil || res.ExitCode != 0 {
 		in.Outcome = runbook.OutcomeFailure
 	}

@@ -10,8 +10,10 @@ name: release
 #   - no GitHub release or tag for v<version> exists yet.
 #
 # It builds binaries for the supported platforms from the exact commit, writes a
-# SHA256SUMS file and creates the GitHub release (and its tag) with the notes
-# taken from the CHANGELOG. Only the final job has write access.
+# SHA256SUMS file, signs it (SHA256SUMS.sig, Ed25519) and creates the GitHub
+# release (and its tag) with the notes taken from the CHANGELOG. Only the publish
+# job has write access and the signing key. It runs in the "release" environment,
+# which must be limited to main and require the owner's approval.
 # See docs/release-process.md.
 
 on:
@@ -155,14 +157,46 @@ jobs:
           path: dist/out/*.zip
           if-no-files-found: error
 
-  publish:
-    name: publish release
+  dry-run:
+    name: package without publishing
     needs: [prepare, build]
+    if: github.event_name == 'workflow_dispatch' && inputs.dry_run == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      contents: read
+    steps:
+      - name: Download build outputs
+        uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          path: artifacts
+      - name: Collect files and checksums
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp artifacts/build-*/*.zip release/
+          (cd release && sha256sum *.zip > SHA256SUMS && cat SHA256SUMS)
+          echo "Dry run only. Built and packaged $TAG but did not sign or create a release."
+
+  publish:
+    name: publish release
+    needs: [prepare, build]
+    if: github.event_name != 'workflow_dispatch' || inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
       contents: write
     steps:
+      # Only the public keys; this job runs no repository code. Checkout empties
+      # the workspace, so it comes before the download.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          sparse-checkout: release-keys
+          persist-credentials: false
       - name: Download build outputs
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
@@ -175,8 +209,42 @@ jobs:
           cp artifacts/build-*/*.zip release/
           cp artifacts/release-notes/release-notes.md release/
           (cd release && sha256sum *.zip > SHA256SUMS && cat SHA256SUMS)
+      - name: Sign the checksums
+        shell: bash
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_SIGNING_KEY:-}" ]; then
+            echo "RELEASE_SIGNING_KEY is not set in the release environment; refusing to release unsigned." >&2
+            exit 1
+          fi
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$work/key.pem"
+          openssl pkey -in "$work/key.pem" -pubout -out "$work/pub.pem"
+          kind="$(openssl pkey -pubin -in "$work/pub.pem" -noout -text)"
+          case "$kind" in
+            ED25519*) ;;
+            *) echo "RELEASE_SIGNING_KEY is not an Ed25519 key." >&2; exit 1 ;;
+          esac
+          openssl pkeyutl -sign -rawin -inkey "$work/key.pem" \
+            -in release/SHA256SUMS -out release/SHA256SUMS.sig
+          # Installers accept only the committed keys, so publish nothing else.
+          signer=""
+          for pub in release-keys/hadd-release-current.pub release-keys/hadd-release-spare.pub; do
+            if openssl pkeyutl -verify -rawin -pubin -inkey "$pub" \
+              -in release/SHA256SUMS -sigfile release/SHA256SUMS.sig >/dev/null 2>&1; then
+              signer="$pub"
+            fi
+          done
+          if [ -z "$signer" ]; then
+            echo "The signature matches neither key in release-keys; refusing to release." >&2
+            exit 1
+          fi
+          echo "Signed with $signer"
       - name: Create the GitHub release
-        if: github.event_name != 'workflow_dispatch' || inputs.dry_run != true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -186,14 +254,8 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" release/*.zip release/SHA256SUMS \
+          gh release create "$TAG" release/*.zip release/SHA256SUMS release/SHA256SUMS.sig \
             --repo "$REPO" \
             --target "$SHA" \
             --title "Hadd $TAG" \
             --notes-file release/release-notes.md
-      - name: Dry run summary
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == true
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          echo "Dry run only. Built and packaged $TAG but did not create a release."

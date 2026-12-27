@@ -40,6 +40,9 @@ func TestCheck(t *testing.T) {
 		"cross site":          {headers: []string{"Host: localhost:8080", "Sec-Fetch-Site: cross-site"}},
 		"two fetch sites":     {headers: []string{"Host: localhost:8080", "Sec-Fetch-Site: none", "Sec-Fetch-Site: none"}},
 		"forward proxy":       {line: "GET http://evil.example.com/ HTTP/1.1", headers: []string{"Host: localhost:8080"}},
+		"trace":               {line: "TRACE / HTTP/1.1", headers: []string{"Host: localhost:8080"}},
+		"lower case trace":    {line: "trace / HTTP/1.1", headers: []string{"Host: localhost:8080"}},
+		"track":               {line: "TRACK / HTTP/1.1", headers: []string{"Host: localhost:8080"}},
 		"connect":             {line: "CONNECT localhost:22 HTTP/1.1", headers: []string{"Host: localhost:22"}},
 	} {
 		t.Run(name, func(t *testing.T) {
