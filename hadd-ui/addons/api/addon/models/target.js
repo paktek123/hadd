@@ -10,6 +10,7 @@ import { service } from '@ember/service';
 export const TYPE_TARGET_TCP = 'tcp';
 export const TYPE_TARGET_SSH = 'ssh';
 export const TYPE_TARGET_RDP = 'rdp';
+export const TYPE_TARGET_KUBERNETES = 'kubernetes';
 
 export const TYPES_TARGET = Object.freeze([
   TYPE_TARGET_TCP,
@@ -23,6 +24,23 @@ export default class TargetModel extends GeneratedTargetModel {
   @service store;
 
   // =attributes
+
+  /**
+   * PEM encoded CA certificates of a Kubernetes API server.
+   */
+  @attr('string', {
+    isNestedAttribute: true,
+  })
+  ca_certificate;
+
+  /**
+   * The name a Kubernetes API server certificate is verified against.
+   */
+  @attr('string', {
+    isNestedAttribute: true,
+    trimWhitespace: true,
+  })
+  tls_server_name;
 
   /**
    * @type Array
@@ -360,5 +378,13 @@ export default class TargetModel extends GeneratedTargetModel {
    */
   get isRDP() {
     return this.type === TYPE_TARGET_RDP;
+  }
+
+  /**
+   * True if the target type is kubernetes.
+   * @type {boolean}
+   */
+  get isKubernetes() {
+    return this.type === TYPE_TARGET_KUBERNETES;
   }
 }

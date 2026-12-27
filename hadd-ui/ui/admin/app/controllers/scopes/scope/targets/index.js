@@ -14,6 +14,7 @@ import {
   TYPE_TARGET_SSH,
   TYPE_TARGET_RDP,
   TYPE_TARGET_TCP,
+  TYPE_TARGET_KUBERNETES,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexController extends Controller {
@@ -114,6 +115,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     const types = [TYPE_TARGET_TCP];
     if (this.isSSHEnabled) types.push(TYPE_TARGET_SSH);
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
+    types.push(TYPE_TARGET_KUBERNETES);
     return types;
   }
 
@@ -123,10 +125,6 @@ export default class ScopesScopeTargetsIndexController extends Controller {
       id: type,
       name: this.intl.t(`resources.target.types.${type}`),
     }));
-  }
-
-  get showTargetTypeOptions() {
-    return this.isRDPEnabled || this.isSSHEnabled;
   }
 
   /**

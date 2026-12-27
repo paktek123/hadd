@@ -31,6 +31,20 @@ import (
 
 const DefaultVaultVersion = "2.2.3"
 
+// testVersionEnv names the release a test server starts when the test does not
+// ask for one. CI sets it to run the tests against each supported release.
+const testVersionEnv = "HADD_TEST_VAULT_VERSION"
+
+func testServerVersion(requested string) string {
+	if requested != "" {
+		return requested
+	}
+	if v := os.Getenv(testVersionEnv); v != "" {
+		return v
+	}
+	return DefaultVaultVersion
+}
+
 var (
 	vaultRepository    = "hashicorp/vault"
 	postgresRepository = "postgres"
@@ -93,10 +107,7 @@ func gotNewServer(t testing.TB, opt ...TestOption) *TestVaultServer {
 		pool:      pool,
 	}
 
-	vaultVersion := DefaultVaultVersion
-	if opts.vaultVersion != "" {
-		vaultVersion = opts.vaultVersion
-	}
+	vaultVersion := testServerVersion(opts.vaultVersion)
 
 	dockerOptions := &dockertest.RunOptions{
 		Repository: vaultRepository,
