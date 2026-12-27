@@ -161,6 +161,7 @@ fork, which is independent of HashiCorp.
 * guardrails: add rule administration logic for stored rules: explicit permission, audit before every change, and a change that weakens a rule is refused while the administrator has a covered session. Not wired; there is no API, grant type or storage. Closes #933.
 * runbooks: add single-use run approval state: no self-approval, lifetime of at most 7 days, one successful use. Not wired. Closes #945.
 * host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role, with an external id derived from the project that the role's trust policy must require, or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
+* docs: the ssh credential injection, ssh session recording, kubernetes target and data masking designs are recorded as approved for building (#10).
 
 ## 0.22.5 (2026/12/26)
 
