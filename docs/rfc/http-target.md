@@ -45,6 +45,15 @@ not be able to use the listener. The handler refuses a request:
 Other local users of the same machine can reach the listener, as they can for
 any session today.
 
+Only after a request has passed these checks, the handler rewrites its `Origin`,
+if it has one, to the origin of the application, so that an application that
+checks it against its own name accepts writes and WebSocket upgrades. A refused
+request is never forwarded. The application therefore can not use `Origin` to
+tell requests apart; the checks above take that place.
+
+`TRACE` and `TRACK` are refused, since a server answers them with the request
+headers, the injected credential included. Request trailers are not forwarded.
+
 A browser too old to send `Sec-Fetch-Site` is not protected against such a
 `GET`; the documentation must say so.
 

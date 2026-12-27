@@ -54,17 +54,15 @@
             />
           </S.Generic>
         {{/if}}
-        {{#if this.showTargetTypeOptions}}
-          <S.Generic>
-            <Dropdown
-              name='type'
-              @toggleText={{t 'form.type.label'}}
-              @itemOptions={{this.targetTypeOptions}}
-              @checkedItems={{this.types}}
-              @applyFilter={{fn this.applyFilter 'types'}}
-            />
-          </S.Generic>
-        {{/if}}
+        <S.Generic>
+          <Dropdown
+            name='type'
+            @toggleText={{t 'form.type.label'}}
+            @itemOptions={{this.targetTypeOptions}}
+            @checkedItems={{this.types}}
+            @applyFilter={{fn this.applyFilter 'types'}}
+          />
+        </S.Generic>
       </Hds::SegmentedGroup>
 
       <FilterTags @filters={{this.filters}} />

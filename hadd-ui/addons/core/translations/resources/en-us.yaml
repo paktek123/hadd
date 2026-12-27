@@ -788,10 +788,12 @@ target:
     tcp: Generic TCP
     ssh: SSH
     rdp: RDP
+    kubernetes: Kubernetes
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
+    kubernetes: Kubernetes API server access with hadd connect kube.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -806,6 +808,12 @@ target:
     default_port:
       label: Default Port
       help: The default port on which to connect.
+    ca_certificate:
+      label: CA Certificate
+      help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+    tls_server_name:
+      label: TLS Server Name
+      help: The DNS name the API server certificate is verified against. Required before anyone can connect.
     default_client_port:
       label: Default Client Port
       help: The local proxy port on which to listen by default when a session is started on a client.
