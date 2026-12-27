@@ -245,7 +245,7 @@ _, err = rc.Create(ctx, &runbooks.Runbook{
 | Interpreter other than `sh`, or an invalid name or path | `invalid request` |
 | Duplicate name in a scope, or stale `-version` | `conflict` |
 | Missing grant, or an id that does not exist | `forbidden` (the two look the same) |
-| Recursive list | `a single scope id is required` |
+| Recursive list (API `recursive=true`) | `a single scope id is required`. The CLI has no `-recursive` flag: `flag provided but not defined: -recursive` |
 
 The CLI and SDK prefix some of these with their own context text.
 

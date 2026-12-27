@@ -873,6 +873,14 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	if connectionInfo == nil {
 		return nil, status.Error(codes.Internal, "Invalid authorize connection response.")
 	}
+	// The connection is recorded from here on. Any refusal below removes it.
+	connectionId := connectionInfo.GetPublicId()
+	authorized := false
+	defer func() {
+		if !authorized {
+			ws.discardRefusedConnection(ctx, connectionRepo, connectionId)
+		}
+	}()
 
 	sessInfo, authzSummary, err := sessionRepo.LookupSession(ctx, req.GetSessionId())
 	if err != nil {
@@ -903,7 +911,6 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ConnectionId,
 		ws.controllerExt,
 	); err != nil {
-		ws.discardRefusedConnection(ctx, connectionRepo, ret.ConnectionId)
 		return nil, err
 	} else {
 		ret.ProtocolContext = pc
@@ -911,7 +918,6 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
 		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
 		if err != nil {
-			ws.discardRefusedConnection(ctx, connectionRepo, ret.ConnectionId)
 			return nil, err
 		}
 		ret.ProtocolContext = pc
@@ -920,6 +926,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ConnectionsLeft -= int32(authzSummary.CurrentConnectionCount)
 	}
 
+	authorized = true
 	return ret, nil
 }
 

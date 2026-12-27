@@ -98,7 +98,7 @@ func (p *Policy) NewRedactor(w io.Writer, opt ...Option) (*Redactor, error) {
 }
 
 func builtinRules(email bool) []Rule {
-	kinds := []DetectorKind{KindCreditCard, KindAWSAccessKey, KindJWT, KindPrivateKey}
+	kinds := []DetectorKind{KindCreditCard, KindAWSAccessKey, KindJWT, KindPrivateKey, KindGitHubToken, KindSlackToken}
 	if email {
 		kinds = append(kinds, KindEmail)
 	}
@@ -119,8 +119,8 @@ func builtinRules(email bool) []Rule {
 // empty (pass-through) policy unless in.AllowNoop is set and recording is off.
 //
 //   - With RecordingEnabled, the built-in detectors credit_card, aws_access_key,
-//     jwt and private_key (and email if IncludeEmail) are always included and
-//     cannot be removed or disabled by any rule or flag.
+//     jwt, private_key, github_token and slack_token (and email if IncludeEmail)
+//     are always included and cannot be removed or disabled by any rule or flag.
 //   - Parent-origin rules keep the owner's Enabled value; a child's disable
 //     request is ignored for them, and a child-origin rule that reuses a
 //     parent-origin rule id is rejected.

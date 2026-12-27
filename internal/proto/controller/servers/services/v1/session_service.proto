@@ -10,6 +10,7 @@ import "controller/servers/services/v1/credential.proto";
 import "controller/servers/services/v1/server_coordination_service.proto";
 import "controller/servers/services/v1/session_rule_sets.proto";
 import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
@@ -49,6 +50,9 @@ message LookupSessionRequest {
 // by the worker and must never be logged or placed in events.
 message RecordingBucket {
   string storage_bucket_id = 10; // @gotags: `class:"public"`
+  // secret is the decrypted StorageBucketCredential.Secrets bytes exactly as
+  // stored: a marshalled google.protobuf.Struct that unmarshals into
+  // StorageBucket.secrets.
   bytes secret = 20; // @gotags: `class:"secret"`
   // bucket_name is the non-secret name of the storage bucket.
   string bucket_name = 30; // @gotags: `class:"public"`
@@ -56,6 +60,12 @@ message RecordingBucket {
   string bucket_prefix = 40; // @gotags: `class:"public"`
   // storage_plugin_id is the id of the storage plugin that serves the bucket.
   string storage_plugin_id = 50; // @gotags: `class:"public"`
+  // storage_plugin_name is the name of the storage plugin, used to pick the
+  // plugin client.
+  string storage_plugin_name = 60; // @gotags: `class:"public"`
+  // bucket_attributes are the non-secret attributes of the storage bucket, for
+  // example a region or an endpoint. It never carries credential material.
+  google.protobuf.Struct bucket_attributes = 70; // @gotags: `class:"public"`
 }
 
 // LookupSessionResponse contains information necessary for a client to
