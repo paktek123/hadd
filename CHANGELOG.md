@@ -86,6 +86,7 @@ fork, which is independent of HashiCorp.
 * feat: library refusing a SAML assertion that was already used (per process). No SAML auth method exists yet. Refs #45.
 * feat: library parsing and validating the SCIM User resource; passwords are never read. No SCIM endpoint exists yet. Refs #40.
 * feat: library parsing and validating the SCIM Group resource, refusing nested groups. No SCIM endpoint exists yet. Refs #40.
+* feat: library parsing SCIM group membership PATCH requests, refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
