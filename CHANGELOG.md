@@ -143,6 +143,7 @@ fork, which is independent of HashiCorp.
 * feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
+* RDP proxy: a library for Network Level Authentication from the worker to an RDP server, CredSSP with NTLMv2, using the injected credential. The password is sent only over verified TLS and after the server has proved itself, and CredSSP versions below 5 are refused. NTLMv2 is weaker than Kerberos, and servers or accounts that forbid NTLM cannot be used (`internal/daemon/worker/proxy/rdp/nla`). Nothing calls it yet. Refs #37.
 
 ## 0.22.5 (2026/12/26)
 
