@@ -11,6 +11,8 @@ project {
     ".release/linux/**",
     "enos/.enos/**",
     "internal/ui/.tmp/**",
+    # copied from boundary-ui; its files keep their own headers and license.
+    "hadd-ui/**",
     "website/.eslintrc.js",
     "website/prettier.config.js",
     "**/*_ent.*",
@@ -59,6 +61,8 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/host/kubediscovery/**",
+    "internal/host/awsrds/**",
+    "plugins/boundary/mains/awsrds/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
