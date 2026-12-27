@@ -6,8 +6,8 @@ Implemented by: #24, #25, #26, #27 (partly merged, see Implementation status)
 
 ## Implementation status
 
-What exists on main today. A kubernetes session works only for a target whose
-TLS trust material was stored directly; the API does not accept it yet.
+What exists on main today. A kubernetes session works only for a target that
+stores both `ca_certificate` and `tls_server_name`.
 
 - Target type: `internal/target/kubernetes` with stored TLS trust material, and
   the controller handler in
@@ -21,7 +21,8 @@ TLS trust material was stored directly; the API does not accept it yet.
 - CLI: `hadd connect kube` exists
   (`internal/cmd/commands/connect/kube.go`).
 
-Not done: the `ca_certificate` and `tls_server_name` API attributes (#406).
+The API and SDK accept the `ca_certificate` and `tls_server_name` target
+attributes; the `hadd targets` commands have no flags for them yet.
 `internal/tests/api/kubeproxy` checks the path end to end.
 
 ## Summary

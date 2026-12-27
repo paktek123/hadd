@@ -25,6 +25,7 @@ import (
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/paktek123/hadd/internal/types/scope"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -748,6 +749,12 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 				"Error unmarshaling credentials: %s", err)
 		}
 		workerCreds = append(workerCreds, m)
+	}
+
+	// An ssh session receives its injected credential only encrypted, in the
+	// session input of AuthorizeConnection (security decision on #6).
+	if target.SubtypeFromId(sessionInfo.TargetId) == ssh.Subtype {
+		workerCreds = nil
 	}
 
 	ruleSets, err := ws.sessionRuleSets(ctx, sessionInfo.TargetId)
