@@ -5,11 +5,7 @@
 
 {{page-title (app-name)}}
 
-<Hds::AppFrame
-  @hasHeader={{this.showSideNav}}
-  @hasSidebar={{false}}
-  as |Frame|
->
+<Hds::AppFrame @hasHeader={{this.showSideNav}} @hasSidebar={{false}} as |Frame|>
   <Frame.Header>
     <NavigationNarrator
       @routeChangeValidator={{this.customRouteChangeValidator}}
