@@ -38,9 +38,12 @@ type SshTargetInfo struct {
 	UpstreamAddress  string // host:port
 	Features         SshFeatures
 	RecordingEnabled bool
-	PinnedHostKeys   []string
-	HostCAs          []string
-	Expiration       time.Time
+	// InjectionRequired is true when the target has a credential source that
+	// is not brokered, so the session input must carry the credential.
+	InjectionRequired bool
+	PinnedHostKeys    []string
+	HostCAs           []string
+	Expiration        time.Time
 }
 
 // SshTargetLookup returns the stored ssh target state for a session id.
@@ -61,8 +64,7 @@ type SshProtocolContextFunc func(
 ) (*anypb.Any, error)
 
 // NewSshProtocolContext builds a getProtocolContext hook for ssh targets from
-// a lookup of the stored target. It is not wired into the worker service yet,
-// so nothing is enabled by it.
+// a lookup of the stored target.
 //
 // Behaviour: a target whose injection and recording state is explicitly off,
 // whose recording flag is off and which has no host key policy gets the
@@ -73,7 +75,12 @@ type SshProtocolContextFunc func(
 // a valid host key policy: an empty or invalid policy refuses with a fixed,
 // id-free error. The policy, address and expiration come only from the lookup;
 // the connection id is the one the controller just created.
-func NewSshProtocolContext(lookup SshTargetLookup) SshProtocolContextFunc {
+//
+// A target with injected credential sources, and a session with a stored
+// injected credential, get that credential encrypted to the requesting worker.
+// It is refused unless there is exactly one, it is a kind that can be injected
+// and it can be encrypted: such a session is never relayed without it.
+func NewSshProtocolContext(lookup SshTargetLookup, injection ...sshInjection) SshProtocolContextFunc {
 	return func(
 		ctx context.Context,
 		_ *session.Repository,
@@ -95,7 +102,36 @@ func NewSshProtocolContext(lookup SshTargetLookup) SshProtocolContextFunc {
 		if err != nil {
 			return refuse()
 		}
-		if info.Features == SshFeaturesDisabled && !info.RecordingEnabled &&
+		var stored []session.Credential
+		defer func() {
+			for _, c := range stored {
+				clear(c)
+			}
+		}()
+		var inj sshInjection
+		if len(injection) == 1 {
+			inj = injection[0]
+		}
+		if inj.credentials != nil {
+			if stored, err = inj.credentials(ctx, req.GetSessionId()); err != nil {
+				return refuse()
+			}
+		}
+		var credential *sshhandler.InjectedCredentialArgs
+		var encrypt func(context.Context, []byte) ([]byte, error)
+		if info.InjectionRequired || len(stored) > 0 {
+			workerId := req.GetWorkerId()
+			if len(stored) != 1 || inj.encrypt == nil || workerId == "" {
+				return refuse()
+			}
+			if credential, err = sshInjectedArgs(stored[0]); err != nil {
+				return refuse()
+			}
+			encrypt = func(ctx context.Context, plaintext []byte) ([]byte, error) {
+				return inj.encrypt(ctx, workerId, plaintext)
+			}
+		}
+		if credential == nil && info.Features == SshFeaturesDisabled && !info.RecordingEnabled &&
 			len(info.PinnedHostKeys) == 0 && len(info.HostCAs) == 0 {
 			pc, err := newPlainRelayInput(req.GetSessionId(), connectionId)
 			if err != nil {
@@ -112,6 +148,9 @@ func NewSshProtocolContext(lookup SshTargetLookup) SshProtocolContextFunc {
 			HostCAs:          info.HostCAs,
 			RecordingEnabled: info.RecordingEnabled,
 			Expiration:       info.Expiration,
+
+			InjectedCredential: credential,
+			Encrypt:            encrypt,
 		})
 		if err != nil {
 			return refuse()
