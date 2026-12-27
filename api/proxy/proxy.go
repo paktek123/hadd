@@ -34,6 +34,9 @@ import (
 const sessionCancelTimeout = 30 * time.Second
 
 type ClientProxy struct {
+	// hostKeyCallback pins the ssh host key the worker sends, when set.
+	hostKeyCallback func(authorizedKey string) error
+
 	tofuToken             string
 	cachedListenerAddress *ua.String
 	connectionsLeft       *atomic.Int32
@@ -104,6 +107,7 @@ func New(ctx context.Context, authzToken string, opt ...Option) (*ClientProxy, e
 		started:               new(atomic.Bool),
 		skipSessionTeardown:   opts.WithSkipSessionTeardown,
 		apiClient:             opts.withApiClient,
+		hostKeyCallback:       opts.withSshHostKeyCallback,
 		closeReason:           new(atomic.Value),
 	}
 

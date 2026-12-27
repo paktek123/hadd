@@ -1,0 +1,115 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Breadcrumbs::Item
+  @text={{@model.id}}
+  @route='scopes.scope.access-requests.access-request'
+  @model={{@model.id}}
+/>
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{@model.id}}</PH.Title>
+      <PH.Actions>
+        {{#if @model.isPending}}
+          {{#if this.isRequester}}
+            <Hds::Button
+              data-test-cancel
+              @color='secondary'
+              @text={{t 'resources.access-request.actions.cancel'}}
+              {{on 'click' (fn this.cancel @model)}}
+            />
+          {{else}}
+            <Hds::Button
+              data-test-approve
+              @text={{t 'resources.access-request.actions.approve'}}
+              {{on 'click' (fn this.approve @model)}}
+            />
+            <Hds::Button
+              data-test-deny
+              @color='critical'
+              @text={{t 'resources.access-request.actions.deny'}}
+              {{on 'click' (fn this.deny @model)}}
+            />
+          {{/if}}
+        {{else if @model.isApproved}}
+          <Hds::Button
+            data-test-revoke
+            @color='critical'
+            @text={{t 'resources.access-request.actions.revoke'}}
+            {{on 'click' (fn this.revoke @model)}}
+          />
+        {{/if}}
+      </PH.Actions>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <InfoField
+      @value={{t (concat 'resources.access-request.states.' @model.state)}}
+      as |F|
+    >
+      <F.Label>{{t 'form.status.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.requester_id}} as |F|>
+      <F.Label>{{t 'resources.access-request.form.requester.label'}}</F.Label>
+    </InfoField>
+    <Hds::Text::Display @tag='h2' @size='200'>
+      {{t 'resources.access-request.form.grants.label'}}
+    </Hds::Text::Display>
+    <ul>
+      {{#each @model.grants as |grant|}}
+        <li><Hds::Text::Code>{{grant}}</Hds::Text::Code></li>
+      {{/each}}
+    </ul>
+    <InfoField @value={{@model.justification}} as |F|>
+      <F.Label>
+        {{t 'resources.access-request.form.justification.label'}}
+      </F.Label>
+    </InfoField>
+    <InfoField @value={{format-date-iso-human @model.created_time}} as |F|>
+      <F.Label>{{t 'resources.access-request.form.created.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.duration_seconds}} as |F|>
+      <F.Label>{{t 'resources.access-request.form.seconds.label'}}</F.Label>
+    </InfoField>
+    {{#if @model.decided_by}}
+      <InfoField @value={{@model.decided_by}} as |F|>
+        <F.Label>{{t
+            'resources.access-request.form.decided_by.label'
+          }}</F.Label>
+      </InfoField>
+    {{/if}}
+    {{#if @model.expiration_time}}
+      <p data-test-expiration>
+        {{t 'resources.access-request.form.expires.label'}}
+        <time datetime={{format-date-iso @model.expiration_time}}>
+          {{format-date-iso-human @model.expiration_time}}
+        </time>
+      </p>
+    {{/if}}
+
+    {{#if (and @model.isPending (not this.isRequester))}}
+      <Hds::Form::TextInput::Field
+        @isOptional={{true}}
+        @type='text'
+        @value={{this.approveMinutes}}
+        name='approve_minutes'
+        inputmode='numeric'
+        {{on 'input' (set-from-event this 'approveMinutes')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.access-request.form.shorten.label'}}</F.Label>
+        <F.HelperText>
+          {{t 'resources.access-request.form.shorten.help'}}
+        </F.HelperText>
+      </Hds::Form::TextInput::Field>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

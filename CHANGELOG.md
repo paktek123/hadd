@@ -147,6 +147,8 @@ fork, which is independent of HashiCorp.
 * ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
 * feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
+* test: the kubernetes target is tested against a real kind cluster in CI (#26).
+* ci: a weekly job opens an issue for each new HashiCorp Vault release (#672).
 * database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
 * database proxy: a library that serves one PostgreSQL session on the worker. It logs in with the injected credential over verified TLS, relays the protocol, writes a query audit record for each statement and ends the connection when a record cannot be written. It also ends the connection, after sending the server's error, when a `COPY FROM STDIN` fails and the client had sent a `Sync` ahead of the copy data, as extended protocol clients do, because later answers could then be recorded against the wrong statement. The client's allowed startup parameters are now passed to the server (`internal/daemon/worker/proxy/postgres/relay`). No handler is registered, so nothing calls it yet. Refs #31, #32.
 * feat: SCIM group member changes can be applied, limited to groups and users the source manages. No SCIM endpoint exists yet. Refs #40.
@@ -155,6 +157,44 @@ fork, which is independent of HashiCorp.
 * docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 * docs: the database targets and RDP injection RFCs are approved for building and record the answers to their security questions. No behaviour changes. Refs #28, #34.
 * notifications: add a library that authenticates a Slack approve or deny button press (signature, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #929.
+- CI runs the Vault credential store and library tests once for each release listed as supported, weekly and when the Vault code or the list changes (#1046).
+* notifications: add a library that authenticates a Microsoft Teams outgoing-webhook approve or deny command (HMAC, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #930.
+* notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
+* guardrails: add `CompileWithStored`, so stored rules only add to the configured ones and unreadable stored rules return no set. Not wired; nothing is accepted or stored. Closes #932.
+* guardrails: add rule administration logic for stored rules: explicit permission, audit before every change, and a change that weakens a rule is refused while the administrator has a covered session. Not wired; there is no API, grant type or storage. Closes #933.
+* security: the release workflow signs `SHA256SUMS` with Ed25519 (`SHA256SUMS.sig`) and refuses to publish without the signing key. Nothing verifies the signature on download yet. Refs #1035.
+* runbooks: add single-use run approval state: no self-approval, lifetime of at most 7 days, one successful use. Not wired. Closes #945.
+* host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role, with an external id derived from the project that the role's trust policy must require, or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
+* docs: the ssh credential injection, ssh session recording, kubernetes target and data masking designs are recorded as approved for building (#10).
+* notifications: add the library that applies a chat callback's approve or deny as the mapped user, writing the callback record first. Not wired. Closes #946.
+* feat: password login asks an account with a confirmed TOTP factor for a code before it gets a token. No API or CLI enrols a factor yet. Refs #50.
+* docs: the SCIM, SAML and MFA designs are approved for building. Refs #40, #45, #50.
+* ssh: when the worker terminates an ssh session it sends a per-connection host key in the proxy handshake, and `hadd connect ssh` verifies it strictly (#909).
+* notifications: add the library that reads a mapped user's approval authority without a hadd token, by the same grant rules as the API. Not wired. Closes #956.
+* session recording: the controller can create the record of a recorded session, only for the worker its connections are authorized on; nothing calls it yet (#916).
+* docs: the live session observation and moderated sessions design is approved. Note for the release that adds them: grants with `actions=*` on sessions will include `observe` and `moderate`. Refs #71.
+* feat: SAML assertion signature verification with gosaml2 and goxmldsig. SAML login is not available. Refs #45.
+* RDP proxy: a library for Network Level Authentication from the worker to an RDP server, CredSSP with NTLMv2, using the injected credential. The password is sent only over verified TLS and after the server has proved itself, and CredSSP versions below 5 are refused. NTLMv2 is weaker than Kerberos, and servers or accounts that forbid NTLM cannot be used (`internal/daemon/worker/proxy/rdp/nla`). Nothing calls it yet. Refs #37.
+* docs: a user guide for kubernetes targets (#339).
+* ai analyzer: a model client that classifies redacted statements over HTTPS through netguard; nothing calls it yet (#880).
+* feat: a user deactivated by a SCIM source gets no auth token or session, and loses the ones it has. No SCIM endpoint exists yet. Refs #40.
+* feat: the reverse proxy that serves a connection of an `http` target session: it refuses browser-forged requests, injects the credential, verifies the application, keeps cookies apart and audits every request. It refuses `TRACE`, which would show the user the injected credential, and rewrites `Origin` to the application's own only after the browser checks pass. It is not registered with the worker yet. Refs #68.
+* feat: the SSH worker proxy can copy the masked terminal output of a session to observers without ever delaying the session. The worker does not enable it yet: nothing can observe a session. Refs #72.
+* feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
+* runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
+* runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
+* guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
+* fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
+* web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
+* feat: searching the target list of the desktop client for an alias finds the target. Refs #671.
+* web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
+* Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
+* web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
+* ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
+* ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
 * notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
 
 ## 0.22.5 (2026/12/26)
