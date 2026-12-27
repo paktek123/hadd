@@ -40,6 +40,7 @@ type Options struct {
 	withSessionTeardownTimeout   time.Duration
 	withApiClient                *api.Client
 	withInactivityTimeout        time.Duration
+	withSshHostKeyCallback       func(authorizedKey string) error
 }
 
 // Option is a function that takes in an options struct and sets values or
@@ -149,6 +150,21 @@ func WithApiClient(with *api.Client) Option {
 func WithInactivityTimeout(with time.Duration) Option {
 	return func(o *Options) error {
 		o.withInactivityTimeout = with
+		return nil
+	}
+}
+
+// WithSshHostKeyCallback is for sessions whose authorization data has
+// SshWorkerHostKey set. It is called with the host key, in authorized_keys
+// format, that the worker presents on a new connection, before any of the
+// worker's bytes are relayed. A missing key or an error refuses the
+// connection and ends the proxy. It must be given to New.
+func WithSshHostKeyCallback(with func(authorizedKey string) error) Option {
+	return func(o *Options) error {
+		if with == nil {
+			return errors.New("nil callback passed to WithSshHostKeyCallback")
+		}
+		o.withSshHostKeyCallback = with
 		return nil
 	}
 }
