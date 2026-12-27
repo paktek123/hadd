@@ -190,8 +190,16 @@ The `http` sink authenticates with `Authorization: Splunk <token>`,
 Datadog can be reached directly with that format. To reach Elasticsearch, or to
 reach Datadog through a collector, send `otlp`
 to an OpenTelemetry Collector that you run and let the collector forward. The
-collector needs a publicly resolvable hostname and a TLS certificate the
-controller trusts.
+collector needs a TLS certificate the controller trusts, and a publicly
+resolvable hostname unless its address is listed in `allow_private_cidrs`:
+
+```hcl
+otlp {
+  url                 = "https://collector.internal.example.com:4318"
+  headers             = { "Authorization" = "env://OTLP_AUTHORIZATION" }
+  allow_private_cidrs = ["10.20.0.0/16"]
+}
+```
 
 In the controller configuration (the same block serves both recipes):
 
@@ -280,7 +288,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `server_name` | syslog | string | host of `address` | host name, `tls` only; verified in the collector certificate | `logs.example.com` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
-| `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
+| `allow_private_cidrs` | http, syslog, otlp | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
 | `delivery_guarantee` | all network sinks (inside the `http`, `syslog` or `otlp` block) | string | best-effort | `enforced` refused; refused outside the block | `best-effort` |
 
 ## Security and audit
@@ -301,15 +309,13 @@ an `api.site` setting; set it if your account is not on the default US site.
 | Sink | Behaviour |
 |---|---|
 | `http` | `https` only, TLS 1.2 or later, no redirects and no proxy from the environment. A request body is at most 8 MiB, so a larger batch is sent in several requests; an entry that is not JSON or is over 8 MiB on its own is dropped. At most 4 KiB of the response is read. The timeout is 10s. With `format = "hec"` the body is one `{"event":<entry>}` object per entry, sent with `Authorization: Splunk <token>`. With `format = "json"` the body is a JSON array of the entries, sent with `Authorization: Bearer <token>`. With `format = "datadog"` the body is the same array, sent with `DD-API-KEY: <token>`, at most 1000 entries and 5 MB per request. The token must be at least 8 printable ASCII bytes. |
-| `syslog` | RFC 5424. One datagram per entry for `udp`; octet-counted frames for `tcp` and `tls`. TLS is version 1.2 or later, with an optional CA file and client certificate (mutual TLS). TLS options on `tcp` or `udp` are refused. Dial and write time out after 5s. |
+| `syslog` | RFC 5424, facility `local0`. For a JSON event the MSGID is the event type and the severity is `error` for `error`, `notice` for `audit` and `info` for `system` and `observation`; other formats use `event` and `info`. One datagram per entry for `udp`; octet-counted frames for `tcp` and `tls`. TLS is version 1.2 or later, with an optional CA file and client certificate (mutual TLS). TLS options on `tcp` or `udp` are refused. Dial and write time out after 5s. |
 | `otlp` | Each batch is one `ExportLogsServiceRequest` posted to `<url>/v1/logs`. Each event is one log record: the body is the event JSON, the severity is `ERROR` (number 17) for `error` events and `INFO` (number 9) otherwise, and `event.type` carries the event type. A 5xx, 408 or 429 reply or a transport failure is retried, then the batch is dropped and counted. Other 4xx replies are not retried. |
 
 ## Limits
 
 - Network sinks are best-effort and can never satisfy `delivery_guarantee =
   enforced`; entries still queued when the process is killed are lost.
-- The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
-  resolvable hostname.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
