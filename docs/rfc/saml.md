@@ -43,6 +43,9 @@ by hand.
 
 | Check | Rule |
 | --- | --- |
+| Status | success |
+| Issuer | the entity id from the configured IdP metadata, on the assertion and, if present, on the response |
+| Subject confirmation | `bearer`, with `Recipient`, `NotOnOrAfter` and `InResponseTo` checked |
 | Audience | the SP entity id |
 | Destination and recipient | the ACS URL |
 | `InResponseTo` | an outstanding request of this auth method, used once |
@@ -62,7 +65,8 @@ values is refused.
 
 ## Order of work
 
-1. Parsers and checks without trust (in review as pull requests for #45).
+1. Parsers and checks without trust (#45; under `internal/auth/saml`, merged
+   and not wired).
 2. Signature verification with the chosen library, with XSW test cases.
 3. #47 storage, including the shared replay table.
 4. #48 login flow, then #49 API, CLI and documentation.
