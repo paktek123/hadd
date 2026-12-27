@@ -31,6 +31,9 @@ const maxInjectedCredentialFieldLength = 1024
 // maxInjectedPrivateKeyLength bounds the decrypted private key.
 const maxInjectedPrivateKeyLength = 8 * 1024
 
+// maxInjectedCertificateLength bounds the decrypted user certificate.
+const maxInjectedCertificateLength = 4 * 1024
+
 var decoderMu sync.RWMutex
 
 // InstallSessionInputDecoder installs DecodeSessionInput as the decoder of the
@@ -149,6 +152,7 @@ func decodeInjectedCredential(ctx context.Context, df proxy.DecryptFn, enc []byt
 	defer func() {
 		clear(plain.PrivateKey)
 		clear(plain.Passphrase)
+		clear(plain.Certificate)
 	}()
 	if err := df(ctx, enc, plain); err != nil {
 		return injectauth.Input{}, errors.New(ctx, errors.InvalidParameter, "ssh.decodeInjectedCredential", "ssh session input injected credential could not be decrypted")
@@ -156,7 +160,12 @@ func decodeInjectedCredential(ctx context.Context, df proxy.DecryptFn, enc []byt
 	u, p := plain.GetUsername(), plain.GetPassword()
 	key, pass := plain.GetPrivateKey(), plain.GetPassphrase()
 	const dcOp = "ssh.decodeInjectedCredential"
+	cert := plain.GetCertificate()
 	switch {
+	case len(cert) > 0 && len(key) == 0:
+		return injectauth.Input{}, errors.New(ctx, errors.InvalidParameter, dcOp, "ssh session input injected credential has a certificate without a private key")
+	case len(cert) > maxInjectedCertificateLength:
+		return injectauth.Input{}, errors.New(ctx, errors.InvalidParameter, dcOp, "ssh session input injected credential field is too large")
 	case u == "":
 		return injectauth.Input{}, errors.New(ctx, errors.InvalidParameter, dcOp, "ssh session input injected credential is missing a username or password")
 	case p == "" && len(key) == 0:
@@ -170,7 +179,12 @@ func decodeInjectedCredential(ctx context.Context, df proxy.DecryptFn, enc []byt
 		return injectauth.Input{}, errors.New(ctx, errors.InvalidParameter, dcOp, "ssh session input injected credential field is too large")
 	}
 	if len(key) > 0 {
-		return injectauth.Input{Username: u, PrivateKey: append([]byte(nil), key...), Passphrase: append([]byte(nil), pass...)}, nil
+		return injectauth.Input{
+			Username:    u,
+			PrivateKey:  append([]byte(nil), key...),
+			Passphrase:  append([]byte(nil), pass...),
+			Certificate: append([]byte(nil), cert...),
+		}, nil
 	}
 	return injectauth.Input{Username: u, Password: p}, nil
 }
