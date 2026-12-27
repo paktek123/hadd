@@ -48,11 +48,13 @@ type Auth struct {
 }
 
 type Request struct {
-	Operation              string           `json:"operation,omitempty" class:"public"` // std audit field
-	Endpoint               string           `json:"endpoint,omitempty" class:"public"`  // std audit field
-	Details                proto.Message    `json:"details,omitempty"`                  // boundary field
-	DetailsUpstreamMessage *UpstreamMessage `json:"details_upstream_message,omitempty"` // boundary field
-	UserAgents             []*UserAgent     `json:"user_agents,omitempty"`              // boundary field
+	Operation              string           `json:"operation,omitempty" class:"public"`   // std audit field
+	Endpoint               string           `json:"endpoint,omitempty" class:"public"`    // std audit field
+	Details                proto.Message    `json:"details,omitempty"`                    // boundary field
+	DetailsUpstreamMessage *UpstreamMessage `json:"details_upstream_message,omitempty"`   // boundary field
+	UserAgents             []*UserAgent     `json:"user_agents,omitempty"`                // boundary field
+	AliasId                string           `json:"alias_id,omitempty" class:"public"`    // hadd field: the alias the caller used
+	AliasValue             string           `json:"alias_value,omitempty" class:"public"` // hadd field
 }
 
 type Response struct {
