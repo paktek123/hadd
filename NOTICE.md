@@ -28,12 +28,14 @@ files in:
 - `internal/dbaudit`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
+- `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/auth/mfa`
 - `internal/scim`
+- `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`

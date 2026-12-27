@@ -74,6 +74,23 @@ fork, which is independent of HashiCorp.
 * security: `hadd connect cassandra` refuses a brokered password with a line break, NUL or outer white space, which the `cqlsh` credentials file would have split into more lines or changed. ([issue #797](https://github.com/paktek123/hadd/issues/797))
 * security: closing the terminal of `hadd connect ssh`, `postgres`, `mysql` or `cassandra` no longer leaves the temporary file that holds a brokered password or private key. Only `connect kube` handled this before. ([issue #798](https://github.com/paktek123/hadd/issues/798))
 * feat: `hadd connect mssql` authorizes a session and starts `sqlcmd` against it. A brokered password is passed in `SQLCMDPASSWORD`, never on the command line. ([issue #799](https://github.com/paktek123/hadd/issues/799))
+* feat: a library that lists the Services or Pods matching a label selector in a Kubernetes cluster as host addresses, for a future Kubernetes host catalog. It needs the cluster CA and a token, and returns nothing on any error. Nothing calls it yet. Refs #61.
+* event sinks: OTLP log records of `error` events have severity `ERROR` instead of `INFO`, and records carry `severityNumber` so collectors can filter on it.
+* docs: RFC for `postgres` and `mysql` protocol targets with credential injection and query audit (`docs/rfc/database-targets.md`). Design only; neither target type exists yet. Refs #29.
+* docs: RFC for RDP credential injection and session recording (`docs/rfc/rdp-injection-recording.md`). Design only; nothing changes for `rdp` targets yet. Refs #35.
+* feat: library that locks an account after repeated wrong second factor codes. Password authentication does not use it yet. Refs #50.
+* feat: library for the short lived authenticated token between the password step and the second factor step of a login. Password authentication does not use it yet. Refs #50.
+* feat: library building a SAML AuthnRequest redirect URL to https identity providers. No SAML auth method exists yet. Refs #45.
+* feat: library checking issuer, audience, recipient, request id and validity window of a SAML assertion. No SAML auth method exists yet. Refs #45.
+* feat: library reading SAML identity provider metadata, refusing DTDs and non-https endpoints. No SAML auth method exists yet. Refs #45.
+* feat: library refusing a SAML assertion that was already used (per process). No SAML auth method exists yet. Refs #45.
+* feat: library parsing and validating the SCIM User resource; passwords are never read. No SCIM endpoint exists yet. Refs #40.
+* feat: library parsing and validating the SCIM Group resource, refusing nested groups. No SCIM endpoint exists yet. Refs #40.
+* feat: library parsing SCIM group membership PATCH requests, refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
+* feat: library writing SCIM error and list responses and reading paging parameters. No SCIM endpoint exists yet. Refs #40.
+* feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
+* feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
+* feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
 * feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
 
 ## 0.22.5 (2026/12/26)
