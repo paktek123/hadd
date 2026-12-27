@@ -148,6 +148,9 @@ fork, which is independent of HashiCorp.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
 * feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
 * database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
+* database proxy: a library that serves one PostgreSQL session on the worker. It logs in with the injected credential over verified TLS, relays the protocol, writes a query audit record for each statement and ends the connection when a record cannot be written. It also ends the connection, after sending the server's error, when a `COPY FROM STDIN` fails and the client had sent a `Sync` ahead of the copy data, as extended protocol clients do, because later answers could then be recorded against the wrong statement. The client's allowed startup parameters are now passed to the server (`internal/daemon/worker/proxy/postgres/relay`). No handler is registered, so nothing calls it yet. Refs #31, #32.
+* feat: SCIM group member changes can be applied, limited to groups and users the source manages. No SCIM endpoint exists yet. Refs #40.
+* docs: `docs/rfc/runbooks.md` is approved for building; a runbook run requires approval by default, bound to the commit, script hash, parameters, requester, target and session (owner decision on #89). Nothing is enabled. Closes #928.
 * web UI: view and reinitialize the worker certificate authority (#1020).
 
 ## 0.22.5 (2026/12/26)
