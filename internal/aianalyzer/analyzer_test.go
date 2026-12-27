@@ -97,7 +97,7 @@ func (f *fakeAuditor) Audit(ctx context.Context, e Event) error {
 }
 
 func TestAnalyzerAudit(t *testing.T) {
-	table, err := NewTable(map[Level]Action{LevelLow: ActionAllow})
+	table, err := NewTable(map[Level]Action{LevelLow: ActionAllow, LevelMedium: ActionAllow, LevelHigh: ActionAllow})
 	require.NoError(t, err)
 	trigger, err := NewTrigger([]string{"delete"})
 	require.NoError(t, err)
