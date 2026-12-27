@@ -137,3 +137,16 @@ Answered by the owner on 2026-12-27 (#28).
 The query audit record is not proof against the user being audited: SQL inside
 a function can redefine a prepared statement, so the verb of a later execution
 can be wrong, and only the first verb of a multi-statement query is kept.
+
+## Audit events disabled
+
+Decided by the owner on 2026-12-27. Query records are written as audit events.
+When audit events are disabled, `postgres` and `mysql` sessions are refused. An
+operator can allow them with an explicit configuration setting, off by default;
+their statements are then not recorded. The setting is not accepted until the
+worker enforces it. With audit events enabled, a failed write ends the session,
+whatever the setting.
+
+A write to a network sink succeeds when the event is queued
+([event sinks](../event-sinks.md)), so a failure to deliver it later does not
+end a session. A file or stderr sink reports a failed write.
