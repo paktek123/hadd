@@ -190,6 +190,7 @@ fork, which is independent of HashiCorp.
 * web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
 * Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
 * web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* Fix the host certificate test that stopped building its input with `golang.org/x/crypto` 0.60.0.
 
 ## 0.22.5 (2026/12/26)
 
