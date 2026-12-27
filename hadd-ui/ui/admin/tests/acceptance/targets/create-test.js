@@ -295,8 +295,11 @@ module('Acceptance | targets | create', function (hooks) {
         'create',
       ),
     );
-    assert.dom(selectors.FIELD_INFO).isVisible({ count: 1 });
-    assert.dom(selectors.FIELD_INFO_LABEL).includesText('TCP');
+    // Kubernetes targets are always available, so there is still a choice
+    assert.dom('input[value="tcp"]').exists();
+    assert.dom('input[value="kubernetes"]').exists();
+    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="rdp"]').doesNotExist();
   });
 
   test('can cancel create new TCP target', async function (assert) {
@@ -577,8 +580,11 @@ module('Acceptance | targets | create', function (hooks) {
         'create',
       ),
     );
-    assert.dom(selectors.FIELD_INFO).isVisible({ count: 1 });
-    assert.dom(selectors.FIELD_INFO_LABEL).includesText('TCP');
+    // Kubernetes targets are always available, so there is still a choice
+    assert.dom('input[value="tcp"]').exists();
+    assert.dom('input[value="kubernetes"]').exists();
+    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="rdp"]').doesNotExist();
   });
 
   test('default port is not marked required for RDP targets', async function (assert) {
