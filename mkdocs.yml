@@ -51,6 +51,7 @@ nav:
       - Runbooks: runbooks.md
       - Target aliases: target-aliases.md
       - Connect to ClickHouse: connect-clickhouse.md
+      - Connect to SQL Server: connect-mssql.md
   - Controller configuration:
       - Notifier: notifier.md
       - Policy engine: policy-engine.md

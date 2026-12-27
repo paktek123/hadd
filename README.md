@@ -29,6 +29,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Runbooks | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
 | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
+| Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifier configuration | [docs/notifier.md](docs/notifier.md) |
   | Policy engine configuration | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
