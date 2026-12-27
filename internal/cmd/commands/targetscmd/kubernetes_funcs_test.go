@@ -4,6 +4,8 @@
 package targetscmd
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/mitchellh/cli"
@@ -64,5 +66,47 @@ func TestKubernetesFlagsHandlingTable(t *testing.T) {
 				assert.Len(t, opts, tc.wantLen)
 			}
 		})
+	}
+}
+
+func TestKubernetesTrustFlags(t *testing.T) {
+	const pem = "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----\n"
+	path := filepath.Join(t.TempDir(), "ca.pem")
+	require.NoError(t, os.WriteFile(path, []byte(pem), 0o600))
+	t.Setenv("KUBE_TEST_CA", pem)
+	t.Setenv("KUBE_TEST_EMPTY", "")
+
+	for name, tc := range map[string]struct {
+		ca      string
+		wantOk  bool
+		wantLen int
+	}{
+		"inline":       {pem, true, 2},
+		"file":         {"file://" + path, true, 2},
+		"env":          {"env://KUBE_TEST_CA", true, 2},
+		"null":         {"null", true, 2},
+		"missing file": {"file://" + path + ".none", false, 0},
+		"empty":        {"env://KUBE_TEST_EMPTY", false, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &KubernetesCommand{Command: base.NewCommand(cli.NewMockUi())}
+			c.flagKubeCaCertificate = tc.ca
+			c.flagKubeTlsServerName = "kube.example.com"
+			var opts []targets.Option
+			assert.Equal(t, tc.wantOk, extraKubernetesFlagsHandlingFuncImpl(c, nil, &opts))
+			if tc.wantOk {
+				assert.Len(t, opts, tc.wantLen)
+			}
+		})
+	}
+	// The flags register beside the CLI's own connection flags.
+	initKubernetesFlags()
+	for _, action := range []string{"create", "update"} {
+		c := &KubernetesCommand{Command: base.NewCommand(cli.NewMockUi()), Func: action}
+		require.NotPanics(t, func() {
+			help := c.Flags().Help()
+			assert.Contains(t, help, "-kube-ca-certificate")
+			assert.Contains(t, help, "-kube-tls-server-name")
+		}, action)
 	}
 }
