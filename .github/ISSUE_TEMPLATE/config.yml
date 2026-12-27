@@ -1,4 +1,7 @@
 contact_links:
-  - name: Ask a question
-    url: https://discuss.hashicorp.com/c/boundary
-    about: For increased visibility, please post questions on the discussion forum.
+  - name: Report a security vulnerability
+    url: https://github.com/paktek123/hadd/security/advisories/new
+    about: Report it privately. Do not open a public issue.
+  - name: Report a bug or ask for a feature
+    url: https://github.com/paktek123/hadd/issues/954
+    about: Add one comment per report.

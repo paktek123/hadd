@@ -67,21 +67,26 @@ func (s *fakeSpecs) RecordingSpec(ctx context.Context, auth Authorization) (Sess
 	}, nil
 }
 
+type fakeBucketCheck struct{ err error }
+
+func (c *fakeBucketCheck) CheckBucket(context.Context, string) error { return c.err }
+
 type factoryHarness struct {
 	store *scratch.Store
 	fin   *fakeFinalizer
 	rep   *fakeFinalizeReporter
 	specs *fakeSpecs
 	deps  RecordingFactoryDeps
+	check *fakeBucketCheck
 }
 
 func newFactoryHarness(t *testing.T, quota, capacity int64) *factoryHarness {
 	t.Helper()
 	store, err := scratch.New(t.TempDir(), quota)
 	require.NoError(t, err)
-	h := &factoryHarness{store: store, fin: &fakeFinalizer{}, rep: &fakeFinalizeReporter{}}
+	h := &factoryHarness{store: store, fin: &fakeFinalizer{}, rep: &fakeFinalizeReporter{}, check: &fakeBucketCheck{}}
 	h.specs = &fakeSpecs{t: t, capacity: capacity, term: &fakeTerminator{}, mark: &fakeMarker{}}
-	h.deps = RecordingFactoryDeps{Scratch: store, Finalizer: h.fin, Specs: h.specs, Reporter: h.rep}
+	h.deps = RecordingFactoryDeps{Scratch: store, Finalizer: h.fin, Specs: h.specs, Reporter: h.rep, Bucket: h.check}
 	return h
 }
 
@@ -92,6 +97,7 @@ func TestNewRecordingFactory_NilDependency(t *testing.T) {
 		"finalizer": func(d *RecordingFactoryDeps) { d.Finalizer = nil },
 		"specs":     func(d *RecordingFactoryDeps) { d.Specs = nil },
 		"reporter":  func(d *RecordingFactoryDeps) { d.Reporter = nil },
+		"bucket":    func(d *RecordingFactoryDeps) { d.Bucket = nil },
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := h.deps
@@ -180,6 +186,21 @@ func TestRecordingFactory_SpecErrorsRejectAndReserveNothing(t *testing.T) {
 	assert.Zero(t, h.store.Used())
 	_, err = f.Wrap(ctx, okAuth(), nil)
 	require.Error(t, err)
+}
+
+func TestRecordingFactory_UnreachableBucketRejectsBeforeDial(t *testing.T) {
+	ctx := context.Background()
+	h := newFactoryHarness(t, 4<<20, 1<<20)
+	h.check.err = errors.New("canary")
+	f, err := NewRecordingFactory(h.deps)
+	require.NoError(t, err)
+	ft := newFakeTarget(t)
+	up, err := f.Wrap(ctx, okAuth(), ft)
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "canary")
+	assert.Nil(t, up)
+	assert.Zero(t, ft.dials.Load())
+	assert.Zero(t, h.store.Used())
 }
 
 func TestRecordingFactory_WriteFailureTerminatesAndKeepsScratch(t *testing.T) {
