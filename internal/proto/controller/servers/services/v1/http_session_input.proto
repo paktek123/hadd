@@ -1,0 +1,52 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// HttpSessionInput is the http worker handler argument, carried in the
+// protocol_context of the session authorization (docs/rfc/http-target.md).
+// Every field is non-secret except injected_credential, which is an encrypted
+// HttpInjectedCredential that only the worker can decrypt (DecryptFn). The
+// field is optional: when empty the session has no injected credential. Nothing
+// sends or reads this message yet.
+message HttpSessionInput {
+  // session_id is the id of the authorized session.
+  string session_id = 10;
+  // connection_id is the id of the authorized connection; the worker refuses
+  // the session when it does not match the connection being proxied.
+  string connection_id = 20;
+  // target_id is the id of the target, used in reported events and to name the
+  // cookies of this target.
+  string target_id = 30;
+  // upstream_address is the resolved host:port of the application.
+  string upstream_address = 40;
+  // upstream_scheme is "https" or "http". The worker refuses the session when
+  // it is anything else, and when a credential comes with "http".
+  string upstream_scheme = 50;
+  // upstream_server_name is the name the application certificate must be valid
+  // for. When empty it is the host of upstream_address.
+  string upstream_server_name = 60;
+  // upstream_ca_pem is the PEM CA bundle that replaces the system roots.
+  string upstream_ca_pem = 70;
+  // expiration is when the session authorization ends.
+  google.protobuf.Timestamp expiration = 80;
+  // injected_credential is an HttpInjectedCredential encrypted to the assigned
+  // worker. It is never logged or echoed in errors.
+  bytes injected_credential = 90; // @gotags: `class:"secret"`
+}
+
+// HttpInjectedCredential is the plaintext of
+// HttpSessionInput.injected_credential: a user name and password (Basic) or a
+// token (Bearer), not both. It is only decrypted inside the worker and must
+// never be logged.
+message HttpInjectedCredential {
+  string username = 10; // @gotags: `class:"secret"`
+  string password = 20; // @gotags: `class:"secret"`
+  string token = 30; // @gotags: `class:"secret"`
+}
