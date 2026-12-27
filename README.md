@@ -36,7 +36,7 @@ Documentation: <https://paktek123.github.io/hadd/>
 
 ## HashiCorp Vault compatibility
 
-hadd's Vault credential stores and libraries are tested in CI against these Vault releases. Other releases may work but are not tested.
+hadd's Vault credential stores and libraries are tested in CI against these Vault releases. Other releases may work but are not tested: the controller writes a system event when a credential store's server is on a release line (major.minor) that is not listed, and carries on.
 
 | Server | Tested version | Behaviour changes |
 |---|---|---|
