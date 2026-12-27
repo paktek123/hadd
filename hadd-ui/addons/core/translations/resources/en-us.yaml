@@ -1,10 +1,68 @@
 # Copyright (c) HashiCorp, Inc.
 # SPDX-License-Identifier: BUSL-1.1
 
+access-request:
+  title: Access Request
+  title_plural: Access Requests
+  description: Ask for time-limited access to targets. Someone else approves or denies each request.
+  titles:
+    new: New Access Request
+  actions:
+    approve: Approve
+    deny: Deny
+    cancel: Cancel request
+    revoke: Revoke
+  states:
+    pending: Pending
+    approved: Approved
+    denied: Denied
+    cancelled: Cancelled
+    expired: Expired
+    revoked: Revoked
+  form:
+    requester:
+      label: Requester
+    created:
+      label: Created
+    targets:
+      label: Targets
+      help: The targets you want to be able to connect to.
+    duration:
+      label: Duration in minutes
+      help: How long access should last after approval. The server refuses more than its maximum.
+    seconds:
+      label: Requested duration in seconds
+    justification:
+      label: Justification
+    grants:
+      label: Requested grants
+    decided_by:
+      label: Decided by
+    expires:
+      label: Access ends
+    shorten:
+      label: Approve for fewer minutes
+      help: Leave empty to approve the requested duration.
+  questions:
+    approve: Approve this access request?
+    deny: Deny this access request?
+    cancel: Cancel this access request?
+    revoke: Revoke this access? Sessions already authorized are not ended.
+  messages:
+    invalid-duration: The shorter duration must be at least 1 minute.
+    none:
+      title: No Access Requests
+      description: There are no access requests that you can see in this project.
+    disabled:
+      title: Access requests are not enabled
+      description: An operator must enable access_requests in the controller configuration.
+    forbidden:
+      title: You cannot list access requests
+      description: Ask an administrator for a grant on access requests in this project.
 account:
   title: Account
   title_plural: Accounts
-  description: An account allows a user to log into Boundary with a particular auth method. Users may have multiple accounts for different auth methods.
+  description: An account allows a user to log into hadd with a particular auth method. Users may have multiple accounts for different auth methods.
   messages:
     welcome:
       title: Welcome to Accounts
@@ -167,13 +225,13 @@ auth-method:
       help: This group includes inputs for configuring the LDAP server itself, such as the server name, port, and authentication settings.
     authenticated-search:
       title: Authenticated search
-      help: Used when Boundary authenticates to the LDAP server.
+      help: Used when hadd authenticates to the LDAP server.
     anonymous-search:
       title: Anonymous search
       help: Allows you to bind anonymously to the directory when searching for user entries.
     user-entries:
       title: User entries
-      help: Before authenticating an end user, Boundary must first find the end user’s entry in the directory.
+      help: Before authenticating an end user, hadd must first find the end user’s entry in the directory.
     group-entries:
       title: Group entries
       help: After authenticating an end user, we need to find out which groups the user is a member of. The configuration for this can vary depending on your LDAP server and your directory schema.
@@ -239,7 +297,7 @@ host-catalog:
       help: AWS region of the hosts to be added to this AWS Host Catalog.
     azure_client_id:
       label: Client/Application ID
-      help: The client (application) ID of an Azure service principal that Boundary will use to authenticate and discover hosts from Azure.
+      help: The client (application) ID of an Azure service principal that hadd will use to authenticate and discover hosts from Azure.
     worker_filter:
       help: Insert a worker filter in order to select the correct worker.
     project_id:
@@ -302,7 +360,7 @@ host:
   title: Host
   title_plural: Hosts
   no_name_title: Unnamed Host
-  description: A host is a resource that may be accessed by a Boundary target.
+  description: A host is a resource that may be accessed by a hadd target.
   details: Host Details
   messages:
     welcome:
@@ -323,7 +381,7 @@ session:
   title: Session
   title_plural: Sessions
   active_plural: Active Sessions
-  description: A session is a connection to a target initiated through Boundary.
+  description: A session is a connection to a target initiated through hadd.
   remaining: remaining
   status:
     active: Active
@@ -344,7 +402,7 @@ session:
       title: Connected
       description: You can now access {targetDisplayName}
     stop-sessions-and-signout:
-      title: Sign out of Boundary?
+      title: Sign out of hadd?
       description: Signing out will stop all active and pending target sessions. Are you sure you want to sign out?
     stop-sessions-before-quit:
       title: Close sessions before quitting?
@@ -532,7 +590,7 @@ storage-bucket:
       help: Filters to the worker(s) that can handle requests for this storage bucket.
     disable_credential_rotation:
       label: Disable credential rotation
-      help: Disabling credential rotation could allow entities outside of Boundary to know the client secret in use.
+      help: Disabling credential rotation could allow entities outside of hadd to know the client secret in use.
   questions:
     delete-storage-bucket:
       title: Delete associated recordings?
@@ -553,7 +611,7 @@ project:
 user:
   title: User
   title_plural: Users
-  description: Users are entities authorized to access Boundary.  Users may be assigned to roles as principals, thus receiving role grants.
+  description: Users are entities authorized to access hadd.  Users may be assigned to roles as principals, thus receiving role grants.
   messages:
     welcome:
       title: Welcome to Users
@@ -699,7 +757,7 @@ target:
       title: Welcome to Targets
     none:
       title: No Targets Available
-      description: No Targets to display yet. Contact your Boundary admin if you don't see a Target you expect access to.
+      description: No Targets to display yet. Contact your hadd admin if you don't see a Target you expect access to.
     connection-success:
       title: Successfully Connected
     connection-details:
@@ -730,10 +788,12 @@ target:
     tcp: Generic TCP
     ssh: SSH
     rdp: RDP
+    kubernetes: Kubernetes
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
+    kubernetes: Kubernetes API server access with hadd connect kube.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -748,6 +808,12 @@ target:
     default_port:
       label: Default Port
       help: The default port on which to connect.
+    ca_certificate:
+      label: CA Certificate
+      help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+    tls_server_name:
+      label: TLS Server Name
+      help: The DNS name the API server certificate is verified against. Required before anyone can connect.
     default_client_port:
       label: Default Client Port
       help: The local proxy port on which to listen by default when a session is started on a client.
@@ -816,10 +882,10 @@ target:
         description: Select injected Application credential sources to assign to this target.
       alert:
         title: Cannot connect to this target without injected application credentials
-        description: Injected application credentials are used by Boundary to sign in to remote resources without showing them to the end-user.
+        description: Injected application credentials are used by hadd to sign in to remote resources without showing them to the end-user.
         action: Add injected application credentials
   workers:
-    description: You can customize how your workers route traffic to this target by setting up a filter that matches specific worker tags. If your target is in a private network, we recommend setting up an egress filter to specify a worker inside the network so that Boundary can access the host. Ingress and egress filters are allowed to select the same worker.
+    description: You can customize how your workers route traffic to this target by setting up a filter that matches specific worker tags. If your target is in a private network, we recommend setting up an egress filter to specify a worker inside the network so that hadd can access the host. Ingress and egress filters are allowed to select the same worker.
     messages:
       none:
         description: You haven't added an {type} worker filter yet.
@@ -845,7 +911,7 @@ target:
       description: Specify workers that have access to the target (such as within a private network).
     edit-ingress-worker-filter:
       title: Edit Ingress Worker Filter
-      description: Specify workers Boundary should use to start the route to this target.
+      description: Specify workers hadd should use to start the route to this target.
     worker-filter:
       description: The worker filter format for this target.
     accordion-label:
@@ -861,7 +927,7 @@ credential-store:
   titles:
     new: New Credential Store
   worker-filter:
-    description: A filter used to control which PKI workers can handle Vault requests, allowing the use of private Vault instances with Boundary.
+    description: A filter used to control which PKI workers can handle Vault requests, allowing the use of private Vault instances with hadd.
     messages:
       none:
         description: You haven't added a worker filter yet.
@@ -1105,20 +1171,20 @@ worker:
       view_more: View more tags
   form:
     cluster_id:
-      label: Boundary Cluster ID
+      label: Cluster ID
       help: The cluster ID is the UUID in the HCP Boundary Controller URL.
     ip_address:
       label: Worker public address
       help: Public IP or address.
     initial_upstreams:
       label: Initial Upstreams
-      help: A list of hosts/IP addresses and optionally ports for reaching Boundary cluster.  The port will default to :9201 if not specified.
+      help: A list of hosts/IP addresses and optionally ports for reaching hadd cluster.  The port will default to :9201 if not specified.
     config_file_path:
       label: Config file path
       help: The path on your server where you will store your configuration file.
     worker_tags:
       label: Worker Tags
-      help: Boundary can use tags to define key-value pairs which targets can use to determine where they should route connections.
+      help: hadd can use tags to define key-value pairs which targets can use to determine where they should route connections.
     local_session_recording_storage:
       label: Local Session Recording Storage
       help: To record sessions using this worker, specify a local storage path and ensure that it is provisioned with sufficient capacity. In progress recordings are stored locally until they complete, and then moved to the remote storage bucket associated with their target.
@@ -1134,8 +1200,8 @@ worker:
         create_config: 'Open the file with a text editor, such as Vi. Paste the following configuration into the worker config file:'
         save_config: Save the configuration in your <code>pki-worker.hcl</code> file.
       2:
-        title: 2. Install & start Boundary on your server
-        run_command: 'Run this command on your server to install Boundary:'
+        title: 2. Install & start hadd on your server
+        run_command: 'Run this command on your server to install hadd:'
         copy_registration_request: When the server starts, it will print details related to this worker. Copy the value for
       3:
         title: 3. Confirm the worker when they connect
