@@ -28,6 +28,8 @@ func TestCheck(t *testing.T) {
 		mod  func(*Assertion, *Expected)
 		want error
 	}{
+		"holder of key":   {func(a *Assertion, _ *Expected) { a.ConfirmationMethod = "urn:oasis:names:tc:SAML:2.0:cm:holder-of-key" }, ErrConfirmation},
+		"no confirmation": {func(a *Assertion, _ *Expected) { a.ConfirmationMethod = "" }, ErrConfirmation},
 		"issuer":          {func(a *Assertion, _ *Expected) { a.Issuer = "evil" }, ErrIssuer},
 		"empty issuer":    {func(a *Assertion, w *Expected) { a.Issuer, w.Issuer = "", "" }, ErrIssuer},
 		"no audience":     {func(a *Assertion, _ *Expected) { a.AudienceRestrictions = nil }, ErrAudience},
