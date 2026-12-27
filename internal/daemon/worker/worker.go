@@ -742,7 +742,7 @@ func (w *Worker) Start() error {
 	// Register recordings left by a previous process before any session is
 	// accepted. The recording factory is not installed here, so sessions that
 	// require recording stay refused (fail closed).
-	if err := recoverSSHScratch(w.baseContext, w.sshScratch, event.WriteSysEvent); err != nil {
+	if err := recoverSSHScratchFn(w.baseContext, w.sshScratch, event.WriteSysEvent); err != nil {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error recovering ssh recording scratch"))
 	}
 
