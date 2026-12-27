@@ -74,7 +74,8 @@ carry ids and reasons, never session content.
 
 ## Order of work
 
-1. Fan-out in the worker with bounded buffers (#72, first slice in review).
+1. Fan-out in the worker with bounded buffers (#72; the first slice,
+   `internal/daemon/worker/observe`, is merged and not wired).
 2. Grant actions and the `:observe` authorization, refused until step 3.
 3. Worker observer endpoint.
 4. #73 `require_moderator`, enforcement before the option is accepted.
@@ -85,3 +86,8 @@ carry ids and reasons, never session content.
 - Must the session user be told that they are being watched? This RFC proposes
   yes: the client prints a notice when a session is observable.
 - Should observation of a session that is not recorded be allowed at all?
+- Which worker does a moderator attach to before the first connection? A
+  pending session has no worker yet: it is chosen when the client connects, and
+  that connection is refused until a moderator is attached. This needs an answer
+  before step 4, for example by assigning the worker when the session is
+  authorized.
