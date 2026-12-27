@@ -1,0 +1,114 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs every Go test of every module on each push to main. ci.yml tests only the
+# packages a pull request changes, so it can miss a test in a package that
+# depends on the change. It uses no secrets.
+#
+# A run in progress is never cancelled. While one runs, at most one more waits;
+# a newer push replaces the waiting one, which GitHub shows as cancelled on the
+# older commit. The newest commit of main is always tested.
+
+name: full-test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Temporary, to measure the run time before merge. Removed before review.
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  go-test:
+    name: go test all (${{ matrix.shard }} of 6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      PGPASSWORD: hadd
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      # A service container takes no server settings, and the defaults run out
+      # of connections and locks under the whole suite.
+      - name: Start PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            docker pull -q postgres:16-alpine && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 20
+          done
+          docker run -d --name postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=hadd -e POSTGRES_PASSWORD=hadd -e POSTGRES_DB=hadd \
+            postgres:16-alpine \
+            -c max_connections=2000 -c max_locks_per_transaction=1024 -c shared_buffers=512MB \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          # The image restarts the server after init: wait for the TCP listener.
+          for _ in $(seq 60); do
+            pg_isready -q -h 127.0.0.1 -p 5432 -U hadd && exit 0
+            sleep 2
+          done
+          docker logs postgres
+          exit 1
+      - name: Prepare the test template database
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql_() { psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 5432 -U hadd "$@"; }
+          psql_ -d postgres -c "create user postgres superuser login" -c "create database hadd_template owner hadd"
+          # Base migrations first, then the oss migrations in numeric order.
+          for f in $(ls internal/db/schema/migrations/base/postgres/*.up.sql | sort); do
+            psql_ -d hadd_template -f "$f" > /dev/null
+          done
+          cd internal/db/schema/migrations/oss/postgres
+          last=""
+          for f in $(python3 -c "import glob; print('\n'.join(sorted(glob.glob('*/*.up.sql'), key=lambda p: (int(p.split('/')[0]), p.split('/')[1]))))"); do
+            psql_ -d hadd_template -f "$f" > /dev/null
+            last="$f"
+          done
+          major=$((10#${last%%/*}))
+          minor=$((10#$(basename "$last" | cut -d_ -f1)))
+          psql_ -d hadd_template -c "insert into hadd_schema_version (edition, version) values ('oss', $((major*1000+minor)))"
+          psql_ -d postgres -c "update pg_database set datistemplate = true, datallowconn = false where datname = 'hadd_template'"
+      - name: go test (root module)
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          # Every sixth package: the slow ones sit next to each other in the list.
+          go list ./... | awk -v s="$SHARD" '(NR - 1) % 6 == s - 1' > pkgs.txt
+          echo "$(wc -l < pkgs.txt) packages"
+          xargs go test -p 2 -count=1 -timeout 45m < pkgs.txt
+      - name: go test (other modules)
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=""
+          for mod in $(git ls-files '*/go.mod' | xargs -n1 dirname); do
+            echo "== $mod"
+            (cd "$mod" && go test -count=1 -timeout 30m ./...) || failed="$failed $mod"
+          done
+          if [ -n "$failed" ]; then echo "Failed modules:$failed"; exit 1; fi
