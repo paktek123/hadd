@@ -134,6 +134,7 @@ fork, which is independent of HashiCorp.
 * feat: the upstream side of the `http` target proxy: verified TLS with no way to skip it, and injection of a Basic or Bearer credential that is never sent over plain http. Nothing calls it yet. Refs #68.
 * SSH credential injection: end-to-end test from the controller session input to the upstream server (#792).
 * `hadd targets create` and `update kubernetes` accept `-kube-ca-certificate` and `-kube-tls-server-name`, which a target needs before anyone can connect to it (#910).
+* SSH credential injection: a stored SSH certificate credential is carried to the worker with its private key. ssh targets still do not accept injected credentials (#912).
 
 ## 0.22.5 (2026/12/26)
 
