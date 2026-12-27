@@ -167,6 +167,7 @@ fork, which is independent of HashiCorp.
 * host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role, with an external id derived from the project that the role's trust policy must require, or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
 * docs: the ssh credential injection, ssh session recording, kubernetes target and data masking designs are recorded as approved for building (#10).
 * notifications: add the library that applies a chat callback's approve or deny as the mapped user, writing the callback record first. Not wired. Closes #946.
+* feat: password login asks an account with a confirmed TOTP factor for a code before it gets a token. No API or CLI enrols a factor yet. Refs #50.
 
 ## 0.22.5 (2026/12/26)
 
