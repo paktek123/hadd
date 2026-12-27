@@ -92,6 +92,7 @@ fork, which is independent of HashiCorp.
 * feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 * feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
 * feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
+* An ssh session keeps the host key policy its target had when the session was authorized. Refs #876.
 
 ## 0.22.5 (2026/12/26)
 
