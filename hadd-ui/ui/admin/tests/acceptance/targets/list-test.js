@@ -293,9 +293,7 @@ module('Acceptance | targets | list', function (hooks) {
 
     await click(commonSelectors.HREF(urls.targets));
 
-    assert
-      .dom(selectors.TABLE_ALIASES(instances.tcpTarget.id))
-      .doesNotExist();
+    assert.dom(selectors.TABLE_ALIASES(instances.tcpTarget.id)).doesNotExist();
 
     await fillIn(commonSelectors.SEARCH_INPUT, 'prod-db');
     await waitFor(selectors.NO_RESULTS_MSG, { count: 1 });
