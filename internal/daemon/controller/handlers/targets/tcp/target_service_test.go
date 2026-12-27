@@ -4495,7 +4495,7 @@ func TestAuthorizeSessionTypedCredentials(t *testing.T) {
 	require.NotNil(t, clsRespSshPrivateKeyWithPass)
 
 	// Create secret in vault with non default username, private key and private key passphrase fields
-	nonDefaultSshPrivateKeyWithPass := v.CreateKVSecret(t, "non-default-sshpk-with-pass", []byte(`{"data": {"non-default-user": "my-user", "non-default-pk": "my-special-pk", "embedded": {"secret-pass": "my-special-pass"}}}}`))
+	nonDefaultSshPrivateKeyWithPass := v.CreateKVSecret(t, "non-default-sshpk-with-pass", []byte(`{"data": {"non-default-user": "my-user", "non-default-pk": "my-special-pk", "embedded": {"secret-pass": "my-special-pass"}}}`))
 	require.NotNil(t, nonDefaultSshPrivateKeyWithPass)
 
 	clsRespSshPrivateKeyWithPassWithMapping, err := credLibService.CreateCredentialLibrary(ctx, &pbs.CreateCredentialLibraryRequest{Item: &credlibpb.CredentialLibrary{

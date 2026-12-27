@@ -86,6 +86,10 @@ func (p *postgresFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Cr
 		}
 
 		if password != "" {
+			line, err := pgpassLine(password)
+			if err != nil {
+				return nil, nil, proxy.Credentials{}, err
+			}
 			passfile, err := os.CreateTemp("", "*")
 			if err != nil {
 				return nil, nil, proxy.Credentials{}, fmt.Errorf("Error saving postgres password to tmp file: %w", err)
@@ -96,7 +100,7 @@ func (p *postgresFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Cr
 				}
 				return nil
 			})
-			_, err = passfile.WriteString(fmt.Sprintf("*:*:*:*:%s", password))
+			_, err = passfile.WriteString(line)
 			if err != nil {
 				_ = passfile.Close()
 				return nil, nil, proxy.Credentials{}, fmt.Errorf("Error writing password file to %s: %w", passfile.Name(), err)
