@@ -91,6 +91,7 @@ fork, which is independent of HashiCorp.
 * feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
 * feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 * feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
+* The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
 
 ## 0.22.5 (2026/12/26)
 

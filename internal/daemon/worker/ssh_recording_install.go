@@ -23,8 +23,8 @@ type sshRecordingDeps struct {
 
 // sshRecordingDepsFor returns the recording dependencies the worker can build
 // today. The finalizer is built only when finalizer inputs are given and
-// complete; the worker passes none yet (there is no production bucket source),
-// so installSSHRecording keeps the factory uninstalled and recording-required
+// complete; the worker gives them when it has storage plugin clients. Without
+// them installSSHRecording keeps the factory uninstalled and recording-required
 // sessions stay refused. A nil
 // store leaves the dependency absent (it is never wrapped in a non-nil
 // interface).
