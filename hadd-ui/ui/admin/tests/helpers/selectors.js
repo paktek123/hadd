@@ -72,8 +72,8 @@ export const MODAL_WARNING_CANCEL_BTN =
 export const MODAL_WARNING_TITLE = '.hds-modal__header';
 export const MODAL_WARNING_MESSAGE = '.hds-modal__body';
 
-export const AUTH_SCOPE_DROPDOWN = '.hds-dropdown button';
-export const AUTH_SCOPE_DROPDOWN_OPTIONS = '.hds-dropdown a';
+export const AUTH_SCOPE_DROPDOWN = '#hds-main .hds-dropdown button';
+export const AUTH_SCOPE_DROPDOWN_OPTIONS = '#hds-main .hds-dropdown a';
 
 // Search filtering selectors
 export const SEARCH_INPUT = '.search-filtering [type="search"]';
