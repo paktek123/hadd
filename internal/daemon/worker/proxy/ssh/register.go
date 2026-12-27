@@ -93,6 +93,12 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		if f == nil {
 			return refuse(errors.New(controlCtx, errors.InvalidParameter, op, "recording is required but no recording factory is installed"))
 		}
+		// Before the target is connected to below: Wrap runs only after that.
+		if c, ok := f.(storageChecker); ok {
+			if err := c.checkStorage(controlCtx, cfg.Authorization.SessionId); err != nil {
+				return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("recording unavailable"), errors.WithCode(errors.InvalidParameter)))
+			}
+		}
 		opts = append(opts, WithRecordingFactory(f), WithRecordingRequired())
 	}
 	if cfg.Guardrails != nil {
