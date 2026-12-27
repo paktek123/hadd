@@ -104,7 +104,7 @@ module('Acceptance | workers | create', function (hooks) {
     assert.dom(labels[2]).hasText('Initial Upstreams (Optional)');
   });
 
-  test('download and install step shows correct oss instructions', async function (assert) {
+  test('download and install step installs a verified hadd release', async function (assert) {
     setRunOptions({
       rules: {
         'color-contrast': {
@@ -123,49 +123,16 @@ module('Acceptance | workers | create', function (hooks) {
 
     const createSection = findAll(selectors.WORKER_CREATE_SECTION);
 
-    assert.false(featuresService.isEnabled('byow-pki-hcp-cluster-id'));
     assert
       .dom(createSection[1])
       .includesText(
-        'curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo apt-key add - ;',
+        'https://api.github.com/repos/paktek123/hadd/releases/latest',
       );
     assert
       .dom(createSection[1])
-      .doesNotIncludeText(
-        'wget -q "$(curl -fsSL "https://api.releases.hashicorp.com/v1/releases/boundary/latest?license_class=enterprise"',
-      );
-  });
-
-  test('download and install step shows correct hcp instructions', async function (assert) {
-    setRunOptions({
-      rules: {
-        'color-contrast': {
-          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
-          enabled: false,
-        },
-
-        'heading-order': {
-          // [ember-a11y-ignore]: axe rule "heading-order" automatically ignored on 2025-08-01
-          enabled: false,
-        },
-      },
-    });
-
-    featuresService.enable('byow-pki-hcp-cluster-id');
-    await visit(newWorkerURL);
-
-    const createSection = findAll(selectors.WORKER_CREATE_SECTION);
-
-    assert
-      .dom(createSection[1])
-      .includesText(
-        'wget -q "$(curl -fsSL "https://api.releases.hashicorp.com/v1/releases/boundary/latest?license_class=enterprise"',
-      );
-    assert
-      .dom(createSection[1])
-      .doesNotIncludeText(
-        'curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo apt-key add - ;',
-      );
+      .includesText('sha256sum --check --ignore-missing SHA256SUMS');
+    assert.dom(createSection[1]).includesText('./hadd server -config=');
+    assert.dom(createSection[1]).doesNotIncludeText('releases.hashicorp.com');
   });
 
   test('Users can navigate to new workers route with proper authorization', async function (assert) {

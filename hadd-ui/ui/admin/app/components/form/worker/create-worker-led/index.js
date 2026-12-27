@@ -107,26 +107,21 @@ ${listenerText}
   }
 
   /**
-   * Returns boundary installation command and start worker server command
-   * for `<Rose::CodeEditor>`.
+   * Returns the commands which download the latest hadd release, verify its
+   * checksum and start the worker, for `<Rose::CodeEditor>`.
    * @type {string}
    */
   get installBoundaryText() {
     const configPath = this.configFilePath || '<path>';
-    const ossContent = `curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo apt-key add - ;\\
-sudo apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) main" ;\\
-sudo apt-get update && sudo apt-get install boundary ;\\
-boundary server -config="${configPath}/pki-worker.hcl"`;
 
-    const hcpContent = `sudo apt-get update && sudo apt-get install jq unzip ;\\
-wget -q "$(curl -fsSL "https://api.releases.hashicorp.com/v1/releases/boundary/latest?license_class=enterprise" \
-| jq -r '.builds[] | select(.arch == "amd64" and .os == "linux") | .url')" ;\\
-unzip *.zip ;\\
-./boundary server -config="${configPath}/pki-worker.hcl"`;
-
-    return this.features.isEnabled('byow-pki-hcp-cluster-id')
-      ? hcpContent
-      : ossContent;
+    // Chained with && so that nothing runs after a failed download or checksum.
+    return `sudo apt-get update && sudo apt-get install -y curl jq unzip &&
+urls="$(curl -fsSL https://api.github.com/repos/paktek123/hadd/releases/latest \\
+  | jq -er '.assets[].browser_download_url | select(endswith("_linux_amd64.zip") or endswith("/SHA256SUMS"))')" &&
+echo "$urls" | xargs -n 1 curl -fsSLO &&
+sha256sum --check --ignore-missing SHA256SUMS &&
+unzip -o hadd_*_linux_amd64.zip hadd &&
+./hadd server -config="${configPath}/pki-worker.hcl"`;
   }
 
   /**
