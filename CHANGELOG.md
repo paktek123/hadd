@@ -103,6 +103,7 @@ fork, which is independent of HashiCorp.
 * docs: an RFC proposes TOTP multi-factor authentication: storage, enrolment, the challenge in the authenticate flow and lockout. Refs #51.
 * docs: an RFC proposes SAML authentication: SP initiated flow, signature policy, replay and signature wrapping defences and attribute mapping. Refs #46.
 * kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
+* The controller can put the injected credential of an ssh session into the worker session input, encrypted to that worker. Credential injection on ssh targets still cannot be configured. Refs #5.
 * feat: migration 128 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
 
 ## 0.22.5 (2026/12/26)
