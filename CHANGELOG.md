@@ -154,6 +154,7 @@ fork, which is independent of HashiCorp.
 * runbooks: an approval binding now covers a hash of the parameter values, the requester, the target and the session, so an approval cannot be used for a different run. Not wired; nothing is enabled. Closes #934.
 * docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 * docs: the database targets and RDP injection RFCs are approved for building and record the answers to their security questions. No behaviour changes. Refs #28, #34.
+* notifications: add a library that authenticates a Slack approve or deny button press (signature, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #929.
 
 ## 0.22.5 (2026/12/26)
 
