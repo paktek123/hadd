@@ -83,6 +83,7 @@ fork, which is independent of HashiCorp.
 * feat: library building a SAML AuthnRequest redirect URL to https identity providers. No SAML auth method exists yet. Refs #45.
 * feat: library checking issuer, audience, recipient, request id and validity window of a SAML assertion. No SAML auth method exists yet. Refs #45.
 * feat: library reading SAML identity provider metadata, refusing DTDs and non-https endpoints. No SAML auth method exists yet. Refs #45.
+* feat: library refusing a SAML assertion that was already used (per process). No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
