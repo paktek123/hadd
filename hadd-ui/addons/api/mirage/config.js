@@ -525,6 +525,15 @@ function routes() {
   this.del('/targets/:id');
   this.post('/targets/:idMethod', targetHandler);
 
+  // worker certificate authority
+
+  this.get('/workers:read-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'abc' }],
+  }));
+  this.post('/workers:reinitialize-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'def' }],
+  }));
+
   // session
 
   this.get(

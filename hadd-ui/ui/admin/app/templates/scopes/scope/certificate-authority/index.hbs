@@ -1,0 +1,84 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.certificate-authority.title'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.certificate-authority.description'}}
+      </PH.Description>
+      {{#if @model.certs}}
+        <PH.Actions>
+          <Hds::Button
+            data-test-reinitialize
+            @color='critical'
+            @text={{t 'resources.certificate-authority.actions.reinitialize'}}
+            {{on 'click' this.reinitialize}}
+          />
+        </PH.Actions>
+      {{/if}}
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if @model.certs}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.certificate-authority.form.sha.label'}}</H.Th>
+            <H.Th>
+              {{t 'resources.certificate-authority.form.not_before.label'}}
+            </H.Th>
+            <H.Th>
+              {{t 'resources.certificate-authority.form.not_after.label'}}
+            </H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.certs as |data|}}
+            <B.Tr data-test-certificate={{data.id}}>
+              <B.Td>{{data.id}}</B.Td>
+              <B.Td>
+                <Hds::Copy::Snippet
+                  @textToCopy={{data.public_key_sha256}}
+                  @color='secondary'
+                />
+              </B.Td>
+              <B.Td>
+                <time datetime={{data.not_before_time}}>
+                  {{data.not_before_time}}
+                </time>
+              </B.Td>
+              <B.Td>
+                <time datetime={{data.not_after_time}}>
+                  {{data.not_after_time}}
+                </time>
+              </B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Hds::ApplicationState data-test-no-certificates as |A|>
+        {{#if @model.isForbidden}}
+          <A.Header
+            @title={{t 'resources.certificate-authority.messages.forbidden'}}
+          />
+        {{else}}
+          <A.Header
+            @title={{t 'resources.certificate-authority.messages.none'}}
+          />
+        {{/if}}
+      </Hds::ApplicationState>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>
