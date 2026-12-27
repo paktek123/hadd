@@ -99,6 +99,7 @@ fork, which is independent of HashiCorp.
 * feat: `hadd connect clickhouse` authorizes a session and starts `clickhouse-client` against it. A brokered password is passed in `CLICKHOUSE_PASSWORD`, never on the command line. ([issue #800](https://github.com/paktek123/hadd/issues/800))
 * docs: an RFC proposes the `http` target type: a local listener, a worker reverse proxy with verified upstream TLS, credential injection and per request audit events. Refs #66.
 * docs: an RFC proposes live session observation and moderated sessions: the stream path, `observe` and `moderate` grants and the moderator requirement. Refs #71.
+* docs: an RFC proposes SCIM provisioning: the mapping to users and groups, deactivation, bearer tokens and error rules. Refs #41.
 
 ## 0.22.5 (2026/12/26)
 
