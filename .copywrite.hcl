@@ -55,6 +55,7 @@ project {
     "internal/dbaudit/**",
     "internal/daemon/worker/proxy/mysql/**",
     "internal/daemon/worker/proxy/httpproxy/requestaudit/**",
+    "internal/daemon/worker/proxy/httpproxy/handler/**",
     "internal/policyhook/**",
     "internal/credential/vaultversions/**",
     "internal/notify/**",
