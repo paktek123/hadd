@@ -1,0 +1,104 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+package aianalyzer
+
+import (
+	"context"
+	"errors"
+	"sync/atomic"
+	"time"
+)
+
+// Classifier gives a redacted statement a risk level. An implementation must
+// honour ctx and must not keep or log the statement.
+type Classifier interface {
+	Classify(ctx context.Context, redacted string) (Level, error)
+}
+
+// Reason says how a Verdict was reached. It never carries statement or model
+// text, so it is safe to record.
+type Reason string
+
+// Reasons.
+const (
+	ReasonNotTriggered    Reason = "not_triggered"
+	ReasonClassified      Reason = "classified"
+	ReasonCached          Reason = "cached"
+	ReasonUnredactable    Reason = "unredactable"
+	ReasonBudgetSpent     Reason = "budget_spent"
+	ReasonClassifierError Reason = "classifier_error"
+)
+
+// Verdict is the decision for one statement. Level is empty when the
+// statement was not classified.
+type Verdict struct {
+	Action Action
+	Level  Level
+	Reason Reason
+}
+
+// Config is what an Analyzer needs. Every field except Trigger is required.
+type Config struct {
+	Classifier Classifier
+	Trigger    Trigger
+	Table      Table
+	Cache      *Cache[Level]
+	// Timeout bounds one classification.
+	Timeout time.Duration
+	// MaxCalls is the number of classifier calls the Analyzer may make.
+	MaxCalls int
+}
+
+// ErrInvalidConfig is returned by NewAnalyzer for a missing or invalid field.
+var ErrInvalidConfig = errors.New("aianalyzer: invalid analyzer config")
+
+// Analyzer decides what to do with each statement. Use one per session, so the
+// call budget is per session. It is safe for concurrent use.
+type Analyzer struct {
+	cfg   Config
+	calls atomic.Int64
+}
+
+// NewAnalyzer returns an Analyzer.
+func NewAnalyzer(cfg Config) (*Analyzer, error) {
+	if cfg.Classifier == nil || len(cfg.Table.actions) == 0 || cfg.Cache == nil ||
+		cfg.Timeout <= 0 || cfg.MaxCalls <= 0 {
+		return nil, ErrInvalidConfig
+	}
+	return &Analyzer{cfg: cfg}, nil
+}
+
+// Evaluate returns the decision for a statement. A statement the trigger does
+// not match is allowed and not sent. Every other statement is sent only after
+// Redact. When it can not be classified, for any reason, the action is the
+// Table's OnFailure action. A nil Analyzer blocks.
+func (a *Analyzer) Evaluate(ctx context.Context, statement string) Verdict {
+	if a == nil {
+		return Verdict{Action: ActionBlock, Reason: ReasonClassifierError}
+	}
+	failed := func(r Reason) Verdict { return Verdict{Action: a.cfg.Table.OnFailure(), Reason: r} }
+	if !a.cfg.Trigger.Matches(statement) {
+		return Verdict{Action: ActionAllow, Reason: ReasonNotTriggered}
+	}
+	// Redact first: it also bounds the size of what is hashed for the cache.
+	redacted, err := Redact(statement)
+	if err != nil {
+		return failed(ReasonUnredactable)
+	}
+	if l, ok := a.cfg.Cache.Get(statement); ok {
+		return Verdict{Action: a.cfg.Table.Action(l), Level: l, Reason: ReasonCached}
+	}
+	if a.calls.Add(1) > int64(a.cfg.MaxCalls) {
+		return failed(ReasonBudgetSpent)
+	}
+	cctx, cancel := context.WithTimeout(ctx, a.cfg.Timeout)
+	defer cancel()
+	l, err := a.cfg.Classifier.Classify(cctx, redacted)
+	// An answer that arrives after the deadline is not used.
+	if err != nil || cctx.Err() != nil || (l != LevelLow && l != LevelMedium && l != LevelHigh) {
+		return failed(ReasonClassifierError)
+	}
+	a.cfg.Cache.Put(statement, l)
+	return Verdict{Action: a.cfg.Table.Action(l), Level: l, Reason: ReasonClassified}
+}
