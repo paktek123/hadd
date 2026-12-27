@@ -89,7 +89,7 @@ func TestAuthorizeConnection_RefusalUsesNoConnection(t *testing.T) {
 		[]session.Credential{credential}))
 	looked, err := s.LookupSession(ctx, &pbs.LookupSessionRequest{SessionId: sess.GetPublicId(), WorkerId: worker.GetPublicId()})
 	require.NoError(t, err)
-	assert.Empty(t, looked.GetCredentials())
+	assert.Empty(t, looked.GetCredentials()) //nolint:staticcheck // the field the worker reads today
 	stored, _, err := repo.LookupSession(ctx, sess.GetPublicId())
 	require.NoError(t, err)
 	got, err := s.sshInjectionFor(stored).credentials(ctx, sess.GetPublicId())
