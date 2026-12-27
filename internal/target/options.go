@@ -55,6 +55,8 @@ type options struct {
 	WithAddress                string
 	WithStorageBucketId        string
 	WithEnableSessionRecording bool
+	WithCaCertificate          string
+	WithTlsServerName          string
 	WithNetResolver            intglobals.NetIpResolver
 	WithStartPageAfterItem     pagination.Item
 	WithAlias                  *talias.Alias
@@ -310,5 +312,21 @@ func WithTargetId(in string) Option {
 func WithRandomReader(reader io.Reader) Option {
 	return func(o *options) {
 		o.withRandomReader = reader
+	}
+}
+
+// WithCaCertificate provides an option to set the CA certificates that verify
+// a kubernetes target's API server.
+func WithCaCertificate(pem string) Option {
+	return func(o *options) {
+		o.WithCaCertificate = pem
+	}
+}
+
+// WithTlsServerName provides an option to set the server name verified in a
+// kubernetes target's API server certificate.
+func WithTlsServerName(name string) Option {
+	return func(o *options) {
+		o.WithTlsServerName = name
 	}
 }

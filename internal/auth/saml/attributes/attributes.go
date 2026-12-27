@@ -36,6 +36,18 @@ type Account struct {
 	Groups   []string // sorted, without duplicates
 }
 
+// persistent is the only NameID format that keeps naming the same person.
+const persistent = "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
+
+// Subject returns the NameID to key the account by. Any other format than
+// persistent is refused, including transient and an unstated one.
+func Subject(format, nameId string) (string, error) {
+	if format != persistent || strings.TrimSpace(nameId) == "" || !valid(nameId) {
+		return "", ErrInvalid
+	}
+	return nameId, nil
+}
+
 // Map builds the account from the NameID subject and the attributes. A mapped
 // attribute that is absent leaves the field empty; an email or name with more
 // than one value is refused rather than picking one.
