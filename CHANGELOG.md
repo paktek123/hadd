@@ -109,6 +109,7 @@ fork, which is independent of HashiCorp.
 * An ssh session keeps the host key policy its target had when the session was authorized. Refs #876.
 * feat: library writing SCIM User and Group resources. No SCIM endpoint exists yet. Refs #40.
 * feat: handlers for the SCIM ResourceTypes and Schemas documents. They are not mounted: no SCIM endpoint exists yet. Refs #40.
+* feat: library refusing SAML responses with the shapes signature wrapping relies on, before verification. No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
