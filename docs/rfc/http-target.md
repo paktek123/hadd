@@ -55,6 +55,9 @@ target's CA bundle, or the system roots when none is set, and against the
 target's server name. There is no option to skip verification. `http` upstreams
 are allowed only for a target with no injected credential.
 
+The `Host` sent upstream is the server name, with the port of the target when it
+is not the default for the scheme.
+
 ### Credential injection
 
 Credential libraries of type `username_password` (Basic) or a single token
