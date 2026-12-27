@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const canarySecret = "canary-bucket-secret-value"
@@ -42,7 +43,7 @@ func allowedInput() RecordingBucketGateInput {
 }
 
 func goodData() *RecordingBucketData {
-	return &RecordingBucketData{BucketId: "sb_1", Name: "b", Prefix: "p/", PluginId: "pl_1", State: okState(), Secret: []byte(canarySecret)}
+	return &RecordingBucketData{BucketId: "sb_1", Name: "b", Prefix: "p/", PluginId: "pl_1", PluginName: "aws", Attributes: &structpb.Struct{}, State: okState(), Secret: []byte(canarySecret)}
 }
 
 func TestRecordingBucketForWorkerGateRefusesNeverCallsSource(t *testing.T) {

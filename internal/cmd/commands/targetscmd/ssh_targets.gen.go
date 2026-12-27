@@ -126,6 +126,12 @@ func (c *SshCommand) Run(args []string) int {
 
 	// Checked after parsing: before it the flag is always empty and a flag
 	// would silently win over the alias.
+	// Parsing stops at the first argument that is not a flag, so anything left
+	// would be ignored along with every flag after it.
+	if extra := f.Args(); len(extra) > 0 {
+		c.PrintCliError(errors.New("Unexpected argument; an alias must come first, before any flag"))
+		return base.CommandUserError
+	}
 	if alias != "" {
 		if c.FlagId != "" {
 			c.PrintCliError(errors.New("Cannot specify both an alias and id; choose one or the other"))
