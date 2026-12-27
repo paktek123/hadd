@@ -31,16 +31,20 @@ const (
 	maxInjectedCredentialLength      = 16 * 1024
 	maxInjectedCredentialFieldLength = 1024
 	maxInjectedPrivateKeyLength      = 8 * 1024
+	maxInjectedCertificateLength     = 4 * 1024
 )
 
 // InjectedCredentialArgs is the credential the worker presents upstream. It
 // holds a username and exactly one of a password or a private key, which may
-// have a passphrase. BuildSessionInput zeroes these slices before it returns.
+// have a passphrase and a signed certificate. BuildSessionInput zeroes these
+// slices before it returns.
 type InjectedCredentialArgs struct {
 	Username   []byte
 	Password   []byte
 	PrivateKey []byte
 	Passphrase []byte
+	// Certificate is in authorized-key format and requires PrivateKey.
+	Certificate []byte
 }
 
 func (c *InjectedCredentialArgs) zero() {
@@ -51,6 +55,7 @@ func (c *InjectedCredentialArgs) zero() {
 	clear(c.Password)
 	clear(c.PrivateKey)
 	clear(c.Passphrase)
+	clear(c.Certificate)
 }
 
 // SessionInputArgs are the values from which the worker handler argument of an
@@ -157,10 +162,13 @@ func sealInjectedCredential(ctx context.Context, c *InjectedCredentialArgs, encr
 		return nil, "ssh injected credential must hold a password or a private key, not both"
 	case len(c.Passphrase) > 0 && len(c.PrivateKey) == 0:
 		return nil, "ssh injected credential has a passphrase without a private key"
+	case len(c.Certificate) > 0 && len(c.PrivateKey) == 0:
+		return nil, "ssh injected credential has a certificate without a private key"
 	case len(c.Username) > maxInjectedCredentialFieldLength,
 		len(c.Password) > maxInjectedCredentialFieldLength,
 		len(c.Passphrase) > maxInjectedCredentialFieldLength,
-		len(c.PrivateKey) > maxInjectedPrivateKeyLength:
+		len(c.PrivateKey) > maxInjectedPrivateKeyLength,
+		len(c.Certificate) > maxInjectedCertificateLength:
 		return nil, "ssh injected credential field is too large"
 	case encrypt == nil:
 		return nil, "ssh injected credential cannot be encrypted"
@@ -168,10 +176,11 @@ func sealInjectedCredential(ctx context.Context, c *InjectedCredentialArgs, encr
 	// The string copies made for the protobuf message cannot be zeroed; they
 	// are not retained past this function.
 	plain, err := proto.Marshal(&services.SshInjectedCredential{
-		Username:   string(c.Username),
-		Password:   string(c.Password),
-		PrivateKey: c.PrivateKey,
-		Passphrase: c.Passphrase,
+		Username:    string(c.Username),
+		Password:    string(c.Password),
+		PrivateKey:  c.PrivateKey,
+		Passphrase:  c.Passphrase,
+		Certificate: c.Certificate,
 	})
 	defer clear(plain)
 	if err != nil {
