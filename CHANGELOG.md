@@ -161,6 +161,7 @@ fork, which is independent of HashiCorp.
 * notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
 * guardrails: add `CompileWithStored`, so stored rules only add to the configured ones and unreadable stored rules return no set. Not wired; nothing is accepted or stored. Closes #932.
 * guardrails: add rule administration logic for stored rules: explicit permission, audit before every change, and a change that weakens a rule is refused while the administrator has a covered session. Not wired; there is no API, grant type or storage. Closes #933.
+* security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035.
 
 ## 0.22.5 (2026/12/26)
 
