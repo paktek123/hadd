@@ -65,8 +65,12 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 	if err := f.Close(); err != nil {
 		return nil, nil, fmt.Errorf("closing known_hosts file: %w", err)
 	}
+	knownHosts, err := userKnownHostsOption(name)
+	if err != nil {
+		return nil, nil, err
+	}
 	return []string{
-		"UserKnownHostsFile=" + name,
+		knownHosts,
 		"HostKeyAlias=" + hostAlias,
 		"StrictHostKeyChecking=yes",
 	}, cleanup, nil
