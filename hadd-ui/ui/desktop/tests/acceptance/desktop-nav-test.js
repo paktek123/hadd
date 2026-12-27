@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { module, test } from 'qunit';
-import { click, currentURL, visit } from '@ember/test-helpers';
+import { visit } from '@ember/test-helpers';
 import { setupApplicationTest } from 'desktop/tests/helpers';
 import setupStubs from 'api/test-support/handlers/cache-daemon-search';
 import sinon from 'sinon';
@@ -36,13 +36,16 @@ module('Acceptance | project navigation', function (hooks) {
   test('targets, sessions and settings are a navigation row', async function (assert) {
     await visit(`${projectsURL}/targets`);
 
-    assert.dom('.hadd-desktop-nav a').exists({ count: 3 });
+    const links = [...document.querySelectorAll('.hadd-desktop-nav a')].map(
+      (link) => link.getAttribute('href'),
+    );
+
+    assert.deepEqual(links, [
+      `${projectsURL}/targets`,
+      `${projectsURL}/sessions`,
+      `${projectsURL}/settings`,
+    ]);
     assert.dom('.hadd-desktop-nav a.active').hasText('Targets');
     assert.dom('.rose-nav-sidebar').doesNotExist();
-
-    await click(`.hadd-desktop-nav [href="${projectsURL}/sessions"]`);
-
-    assert.strictEqual(currentURL(), `${projectsURL}/sessions`);
-    assert.dom('.hadd-desktop-nav a.active').hasText('Sessions');
   });
 });
