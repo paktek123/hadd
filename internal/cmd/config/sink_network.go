@@ -23,7 +23,7 @@ var networkSinkKeys = map[string]map[string]bool{
 	},
 	"otlp": {
 		"url": true, "headers": true, "batch_size": true, "ca_file": true,
-		"timeout": true, "delivery_guarantee": true,
+		"timeout": true, "allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 }
 
