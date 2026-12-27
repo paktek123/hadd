@@ -73,20 +73,29 @@ export function generateMQLFilterExpression(filterObj) {
  * @example
  *   const search = generateMQLSearchExpression({
  *     text: 'search',
- *     fields: ['id', 'name', 'description']
+ *     fields: ['id', 'name', 'description'],
+ *     ids: ['ttcp_1234567890'],
  *   });
  *
- *   // (id % 'search' or name % 'search' or description % 'search')
+ *   // (id % "search" or name % "search" or description % "search" or id = "ttcp_1234567890")
+ *
+ * `ids` are further resources that match the search, such as the targets of
+ * the aliases that match it.
  */
 export function generateMQLSearchExpression(searchObj) {
   if (!searchObj) {
     return null;
   }
 
-  const { text, fields } = searchObj;
+  const { text, fields, ids = [] } = searchObj;
 
   return parenthetical(
-    or(fields.map((field) => contains(field, text)).filter((item) => item)),
+    or(
+      [
+        ...fields.map((field) => contains(field, text)),
+        ...ids.map((id) => equals('id', id)),
+      ].filter((item) => item),
+    ),
   );
 }
 

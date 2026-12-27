@@ -77,7 +77,7 @@
     {{/if}}
   </Hds::Form::Textarea::Field>
 
-  {{#if this.showTargetTypeRadioGroup}}
+  {{#if @model.isNew}}
     <Hds::Form::RadioCard::Group
       @name={{t 'form.type.label'}}
       @alignment='center'
@@ -192,6 +192,53 @@
       </F.Error>
     {{/if}}
   </Hds::Form::TextInput::Field>
+
+  {{#if @model.isKubernetes}}
+    <Hds::Form::Textarea::Field
+      @isOptional={{true}}
+      @value={{@model.ca_certificate}}
+      @isInvalid={{@model.errors.ca_certificate}}
+      name='ca_certificate'
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'ca_certificate')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.target.form.ca_certificate.label'}}</F.Label>
+      <F.HelperText>{{t
+          'resources.target.form.ca_certificate.help'
+        }}</F.HelperText>
+      {{#if @model.errors.ca_certificate}}
+        <F.Error as |E|>
+          {{#each @model.errors.ca_certificate as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::Textarea::Field>
+
+    <Hds::Form::TextInput::Field
+      @isOptional={{true}}
+      @value={{@model.tls_server_name}}
+      @isInvalid={{@model.errors.tls_server_name}}
+      @type='text'
+      name='tls_server_name'
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'tls_server_name')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.target.form.tls_server_name.label'}}</F.Label>
+      <F.HelperText>{{t
+          'resources.target.form.tls_server_name.help'
+        }}</F.HelperText>
+      {{#if @model.errors.tls_server_name}}
+        <F.Error as |E|>
+          {{#each @model.errors.tls_server_name as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+  {{/if}}
 
   <Hds::Form::TextInput::Field
     @isOptional={{true}}
