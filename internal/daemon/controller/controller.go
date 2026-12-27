@@ -21,6 +21,7 @@ import (
 	talias "github.com/paktek123/hadd/internal/alias/target"
 	"github.com/paktek123/hadd/internal/auth"
 	"github.com/paktek123/hadd/internal/auth/ldap"
+	_ "github.com/paktek123/hadd/internal/auth/mfa/mfastore" // registers its KMS rewrap function
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
 	"github.com/paktek123/hadd/internal/authtoken"

@@ -94,6 +94,7 @@ fork, which is independent of HashiCorp.
 * feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
 * event sinks: the `syslog` block accepts `server_name` (TLS only), the name verified in the collector certificate, for collectors reached by address. Certificate verification stays on.
 * feat: library deciding whether a second factor is recent enough for a sensitive action. No target can require MFA yet. Refs #50.
+* feat: database storage for TOTP second factors of password accounts, with encrypted secrets, attempt lockout and single use codes. Password login does not use it yet. Refs #50.
 
 ## 0.22.5 (2026/12/26)
 
