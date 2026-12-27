@@ -27,6 +27,7 @@ files in:
 - `internal/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/dbinput`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
 - `internal/policyhook`
 - `internal/credential/vaultversions`

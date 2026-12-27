@@ -63,6 +63,7 @@ project {
     "internal/host/kubediscovery/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
+    "internal/daemon/worker/proxy/dbinput/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
     "internal/auth/mfa/**",
     "internal/scim/**",
