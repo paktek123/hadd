@@ -106,6 +106,27 @@ Delivery rules:
   exist at upgrade. Child scopes may only add runbooks, never override a
   parent's.
 
+### How the run goes through the session
+
+The controller hands the worker the rendered invocation and the approval id in
+the session input. The worker runs exactly that, and nothing the client sends
+becomes part of it:
+
+* the client may open one session channel and send one `exec` request with a
+  fixed placeholder command; every other channel, request, global request or
+  command is refused;
+* each parameter is sent to the target as an SSH `env` request (`RB_<NAME>`),
+  and the pinned script bytes are the command of one `exec` request;
+* the target's SSH server must accept these variables (`AcceptEnv RB_*`). If
+  it refuses one, nothing runs;
+* client input (stdin) is not forwarded;
+* guardrails, masking and recording apply to this exec request like any other,
+  so a script longer than the guardrails command limit, or with control
+  characters other than tab and line feed, is blocked on a guarded target.
+
+The `env` delivery and placeholder command are how this RFC proposes to meet the
+owner's decision; they are not part of it.
+
 ## Audit
 
 Events: run requested, started, finished (with exit status), refused. Fields:
@@ -201,6 +222,15 @@ reviewer then approves, and a compromised controller operator.
     to 9 stand, including that runs go only through an existing target session,
     that the controller alone fetches from Git and that `runbooks:execute` is a
     dedicated action wildcard grants do not cover.
+
+11. Owner decision (2026-12-27, recorded on epic #89). Git fetcher: controller
+    only, HTTPS or SSH with certificate or host key verification and no trust on
+    first use, an operator-configured allow-list of repositories, the guarded
+    dialer, `env://`/`file://` credential references, size, file-count and time
+    limits, no submodules, symlinks or hooks, and the script hash recorded and
+    re-checked before each run. Execution: the controller hands the worker the
+    rendered invocation and approval id in the session input, and the worker
+    runs exactly that as one exec request and refuses any other channel.
 
 ## Open security questions
 
