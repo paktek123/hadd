@@ -142,6 +142,7 @@ fork, which is independent of HashiCorp.
 * feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
 * feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
+* docs: the SCIM, SAML and MFA designs are approved for building. Refs #40, #45, #50.
 
 ## 0.22.5 (2026/12/26)
 
