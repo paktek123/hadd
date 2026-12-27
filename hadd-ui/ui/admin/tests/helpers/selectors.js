@@ -52,12 +52,11 @@ export const SIDEBAR_SCOPE_DROPDOWN =
   '[data-test-side-nav-scope-dropdown] button';
 export const SIDEBAR_SCOPE_LINK = (url) =>
   `[data-test-side-nav-scope-dropdown] a[href="${url}"]`;
+export const THEME_SWITCHER = '[data-test-theme-switcher] button';
 export const TOGGLE_THEME_DEFAULT =
-  '[data-test-side-nav-user-dropdown] [value=system-default-theme]';
-export const TOGGLE_THEME_LIGHT =
-  '[data-test-side-nav-user-dropdown] [value=light]';
-export const TOGGLE_THEME_DARK =
-  '[data-test-side-nav-user-dropdown] [value=dark]';
+  '[data-test-theme-switcher] [value=system-default-theme]';
+export const TOGGLE_THEME_LIGHT = '[data-test-theme-switcher] [value=light]';
+export const TOGGLE_THEME_DARK = '[data-test-theme-switcher] [value=dark]';
 
 export const ALERT_TOAST = '[data-test-toast-notification]';
 export const ALERT_TOAST_BODY =

@@ -5,141 +5,127 @@
 
 {{page-title (app-name)}}
 
-<Hds::AppFrame @hasHeader={{this.showSideNav}} @hasSidebar={{false}} as |Frame|>
+<Hds::AppFrame @hasSidebar={{false}} as |Frame|>
   <Frame.Header>
-    <NavigationNarrator
-      @routeChangeValidator={{this.customRouteChangeValidator}}
-      @skipTo='#hds-main'
-    />
+    {{#if this.showSideNav}}
+      <NavigationNarrator
+        @routeChangeValidator={{this.customRouteChangeValidator}}
+        @skipTo='#hds-main'
+      />
+    {{/if}}
     <div class='hadd-top-bar'>
-      <LinkTo
-        @route='index'
-        class='hadd-top-bar-home'
-        aria-label={{(app-name)}}
-      >
-        <Hds::Icon
-          @name='boundary'
-          @size='24'
-          @color='var(--token-color-boundary-brand)'
-        />
-      </LinkTo>
-      <ScopePicker />
+      {{#if this.showSideNav}}
+        <LinkTo
+          @route='index'
+          class='hadd-top-bar-home'
+          aria-label={{(app-name)}}
+        >
+          <Hds::Icon
+            @name='boundary'
+            @size='24'
+            @color='var(--token-color-boundary-brand)'
+          />
+        </LinkTo>
+        <ScopePicker />
+      {{/if}}
       <div class='hadd-top-bar-actions'>
-        {{#if (feature-flag 'dev-edition-toggle')}}
-          <Hds::Dropdown @enableCollisionDetection={{true}} as |dd|>
-            <dd.ToggleIcon
-              @icon='layers'
-              @text={{t
-                'titles.feature-edition'
-                edition=this.featureEdition.edition
-              }}
-              data-test-dev-edition-toggle
-            />
+        <ThemeSwitcher
+          @theme={{this.session.data.theme}}
+          @onChange={{this.toggleTheme}}
+        />
+        {{#if this.showSideNav}}
+          {{#if (feature-flag 'dev-edition-toggle')}}
+            <Hds::Dropdown @enableCollisionDetection={{true}} as |dd|>
+              <dd.ToggleIcon
+                @icon='layers'
+                @text={{t
+                  'titles.feature-edition'
+                  edition=this.featureEdition.edition
+                }}
+                data-test-dev-edition-toggle
+              />
 
-            <dd.Title @text={{t 'actions.toggle-feature-edition'}} />
-            {{#each this.featureEdition.editions as |edition|}}
-              <dd.Radio
-                @value={{edition}}
-                checked={{eq this.featureEdition.edition edition}}
-                {{on 'change' (fn this.toggleEdition edition)}}
+              <dd.Title @text={{t 'actions.toggle-feature-edition'}} />
+              {{#each this.featureEdition.editions as |edition|}}
+                <dd.Radio
+                  @value={{edition}}
+                  checked={{eq this.featureEdition.edition edition}}
+                  {{on 'change' (fn this.toggleEdition edition)}}
+                >
+                  {{edition}}
+                </dd.Radio>
+              {{/each}}
+              <dd.Separator />
+
+              <dd.Title @text={{t 'actions.toggle-licensed-features'}} />
+              {{#each this.featureEdition.licensedFeatures as |feature|}}
+                <dd.Checkbox
+                  @value={{feature}}
+                  checked={{feature-flag feature}}
+                  {{on 'change' (fn this.toggleFeature feature)}}
+                >
+                  {{feature}}
+                </dd.Checkbox>
+
+              {{/each}}
+              <dd.Separator />
+              <dd.Title @text={{t 'actions.manage-db'}} />
+              <dd.Interactive
+                @icon='save'
+                @isLoading={{(is-loading)}}
+                {{on 'click' this.downloadDatabase}}
               >
-                {{edition}}
-              </dd.Radio>
-            {{/each}}
-            <dd.Separator />
+                {{t 'actions.download-db'}}
+              </dd.Interactive>
+              <dd.Interactive @icon='trash' {{on 'click' this.clearDatabase}}>
+                {{t 'actions.clear-db'}}
+              </dd.Interactive>
+            </Hds::Dropdown>
+          {{/if}}
 
-            <dd.Title @text={{t 'actions.toggle-licensed-features'}} />
-            {{#each this.featureEdition.licensedFeatures as |feature|}}
-              <dd.Checkbox
-                @value={{feature}}
-                checked={{feature-flag feature}}
-                {{on 'change' (fn this.toggleFeature feature)}}
-              >
-                {{feature}}
-              </dd.Checkbox>
-
-            {{/each}}
-            <dd.Separator />
-            <dd.Title @text={{t 'actions.manage-db'}} />
-            <dd.Interactive
-              @icon='save'
-              @isLoading={{(is-loading)}}
-              {{on 'click' this.downloadDatabase}}
+          {{#if this.session.username}}
+            <Hds::Dropdown
+              @enableCollisionDetection={{true}}
+              class='user-menu-dropdown'
+              data-test-side-nav-user-dropdown
+              as |dd|
             >
-              {{t 'actions.download-db'}}
-            </dd.Interactive>
-            <dd.Interactive @icon='trash' {{on 'click' this.clearDatabase}}>
-              {{t 'actions.clear-db'}}
-            </dd.Interactive>
-          </Hds::Dropdown>
-        {{/if}}
+              <dd.ToggleButton
+                @icon='user'
+                @text={{this.session.username}}
+                {{hds-tooltip this.session.username}}
+                class='user-menu-dropdown__toggle-button'
+              />
+              <dd.Title @text={{t 'titles.authenticated'}} />
+              <dd.Description @text={{this.session.username}} />
+              <dd.Separator />
 
-        {{#if this.session.username}}
-          <Hds::Dropdown
-            @enableCollisionDetection={{true}}
-            class='user-menu-dropdown'
-            data-test-side-nav-user-dropdown
-            as |dd|
-          >
-            <dd.ToggleButton
-              @icon='user'
-              @text={{this.session.username}}
-              {{hds-tooltip this.session.username}}
-              class='user-menu-dropdown__toggle-button'
-            />
-            <dd.Title @text={{t 'titles.authenticated'}} />
-            <dd.Description @text={{this.session.username}} />
-            <dd.Separator />
+              <dd.Interactive @route='account.change-password'>{{t
+                  'actions.change-password'
+                }}</dd.Interactive>
+              <dd.Separator />
 
-            <dd.Interactive @route='account.change-password'>{{t
-                'actions.change-password'
-              }}</dd.Interactive>
-            <dd.Separator />
+              <dd.Interactive {{on 'click' this.invalidateSession}}>{{t
+                  'actions.deauthenticate'
+                }}</dd.Interactive>
+            </Hds::Dropdown>
+          {{else}}
+            <Hds::Dropdown
+              @enableCollisionDetection={{true}}
+              data-test-side-nav-user-dropdown
+              as |dd|
+            >
+              <dd.ToggleIcon @icon='user' @text={{t 'titles.user-menu'}} />
+              <dd.Interactive @route='account.change-password'>{{t
+                  'actions.change-password'
+                }}</dd.Interactive>
+              <dd.Separator />
 
-            <dd.Interactive {{on 'click' this.invalidateSession}}>{{t
-                'actions.deauthenticate'
-              }}</dd.Interactive>
-            <dd.Separator />
-
-            <dd.Title @text={{t 'actions.toggle-color-theme'}} />
-            {{#each this.themes as |theme|}}
-              <dd.Radio
-                @value={{theme.value}}
-                checked={{eq this.session.data.theme theme.value}}
-                {{on 'change' (fn this.toggleTheme theme.value)}}
-              >
-                {{t (concat 'themes.' theme.label)}}
-              </dd.Radio>
-            {{/each}}
-          </Hds::Dropdown>
-        {{else}}
-          <Hds::Dropdown
-            @enableCollisionDetection={{true}}
-            data-test-side-nav-user-dropdown
-            as |dd|
-          >
-            <dd.ToggleIcon @icon='user' @text={{t 'titles.user-menu'}} />
-            <dd.Interactive @route='account.change-password'>{{t
-                'actions.change-password'
-              }}</dd.Interactive>
-            <dd.Separator />
-
-            <dd.Interactive {{on 'click' this.invalidateSession}}>{{t
-                'actions.deauthenticate'
-              }}</dd.Interactive>
-            <dd.Separator />
-
-            <dd.Title @text={{t 'actions.toggle-color-theme'}} />
-            {{#each this.themes as |theme|}}
-              <dd.Radio
-                @value={{theme.value}}
-                checked={{eq this.session.data.theme theme.value}}
-                {{on 'change' (fn this.toggleTheme theme.value)}}
-              >
-                {{t (concat 'themes.' theme.label)}}
-              </dd.Radio>
-            {{/each}}
-          </Hds::Dropdown>
+              <dd.Interactive {{on 'click' this.invalidateSession}}>{{t
+                  'actions.deauthenticate'
+                }}</dd.Interactive>
+            </Hds::Dropdown>
+          {{/if}}
         {{/if}}
       </div>
     </div>
