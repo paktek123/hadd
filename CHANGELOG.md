@@ -157,6 +157,7 @@ fork, which is independent of HashiCorp.
 * notifications: add a library that authenticates a Slack approve or deny button press (signature, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #929.
 * notifications: add a library that authenticates a Microsoft Teams outgoing-webhook approve or deny command (HMAC, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #930.
 * notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
+* guardrails: add `CompileWithStored`, so stored rules only add to the configured ones and unreadable stored rules return no set. Not wired; nothing is accepted or stored. Closes #932.
 
 ## 0.22.5 (2026/12/26)
 
