@@ -1,6 +1,6 @@
 # RFC: Approve or deny access requests from Slack and Microsoft Teams
 
-Status: Draft, awaiting independent security review
+Status: Draft, revised after an independent security review; the revision awaits review
 Tracking: epic #90, issue #935
 Implemented by: nothing yet. No endpoint, option or button exists or may be
 accepted until the enforcing code exists (see Rollout slicing).
@@ -15,7 +15,9 @@ maps the chat user to a hadd user, and applies the same rules as the API.
 The owner approved this on 2026-12-27 (recorded on epic #90). It replaces the
 earlier "no inbound approval callbacks or interactive buttons in v1" safeguard.
 The other safeguards for outbound notifications (`docs/notifier.md`) stand. The
-rest of this document is a proposal and is not the owner's decision.
+rest of this document is a proposal and is not the owner's decision. It includes
+the changes the independent security review of 2026-12-27 required (recorded on
+pull request #938).
 
 ## What changes in trust
 
@@ -74,12 +76,35 @@ The replay memory is per controller. A replay sent to another controller can
 only repeat the same decision by the same person, and the request state machine
 accepts one decision.
 
+## What an approver must see
+
+Today a notification carries the event kind, the request id, the scope id and a
+timestamp. That is not enough to approve: the approver would not know who is
+asking, for which targets or for how long.
+
+* Approving from chat is offered only with a message that shows the requester
+  id, every target id (or that it is all targets of the scope), the scope id and
+  the duration.
+* The message never carries the justification, names or grant strings. The
+  action is always `authorize-session` today, so it needs no field.
+* If the target list cannot be shown in full, the message has no Approve button:
+  only the request id and a link built from the operator's
+  `controller_address`.
+* Teams approvers type the command, so the Teams notification must carry the
+  same fields. A Teams callback refuses `approve` for a request whose
+  notification could not show them in full.
+* Deny may be offered with ids only.
+* These fields are added only to destinations that have a configured callback.
+  Other destinations are unchanged.
+
 ## Mapping chat users to hadd users
 
 * Only the controller configuration maps a (workspace or tenant, chat user id)
   pair to a hadd user id. Nothing the chat service sends, such as an email
   address, display name or handle, is used.
 * The mapping is one to one. A duplicate on either side is a configuration
+  error.
+* The reserved ids `u_anon`, `u_auth` and `u_recovery` are a configuration
   error.
 * An unknown workspace or user is refused. There is no default user and no
   automatic linking.
@@ -89,14 +114,23 @@ accepts one decision.
 The callback calls the same access request service as the API, as the mapped
 user, with that user's grants read at the time of the call:
 
-* an explicit `approve` grant on `type=access-request` at the request's scope;
-  wildcard grants do not count;
-* the approver must hold every requested grant;
+* to approve, an explicit `approve` grant on `type=access-request` at the
+  request's scope;
+* to deny, an explicit `deny` grant as well as the `approve` grant, as through
+  the API (the handler requires `deny`, and the service requires the approver
+  authority that `approve` gives);
+* wildcard grants do not count;
+* to approve, the approver must hold every requested grant;
 * no self-approval;
 * the request must be pending.
 
-A user who no longer exists or has been deactivated is refused. Approval grants
-the requested duration. If the grants cannot be read, the call is refused.
+A user who no longer exists is refused. Approval grants the requested duration.
+If the grants cannot be read, the call is refused.
+
+hadd does not yet store a deactivated state on users (`docs/rfc/scim.md`, order
+of work step 3). Until it does, removing the mapping or the grant is how chat
+approval is withdrawn. Once the state exists, the lookup must read it and refuse
+a deactivated user.
 
 ## Audit
 
@@ -126,18 +160,19 @@ does not say which check failed.
 | Decision with no audit record | Resisted (audit first) |
 | Chat workspace administrator acting as a mapped approver | **Not resisted** |
 | Stolen signing secret | **Not resisted** (rotate it; decisions are audited) |
-| Approver deciding without reading the request | **Not resisted** |
+| Approving without knowing who asks, for what or for how long | Resisted (no Approve without those ids) |
+| Approver deciding without reading the message | **Not resisted** |
+| Caller without the secret using up a callback's rate limit | **Not resisted** (chat decisions are blocked; the API stays available) |
 
-## Open questions for the security review
+## Review answers to the open questions
 
-1. Notifications carry only the event kind, ids and a timestamp, so an approver
-   must look the request up before deciding. May an interactive message also
-   show the requester id, target ids and duration? Recommendation: ids and
-   duration only, never the justification.
-2. Should a callback be able to approve at all for targets the operator marks as
-   sensitive? Recommendation: a later, separate option.
-3. Is a per-controller replay memory enough, or must it be shared in the
-   database?
+1. An approver must see the requester id, target ids, scope id and duration (see
+   "What an approver must see").
+2. A "sensitive target" option can come later. Until then an operator who needs
+   one must not configure callbacks.
+3. A per-controller replay memory is acceptable. The signed timestamp bounds a
+   replay to five minutes, a request takes one decision, and a replay carries
+   the same person and command.
 
 ## Rollout slicing
 
@@ -147,7 +182,9 @@ Nothing may be configurable before the code that enforces it exists.
 2. Libraries, not wired: Slack verification and parsing; Teams verification and
    parsing; chat user mapping.
 3. Library, not wired: the decision processor (mapping, grants, audit, service).
-4. After the independent security review: the endpoint and its configuration
+4. Notification fields: destinations with a configured callback show the ids and
+   duration above. This merges before any way to approve from chat.
+5. After the independent security review: the endpoint and its configuration
    stanza together, rejected as "not yet supported" until then.
-5. Slack buttons on notifications, only for destinations with a working
+6. Slack buttons on notifications, only for destinations with a working
    callback; `docs/notifier.md`.
