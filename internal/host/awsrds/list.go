@@ -70,7 +70,7 @@ func clusters(ctx context.Context, api API) ([]resource, error) {
 
 // ListHosts returns the resources that match at least one set.
 func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*plgpb.ListHostsResponse, error) {
-	s, err := parseSettings(req.GetCatalog().GetAttributes(), req.GetPersisted().GetSecrets())
+	s, err := parseSettings(req.GetCatalog().GetScopeId(), req.GetCatalog().GetAttributes(), req.GetPersisted().GetSecrets())
 	if err != nil {
 		return nil, err
 	}

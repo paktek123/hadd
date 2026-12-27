@@ -144,7 +144,7 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
 * docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
-* host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
+* host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role, with an external id derived from the project that the role's trust policy must require, or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
 
 ## 0.22.5 (2026/12/26)
 

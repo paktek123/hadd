@@ -17,7 +17,6 @@ It calls two actions, so the role or user needs only:
 | --- | --- |
 | `region` | Required. |
 | `role_arn` | IAM role to assume. Preferred. |
-| `role_external_id` | External id for the role. Needs `role_arn`. |
 
 | Secret | Meaning |
 | --- | --- |
@@ -25,14 +24,49 @@ It calls two actions, so the role or user needs only:
 
 A catalog needs `role_arn` or static keys. With a role and no keys, the role is
 assumed using the credentials of the controller or worker that runs the plugin.
-Anyone who may create host catalogs can then name any role that trusts those
-credentials, so keep that trust narrow and require an external id. Keys are not
-rotated by the plugin.
+Keys are not rotated by the plugin.
 
 ```sh
-boundary host-catalogs create plugin -scope-id <project> -plugin-name awsrds \
+boundary host-catalogs create plugin -scope-id p_1234567890 -plugin-name awsrds \
   -attr region=eu-west-1 -attr role_arn=arn:aws:iam::123456789012:role/rds-list
 ```
+
+## The role
+
+The plugin assumes a role with the external id `hadd:` followed by the id of
+the catalog's project, such as `hadd:p_1234567890`. It cannot be set or
+changed by whoever creates the catalog.
+
+**The trust policy of the role must require that external id.** The plugin
+sends it, but only AWS can check it: a role whose trust policy has no such
+condition can be assumed from a catalog in any project.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::111111111111:role/hadd-controller" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": { "sts:ExternalId": "hadd:p_1234567890" }
+      }
+    }
+  ]
+}
+```
+
+`Principal` is the identity of the controller or worker that runs the plugin,
+or the user of the static keys. Use `StringEquals` with whole values; a
+wildcard such as `hadd:*` admits every project. For several projects, list each
+id.
+
+**Give the role the two RDS actions above and nothing else.** The separate
+`aws` host and storage plugins let a catalog or bucket creator choose any
+external id, including this one, and use the same controller or worker
+credentials. The external id does not stop them. A role that holds only these
+two actions is of no use to those plugins.
 
 ## Host sets
 

@@ -5,6 +5,10 @@
 // instances and clusters. It calls only rds:DescribeDBInstances and
 // rds:DescribeDBClusters.
 //
+// A role is always assumed with an external id made from the id of the
+// catalog's project, which the caller cannot choose, so the trust policy of a
+// role can be limited to one project.
+//
 // It fails closed: unknown attributes are refused, a catalog needs a role to
 // assume or static keys, and a listing that cannot be completed returns an
 // error rather than a partial list. Errors never carry credentials or the text
@@ -31,9 +35,11 @@ import (
 )
 
 const (
-	attrRegion     = "region"
-	attrRoleArn    = "role_arn"
-	attrExternalId = "role_external_id"
+	attrRegion  = "region"
+	attrRoleArn = "role_arn"
+
+	// externalIdPrefix and the project id make up the external id.
+	externalIdPrefix = "hadd:"
 
 	secretKeyId  = "access_key_id"
 	secretAccess = "secret_access_key"
@@ -50,9 +56,9 @@ const (
 )
 
 var (
-	regionRe     = regexp.MustCompile(`^[a-z]{2}(-gov|-iso[a-z]?)?-[a-z]+-[0-9]$`)
-	roleRe       = regexp.MustCompile(`^arn:aws[a-z-]*:iam::[0-9]{12}:role/[\w+=,.@/-]{1,512}$`)
-	externalIdRe = regexp.MustCompile(`^[\w+=,.@:/-]{2,}$`)
+	regionRe  = regexp.MustCompile(`^[a-z]{2}(-gov|-iso[a-z]?)?-[a-z]+-[0-9]$`)
+	roleRe    = regexp.MustCompile(`^arn:aws[a-z-]*:iam::[0-9]{12}:role/[\w+=,.@/-]{1,512}$`)
+	projectRe = regexp.MustCompile(`^p_[0-9A-Za-z]{1,64}$`)
 )
 
 // API is the part of the RDS client the plugin uses.
@@ -74,12 +80,15 @@ type Plugin struct {
 }
 
 // New returns the plugin.
-func New() *Plugin { return &Plugin{client: newClient} }
+func New() *Plugin {
+	return &Plugin{client: func(ctx context.Context, s settings) (API, error) { return newClient(ctx, s) }}
+}
 
 var _ plgpb.HostPluginServiceServer = (*Plugin)(nil)
 
-func newClient(ctx context.Context, s settings) (API, error) {
-	opts := []func(*config.LoadOptions) error{config.WithRegion(s.region)}
+// newClient makes the RDS client. extra is used by tests.
+func newClient(ctx context.Context, s settings, extra ...func(*config.LoadOptions) error) (API, error) {
+	opts := append([]func(*config.LoadOptions) error{config.WithRegion(s.region)}, extra...)
 	if s.keyId != "" {
 		opts = append(opts, config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(s.keyId, s.secret, "")))
 	}
@@ -94,9 +103,7 @@ func newClient(ctx context.Context, s settings) (API, error) {
 	if s.roleArn != "" {
 		cfg.Credentials = aws.NewCredentialsCache(stscreds.NewAssumeRoleProvider(sts.NewFromConfig(cfg), s.roleArn,
 			func(o *stscreds.AssumeRoleOptions) {
-				if s.externalId != "" {
-					o.ExternalID = aws.String(s.externalId)
-				}
+				o.ExternalID = aws.String(s.externalId)
 			}))
 	}
 	return rds.NewFromConfig(cfg), nil
@@ -120,9 +127,11 @@ func stringFields(s *structpb.Struct, what string, names ...string) (map[string]
 	return out, nil
 }
 
-func parseSettings(attrs, secrets *structpb.Struct) (settings, error) {
+// parseSettings reads a catalog's values. projectId is the scope id hadd sets
+// on the catalog, never a value from its attributes.
+func parseSettings(projectId string, attrs, secrets *structpb.Struct) (settings, error) {
 	var s settings
-	a, err := stringFields(attrs, "attribute", attrRegion, attrRoleArn, attrExternalId)
+	a, err := stringFields(attrs, "attribute", attrRegion, attrRoleArn)
 	if err != nil {
 		return s, err
 	}
@@ -131,7 +140,7 @@ func parseSettings(attrs, secrets *structpb.Struct) (settings, error) {
 		return s, err
 	}
 	s = settings{
-		region: a[attrRegion], roleArn: a[attrRoleArn], externalId: a[attrExternalId],
+		region: a[attrRegion], roleArn: a[attrRoleArn],
 		keyId: sec[secretKeyId], secret: sec[secretAccess],
 	}
 	switch {
@@ -139,12 +148,15 @@ func parseSettings(attrs, secrets *structpb.Struct) (settings, error) {
 		return s, invalid("a valid region is required")
 	case s.roleArn != "" && !roleRe.MatchString(s.roleArn):
 		return s, invalid("role_arn is not an IAM role ARN")
-	case s.externalId != "" && (s.roleArn == "" || len(s.externalId) > 1224 || !externalIdRe.MatchString(s.externalId)):
-		return s, invalid("role_external_id is invalid or has no role_arn")
+	case s.roleArn != "" && !projectRe.MatchString(projectId):
+		return s, invalid("a role can only be assumed for a catalog in a project")
 	case (s.keyId == "") != (s.secret == ""):
 		return s, invalid("access_key_id and secret_access_key must be set together")
 	case s.roleArn == "" && s.keyId == "":
 		return s, invalid("role_arn or static access keys are required")
+	}
+	if s.roleArn != "" {
+		s.externalId = externalIdPrefix + projectId
 	}
 	return s, nil
 }
@@ -164,7 +176,7 @@ func persisted(s settings) (*plgpb.HostCatalogPersisted, error) {
 
 // OnCreateCatalog validates a new catalog and returns the secrets to store.
 func (p *Plugin) OnCreateCatalog(_ context.Context, req *plgpb.OnCreateCatalogRequest) (*plgpb.OnCreateCatalogResponse, error) {
-	s, err := parseSettings(req.GetCatalog().GetAttributes(), req.GetCatalog().GetSecrets())
+	s, err := parseSettings(req.GetCatalog().GetScopeId(), req.GetCatalog().GetAttributes(), req.GetCatalog().GetSecrets())
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +194,7 @@ func (p *Plugin) OnUpdateCatalog(_ context.Context, req *plgpb.OnUpdateCatalogRe
 	if secrets == nil {
 		secrets = req.GetPersisted().GetSecrets()
 	}
-	s, err := parseSettings(req.GetNewCatalog().GetAttributes(), secrets)
+	s, err := parseSettings(req.GetNewCatalog().GetScopeId(), req.GetNewCatalog().GetAttributes(), secrets)
 	if err != nil {
 		return nil, err
 	}

@@ -6,9 +6,13 @@ package awsrds
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/rds"
 	"github.com/aws/aws-sdk-go-v2/service/rds/types"
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/hostcatalogs"
@@ -57,7 +61,7 @@ func obj(t *testing.T, m map[string]any) *structpb.Struct {
 }
 
 func catalog(t *testing.T, attrs, secrets map[string]any) *hostcatalogs.HostCatalog {
-	c := &hostcatalogs.HostCatalog{Attrs: &hostcatalogs.HostCatalog_Attributes{Attributes: obj(t, attrs)}}
+	c := &hostcatalogs.HostCatalog{ScopeId: "p_1234567890", Attrs: &hostcatalogs.HostCatalog_Attributes{Attributes: obj(t, attrs)}}
 	if secrets != nil {
 		c.Secrets = obj(t, secrets)
 	}
@@ -106,11 +110,63 @@ func TestCatalog(t *testing.T) {
 		"unknown attribute":  catalog(t, map[string]any{"region": "eu-west-1", "endpoint_url": "http://evil.test"}, keys),
 		"half a key":         catalog(t, role, map[string]any{"access_key_id": "AKIAFAKE"}),
 		"unknown secret":     catalog(t, role, map[string]any{"session_token": "fake"}),
-		"external id alone":  catalog(t, map[string]any{"region": "eu-west-1", "role_external_id": "abc"}, keys),
+		"chosen external id": catalog(t, map[string]any{"region": "eu-west-1", "role_arn": role["role_arn"], "role_external_id": "hadd:p_other00000"}, nil),
 	} {
 		_, err := p.OnCreateCatalog(ctx, &plgpb.OnCreateCatalogRequest{Catalog: c})
 		assert.Equal(t, codes.InvalidArgument, status.Code(err), name)
 	}
+}
+
+// The external id comes from the project hadd put the catalog in.
+func TestExternalId(t *testing.T) {
+	t.Parallel()
+	s, err := parseSettings("p_teamB00000", obj(t, role), nil)
+	require.NoError(t, err)
+	assert.Equal(t, "hadd:p_teamB00000", s.externalId)
+
+	for _, scope := range []string{"", "global", "o_1234567890", "p_", "p_a b"} {
+		_, err := parseSettings(scope, obj(t, role), nil)
+		assert.Equal(t, codes.InvalidArgument, status.Code(err), scope)
+	}
+
+	var used []string
+	p := &Plugin{client: func(_ context.Context, s settings) (API, error) {
+		used = append(used, s.externalId)
+		return fakeAPI{}, nil
+	}}
+	c := catalog(t, role, nil)
+	c.ScopeId = "p_teamA00000"
+	_, err = p.ListHosts(context.Background(), &plgpb.ListHostsRequest{
+		Catalog: c, Sets: []*hostsets.HostSet{set(t, "all", map[string]any{})},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"hadd:p_teamA00000"}, used)
+}
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (f transport) Do(r *http.Request) (*http.Response, error) { return f(r) }
+
+// The AssumeRole request on the wire carries the external id.
+func TestAssumeRoleRequest(t *testing.T) {
+	t.Parallel()
+	var sent url.Values
+	stop := errors.New("stop")
+	api, err := newClient(context.Background(), settings{
+		region: "eu-west-1", keyId: "AKIAFAKE", secret: "fake-secret",
+		roleArn: "arn:aws:iam::123456789012:role/rds-list", externalId: "hadd:p_1234567890",
+	}, config.WithRetryMaxAttempts(1), config.WithHTTPClient(transport(func(r *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		sent, err = url.ParseQuery(string(body))
+		require.NoError(t, err)
+		return nil, stop
+	})))
+	require.NoError(t, err)
+	_, err = api.DescribeDBInstances(context.Background(), &rds.DescribeDBInstancesInput{})
+	require.Error(t, err)
+	assert.Equal(t, "AssumeRole", sent.Get("Action"))
+	assert.Equal(t, "hadd:p_1234567890", sent.Get("ExternalId"))
 }
 
 func TestSetFilters(t *testing.T) {
