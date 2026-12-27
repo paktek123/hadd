@@ -144,6 +144,10 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
 * docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
+* ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
+* ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
+* feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
+* database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
 * feat: the reverse proxy that serves a connection of an `http` target session: it refuses browser-forged requests, injects the credential, verifies the application, keeps cookies apart and audits every request. It refuses `TRACE`, which would show the user the injected credential, and rewrites `Origin` to the application's own only after the browser checks pass. It is not registered with the worker yet. Refs #68.
 
 ## 0.22.5 (2026/12/26)

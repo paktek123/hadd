@@ -1,6 +1,10 @@
 # Where the hadd web UI source lives
 
-Tracking: #670. Status: proposal. The owner or the technical PM decides.
+Tracking: #670. Status: decided by the owner on 2026-12-27: option B, in the
+directory `hadd-ui/`. The facts and options below describe the state before
+that. Release workflows in `.github/` still fetch the upstream UI, and changing
+them needs a person. Upstream names and logos must be replaced before the first
+release built from `hadd-ui/`.
 
 ## Facts
 
