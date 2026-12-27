@@ -33,8 +33,10 @@ files in:
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
+- `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/auth/saml`
@@ -45,6 +47,7 @@ files in:
 - `internal/event/httpsink`
 - `internal/event/sinkqueue`
 - `internal/event/netsink`
+- `internal/daemon/worker/proxy/httpproxy/guard`
 - `internal/event/otlpjson`
 - in `internal/event`: `sink_network_config*.go`; in `internal/cmd/config`: `sink_network*.go`
 - `internal/daemon/worker/recording/{finalize,scratch,upload,bsrfs}`
