@@ -114,6 +114,7 @@ fork, which is independent of HashiCorp.
 * feat: database storage for TOTP second factors of password accounts, with encrypted secrets, attempt lockout and single use codes. Password login does not use it yet. Login challenge tokens containing line breaks are refused, so a token has one spelling. Refs #50.
 * feat: database storage for SCIM provisioning sources, their hashed bearer tokens and the users and groups each manages. No SCIM endpoint exists yet. Refs #40.
 * event sinks: Splunk HEC requests set the `time` field from the event, so Splunk records when the event happened rather than when the batch arrived.
+* database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
 
 ## 0.22.5 (2026/12/26)
 
