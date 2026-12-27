@@ -26,11 +26,13 @@ files in:
 - `internal/masking`
 - `internal/guardrails`
 - `internal/dbaudit`
+- `internal/daemon/worker/proxy/mysql`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
+- `internal/daemon/worker/proxy/rdp`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/auth/mfa`
