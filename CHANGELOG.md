@@ -116,6 +116,7 @@ fork, which is independent of HashiCorp.
 * event sinks: Splunk HEC requests set the `time` field from the event, so Splunk records when the event happened rather than when the batch arrived.
 * The ssh session input can carry a signed user certificate with the injected private key. Credential injection on ssh targets still cannot be configured. Refs #8.
 * feat: database listing and filtering of the users and groups a SCIM source manages. No SCIM endpoint exists yet. Refs #40.
+* feat: database operations to list and delete SCIM sources and list their tokens. No API or CLI manages them yet. Refs #40.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
