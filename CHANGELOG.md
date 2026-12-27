@@ -135,6 +135,7 @@ fork, which is independent of HashiCorp.
 * SSH credential injection: end-to-end test from the controller session input to the upstream server (#792).
 * `hadd targets create` and `update kubernetes` accept `-kube-ca-certificate` and `-kube-tls-server-name`, which a target needs before anyone can connect to it (#910).
 * SSH credential injection: a stored SSH certificate credential is carried to the worker with its private key. ssh targets still do not accept injected credentials (#912).
+* AI analyzer library: every triggered evaluation is audited with ids only, and a statement that cannot be recorded is blocked. Nothing uses the analyzer yet (#914).
 
 ## 0.22.5 (2026/12/26)
 
