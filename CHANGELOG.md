@@ -192,6 +192,7 @@ fork, which is independent of HashiCorp.
 * web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
 * feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
 * ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
 
 ## 0.22.5 (2026/12/26)
 
