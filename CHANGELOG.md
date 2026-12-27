@@ -181,6 +181,7 @@ fork, which is independent of HashiCorp.
 * feat: the reverse proxy that serves a connection of an `http` target session: it refuses browser-forged requests, injects the credential, verifies the application, keeps cookies apart and audits every request. It refuses `TRACE`, which would show the user the injected credential, and rewrites `Origin` to the application's own only after the browser checks pass. It is not registered with the worker yet. Refs #68.
 * feat: the SSH worker proxy can copy the masked terminal output of a session to observers without ever delaying the session. The worker does not enable it yet: nothing can observe a session. Refs #72.
 * feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
+* runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
 * feat: `hadd authenticate password` prompts for the second factor. Refs #52.
 
 ## 0.22.5 (2026/12/26)
