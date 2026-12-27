@@ -46,6 +46,10 @@ func NewLookupSessionBucketLookup(fetch SessionLookupFunc) SessionBucketLookup {
 			BucketPrefix:    rb.GetBucketPrefix(),
 			StoragePluginId: rb.GetStoragePluginId(),
 			Secret:          secret,
+
+			SessionId:         sessionId,
+			StoragePluginName: rb.GetStoragePluginName(),
+			Attributes:        rb.GetBucketAttributes(),
 		}, nil
 	}
 }

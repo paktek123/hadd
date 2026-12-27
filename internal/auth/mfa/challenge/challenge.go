@@ -58,6 +58,11 @@ func Issue(key []byte, authMethodId, accountId string, now time.Time) (string, e
 // authMethodId. The token can be presented again until it expires, so the
 // second factor itself must be single use.
 func Verify(key []byte, token, authMethodId string, now time.Time) (Claims, error) {
+	// The base64 decoder skips CR and LF, even in strict mode, so they would
+	// give a second spelling of a token that callers tell apart by digest.
+	if strings.ContainsAny(token, "\r\n") {
+		return Claims{}, ErrInvalid
+	}
 	if len(key) < minKeyLength || len(token) > maxTokenLen || authMethodId == "" {
 		return Claims{}, ErrInvalid
 	}

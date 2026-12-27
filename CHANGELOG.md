@@ -104,6 +104,16 @@ fork, which is independent of HashiCorp.
 * docs: an RFC proposes SAML authentication: SP initiated flow, signature policy, replay and signature wrapping defences and attribute mapping. Refs #46.
 * kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
 * The controller can put the injected credential of an ssh session into the worker session input, encrypted to that worker. Credential injection on ssh targets still cannot be configured. Refs #5.
+* The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
+* The AI analyzer library can now decide the action for a statement, failing closed when it can not be classified. It is not used by any session yet. Refs #252.
+* An ssh session keeps the host key policy its target had when the session was authorized. Refs #876.
+* feat: library writing SCIM User and Group resources. No SCIM endpoint exists yet. Refs #40.
+* feat: handlers for the SCIM ResourceTypes and Schemas documents. They are not mounted: no SCIM endpoint exists yet. Refs #40.
+* feat: library refusing SAML responses with the shapes signature wrapping relies on, before verification. No SAML auth method exists yet. Refs #45.
+* security: the SAML libraries refuse an assertion without bearer subject confirmation or without a persistent NameID. No SAML auth method exists yet. Refs #45.
+* feat: database storage for TOTP second factors of password accounts, with encrypted secrets, attempt lockout and single use codes. Password login does not use it yet. Login challenge tokens containing line breaks are refused, so a token has one spelling. Refs #50.
+* feat: database storage for SCIM provisioning sources, their hashed bearer tokens and the users and groups each manages. No SCIM endpoint exists yet. Refs #40.
+* event sinks: Splunk HEC requests set the `time` field from the event, so Splunk records when the event happened rather than when the batch arrived.
 * The ssh session input can carry a signed user certificate with the injected private key. Credential injection on ssh targets still cannot be configured. Refs #8.
 
 ## 0.22.5 (2026/12/26)
