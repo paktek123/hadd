@@ -147,6 +147,7 @@ fork, which is independent of HashiCorp.
 * ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
 * feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
+* database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
 * ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
 
 ## 0.22.5 (2026/12/26)
