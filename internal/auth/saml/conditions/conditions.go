@@ -20,6 +20,9 @@ const (
 	maxLifetime = time.Hour
 )
 
+// bearer is the only subject confirmation method accepted.
+const bearer = "urn:oasis:names:tc:SAML:2.0:cm:bearer"
+
 // Errors returned by Check, in the order the conditions are checked.
 var (
 	ErrIssuer       = errors.New("saml: assertion issuer does not match")
@@ -27,11 +30,15 @@ var (
 	ErrRecipient    = errors.New("saml: assertion recipient does not match")
 	ErrInResponseTo = errors.New("saml: assertion does not answer our request")
 	ErrTime         = errors.New("saml: assertion is not valid at this time")
+	ErrConfirmation = errors.New("saml: assertion subject is not confirmed by bearer")
 )
 
 // Assertion holds the values read from a verified assertion.
 type Assertion struct {
 	Issuer string
+	// ConfirmationMethod is the Method of the SubjectConfirmation whose data
+	// gives Recipient, InResponseTo and NotOnOrAfter.
+	ConfirmationMethod string
 	// AudienceRestrictions has one entry per AudienceRestriction element.
 	AudienceRestrictions [][]string
 	Recipient            string
@@ -53,6 +60,9 @@ type Expected struct {
 func Check(a Assertion, want Expected, now time.Time) error {
 	if want.Issuer == "" || a.Issuer != want.Issuer {
 		return ErrIssuer
+	}
+	if a.ConfirmationMethod != bearer {
+		return ErrConfirmation
 	}
 	// Every restriction must name us (SAML core 2.5.1.4), and there must be one.
 	if want.Audience == "" || len(a.AudienceRestrictions) == 0 {
