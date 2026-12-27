@@ -220,3 +220,18 @@ func TestLogin_cancelled(t *testing.T) {
 	_, err := Login(ctx, conn, Config{User: "app", Password: testPassword})
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
+
+func TestLogin_RefusedParameters(t *testing.T) {
+	t.Parallel()
+	for _, params := range []map[string]string{
+		{"user": "other"},
+		{"Database": "other"},
+		{"replication": "true"},
+		{"options": "-c role=admin"},
+		{"": "x"},
+		{"application_name": "a\x00user\x00other"},
+	} {
+		err := Config{User: "u", Password: "p", Parameters: params}.validate()
+		assert.ErrorIs(t, err, ErrRefused, params)
+	}
+}
