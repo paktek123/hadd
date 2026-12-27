@@ -39,12 +39,19 @@ func ChangeMembers(ctx context.Context, store *scimstore.Repository, groups *iam
 	case err != nil:
 		return errors.Wrap(ctx, err, op)
 	}
-	group, current, err := groups.LookupGroup(ctx, groupId)
+	group, _, err := groups.LookupGroup(ctx, groupId)
 	if err != nil {
 		return errors.Wrap(ctx, err, op)
 	}
 	if group == nil {
 		return ErrNotManaged
+	}
+	// Every member, without the list limit LookupGroup applies: a member left
+	// out here would be removed by SetGroupMembers below. Listed after the
+	// version is read, so a change in between is caught.
+	current, err := groups.ListGroupMembers(ctx, groupId, iam.WithLimit(-1))
+	if err != nil {
+		return errors.Wrap(ctx, err, op)
 	}
 
 	known := map[string]bool{}
