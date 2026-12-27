@@ -175,6 +175,7 @@ fork, which is independent of HashiCorp.
 * docs: the live session observation and moderated sessions design is approved. Note for the release that adds them: grants with `actions=*` on sessions will include `observe` and `moderate`. Refs #71.
 * feat: SAML assertion signature verification with gosaml2 and goxmldsig. SAML login is not available. Refs #45.
 * RDP proxy: a library for Network Level Authentication from the worker to an RDP server, CredSSP with NTLMv2, using the injected credential. The password is sent only over verified TLS and after the server has proved itself, and CredSSP versions below 5 are refused. NTLMv2 is weaker than Kerberos, and servers or accounts that forbid NTLM cannot be used (`internal/daemon/worker/proxy/rdp/nla`). Nothing calls it yet. Refs #37.
+* docs: a user guide for kubernetes targets (#339).
 
 ## 0.22.5 (2026/12/26)
 
