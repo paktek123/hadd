@@ -52,10 +52,11 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 		return nil, nil, fmt.Errorf("creating known_hosts file: %w", err)
 	}
 	name := f.Name()
-	cleanup = func() { _ = os.Remove(name) }
+	// Not the named result: an error return sets that to nil before the defer.
+	remove := func() { _ = os.Remove(name) }
 	defer func() {
 		if retErr != nil {
-			cleanup()
+			remove()
 		}
 	}()
 	if _, err := f.WriteString(line); err != nil {
@@ -73,7 +74,7 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 		knownHosts,
 		"HostKeyAlias=" + hostAlias,
 		"StrictHostKeyChecking=yes",
-	}, cleanup, nil
+	}, remove, nil
 }
 
 // knownHostsLine returns the known_hosts line that pins one ed25519 public key,

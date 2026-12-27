@@ -75,3 +75,25 @@ func TestKnownHostsFilesUnderPathWithSpace(t *testing.T) {
 	assert.Contains(t, opts[0], `a b`)
 	assert.True(t, strings.HasSuffix(opts[0], `"`))
 }
+
+// A temporary directory ssh can not be told about is an error, and no file is
+// left in it.
+func TestKnownHostsFilesUnderRefusedPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the directory name is not valid on Windows")
+	}
+	dir := filepath.Join(t.TempDir(), "${x}")
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	t.Setenv("TMPDIR", dir)
+
+	_, cleanup, err := writeKnownHosts("hadd-session-1", testAuthorizedKey(t))
+	require.Error(t, err)
+	assert.Nil(t, cleanup)
+
+	_, err = newPinnedHostKeys("hadd-session-1")
+	require.Error(t, err)
+
+	left, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Empty(t, left)
+}
