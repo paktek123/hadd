@@ -131,6 +131,7 @@ fork, which is independent of HashiCorp.
 * feat: database storage for outstanding SAML requests and used assertions, shared by all controllers. SAML login is not available. Refs #45.
 * security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
 * security: cookie and redirect rewriting for the `http` target proxy. Cookies are named per target, so the cookie of one application never reaches another, and redirects to the application stay on the local listener. Nothing calls it yet. Refs #68.
+* feat: the upstream side of the `http` target proxy: verified TLS with no way to skip it, and injection of a Basic or Bearer credential that is never sent over plain http. Nothing calls it yet. Refs #68.
 
 ## 0.22.5 (2026/12/26)
 

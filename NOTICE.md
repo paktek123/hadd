@@ -33,6 +33,7 @@ files in:
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
+- `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
