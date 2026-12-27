@@ -46,6 +46,10 @@ func NewOTLP(cfg *event.OTLPSinkTypeConfig, deps Deps) (*Sink, error) {
 	if batch == 0 {
 		batch = BatchSize
 	}
+	prefixes, err := parseCIDRs(cfg.AllowPrivateCIDRs)
+	if err != nil {
+		return nil, err
+	}
 	roots := deps.RootCAs
 	if cfg.CAFile != "" {
 		pool, err := loadCAFile(cfg.CAFile)
@@ -55,11 +59,12 @@ func NewOTLP(cfg *event.OTLPSinkTypeConfig, deps Deps) (*Sink, error) {
 		roots = pool
 	}
 	s, err := otlpsink.New(otlpsink.Config{
-		URL:      cfg.URL,
-		Headers:  headers,
-		Timeout:  timeout,
-		RootCAs:  roots,
-		Resolver: deps.Resolver,
+		URL:          cfg.URL,
+		Headers:      headers,
+		Timeout:      timeout,
+		RootCAs:      roots,
+		Resolver:     deps.Resolver,
+		AllowedCIDRs: prefixes,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: otlp transport", ErrBuild)

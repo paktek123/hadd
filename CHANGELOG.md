@@ -94,6 +94,16 @@ fork, which is independent of HashiCorp.
 * feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
 * event sinks: the `syslog` block accepts `server_name` (TLS only), the name verified in the collector certificate, for collectors reached by address. Certificate verification stays on.
 * feat: library deciding whether a second factor is recent enough for a sensitive action. No target can require MFA yet. Refs #50.
+* event sinks: syslog messages carry the event type as MSGID and a severity that follows it (`error` for error events, `notice` for audit events) instead of `info` and `event` for everything. Non-JSON formats are unchanged.
+* event sinks: the `otlp` block accepts `allow_private_cidrs`, as `http` and `syslog` already do, so a collector on a private network can be used. Private destinations are still refused by default and wildcard prefixes are rejected.
+* feat: `hadd connect clickhouse` authorizes a session and starts `clickhouse-client` against it. A brokered password is passed in `CLICKHOUSE_PASSWORD`, never on the command line. ([issue #800](https://github.com/paktek123/hadd/issues/800))
+* docs: an RFC proposes the `http` target type: a local listener, a worker reverse proxy with verified upstream TLS, credential injection and per request audit events. Refs #66.
+* docs: an RFC proposes live session observation and moderated sessions: the stream path, `observe` and `moderate` grants and the moderator requirement. Refs #71.
+* docs: an RFC proposes SCIM provisioning: the mapping to users and groups, deactivation, bearer tokens and error rules. Refs #41.
+* docs: an RFC proposes TOTP multi-factor authentication: storage, enrolment, the challenge in the authenticate flow and lockout. Refs #51.
+* docs: an RFC proposes SAML authentication: SP initiated flow, signature policy, replay and signature wrapping defences and attribute mapping. Refs #46.
+* kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
+* The controller can put the injected credential of an ssh session into the worker session input, encrypted to that worker. Credential injection on ssh targets still cannot be configured. Refs #5.
 * The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
 
 ## 0.22.5 (2026/12/26)

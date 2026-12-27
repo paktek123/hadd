@@ -772,6 +772,13 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		return nil, db.NoRowsAffected, err
 	}
 
+	// Only a subtype with stored TLS trust material may have it updated.
+	trust, hasTLSTrust := target.(tlsTrustHolder)
+	var caCertificate, tlsServerName string
+	if hasTLSTrust {
+		caCertificate, tlsServerName = trust.GetCaCertificate(), trust.GetTlsServerName()
+	}
+
 	for _, f := range fieldMaskPaths {
 		switch {
 		case strings.EqualFold("name", f):
@@ -786,6 +793,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("address", f):
 		case strings.EqualFold("storagebucketid", f):
 		case strings.EqualFold("enablesessionrecording", f):
+		case strings.EqualFold("cacertificate", f) && hasTLSTrust:
+		case strings.EqualFold("tlsservername", f) && hasTLSTrust:
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -806,6 +815,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"Address":                target.GetAddress(),
 			"StorageBucketId":        target.GetStorageBucketId(),
 			"EnableSessionRecording": target.GetEnableSessionRecording(),
+			"CaCertificate":          caCertificate,
+			"TlsServerName":          tlsServerName,
 		},
 		fieldMaskPaths,
 		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording"},
