@@ -27,7 +27,7 @@ titles:
   actions: Actions
   documentation: Documentation
   abandon-confirm: Discard unsaved changes?
-  welcome-to-boundary: Welcome to Boundary
+  welcome-to-boundary: Welcome to hadd
   label: Label
   value: Value
   no-results: No Results
@@ -84,27 +84,27 @@ onboarding:
       target-port: Default Port
       target-setup-info: We’ll set up scopes for you
     descriptions:
-      setup-first-target: In Boundary, a “target” defines a server that your users will connect to. We can help you set up your first target for proof-of-concept testing, or you can skip this step if you don’t want to do it right now.
+      setup-first-target: In hadd, a “target” defines a server that your users will connect to. We can help you set up your first target for proof-of-concept testing, or you can skip this step if you don’t want to do it right now.
       target-address: Host name or IP address.
       target-port: The default port on which to connect.
       target-setup-info: Targets live in projects, and projects live in orgs. We will create these example scopes for you but they can be edited or deleted later.
   success:
     titles:
       connect: Connect to your target
-      desktop: Using Boundary Desktop
+      desktop: Using hadd Desktop
       developers: Developers
       controller: Controller URL
       creation-success: We have created your scopes and target
     descriptions:
-      download: Download the Boundary Desktop app to browse and connect to targets (available for Windows, Mac, and Linux)
-      developers: You can also connect to targets using the Boundary CLI or API.
-      controller: Use this URL to sign in to Boundary
-      role: You can now connect to the target with the Boundary Desktop app, command-line (CLI) or API. Boundary grants access to resources based on roles, and we have added you to the `demo` role to give you access to this target. Make sure to add this role to any new users if you want them to access it too.
+      download: Download the hadd Desktop app to browse and connect to targets (available for Windows, Mac, and Linux)
+      developers: You can also connect to targets using the hadd CLI or API.
+      controller: Use this URL to sign in to hadd
+      role: You can now connect to the target with the hadd Desktop app, command-line (CLI) or API. hadd grants access to resources based on roles, and we have added you to the `demo` role to give you access to this target. Make sure to add this role to any new users if you want them to access it too.
     links:
-      install: Install the Boundary Desktop app
-      learn: Learn about Boundary Desktop app
-      cli: Learn about Boundary command-line (CLI)
-      api: Learn about Boundary API
+      install: Install the hadd Desktop app
+      learn: Learn about hadd Desktop app
+      cli: Learn about hadd command-line (CLI)
+      api: Learn about hadd API
 unsupported-controller:
   title: Unsupported controller version
   description:
@@ -120,7 +120,7 @@ settings:
   cli: CLI
   cache-daemon: Cache Daemon
   client-agent:
-    title: Boundary Client Agent
+    title: hadd Client Agent
     description: Required to use Transparent Sessions
   client: Client
   version: Version
@@ -130,7 +130,7 @@ settings:
   self-managed: Self-managed
   server:
     title: Server
-    description: Boundary connects you to targets using this server managed by your organization.
+    description: hadd connects you to targets using this server managed by your organization.
   logs:
     title: Logs
     logging-level: Logging level
@@ -145,7 +145,7 @@ settings:
     client-agent: There may be a problem with the client agent
   preferred-clients:
     title: Preferred Clients
-    description: Select the applications for Boundary to use when opening these target types.
+    description: Select the applications for hadd to use when opening these target types.
     table:
       header:
         protocol: Protocol
