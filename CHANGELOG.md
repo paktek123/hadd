@@ -97,6 +97,7 @@ fork, which is independent of HashiCorp.
 * event sinks: syslog messages carry the event type as MSGID and a severity that follows it (`error` for error events, `notice` for audit events) instead of `info` and `event` for everything. Non-JSON formats are unchanged.
 * event sinks: the `otlp` block accepts `allow_private_cidrs`, as `http` and `syslog` already do, so a collector on a private network can be used. Private destinations are still refused by default and wildcard prefixes are rejected.
 * feat: `hadd connect clickhouse` authorizes a session and starts `clickhouse-client` against it. A brokered password is passed in `CLICKHOUSE_PASSWORD`, never on the command line. ([issue #800](https://github.com/paktek123/hadd/issues/800))
+* docs: an RFC proposes the `http` target type: a local listener, a worker reverse proxy with verified upstream TLS, credential injection and per request audit events. Refs #66.
 
 ## 0.22.5 (2026/12/26)
 
