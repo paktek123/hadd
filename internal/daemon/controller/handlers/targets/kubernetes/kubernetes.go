@@ -24,9 +24,10 @@ const (
 	caCertificateField     = "attributes.ca_certificate"
 	tlsServerNameField     = "attributes.tls_server_name"
 
-	// tlsTrustRefused is returned for the TLS trust attributes until the code
-	// that enforces them exists (see #26 and #665).
-	tlsTrustRefused = "This field is not yet supported."
+	// The messages never repeat the value: a pasted private key must not come
+	// back in an error.
+	invalidCACertificate = "This must be one or more PEM encoded CA certificates and no private key."
+	invalidTLSServerName = "This must be a DNS name."
 
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 443
@@ -45,6 +46,12 @@ func (a *attribute) Options() []target.Option {
 	}
 	if a.GetDefaultClientPort().GetValue() != 0 {
 		opts = append(opts, target.WithDefaultClientPort(a.GetDefaultClientPort().GetValue()))
+	}
+	if v := a.GetCaCertificate().GetValue(); v != "" {
+		opts = append(opts, target.WithCaCertificate(v))
+	}
+	if v := a.GetTlsServerName().GetValue(); v != "" {
+		opts = append(opts, target.WithTlsServerName(v))
 	}
 	return opts
 }
@@ -67,12 +74,7 @@ func (a *attribute) Vet() map[string]string {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
 		}
 	}
-	if a.GetCaCertificate() != nil {
-		badFields[caCertificateField] = tlsTrustRefused
-	}
-	if a.GetTlsServerName() != nil {
-		badFields[tlsServerNameField] = tlsTrustRefused
-	}
+	a.vetTLSTrust(badFields)
 	return badFields
 }
 
@@ -98,12 +100,25 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 			badFields[defaultClientPortField] = "Value is greater than maximum port number."
 		}
 	}
-	for _, f := range []string{caCertificateField, tlsServerNameField} {
-		if handlers.MaskContains(p, f) {
-			badFields[f] = tlsTrustRefused
-		}
+	// A field named in the mask with no value clears it, which is allowed: a
+	// target without both is refused when a session is authorized. A value
+	// outside the mask is ignored by the update, so it is not checked.
+	if handlers.MaskContains(p, caCertificateField) || handlers.MaskContains(p, tlsServerNameField) {
+		a.vetTLSTrust(badFields)
 	}
 	return badFields
+}
+
+// vetTLSTrust checks each value on its own with the domain validation.
+func (a *attribute) vetTLSTrust(badFields map[string]string) {
+	ctx := context.Background()
+	scratch := &kubernetes.Target{Target: &kubeStore.Target{}}
+	if err := scratch.SetTLSTrust(ctx, a.GetCaCertificate().GetValue(), ""); err != nil {
+		badFields[caCertificateField] = invalidCACertificate
+	}
+	if err := scratch.SetTLSTrust(ctx, "", a.GetTlsServerName().GetValue()); err != nil {
+		badFields[tlsServerNameField] = invalidTLSServerName
+	}
 }
 
 func newAttribute(m any) targets.Attributes {
@@ -129,6 +144,18 @@ func setAttributes(t target.Target, out *pb.Target) error {
 	}
 	if t.GetDefaultClientPort() > 0 {
 		attrs.KubernetesTargetAttributes.DefaultClientPort = &wrappers.UInt32Value{Value: t.GetDefaultClientPort()}
+	}
+
+	if tt, ok := t.(interface {
+		GetCaCertificate() string
+		GetTlsServerName() string
+	}); ok {
+		if v := tt.GetCaCertificate(); v != "" {
+			attrs.KubernetesTargetAttributes.CaCertificate = &wrappers.StringValue{Value: v}
+		}
+		if v := tt.GetTlsServerName(); v != "" {
+			attrs.KubernetesTargetAttributes.TlsServerName = &wrappers.StringValue{Value: v}
+		}
 	}
 
 	out.Attrs = attrs
