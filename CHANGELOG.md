@@ -142,6 +142,7 @@ fork, which is independent of HashiCorp.
 * feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
 * feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
+* SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
 * docs: `docs/rfc/runbooks.md` is approved for building; a runbook run requires approval by default, bound to the commit, script hash, parameters, requester, target and session (owner decision on #89). Nothing is enabled. Closes #928.
 
 ## 0.22.5 (2026/12/26)
