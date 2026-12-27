@@ -67,6 +67,7 @@ project {
     "internal/event/httpsink/**",
     "internal/event/sinkqueue/**",
     "internal/event/netsink/**",
+    "internal/daemon/worker/proxy/httpproxy/guard/**",
     "internal/event/otlpjson/**",
     "internal/event/sink_network_config.go",
     "internal/event/sink_network_config_test.go",

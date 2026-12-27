@@ -44,15 +44,15 @@ not be able to use the listener. The handler refuses a request:
 Other local users of the same machine can reach the listener, as they can for
 any session today.
 
+A browser too old to send `Sec-Fetch-Site` is not protected against such a
+`GET`; the documentation must say so.
+
 ### Upstream TLS
 
 `https` is the default. The handler verifies the certificate against the
 target's CA bundle, or the system roots when none is set, and against the
 target's server name. There is no option to skip verification. `http` upstreams
 are allowed only for a target with no injected credential.
-
-A browser too old to send `Sec-Fetch-Site` is not protected against such a
-`GET`; the documentation must say so.
 
 ### Credential injection
 
