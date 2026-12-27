@@ -140,6 +140,7 @@ fork, which is independent of HashiCorp.
 * Vault: the controller writes a system event when a credential store's server is on a release line that is not tested with hadd. Nothing is refused (#917).
 * Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
 * feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
+* feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
 
 ## 0.22.5 (2026/12/26)
 
