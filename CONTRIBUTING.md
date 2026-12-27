@@ -8,9 +8,9 @@ When contributing in any way to the Boundary project (new issue, PR, etc), pleas
 ## Issue Reporting
 ### Reporting Security Related Vulnerabilities
 
-We take Boundary's security and our users' trust very seriously. If you believe you have found a security issue 
-in Boundary, please responsibly disclose by contacting us at security@hashicorp.com. Do not open an issue on 
-our GitHub issue tracker if you believe you've found a security related issue, thank you!
+We take the security of hadd and our users' trust very seriously. If you believe
+you have found a security issue, report it privately as described in
+[SECURITY.md](SECURITY.md). Do not open a public issue.
 
 ### Bug Fixes
 
