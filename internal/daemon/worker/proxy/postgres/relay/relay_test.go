@@ -1,0 +1,234 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+package relay
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/pem"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgproto3"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/cancel"
+	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+type records struct {
+	mu   sync.Mutex
+	got  []string
+	fail bool
+}
+
+func (r *records) write(_ context.Context, q queryaudit.Record) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.fail {
+		return errors.New("sink is down")
+	}
+	r.got = append(r.got, q.Command+" "+q.Verb+" "+q.Outcome+" "+q.ErrorCode)
+	return nil
+}
+
+// fakeServer logs the relay in over TLS and answers each client message with
+// what script returns.
+func fakeServer(t *testing.T, conn net.Conn, cfg *tls.Config, script func(pgproto3.FrontendMessage) []pgproto3.BackendMessage) {
+	defer conn.Close()
+	req := make([]byte, 8)
+	if _, err := io.ReadFull(conn, req); err != nil {
+		return
+	}
+	if _, err := conn.Write([]byte{'S'}); err != nil {
+		return
+	}
+	tc := tls.Server(conn, cfg)
+	be := pgproto3.NewBackend(tc, tc)
+	start, err := be.ReceiveStartupMessage()
+	if err != nil {
+		return
+	}
+	s := start.(*pgproto3.StartupMessage)
+	assert.Equal(t, map[string]string{"user": "injected", "database": "app", "application_name": "psql"}, s.Parameters)
+	send := func(msgs ...pgproto3.BackendMessage) bool {
+		for _, m := range msgs {
+			be.Send(m)
+		}
+		return be.Flush() == nil
+	}
+	// MD5 keeps the fake small.
+	if !send(&pgproto3.AuthenticationMD5Password{}) {
+		return
+	}
+	require.NoError(t, be.SetAuthType(pgproto3.AuthTypeMD5Password))
+	if _, err := be.Receive(); err != nil {
+		return
+	}
+	if !send(&pgproto3.AuthenticationOk{}, &pgproto3.BackendKeyData{ProcessID: 1, SecretKey: []byte{1, 2, 3, 4}},
+		&pgproto3.ReadyForQuery{TxStatus: 'I'}) {
+		return
+	}
+	for {
+		m, err := be.Receive()
+		if err != nil {
+			return
+		}
+		if _, ok := m.(*pgproto3.Terminate); ok {
+			return
+		}
+		if !send(script(m)...) {
+			return
+		}
+	}
+}
+
+var ready = &pgproto3.ReadyForQuery{TxStatus: 'I'}
+
+func failed(code string) *pgproto3.ErrorResponse {
+	return &pgproto3.ErrorResponse{Severity: "ERROR", Code: code, Message: "CANARY"}
+}
+
+// start runs Serve against a fake server and returns the client after the
+// greeting.
+func start(t *testing.T, rec *records, script func(pgproto3.FrontendMessage) []pgproto3.BackendMessage) (*pgproto3.Frontend, net.Conn, chan error) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	t.Cleanup(srv.Close)
+	client, inner := net.Pipe()
+	t.Cleanup(func() { _ = client.Close() })
+	cfg := Config{
+		SessionId: "s_1", ConnectionId: "sc_1", User: "injected", Password: "fake-password",
+		CAPEM:      pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}),
+		ServerName: "example.com", AllowMD5: true,
+		Audit: rec.write, Cancels: &cancel.Registry{},
+		Dial: func(context.Context) (net.Conn, error) {
+			a, b := net.Pipe()
+			go fakeServer(t, b, srv.TLS, script)
+			return a, nil
+		},
+	}
+	done := make(chan error, 1)
+	go func() { done <- Serve(context.Background(), inner, cfg) }()
+	fe := pgproto3.NewFrontend(client, client)
+	fe.Send(&pgproto3.StartupMessage{ProtocolVersion: pgproto3.ProtocolVersion30, Parameters: map[string]string{
+		"user": "someone", "database": "app", "application_name": "psql",
+	}})
+	require.NoError(t, fe.Flush())
+	until(t, fe, 'Z')
+	return fe, client, done
+}
+
+// until reads messages up to one of the wanted kind.
+func until(t *testing.T, fe *pgproto3.Frontend, kind byte) {
+	for {
+		m, err := fe.Receive()
+		require.NoError(t, err)
+		switch m.(type) {
+		case *pgproto3.ReadyForQuery:
+			if kind == 'Z' {
+				return
+			}
+		}
+	}
+}
+
+func TestServe(t *testing.T) {
+	t.Parallel()
+	rec := &records{}
+	var failing bool
+	fe, _, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+		switch v := m.(type) {
+		case *pgproto3.Query:
+			if v.String == "drop table missing" {
+				return []pgproto3.BackendMessage{failed("42P01"), ready}
+			}
+			return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("SELECT 1")}, ready}
+		case *pgproto3.Parse:
+			if failing {
+				return nil
+			}
+			if v.Query == "select rejected" {
+				failing = true
+				return []pgproto3.BackendMessage{failed("42P05")}
+			}
+			return []pgproto3.BackendMessage{&pgproto3.ParseComplete{}}
+		case *pgproto3.Bind:
+			if failing {
+				return nil
+			}
+			return []pgproto3.BackendMessage{&pgproto3.BindComplete{}}
+		case *pgproto3.Execute:
+			if failing {
+				return nil
+			}
+			return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("DELETE 1")}}
+		case *pgproto3.Sync:
+			failing = false
+			return []pgproto3.BackendMessage{ready}
+		}
+		return nil
+	})
+	round := func(msgs ...pgproto3.FrontendMessage) {
+		for _, m := range msgs {
+			fe.Send(m)
+		}
+		// The pipe has no buffer, so read while writing.
+		flushed := make(chan error, 1)
+		go func() { flushed <- fe.Flush() }()
+		until(t, fe, 'Z')
+		require.NoError(t, <-flushed)
+	}
+	round(&pgproto3.Query{String: "select 'CANARY'"})
+	round(&pgproto3.Query{String: "drop table missing"})
+	round(&pgproto3.Parse{Name: "s", Query: "delete from t"}, &pgproto3.Sync{})
+	// A rejected Parse of the same name must not change what runs.
+	round(&pgproto3.Parse{Name: "s", Query: "select rejected"}, &pgproto3.Sync{})
+	round(&pgproto3.Bind{PreparedStatement: "s"}, &pgproto3.Execute{}, &pgproto3.Sync{})
+	round(&pgproto3.Parse{Query: "select rejected"}, &pgproto3.Bind{}, &pgproto3.Execute{}, &pgproto3.Sync{})
+	round(&pgproto3.Query{String: "show x"})
+	fe.Send(&pgproto3.Terminate{})
+	require.NoError(t, fe.Flush())
+	require.NoError(t, <-done)
+	assert.Equal(t, []string{
+		"query select ok ",
+		"query drop error 42P01",
+		"prepare delete ok ",
+		"prepare select error 42P05",
+		"execute delete ok ",
+		"prepare select error 42P05",
+		"execute other error 42P05",
+		"query show ok ",
+	}, rec.got)
+}
+
+func TestServe_AuditFailureEndsSession(t *testing.T) {
+	t.Parallel()
+	fe, _, done := start(t, &records{fail: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+		return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("SELECT 1")}, ready}
+	})
+	fe.Send(&pgproto3.Query{String: "select 1"})
+	require.NoError(t, fe.Flush())
+	_, err := fe.Receive()
+	require.NoError(t, err) // CommandComplete
+	_, err = fe.Receive()
+	assert.Error(t, err, "ReadyForQuery must not arrive")
+	assert.ErrorIs(t, <-done, ErrAudit)
+}
+
+func TestServe_Refused(t *testing.T) {
+	t.Parallel()
+	a, b := net.Pipe()
+	t.Cleanup(func() { _ = b.Close() })
+	assert.ErrorIs(t, Serve(context.Background(), a, Config{}), ErrRefused)
+
+	fe, _, done := start(t, &records{}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage { return nil })
+	fe.Send(&pgproto3.FunctionCall{})
+	go func() { _ = fe.Flush() }()
+	assert.ErrorIs(t, <-done, ErrRefused)
+}
