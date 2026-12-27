@@ -91,6 +91,7 @@ fork, which is independent of HashiCorp.
 * feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
 * feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 * feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
+* kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
 
 ## 0.22.5 (2026/12/26)
 
