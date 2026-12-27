@@ -23,6 +23,30 @@ function rename_csp_placeholder() {
     fi
 }
 
+# The community UI is built from the copy in hadd-ui/. It is copied aside first,
+# so that node_modules and build output stay out of the source tree.
+function build_local_ui() {
+    if [ -n "$UI_COMMITISH" ]; then
+        echo "UI_COMMITISH does not apply: the UI is built from hadd-ui/"; exit 1
+    fi
+    if ! which pnpm &> /dev/null; then
+        echo "Pnpm must be installed to build ui assets. Please ensure Node 20 or 22 and Pnpm v10+ are installed."
+        exit 1
+    fi
+    local src
+    src="$(cd "$(dirname "$0")/../hadd-ui" && pwd)"
+    mkdir -p "$(dirname "${UI_CLONE_DIR}")"
+    echo "*" > "$(dirname "${UI_CLONE_DIR}")/.gitignore"
+    rm -rf "${UI_CLONE_DIR}"
+    cp -R "${src}" "${UI_CLONE_DIR}"
+    pushd "${UI_CLONE_DIR}"
+    # HUSKY=0: the copy must not install git hooks into this repository.
+    HUSKY=0 pnpm install --frozen-lockfile
+    EDITION=oss pnpm build
+    popd
+    rename_csp_placeholder
+}
+
 # allow override for the source of ui files
 # used by end-to-end tests to build enterprise edition from community files
 # UI_SRC_OVERRIDE will override which edition is pulled
@@ -34,13 +58,13 @@ else
 fi
 
 if [ $UI_SRC == "oss" ]; then
-  UI_REPO=https://github.com/hashicorp/boundary-ui
-  REPO_NAME=boundary-ui
-else
-  UI_VERSION_FILE="${UI_VERSION_FILE}_ent"
-  UI_REPO=https://github.com/hashicorp/boundary-ui-enterprise
-  REPO_NAME=boundary-ui-enterprise
+  build_local_ui
+  exit 0
 fi
+
+UI_VERSION_FILE="${UI_VERSION_FILE}_ent"
+UI_REPO=https://github.com/hashicorp/boundary-ui-enterprise
+REPO_NAME=boundary-ui-enterprise
 
 UI_CURRENT_COMMIT=$(head -n1 < "${UI_VERSION_FILE}" | cut -d' ' -f1)
 
