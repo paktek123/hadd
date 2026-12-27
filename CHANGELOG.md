@@ -113,6 +113,7 @@ fork, which is independent of HashiCorp.
 * security: the SAML libraries refuse an assertion without bearer subject confirmation or without a persistent NameID. No SAML auth method exists yet. Refs #45.
 * feat: database storage for TOTP second factors of password accounts, with encrypted secrets, attempt lockout and single use codes. Password login does not use it yet. Login challenge tokens containing line breaks are refused, so a token has one spelling. Refs #50.
 * feat: database storage for SCIM provisioning sources, their hashed bearer tokens and the users and groups each manages. No SCIM endpoint exists yet. Refs #40.
+* feat: database listing and filtering of the users and groups a SCIM source manages. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
