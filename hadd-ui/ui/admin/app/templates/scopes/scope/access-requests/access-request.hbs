@@ -81,7 +81,9 @@
     </InfoField>
     {{#if @model.decided_by}}
       <InfoField @value={{@model.decided_by}} as |F|>
-        <F.Label>{{t 'resources.access-request.form.decided_by.label'}}</F.Label>
+        <F.Label>{{t
+            'resources.access-request.form.decided_by.label'
+          }}</F.Label>
       </InfoField>
     {{/if}}
     {{#if @model.expiration_time}}
@@ -96,10 +98,10 @@
     {{#if (and @model.isPending (not this.isRequester))}}
       <Hds::Form::TextInput::Field
         @isOptional={{true}}
-        @type='number'
+        @type='text'
         @value={{this.approveMinutes}}
         name='approve_minutes'
-        min='1'
+        inputmode='numeric'
         {{on 'input' (set-from-event this 'approveMinutes')}}
         as |F|
       >
