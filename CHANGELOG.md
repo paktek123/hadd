@@ -177,6 +177,7 @@ fork, which is independent of HashiCorp.
 * RDP proxy: a library for Network Level Authentication from the worker to an RDP server, CredSSP with NTLMv2, using the injected credential. The password is sent only over verified TLS and after the server has proved itself, and CredSSP versions below 5 are refused. NTLMv2 is weaker than Kerberos, and servers or accounts that forbid NTLM cannot be used (`internal/daemon/worker/proxy/rdp/nla`). Nothing calls it yet. Refs #37.
 * docs: a user guide for kubernetes targets (#339).
 * ai analyzer: a model client that classifies redacted statements over HTTPS through netguard; nothing calls it yet (#880).
+* feat: a user deactivated by a SCIM source gets no auth token or session, and loses the ones it has. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
