@@ -500,6 +500,10 @@ message SessionAuthorizationData {
   // Output only. For kubernetes targets, the TLS server name stored on the
   // target.
   string tls_server_name = 180 [json_name = "tls_server_name"]; // @gotags: `class:"public"`
+
+  // Output only. For ssh targets, the worker terminates the ssh connection and
+  // sends its host key in the proxy handshake, which the client must pin.
+  bool ssh_worker_host_key = 190 [json_name = "ssh_worker_host_key"]; // @gotags: `class:"public"`
 }
 
 // SessionAuthorization contains all fields related to authorization for a Session. It's in the Targets package because it's returned by a Target's authorize action.

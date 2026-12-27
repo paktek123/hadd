@@ -98,7 +98,14 @@ module(
 
     test('noResults returns truthy when no targets exist but there is a search term', async function (assert) {
       this.server.schema.targets.all().destroy();
-      this.stubCacheDaemonSearch('sessions', 'targets', 'aliases', 'sessions');
+      // A search also looks for matching aliases
+      this.stubCacheDaemonSearch(
+        'sessions',
+        'aliases',
+        'targets',
+        'aliases',
+        'sessions',
+      );
       controller.search = 'target that does not exist';
       await visit(urls.targets);
 
