@@ -91,6 +91,11 @@ fork, which is independent of HashiCorp.
 * feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
 * feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 * feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
+* feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
+* event sinks: the `syslog` block accepts `server_name` (TLS only), the name verified in the collector certificate, for collectors reached by address. Certificate verification stays on.
+* feat: library deciding whether a second factor is recent enough for a sensitive action. No target can require MFA yet. Refs #50.
+* event sinks: syslog messages carry the event type as MSGID and a severity that follows it (`error` for error events, `notice` for audit events) instead of `info` and `event` for everything. Non-JSON formats are unchanged.
+* event sinks: the `otlp` block accepts `allow_private_cidrs`, as `http` and `syslog` already do, so a collector on a private network can be used. Private destinations are still refused by default and wildcard prefixes are rejected.
 * feat: `hadd connect clickhouse` authorizes a session and starts `clickhouse-client` against it. A brokered password is passed in `CLICKHOUSE_PASSWORD`, never on the command line. ([issue #800](https://github.com/paktek123/hadd/issues/800))
 
 ## 0.22.5 (2026/12/26)
