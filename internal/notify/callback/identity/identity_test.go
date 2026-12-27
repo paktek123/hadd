@@ -4,6 +4,7 @@
 package identity
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -72,5 +73,14 @@ func TestNewRefuses(t *testing.T) {
 			require.Nil(t, m)
 			require.NotContains(t, err.Error(), "alice")
 		})
+	}
+}
+
+func TestNewRefusesReservedUsers(t *testing.T) {
+	for _, u := range []string{"u_anon", "u_auth", "u_recovery"} {
+		m, err := New([]Entry{{Provider: Slack, Workspace: "T0001", ChatUser: "U0001", UserID: u}})
+		if !errors.Is(err, ErrInvalid) || m != nil {
+			t.Errorf("%s: got %v", u, err)
+		}
 	}
 }
