@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/go-hclog"
 	am "github.com/paktek123/hadd/internal/auth"
 	"github.com/paktek123/hadd/internal/auth/ldap"
+	"github.com/paktek123/hadd/internal/auth/mfa/mfastore"
 	"github.com/paktek123/hadd/internal/auth/mfa/totp"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
@@ -74,7 +75,7 @@ func TestAuthenticate_PasswordMfa(t *testing.T) {
 
 	assert.NotEmpty(t, login().GetAuthTokenResponse().GetToken(), "no factor yet")
 
-	factors, err := pwRepo.MFA(ctx)
+	factors, err := mfastore.NewRepository(ctx, rw, rw, kmsCache)
 	require.NoError(t, err)
 	secret, err := factors.StartEnrolment(ctx, acct.GetPublicId())
 	require.NoError(t, err)

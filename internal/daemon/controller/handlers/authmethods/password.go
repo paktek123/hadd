@@ -105,7 +105,7 @@ func (s Service) authenticatePassword(ctx context.Context, req *pbs.Authenticate
 	if err != nil {
 		return nil, err
 	}
-	factors, err := pwRepo.MFA(ctx)
+	factors, err := secondFactors(ctx, pwRepo)
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}

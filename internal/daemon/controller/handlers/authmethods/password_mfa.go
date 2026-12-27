@@ -34,6 +34,12 @@ func errUnauthenticated() error {
 	return handlers.ApiErrorWithCodeAndMessage(codes.Unauthenticated, "Unable to authenticate.")
 }
 
+// secondFactors returns the store of the password accounts' second factors.
+func secondFactors(ctx context.Context, pwRepo *password.Repository) (*mfastore.Repository, error) {
+	r, w, k := pwRepo.Storage()
+	return mfastore.NewRepository(ctx, r, w, k)
+}
+
 // challengeKey derives the key challenges of the auth method are authenticated
 // with. Every controller derives the same one.
 func (s Service) challengeKey(ctx context.Context, scopeId, authMethodId string) ([]byte, error) {
@@ -111,7 +117,7 @@ func (s Service) completeMfa(ctx context.Context, scopeId, authMethodId string, 
 	if acct == nil || acct.GetAuthMethodId() != authMethodId {
 		return nil, errUnauthenticated()
 	}
-	factors, err := pwRepo.MFA(ctx)
+	factors, err := secondFactors(ctx, pwRepo)
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
