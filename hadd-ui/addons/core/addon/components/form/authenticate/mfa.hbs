@@ -1,0 +1,60 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Form
+  class='full-width'
+  @onSubmit={{this.submit}}
+  @disabled={{@disabled}}
+  as |form|
+>
+  <Hds::Form::TextInput::Field
+    name='code'
+    autocomplete='one-time-code'
+    @value={{this.code}}
+    @type='text'
+    {{on 'input' (set-from-event this 'code')}}
+    as |F|
+  >
+    {{#if this.useRecoveryCode}}
+      <F.Label>{{t 'resources.second-factor.recovery-code.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.second-factor.recovery-code.help'}}
+      </F.HelperText>
+    {{else}}
+      <F.Label>{{t 'resources.second-factor.code.label'}}</F.Label>
+      <F.HelperText>{{t 'resources.second-factor.code.help'}}</F.HelperText>
+    {{/if}}
+  </Hds::Form::TextInput::Field>
+
+  <form.actions>
+    <:actions>
+      <Hds::Button
+        @text={{t 'actions.authenticate'}}
+        @isFullWidth={{true}}
+        disabled={{form.disabled}}
+        type='submit'
+      />
+    </:actions>
+  </form.actions>
+
+  <Hds::Button
+    data-test-toggle-recovery-code
+    @color='tertiary'
+    @text={{t
+      (if
+        this.useRecoveryCode
+        'resources.second-factor.actions.use-code'
+        'resources.second-factor.actions.use-recovery-code'
+      )
+    }}
+    {{on 'click' this.toggleRecoveryCode}}
+  />
+  <Hds::Button
+    data-test-second-factor-back
+    @color='tertiary'
+    @text={{t 'actions.back'}}
+    {{on 'click' @onBack}}
+  />
+</Rose::Form>

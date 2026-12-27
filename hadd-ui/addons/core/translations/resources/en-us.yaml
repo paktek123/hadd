@@ -972,6 +972,17 @@ credential-library:
     vault-generic: Authorize sessions using credentials brokered by Vault
     vault-ssh-certificate: Authorize sessions using the SSH Secrets Engine in Vault
     vault-ldap: Authorize sessions using the LDAP Secrets Engine in Vault
+second-factor:
+  code:
+    label: Authentication code
+    help: The 6-digit code from your authenticator app.
+  recovery-code:
+    label: Recovery code
+    help: Each recovery code works once.
+  actions:
+    use-code: Use an authentication code
+    use-recovery-code: Use a recovery code
+
 credential:
   title: Credential
   title_plural: Credentials
