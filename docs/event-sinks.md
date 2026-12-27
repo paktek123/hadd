@@ -190,8 +190,16 @@ The `http` sink authenticates with `Authorization: Splunk <token>`,
 Datadog can be reached directly with that format. To reach Elasticsearch, or to
 reach Datadog through a collector, send `otlp`
 to an OpenTelemetry Collector that you run and let the collector forward. The
-collector needs a publicly resolvable hostname and a TLS certificate the
-controller trusts.
+collector needs a TLS certificate the controller trusts, and a publicly
+resolvable hostname unless its address is listed in `allow_private_cidrs`:
+
+```hcl
+otlp {
+  url                 = "https://collector.internal.example.com:4318"
+  headers             = { "Authorization" = "env://OTLP_AUTHORIZATION" }
+  allow_private_cidrs = ["10.20.0.0/16"]
+}
+```
 
 In the controller configuration (the same block serves both recipes):
 
@@ -280,7 +288,7 @@ an `api.site` setting; set it if your account is not on the default US site.
 | `server_name` | syslog | string | host of `address` | host name, `tls` only; verified in the collector certificate | `logs.example.com` |
 | `insecure_plaintext` | syslog | bool | `false` | required for `tcp` and `udp` | `true` |
 | `client_cert_file`, `client_key_file` | syslog | string | empty | absolute `file://`, `tls` only | `file:///etc/hadd/log-ca.pem` |
-| `allow_private_cidrs` | http, syslog | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
+| `allow_private_cidrs` | http, syslog, otlp | list | empty | no `0.0.0.0/0` or `::/0` | `["10.20.0.0/16"]` |
 | `delivery_guarantee` | all network sinks (inside the `http`, `syslog` or `otlp` block) | string | best-effort | `enforced` refused; refused outside the block | `best-effort` |
 
 ## Security and audit
@@ -308,8 +316,6 @@ an `api.site` setting; set it if your account is not on the default US site.
 
 - Network sinks are best-effort and can never satisfy `delivery_guarantee =
   enforced`; entries still queued when the process is killed are lost.
-- The `otlp` block has no `allow_private_cidrs`; the collector needs a publicly
-  resolvable hostname.
 - The queue in front of a network sink is bounded in entries and bytes. When it
   is full the oldest entries are dropped and counted, and the producer is not
   blocked.
