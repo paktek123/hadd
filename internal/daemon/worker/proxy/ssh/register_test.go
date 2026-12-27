@@ -148,6 +148,42 @@ func TestHandler_ValidPolicyReachesUpstream(t *testing.T) {
 	}
 }
 
+// A recorded session whose bucket takes no writes is refused before the
+// worker connects to the target at all.
+func TestHandler_UnreachableBucketNeverConnectsToTarget(t *testing.T) {
+	ctx := context.Background()
+	h := newFactoryHarness(t, 4<<20, 1<<20)
+	h.check.err = assert.AnError
+	f, err := NewRecordingFactory(h.deps)
+	require.NoError(t, err)
+	InstallRecordingFactory(f)
+	t.Cleanup(func() { InstallRecordingFactory(nil) })
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+	clientKey, hostKey := newSigner(t), newSigner(t)
+	withDecoder(t, func(context.Context, proxy.DecryptFn, *anypb.Any) (SessionConfig, []HandleOption, error) {
+		return SessionConfig{
+			Authorization:    okAuth(),
+			ClientHostKey:    clientKey,
+			UpstreamAddr:     ln.Addr().String(),
+			HostKeys:         pinned(hostKey),
+			RecordingEnabled: true,
+		}, nil, nil
+	})
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+
+	_, c2 := tcpPair(t)
+	fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, ln.Addr().String()), okAuth().ConnectionId, pb, nil)
+	require.ErrorContains(t, err, "recording storage bucket is unavailable")
+	assert.Nil(t, fn)
+	require.NoError(t, ln.(*net.TCPListener).SetDeadline(time.Now().Add(200*time.Millisecond)))
+	_, err = ln.Accept()
+	assert.Error(t, err, "the target was connected to")
+}
+
 // TestNoInsecureHostKeyCallback enforces the security decision on #6: no
 // non-test code in the ssh proxy tree may skip host key verification.
 func TestNoInsecureHostKeyCallback(t *testing.T) {
