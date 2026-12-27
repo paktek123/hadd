@@ -61,6 +61,7 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/host/kubediscovery/**",
+    "internal/host/alicloudecs/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
