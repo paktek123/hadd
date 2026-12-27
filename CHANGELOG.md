@@ -146,6 +146,7 @@ fork, which is independent of HashiCorp.
 * docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
 * ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
+* fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
 
 ## 0.22.5 (2026/12/26)
 
