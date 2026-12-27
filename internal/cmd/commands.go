@@ -141,6 +141,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "remove-mfa",
 			}
 		}),
+		"accounts reset-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "reset-mfa",
+			}
+		}),
 		"accounts create": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &accountscmd.Command{
 				Command: base.NewCommand(ui, opts...),

@@ -79,6 +79,7 @@ var (
 			action.Delete,
 			action.SetPassword,
 			action.ChangePassword,
+			action.ResetMfa,
 		),
 		oidc.Subtype: action.NewActionSet(
 			action.NoOp,

@@ -191,6 +191,32 @@
               "unlimited": false
             }
           ],
+          "reset-mfa": [
+            {
+              "action": "reset-mfa",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
           "remove-mfa": [
             {
               "action": "remove-mfa",
@@ -4337,7 +4363,7 @@
           ]
         }
       },
-      "max_size": 370185,
+      "max_size": 372186,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",

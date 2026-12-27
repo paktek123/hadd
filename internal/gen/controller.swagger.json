@@ -785,6 +785,46 @@
         ]
       }
     },
+    "/v1/accounts/{id}:reset-mfa": {
+      "post": {
+        "summary": "Removes the second factor of an Account. The grant must name reset-mfa.",
+        "operationId": "AccountService_ResetMfa",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ResetMfaResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the password account whose second factor is removed.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AccountService.ResetMfaBody"
+            }
+          }
+        ],
+        "tags": [
+          "Account service"
+        ]
+      }
+    },
     "/v1/accounts/{id}:set-password": {
       "post": {
         "summary": "Sets the password for the provided account.",
@@ -9929,6 +9969,9 @@
         }
       }
     },
+    "controller.api.services.v1.AccountService.ResetMfaBody": {
+      "type": "object"
+    },
     "controller.api.services.v1.AccountService.SetPasswordBody": {
       "type": "object",
       "properties": {
@@ -11941,6 +11984,9 @@
           "$ref": "#/definitions/controller.api.resources.workers.v1.Worker"
         }
       }
+    },
+    "controller.api.services.v1.ResetMfaResponse": {
+      "type": "object"
     },
     "controller.api.services.v1.RevokeAccessRequestResponse": {
       "type": "object",

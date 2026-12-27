@@ -135,6 +135,15 @@ service AccountService {
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Removes the second factor of the Account of the caller."};
   }
+
+  // ResetMfa removes the second factor of another user's Account.
+  rpc ResetMfa(ResetMfaRequest) returns (ResetMfaResponse) {
+    option (google.api.http) = {
+      post: "/v1/accounts/{id}:reset-mfa"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Removes the second factor of an Account. The grant must name reset-mfa."};
+  }
 }
 
 message GetAccountRequest {
@@ -287,3 +296,10 @@ message RemoveMfaRequest {
 }
 
 message RemoveMfaResponse {}
+
+message ResetMfaRequest {
+  // The ID of the password account whose second factor is removed.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ResetMfaResponse {}

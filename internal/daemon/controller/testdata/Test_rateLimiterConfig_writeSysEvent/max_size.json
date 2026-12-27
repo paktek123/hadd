@@ -33,6 +33,32 @@
               "unlimited": false
             }
           ],
+          "reset-mfa": [
+            {
+              "action": "reset-mfa",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
           "remove-mfa": [
             {
               "action": "remove-mfa",

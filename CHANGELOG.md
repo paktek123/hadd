@@ -183,6 +183,7 @@ fork, which is independent of HashiCorp.
 * feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
 * runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
 * feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
+* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
 
 ## 0.22.5 (2026/12/26)
 

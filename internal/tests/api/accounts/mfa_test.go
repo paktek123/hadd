@@ -15,6 +15,7 @@ import (
 	"github.com/paktek123/hadd/api/accounts"
 	"github.com/paktek123/hadd/api/authmethods"
 	"github.com/paktek123/hadd/api/authtokens"
+	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/internal/auth/mfa/totp"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
@@ -78,6 +79,34 @@ func TestMfaEnrolment(t *testing.T) {
 	assert.ErrorContains(t, user.RemoveMfa(ctx, id, pw, "", "aaaaa-aaaaa"), "not accepted")
 	assert.ErrorContains(t, user.RemoveMfa(ctx, id, "wrong-password", "", recovery[0]), "not accepted")
 	require.NoError(t, user.RemoveMfa(ctx, id, pw, "", recovery[0]))
+	next, err = authmethods.NewClient(tc.Client()).Authenticate(ctx, methodId, "login", login)
+	require.NoError(t, err)
+	assert.NotContains(t, next.Attributes, "mfa_required")
+
+	// An admin's actions=* does not include reset-mfa; a grant naming it does.
+	enrolment2, err := user.StartMfaEnrolment(ctx, id, pw)
+	require.NoError(t, err)
+	secret, err = base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(enrolment2.Secret)
+	require.NoError(t, err)
+	code, err = totp.Code(secret, time.Now())
+	require.NoError(t, err)
+	_, err = user.ConfirmMfaEnrolment(ctx, id, pw, code)
+	require.NoError(t, err)
+
+	adminAccounts := accounts.NewClient(admin)
+	assert.ErrorContains(t, adminAccounts.ResetMfa(ctx, id), "PermissionDenied")
+	assert.ErrorContains(t, user.ResetMfa(ctx, id), "PermissionDenied")
+
+	rolesClient := roles.NewClient(admin)
+	role, err := rolesClient.Create(ctx, "global")
+	require.NoError(t, err)
+	me, err := authtokens.NewClient(admin).Read(ctx, tc.Token().Id)
+	require.NoError(t, err)
+	withPrincipal, err := rolesClient.AddPrincipals(ctx, role.Item.Id, role.Item.Version, []string{me.Item.UserId})
+	require.NoError(t, err)
+	_, err = rolesClient.AddGrants(ctx, role.Item.Id, withPrincipal.Item.Version, []string{"ids=*;type=account;actions=reset-mfa"})
+	require.NoError(t, err)
+	require.NoError(t, adminAccounts.ResetMfa(ctx, id))
 	next, err = authmethods.NewClient(tc.Client()).Authenticate(ctx, methodId, "login", login)
 	require.NoError(t, err)
 	assert.NotContains(t, next.Attributes, "mfa_required")

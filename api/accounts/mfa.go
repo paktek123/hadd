@@ -49,6 +49,12 @@ func (c *Client) RemoveMfa(ctx context.Context, accountId, password, code, recov
 	return c.mfa(ctx, accountId, "remove-mfa", body, &struct{}{}, opt...)
 }
 
+// ResetMfa removes the second factor of another user's password account. The
+// caller needs a grant that names reset-mfa.
+func (c *Client) ResetMfa(ctx context.Context, accountId string, opt ...Option) error {
+	return c.mfa(ctx, accountId, "reset-mfa", map[string]any{}, &struct{}{}, opt...)
+}
+
 func (c *Client) mfa(ctx context.Context, accountId, verb string, body map[string]any, out any, opt ...Option) error {
 	if accountId == "" {
 		return fmt.Errorf("empty accountId value passed into %s request", verb)

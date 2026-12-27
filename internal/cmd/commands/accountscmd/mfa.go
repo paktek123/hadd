@@ -27,11 +27,14 @@ var (
 type MfaCommand struct {
 	*base.Command
 
-	// Func is "enrol-mfa" or "remove-mfa".
+	// Func is "enrol-mfa", "remove-mfa" or "reset-mfa".
 	Func string
 }
 
 func (c *MfaCommand) Synopsis() string {
+	if c.Func == "reset-mfa" {
+		return "Remove the second factor of a user who lost it"
+	}
 	if c.Func == "remove-mfa" {
 		return "Remove the second factor of your password account"
 	}
@@ -42,10 +45,17 @@ func (c *MfaCommand) Help() string {
 	return base.WrapForHelpText([]string{
 		"Usage: hadd accounts " + c.Func + " -id <account id>",
 		"",
-		"  " + c.Synopsis() + ". Only the owner of the account can do this. The command prompts for the password and the code, so it needs a terminal.",
+		"  " + c.Synopsis() + ". " + c.who(),
 		"",
 		"",
 	}) + c.Flags().Help()
+}
+
+func (c *MfaCommand) who() string {
+	if c.Func == "reset-mfa" {
+		return "This needs a grant that names reset-mfa; actions=* does not include it."
+	}
+	return "Only the owner of the account can do this. The command prompts for the password and the code, so it needs a terminal."
 }
 
 func (c *MfaCommand) Flags() *base.FlagSets {
@@ -54,7 +64,7 @@ func (c *MfaCommand) Flags() *base.FlagSets {
 	f.StringVar(&base.StringVar{
 		Name:   "id",
 		Target: &c.FlagId,
-		Usage:  "The id of your password account.",
+		Usage:  "The id of the password account.",
 	})
 	return set
 }
@@ -85,6 +95,14 @@ func (c *MfaCommand) Run(args []string) int {
 		return base.CommandCliError
 	}
 	aClient := accounts.NewClient(client)
+
+	if c.Func == "reset-mfa" {
+		if err := aClient.ResetMfa(c.Context, c.FlagId); err != nil {
+			return c.fail(err)
+		}
+		c.UI.Output("The second factor was removed. The account can log in with its password alone.")
+		return base.CommandSuccess
+	}
 
 	pw, err := readHidden("Please enter your password (it will be hidden): ")
 	if err != nil {

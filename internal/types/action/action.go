@@ -87,6 +87,9 @@ const (
 	ConfirmMfaEnrolment Type = 70
 	RemoveMfa           Type = 71
 
+	// ResetMfa removes another user's second factor. See ExplicitOnly.
+	ResetMfa Type = 72
+
 	// When adding new actions, be sure to update:
 	//
 	// * The Test_AnonRestrictions test: update the following line to include the last action:
@@ -165,6 +168,7 @@ var Map = map[string]Type{
 	StartMfaEnrolment.String():                  StartMfaEnrolment,
 	ConfirmMfaEnrolment.String():                ConfirmMfaEnrolment,
 	RemoveMfa.String():                          RemoveMfa,
+	ResetMfa.String():                           ResetMfa,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -250,6 +254,7 @@ func (a Type) String() string {
 		"start-mfa-enrolment",
 		"confirm-mfa-enrolment",
 		"remove-mfa",
+		"reset-mfa",
 	}[a]
 }
 
@@ -257,6 +262,12 @@ func (a Type) String() string {
 // it would enforce nothing.
 func (a Type) RouteOnly() bool {
 	return a >= StartMfaEnrolment && a <= RemoveMfa
+}
+
+// ExplicitOnly reports whether a grant must name a: a wildcard action does not
+// include it.
+func (a Type) ExplicitOnly() bool {
+	return a == ResetMfa
 }
 
 // IsActionOrParent tests whether the given action is either the same as the

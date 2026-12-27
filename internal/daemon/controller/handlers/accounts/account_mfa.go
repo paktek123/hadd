@@ -15,6 +15,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/password"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/types/action"
 	"google.golang.org/grpc/codes"
@@ -147,4 +148,39 @@ func (s Service) RemoveMfa(ctx context.Context, req *pbs.RemoveMfaRequest) (*pbs
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	return &pbs.RemoveMfaResponse{}, nil
+}
+
+// ResetMfa implements the interface pbs.AccountServiceServer. It is for a user
+// who has lost their second factor: the caller needs a grant that names
+// reset-mfa, and no code.
+func (s Service) ResetMfa(ctx context.Context, req *pbs.ResetMfaRequest) (*pbs.ResetMfaResponse, error) {
+	const op = "accounts.(Service).ResetMfa"
+	id := req.GetId()
+	if globals.ResourceInfoFromPrefix(id).Subtype != password.Subtype {
+		return nil, handlers.InvalidArgumentErrorf("Error in provided request.",
+			map[string]string{globals.IdField: "Must be the id of a password account."})
+	}
+	_, authResults := s.parentAndAuthResult(ctx, id, action.ResetMfa, false)
+	if authResults.Error != nil {
+		return nil, authResults.Error
+	}
+	repo, err := s.pwRepoFn()
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	r, w, k := repo.Storage()
+	factors, err := mfastore.NewRepository(ctx, r, w, k)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	removed, err := factors.Remove(ctx, id)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if removed {
+		if err := event.WriteObservation(ctx, op, event.WithDetails("mfa_reset_account_id", id, "mfa_reset_by_user_id", authResults.UserId)); err != nil {
+			return nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to write observation event"))
+		}
+	}
+	return &pbs.ResetMfaResponse{}, nil
 }
