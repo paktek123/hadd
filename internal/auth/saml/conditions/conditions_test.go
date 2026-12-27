@@ -14,7 +14,7 @@ func TestCheck(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	good := func() (Assertion, Expected) {
 		return Assertion{
-				Issuer: "idp", AudienceRestrictions: [][]string{{"other", "sp"}}, Recipient: "acs", InResponseTo: "_1",
+				Issuer: "idp", ConfirmationMethod: bearer, AudienceRestrictions: [][]string{{"other", "sp"}}, Recipient: "acs", InResponseTo: "_1",
 				NotBefore: now.Add(-time.Minute), NotOnOrAfter: now.Add(5 * time.Minute),
 			},
 			Expected{Issuer: "idp", Audience: "sp", Recipient: "acs", InResponseTo: "_1"}
