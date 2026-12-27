@@ -35,6 +35,7 @@ to contribute.
 |---|---|
 | Just-in-time access requests | [Access requests](access-requests.md) |
 | Runbooks | [Runbooks](runbooks.md) |
+| Kubernetes targets | [Kubernetes targets](kubernetes-targets.md) |
 | Target aliases | [Target aliases](target-aliases.md) |
 | Connect to ClickHouse | [hadd connect clickhouse](connect-clickhouse.md) |
 | Connect to SQL Server | [hadd connect mssql](connect-mssql.md) |

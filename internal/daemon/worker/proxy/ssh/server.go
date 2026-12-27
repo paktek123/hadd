@@ -139,7 +139,13 @@ func Serve(ctx context.Context, conn net.Conn, hostKey ssh.Signer, auth Authoriz
 		go func() {
 			defer wg.Done()
 			defer func() { <-slots }()
-			bridgeChannel(nc, upConn, opts.policy)
+			var tee io.Writer
+			// Only terminal output is observed: other channel types, such as
+			// forwarded connections, carry data that is not shown to the user.
+			if nc.ChannelType() == "session" {
+				tee = opts.outputTee
+			}
+			bridgeChannel(nc, upConn, opts.policy, tee)
 		}()
 	}
 	// chans is closed once the client connection is gone.
@@ -167,7 +173,9 @@ func forwardGlobal(reqs <-chan *ssh.Request, up UpstreamConn, p Policy) {
 	}
 }
 
-func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
+// bridgeChannel copies one channel both ways. When tee is not nil it is given
+// the output of the target after the client has it; its Write must not block.
+func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) {
 	upCh, upReqs, err := up.OpenChannel(nc.ChannelType(), nc.ExtraData())
 	if err != nil {
 		if oe, ok := err.(*ssh.OpenChannelError); ok {
@@ -191,8 +199,12 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
 	// not closed before the client has the reply to the request that ended it.
 	var replying sync.Mutex
 	output.Add(2)
-	go func() { defer output.Done(); _, _ = io.Copy(ch, upCh) }()
-	go func() { defer output.Done(); _, _ = io.Copy(ch.Stderr(), upCh.Stderr()) }()
+	toClient, toClientErr := io.Writer(ch), io.Writer(ch.Stderr())
+	if tee != nil {
+		toClient, toClientErr = io.MultiWriter(toClient, tee), io.MultiWriter(toClientErr, tee)
+	}
+	go func() { defer output.Done(); _, _ = io.Copy(toClient, upCh) }()
+	go func() { defer output.Done(); _, _ = io.Copy(toClientErr, upCh.Stderr()) }()
 	fromTarget.Add(2)
 	go func() {
 		defer fromTarget.Done()
