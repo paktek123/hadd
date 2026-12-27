@@ -212,6 +212,7 @@ func (r *Repository) CreateCredentialStore(ctx context.Context, cs *CredentialSt
 	// TODO (lcr 05/2021): log error once repo has logger
 	_ = r.scheduler.UpdateJobNextRunInAtLeast(ctx, tokenRenewalJobName, token.renewalIn())
 
+	warnUntestedServer(ctx, &versionWarned, newCredentialStore.PublicId, client)
 	return newCredentialStore, nil
 }
 
