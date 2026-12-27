@@ -110,6 +110,7 @@ fork, which is independent of HashiCorp.
 * feat: library writing SCIM User and Group resources. No SCIM endpoint exists yet. Refs #40.
 * feat: handlers for the SCIM ResourceTypes and Schemas documents. They are not mounted: no SCIM endpoint exists yet. Refs #40.
 * feat: library refusing SAML responses with the shapes signature wrapping relies on, before verification. No SAML auth method exists yet. Refs #45.
+* security: the SAML libraries refuse an assertion without bearer subject confirmation or without a persistent NameID. No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
