@@ -14,6 +14,7 @@ func TestParseRefusesNestedRuleStanzas(t *testing.T) {
 		`controller { name = "c" masking_rules "a" { detector = "x" } }`,
 		`worker { guardrail_rules "a" { pattern = "x" } }`,
 		`events { masking_rules "a" {} }`,
+		`controller { name = "c" analyzer_rules "a" {} }`,
 	} {
 		_, err := Parse(in)
 		assert.ErrorContains(t, err, "not yet supported", in)
