@@ -62,6 +62,8 @@ module('Unit | Styles | dark theme', function (hooks) {
       '--token-color-surface-strong',
     ];
 
+    assert.expect(texts.length * backgrounds.length);
+
     texts.forEach((text) => {
       backgrounds.forEach((background) => {
         assert.true(
