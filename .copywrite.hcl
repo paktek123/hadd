@@ -66,6 +66,7 @@ project {
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
     "internal/auth/mfa/**",
     "internal/scim/**",
+    "internal/target/tlstrust/**",
     "internal/aianalyzer/**",
     "internal/auth/saml/**",
     "internal/daemon/worker/proxy/postgres/upstreamauth/**",
