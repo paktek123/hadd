@@ -178,6 +178,7 @@ fork, which is independent of HashiCorp.
 * docs: a user guide for kubernetes targets (#339).
 * ai analyzer: a model client that classifies redacted statements over HTTPS through netguard; nothing calls it yet (#880).
 * feat: a user deactivated by a SCIM source gets no auth token or session, and loses the ones it has. No SCIM endpoint exists yet. Refs #40.
+* feat: the reverse proxy that serves a connection of an `http` target session: it refuses browser-forged requests, injects the credential, verifies the application, keeps cookies apart and audits every request. It refuses `TRACE`, which would show the user the injected credential, and rewrites `Origin` to the application's own only after the browser checks pass. It is not registered with the worker yet. Refs #68.
 * ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
 
 ## 0.22.5 (2026/12/26)
