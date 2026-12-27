@@ -805,9 +805,15 @@ func (x *ChangeStateResponse) GetItem() *authmethods.AuthMethod {
 // This message isn't directly referenced anywhere but is used here to define the expected
 // field names and types.
 type PasswordLoginAttributes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	LoginName     string                 `protobuf:"bytes,1,opt,name=login_name,proto3" json:"login_name,omitempty" class:"sensitive"` // @gotags: `class:"sensitive"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"`     // @gotags: `class:"secret"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LoginName string                 `protobuf:"bytes,1,opt,name=login_name,proto3" json:"login_name,omitempty" class:"sensitive"` // @gotags: `class:"sensitive"`
+	Password  string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"`     // @gotags: `class:"secret"`
+	// The next fields are used by the "mfa" command, which finishes the login of
+	// an account with a second factor. Exactly one of code and recovery_code is
+	// given with the challenge the "login" command returned.
+	Challenge     string `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty" class:"secret"`         // @gotags: `class:"secret"`
+	Code          string `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty" class:"secret"`                   // @gotags: `class:"secret"`
+	RecoveryCode  string `protobuf:"bytes,5,opt,name=recovery_code,proto3" json:"recovery_code,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -852,6 +858,27 @@ func (x *PasswordLoginAttributes) GetLoginName() string {
 func (x *PasswordLoginAttributes) GetPassword() string {
 	if x != nil {
 		return x.Password
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetChallenge() string {
+	if x != nil {
+		return x.Challenge
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetRecoveryCode() string {
+	if x != nil {
+		return x.RecoveryCode
 	}
 	return ""
 }
@@ -1371,12 +1398,15 @@ const file_controller_api_services_v1_auth_method_service_proto_rawDesc = "" +
 	"\x12\bINTERNALH\x00R\x19oidcChangeStateAttributesB\a\n" +
 	"\x05attrs\"^\n" +
 	"\x13ChangeStateResponse\x12G\n" +
-	"\x04item\x18\x01 \x01(\v23.controller.api.resources.authmethods.v1.AuthMethodR\x04item\"U\n" +
+	"\x04item\x18\x01 \x01(\v23.controller.api.resources.authmethods.v1.AuthMethodR\x04item\"\xad\x01\n" +
 	"\x17PasswordLoginAttributes\x12\x1e\n" +
 	"\n" +
 	"login_name\x18\x01 \x01(\tR\n" +
 	"login_name\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x96\x01\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1c\n" +
+	"\tchallenge\x18\x03 \x01(\tR\tchallenge\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12$\n" +
+	"\rrecovery_code\x18\x05 \x01(\tR\rrecovery_code\"\x96\x01\n" +
 	"\x13OidcStartAttributes\x12E\n" +
 	"\x11roundtrip_payload\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x11roundtrip_payload\x128\n" +
 	"\x18cached_roundtrip_payload\x18\x02 \x01(\tR\x16cachedRoundtripPayload\"Q\n" +

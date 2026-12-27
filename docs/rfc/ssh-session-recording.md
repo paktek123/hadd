@@ -1,6 +1,6 @@
 # RFC: SSH session recording and playback
 
-Status: Draft  
+Status: Approved for building (owner decision, 2026-12-27, on epic #2); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #2, issue #10  
 Implemented by: #11, #12, #13, #14 (partly merged, see Implementation status)
 
