@@ -26,6 +26,7 @@ files in:
 - `internal/masking`
 - `internal/guardrails`
 - `internal/dbaudit`
+- `internal/daemon/worker/proxy/mysql`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
@@ -38,6 +39,7 @@ files in:
 - `internal/scim`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
+- `internal/daemon/worker/proxy/postgres`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`
