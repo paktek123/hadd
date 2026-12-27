@@ -194,6 +194,7 @@ fork, which is independent of HashiCorp.
 * ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
 * fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
 * ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
 
 ## 0.22.5 (2026/12/26)
 
