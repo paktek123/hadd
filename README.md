@@ -58,7 +58,7 @@ Checked on 2026-12-27, against what IBM publishes for Vault Enterprise. Those pa
 |---|---|---|
 | 2.x | Generally available 2026-04-14, two years of base support for the major release. Minor releases do not start a new support period, so hadd tests the newest 2.x release. | [IBM Vault Self-Managed 2.x.x](https://www.ibm.com/support/pages/ibm-vault-self-managed2xx) |
 | 1.21 | Until 2027-04-30. | [IBM lifecycle addendum](https://www.ibm.com/support/pages/ibm-hashicorp-self-managed-product-support-lifecycle-addendum) |
-| 1.19 (long-term support) | Until at least 2027-04-30. IBM's pages give different end dates. | [IBM lifecycle addendum](https://www.ibm.com/support/pages/ibm-hashicorp-self-managed-product-support-lifecycle-addendum) |
+| 1.19 (long-term support) | Until 2027-10-31. | [IBM lifecycle addendum](https://www.ibm.com/support/pages/ibm-hashicorp-self-managed-product-support-lifecycle-addendum) |
 
 1.20 (ended 2026-10-31) and 1.16 (ended 2026-04-30) are no longer supported, and 1.17 and 1.18 are not in the addendum.
 
