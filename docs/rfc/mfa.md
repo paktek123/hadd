@@ -20,27 +20,39 @@ These live in the database so that every controller sees them.
 
 ## Enrolment
 
-1. The authenticated user asks to enrol and receives the secret and an
-   `otpauth://` URI, once.
+1. The authenticated user re-authenticates with the password, asks to enrol and
+   receives the secret and an `otpauth://` URI, once. An auth token alone is not
+   enough, so a stolen token cannot add a factor.
 2. The factor is active only after the user sends a valid code.
-3. Activation returns the recovery codes, once.
+3. Activation returns the recovery codes, once. Each has at least 80 bits of
+   entropy.
 
 Removing or replacing a factor needs a current code or a recovery code. An
 administrator with a specific grant can reset it for a user who lost both; that
-is audited.
+is audited. A password change does not remove the factor.
 
 ## Authentication
 
 `authenticate` with login name and password returns, for an enrolled account, a
 challenge in place of a token. The challenge is short lived, bound to the auth
 method and account, and can only be exchanged, together with a code, for a
-token. A client that does not know about challenges gets no token.
+token. It is single use, and random or MAC protected. A client that does not
+know about challenges gets no token. No auth path, including the CLI and token
+renewal of the login flow, gives an account with a factor a token without it.
 
 - A code at or below the last accepted step is refused, checked and stored in
   one transaction.
-- Five failures within 15 minutes lock the factor for 15 minutes. Password
-  failures and code failures answer the same way.
-- A recovery code works once.
+- Five failures within 15 minutes lock the factor for 15 minutes. Failures are
+  counted per account, for codes and recovery codes alike; a new challenge or
+  password login does not reset the count. Password failures and code failures
+  answer the same way.
+- A recovery code works once; its removal is atomic.
+- Codes are compared in constant time.
+
+## Audit
+
+Enrolment, a failed verification, a lock, removal and reset are each audited.
+No secret, code or `otpauth://` URI appears in an error, log or event.
 
 ## Step-up (later)
 
@@ -55,8 +67,7 @@ WebAuthn, which is out of scope. SMS is excluded by #50.
 
 ## Order of work
 
-1. TOTP, recovery code, challenge and lockout libraries. They are in review for
-   #50 and #52; two lanes wrote overlapping packages, so one set has to be
-   chosen.
+1. TOTP, recovery code, challenge and lockout libraries (#50 and #52; under
+   `internal/auth/mfa`, merged and not wired).
 2. Migration and repository.
 3. Authenticate flow (#53), then enrolment API and CLI, documentation.
