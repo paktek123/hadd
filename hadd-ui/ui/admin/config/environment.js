@@ -12,7 +12,7 @@ const {
   licensedFeatures,
 } = require('./features');
 
-const APP_NAME = process.env.APP_NAME || 'Boundary';
+const APP_NAME = process.env.APP_NAME || 'hadd';
 const API_HOST = process.env.API_HOST || '';
 const ENABLE_A11Y_AUDIT = process.env.ENABLE_A11Y_AUDIT || false;
 const COLOR_THEME = process.env.COLOR_THEME ?? 'light';
@@ -52,7 +52,7 @@ module.exports = function (environment) {
     },
 
     appName: APP_NAME,
-    companyName: 'HashiCorp',
+    companyName: 'hadd contributors',
 
     oidcPollingTimeoutSeconds: 1,
 
@@ -135,7 +135,7 @@ module.exports = function (environment) {
         alias: '/docs/concepts/aliases',
         'alias.single-word-aliases':
           '/docs/targets/configuration#single-word-aliases-and-transparent-sessions',
-        'support-page': 'https://support.hashicorp.com/hc/en-us',
+        'support-page': 'https://github.com/paktek123/hadd/issues',
       },
     },
 
