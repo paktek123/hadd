@@ -27,6 +27,10 @@ matching a name or an email address: that would let the identity provider take
 over a locally managed account. Linking an existing user is an explicit
 administrator action.
 
+The same holds for accounts. Creating a `User` creates its account. If the auth
+method already has an account for that login name or subject, the request is
+refused with 409 `uniqueness` and nothing is linked.
+
 A provisioned group gets no grants by itself. An administrator adds it to roles.
 
 ## Deactivation
@@ -39,7 +43,9 @@ A provisioned group gets no grants by itself. An administrator adds it to roles.
 
 The response is success only when all three are stored. Deactivation keeps the
 user so that audit records still resolve. `DELETE` removes the link and
-deactivates; it does not remove the hadd user.
+deactivates; it does not remove the hadd user. The deactivated state is stored
+on the user, not on the link, so removing the link does not lift it, and the
+identity provider cannot reactivate the user by creating it again.
 
 ## Tokens
 
@@ -75,8 +81,8 @@ the changed attributes. No tokens and no attribute values.
 
 ## Order of work
 
-1. Parsers and token library (in review as several pull requests for #42; two
-   lanes wrote overlapping packages, so one set has to be chosen).
+1. Parsers and token library (#42; under `internal/scim`, merged and not
+   wired).
 2. Migration and repository for sources, tokens and links.
 3. Deactivation enforcement in authentication and sessions.
 4. The endpoint (#42, #43), then token management (#44).
