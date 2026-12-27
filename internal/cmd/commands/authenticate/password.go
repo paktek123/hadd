@@ -192,5 +192,10 @@ func (c *PasswordCommand) Run(args []string) int {
 		return base.CommandCliError
 	}
 
+	if result.Attributes["mfa_required"] == true {
+		c.PrintCliError(errors.New("This account needs a second factor, which the CLI does not support yet"))
+		return base.CommandCliError
+	}
+
 	return saveAndOrPrintToken(c.Command, result, c.Opts...)
 }
