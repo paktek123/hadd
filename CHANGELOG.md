@@ -144,7 +144,6 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
 
-
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
