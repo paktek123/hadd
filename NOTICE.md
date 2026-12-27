@@ -35,6 +35,7 @@ files in:
 - `internal/daemon/worker/observe`
 - `internal/auth/mfa`
 - `internal/scim`
+- `internal/auth/saml`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`

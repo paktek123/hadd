@@ -60,6 +60,7 @@ project {
     "internal/auth/mfa/**",
     "internal/scim/**",
     "internal/aianalyzer/**",
+    "internal/auth/saml/**",
     "internal/event/syslogfmt/**",
     "internal/event/syslogsink/**",
     "internal/event/httpsink/**",

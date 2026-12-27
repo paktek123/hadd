@@ -80,6 +80,7 @@ fork, which is independent of HashiCorp.
 * docs: RFC for RDP credential injection and session recording (`docs/rfc/rdp-injection-recording.md`). Design only; nothing changes for `rdp` targets yet. Refs #35.
 * feat: library that locks an account after repeated wrong second factor codes. Password authentication does not use it yet. Refs #50.
 * feat: library for the short lived authenticated token between the password step and the second factor step of a login. Password authentication does not use it yet. Refs #50.
+* feat: library building a SAML AuthnRequest redirect URL to https identity providers. No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
