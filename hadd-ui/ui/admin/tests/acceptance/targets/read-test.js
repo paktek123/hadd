@@ -295,6 +295,45 @@ module('Acceptance | targets | read', function (hooks) {
     assert.dom(selectors.ALIASES_SIDEBAR_LIST).doesNotExist();
   });
 
+  test('user can add another alias to a target that has one', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    instances.tcpTarget.update({
+      aliases: [{ id: aliasResource.id, value: aliasResource.value }],
+    });
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.tcpTarget));
+    await click(selectors.ALIASES_ADD_ANOTHER_BTN);
+
+    assert.strictEqual(currentURL(), `${urls.tcpTarget}/create-alias`);
+  });
+
+  test('user cannot add another alias without permission to create aliases', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    instances.scopes.global.authorized_collection_actions['aliases'] = ['list'];
+    instances.tcpTarget.update({
+      aliases: [{ id: aliasResource.id, value: aliasResource.value }],
+    });
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.tcpTarget));
+
+    assert.dom(selectors.ALIASES_SIDEBAR_LIST).hasText('alias 1');
+    assert.dom(selectors.ALIASES_ADD_ANOTHER_BTN).doesNotExist();
+  });
+
   test('can click `view more aliases` to see the remaining associated aliases if there are more than 3', async function (assert) {
     setRunOptions({
       rules: {

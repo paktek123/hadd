@@ -5,6 +5,7 @@ package ssh
 
 import (
 	"context"
+	"io"
 	"slices"
 
 	"github.com/paktek123/hadd/internal/errors"
@@ -73,7 +74,8 @@ func (p Policy) allowGlobalRequest(t string) bool { return slices.Contains(p.All
 type Option func(*options)
 
 type options struct {
-	policy Policy
+	policy    Policy
+	outputTee io.Writer
 }
 
 func getOpts(opt ...Option) options {
@@ -82,6 +84,12 @@ func getOpts(opt ...Option) options {
 		f(&o)
 	}
 	return o
+}
+
+// withOutputTee gives w the terminal output of the session. Its Write must not
+// block and must not fail.
+func withOutputTee(w io.Writer) Option {
+	return func(o *options) { o.outputTee = w }
 }
 
 // WithPolicy replaces the default Policy. Serve fails closed if the policy is
