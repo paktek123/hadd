@@ -103,6 +103,17 @@ func (p *ClientProxy) runTcpProxyV1(wsConn *websocket.Conn, listeningConn net.Co
 		p.connsLeftCh <- handshakeResult.GetConnectionsLeft()
 	}
 
+	// The key must be pinned before any byte of the worker's reaches the
+	// client. A caller that asked for it gets no relay without it.
+	if p.hostKeyCallback != nil {
+		if err := p.pinHostKey(&handshakeResult); err != nil {
+			wsConn.Close(websocket.StatusPolicyViolation, "host key could not be pinned")
+			listeningConn.Close()
+			p.cancel()
+			return err
+		}
+	}
+
 	// Get a wrapped net.Conn so we can use io.Copy
 	netConn := websocket.NetConn(p.ctx, wsConn, websocket.MessageBinary)
 
