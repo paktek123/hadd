@@ -53,6 +53,9 @@ type Config struct {
 	// AllowMD5 accepts the weak MD5 method, which does not authenticate the
 	// server.
 	AllowMD5 bool
+	// Parameters are further startup parameters to send. They cannot name the
+	// user or database, or ask for replication.
+	Parameters map[string]string
 }
 
 // Session is a logged in connection that is ready for queries.
@@ -83,6 +86,15 @@ func (c Config) validate() error {
 	case strings.ContainsRune(c.User, 0), strings.ContainsRune(c.Password, 0), strings.ContainsRune(c.Database, 0):
 		// A NUL ends a string on the wire and would change the message.
 		return refused("a login value contains NUL")
+	}
+	for k, v := range c.Parameters {
+		switch strings.ToLower(k) {
+		case "", "user", "database", "replication", "options":
+			return refused("a startup parameter is not allowed")
+		}
+		if strings.ContainsRune(k, 0) || strings.ContainsRune(v, 0) {
+			return refused("a login value contains NUL")
+		}
 	}
 	return nil
 }
@@ -117,6 +129,9 @@ func Login(ctx context.Context, conn net.Conn, cfg Config) (_ *Session, retErr e
 	params := map[string]string{"user": cfg.User}
 	if cfg.Database != "" {
 		params["database"] = cfg.Database
+	}
+	for k, v := range cfg.Parameters {
+		params[k] = v
 	}
 	if err := send(fe, &pgproto3.StartupMessage{ProtocolVersion: pgproto3.ProtocolVersion30, Parameters: params}); err != nil {
 		return nil, err

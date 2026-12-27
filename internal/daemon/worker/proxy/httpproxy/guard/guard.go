@@ -33,7 +33,11 @@ func Check(r *http.Request) error {
 	switch {
 	case r == nil || r.URL == nil:
 		return ErrRefused
-	case r.Method == http.MethodConnect:
+	case strings.EqualFold(r.Method, http.MethodConnect):
+		return ErrRefused
+	case strings.EqualFold(r.Method, http.MethodTrace) || strings.EqualFold(r.Method, "TRACK"):
+		// A server answers these with the request headers, which would show
+		// the user the injected credential.
 		return ErrRefused
 	case r.URL.Host != "" || r.URL.Scheme != "":
 		// An absolute request target asks this to act as a forward proxy.

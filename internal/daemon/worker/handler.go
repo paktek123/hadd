@@ -244,6 +244,20 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			ConnectionLimit: sess.GetConnectionLimit(),
 			ConnectionsLeft: connsLeft,
 		}
+		// An ssh session the worker terminates gets a host key of its own
+		// for this connection. Only the public half is sent, over the
+		// connection pinned to the session certificate.
+		hostKey, err := sshHostKeyFor(ctx, acResp.GetProtocolContext())
+		if err != nil {
+			event.WriteError(ctx, op, err)
+			if err = conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "unable to setup proxying"); err != nil {
+				event.WriteError(ctx, op, err, event.WithInfoMsg("error closing client connection"))
+			}
+			return
+		}
+		if hostKey != nil {
+			handshakeResult.SshHostPublicKey = hostKey.AuthorizedKey
+		}
 		if err := wspb.Write(connCtx, conn, handshakeResult); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("error sending handshake result to client"))
 			if err = conn.Close(websocket.StatusProtocolError, "unable to send handshake result"); err != nil {
@@ -302,6 +316,9 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 
 		if uid := sess.GetUserId(); uid != "" {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSessionPrincipalId(uid))
+		}
+		if hostKey != nil {
+			handlerOpts = append(handlerOpts, proxyHandlers.WithSshClientHostKey(hostKey.Signer))
 		}
 
 		runProxy, err := handleProxyFn(ctx, ctx, decryptFn, cc, pDialer, acResp.GetConnectionId(), protocolCtx, w.recorderManager, handlerOpts...)
