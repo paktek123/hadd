@@ -144,7 +144,6 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 
-
 ## 0.22.5 (2026/12/26)
 
 ### Major changes
