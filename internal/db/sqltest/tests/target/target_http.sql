@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(20);
+  select plan(19);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth', 'hosts', 'targets');
 
