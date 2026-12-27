@@ -148,6 +148,7 @@ fork, which is independent of HashiCorp.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
 * feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
 * database proxy: a library that serves one MySQL session on the worker. It logs in with the injected credential over verified TLS, passes only allowed commands, writes a query audit record for each query, prepare and execute, and ends the connection when a record cannot be written (`internal/daemon/worker/proxy/mysql/relay`). No handler is registered, so nothing calls it yet. Refs #33, #32.
+* * The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 
 ## 0.22.5 (2026/12/26)
 
