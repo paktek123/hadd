@@ -107,6 +107,7 @@ fork, which is independent of HashiCorp.
 * The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
 * The AI analyzer library can now decide the action for a statement, failing closed when it can not be classified. It is not used by any session yet. Refs #252.
 * An ssh session keeps the host key policy its target had when the session was authorized. Refs #876.
+* feat: library writing SCIM User and Group resources. No SCIM endpoint exists yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
 
