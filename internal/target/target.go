@@ -80,6 +80,13 @@ type storedHostKeyPolicySetter interface {
 	SetStoredHostKeyPolicy(keys, cas string)
 }
 
+// tlsTrustHolder is implemented by subtypes whose stored TLS trust material
+// can be read for an update.
+type tlsTrustHolder interface {
+	GetCaCertificate() string
+	GetTlsServerName() string
+}
+
 // storedTLSTrustSetter is implemented by subtypes that carry stored TLS trust
 // material (the kubernetes subtype).
 type storedTLSTrustSetter interface {
