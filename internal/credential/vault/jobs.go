@@ -241,6 +241,7 @@ func (r *TokenRenewalJob) renewToken(ctx context.Context, s *clientStore) error 
 	if numRows != 1 {
 		return errors.New(ctx, errors.Unknown, op, "token renewed but failed to update repo")
 	}
+	warnUntestedServer(ctx, &versionWarned, s.PublicId, vc)
 
 	return nil
 }

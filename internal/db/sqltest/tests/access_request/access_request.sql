@@ -15,7 +15,7 @@ begin;
     ('ar_______02', 'p____bwidget', 'u_____walter', array['ids=*;type=target;actions=read'],
      '0000000000000000000000000000000000000000000000000000000000000001', 'need to debug', 3600);
   select is(state, 'pending') from access_request where public_id = 'ar_______01';
-  select is(version, 1::bigint) from access_request where public_id = 'ar_______01';
+  select is(version::bigint, 1::bigint) from access_request where public_id = 'ar_______01';
 
   -- invalid inputs
   prepare bad_state as
@@ -120,7 +120,7 @@ begin;
   prepare terminal_change as
   update access_request set justification = 'changed' where public_id = 'ar_______01';
   select throws_ok('terminal_change', null, null, 'update of a terminal request succeeded');
-  select is(version, 3::bigint) from access_request where public_id = 'ar_______01';
+  select is(version::bigint, 3::bigint) from access_request where public_id = 'ar_______01';
 
   -- every terminal state is reachable (migration 116) and then frozen
   insert into access_request
@@ -207,7 +207,7 @@ begin;
   prepare nested_evil as insert into ar_test_nested values (1);
   select throws_ok('nested_evil', null, null, 'nested update changing a column of a terminal request succeeded');
   insert into ar_test_nested values (2);
-  select is(version, 3::bigint) from access_request where public_id = 'ar_______02';
+  select is(version::bigint, 3::bigint) from access_request where public_id = 'ar_______02';
 
   -- deleting a requester cascades to their requests and the approvals on them
   delete from iam_user where public_id = 'u_____walter';

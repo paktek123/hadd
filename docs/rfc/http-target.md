@@ -1,6 +1,7 @@
 # RFC: `http` target type
 
-Status: Proposed. Needs technical and security approval before #67 to #69 start.  
+Status: Accepted. The owner approved this design on 2026-12-27, with the cookie
+name prefix and with only the first path segment in audit events.  
 Tracking: epic #65, issue #66
 
 ## What exists today
@@ -44,15 +45,15 @@ not be able to use the listener. The handler refuses a request:
 Other local users of the same machine can reach the listener, as they can for
 any session today.
 
+A browser too old to send `Sec-Fetch-Site` is not protected against such a
+`GET`; the documentation must say so.
+
 ### Upstream TLS
 
 `https` is the default. The handler verifies the certificate against the
 target's CA bundle, or the system roots when none is set, and against the
 target's server name. There is no option to skip verification. `http` upstreams
 are allowed only for a target with no injected credential.
-
-A browser too old to send `Sec-Fetch-Site` is not protected against such a
-`GET`; the documentation must say so.
 
 ### Credential injection
 
@@ -88,9 +89,10 @@ The connection limit counts connections, not requests.
 
 ### Audit
 
-One event per request: session id, connection id, method, path without the
-query string, status and byte counts. No headers, bodies or query values. A path
-longer than 2048 bytes is cut.
+One event per request: session id, connection id, method, the first segment of
+the path, status and byte counts. No headers, bodies, query values or later path
+segments, since some applications put tokens in paths. A segment longer than
+2048 bytes is cut.
 
 ## Order of work
 
@@ -101,12 +103,10 @@ longer than 2048 bytes is cut.
 3. #68 the handler. Only then does the API accept `http` targets.
 4. #69 CLI, audit event, documentation.
 
-## Open questions for review
+## Decided on approval
 
-- A cookie prefix breaks scripts that read cookies by name, such as some
-  anti-CSRF schemes. A separate `*.localhost` name per session would avoid
-  that, where the client resolves it.
-- Are paths safe to audit? Some applications put tokens in them. An alternative
-  is to record only the first path segment.
-- Should Basic authentication over an `http` upstream ever be allowed on a
-  private network? This RFC says no.
+- Cookie names are prefixed, although that breaks scripts that read cookies by
+  name, such as some anti-CSRF schemes. The documentation must say so.
+- Audit events carry only the first path segment.
+- Basic authentication over an `http` upstream is never allowed, a private
+  network included.

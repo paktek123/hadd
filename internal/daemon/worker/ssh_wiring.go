@@ -88,6 +88,9 @@ func newSSHScratch(recordingStoragePath string) (*scratch.Store, error) {
 	return scratch.New(filepath.Join(recordingStoragePath, sshScratchDir), defaultSSHScratchQuota)
 }
 
+// recoverSSHScratchFn is replaced by the test of when Start runs recovery.
+var recoverSSHScratchFn = recoverSSHScratch
+
 // recoverSSHScratch registers recordings left over from a previous process.
 // It never deletes anything. A nil store is a no-op.
 func recoverSSHScratch(ctx context.Context, s *scratch.Store, write sysEventWriter) error {
