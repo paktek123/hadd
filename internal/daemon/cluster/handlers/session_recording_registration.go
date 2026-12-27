@@ -18,6 +18,9 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// registrationNonceLength is the length of the nonce of a registration.
+const registrationNonceLength = 32
+
 // originatingKeyIdKey holds the key id of the worker whose credentials
 // encrypted the upstream message being handled.
 type originatingKeyIdKey struct{}
@@ -79,7 +82,7 @@ func (h *recordingRegistrationHandler) Handler(ctx context.Context, request prot
 
 	keyId := authenticatedWorkerKeyId(ctx)
 	req, ok := request.(*pbs.RegisterSessionRecordingRequest)
-	if keyId == "" || !ok || req.GetSessionId() == "" {
+	if keyId == "" || !ok || req.GetSessionId() == "" || len(req.GetNonce()) != registrationNonceLength {
 		return nil, refused
 	}
 	repo, err := h.serversRepoFn()
@@ -103,5 +106,9 @@ func (h *recordingRegistrationHandler) Handler(ctx context.Context, request prot
 		event.WriteError(ctx, op, err)
 		return nil, failed
 	}
-	return &pbs.RegisterSessionRecordingResponse{RecordingId: id}, nil
+	return &pbs.RegisterSessionRecordingResponse{
+		RecordingId: id,
+		SessionId:   req.GetSessionId(),
+		Nonce:       req.GetNonce(),
+	}, nil
 }

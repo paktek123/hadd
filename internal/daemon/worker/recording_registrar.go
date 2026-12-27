@@ -4,9 +4,13 @@
 package worker
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"errors"
+	"strings"
 
+	"github.com/paktek123/hadd/globals"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"google.golang.org/protobuf/proto"
 )
@@ -21,17 +25,27 @@ type recordingRegistrar struct {
 	send func(context.Context, proto.Message) (proto.Message, error)
 }
 
-// RegisterRecording returns an error unless the controller answered with a
-// recording id.
+// RegisterRecording returns an error unless the controller answered this very
+// request: the response must repeat the session id and the fresh nonce, and
+// name a session recording. Relaying workers hold neither the key to write such
+// a response nor an earlier one with this nonce.
 func (r recordingRegistrar) RegisterRecording(ctx context.Context, sessionId string) error {
 	if r.send == nil || sessionId == "" {
 		return errRecordingNotRegistered
 	}
-	resp, err := r.send(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sessionId})
+	nonce := make([]byte, 32)
+	if _, err := rand.Read(nonce); err != nil {
+		return errRecordingNotRegistered
+	}
+	// The sender gets its own copy, so the comparison is with what was made
+	// here.
+	resp, err := r.send(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sessionId, Nonce: bytes.Clone(nonce)})
 	if err != nil {
 		return errRecordingNotRegistered
 	}
-	if got, ok := resp.(*pbs.RegisterSessionRecordingResponse); !ok || got.GetRecordingId() == "" {
+	got, ok := resp.(*pbs.RegisterSessionRecordingResponse)
+	if !ok || got.GetSessionId() != sessionId || !bytes.Equal(got.GetNonce(), nonce) ||
+		!strings.HasPrefix(got.GetRecordingId(), globals.SessionRecordingPrefix+"_") {
 		return errRecordingNotRegistered
 	}
 	return nil

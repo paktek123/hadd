@@ -4,6 +4,7 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"testing"
 
@@ -35,6 +36,13 @@ type directUpstream struct {
 
 func (d directUpstream) UpstreamMessage(ctx context.Context, req *pbs.UpstreamMessageRequest, _ ...grpc.CallOption) (*pbs.UpstreamMessageResponse, error) {
 	return d.s.UpstreamMessage(ctx, req)
+}
+
+// reflectingUpstream is a relay that does not call the controller.
+type reflectingUpstream struct{}
+
+func (reflectingUpstream) UpstreamMessage(_ context.Context, req *pbs.UpstreamMessageRequest, _ ...grpc.CallOption) (*pbs.UpstreamMessageResponse, error) {
+	return &pbs.UpstreamMessageResponse{Message: &pbs.UpstreamMessageResponse_Ct{Ct: req.GetCt()}}, nil
 }
 
 func TestRecordingRegistration(t *testing.T) {
@@ -109,14 +117,18 @@ func TestRecordingRegistration(t *testing.T) {
 	require.NoError(t, err)
 	TestRegisterHandlerFn(t, pbs.MsgType_MSG_TYPE_REGISTER_SESSION_RECORDING, h)(t)
 
+	nonce := bytes.Repeat([]byte{7}, registrationNonceLength)
 	send := func(keyId string, creds *types.NodeCredentials, sessionId string) (string, error) {
 		resp, err := SendUpstreamMessage(ctx, func(context.Context) (pbs.UpstreamMessageServiceClient, error) {
 			return directUpstream{controller}, nil
-		}, keyId, &pbs.RegisterSessionRecordingRequest{SessionId: sessionId}, WithKeyProducer(creds))
+		}, keyId, &pbs.RegisterSessionRecordingRequest{SessionId: sessionId, Nonce: nonce}, WithKeyProducer(creds))
 		if err != nil {
 			return "", err
 		}
-		return resp.(*pbs.RegisterSessionRecordingResponse).GetRecordingId(), nil
+		got := resp.(*pbs.RegisterSessionRecordingResponse)
+		assert.Equal(t, sessionId, got.GetSessionId())
+		assert.Equal(t, nonce, got.GetNonce())
+		return got.GetRecordingId(), nil
 	}
 
 	// Another worker can not register, nor by claiming the first worker's key.
@@ -129,7 +141,21 @@ func TestRecordingRegistration(t *testing.T) {
 	require.NoError(t, err)
 	assert.Regexp(t, "^sr_", id)
 
+	// A relay that returns the request's ciphertext as the response.
+	reflect := func(context.Context) (pbs.UpstreamMessageServiceClient, error) { return reflectingUpstream{}, nil }
+	resp, err := SendUpstreamMessage(ctx, reflect, keyId,
+		&pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce}, WithKeyProducer(creds))
+	require.NoError(t, err, "the ciphertext does decrypt")
+	got := resp.(*pbs.RegisterSessionRecordingResponse)
+	assert.Empty(t, got.GetRecordingId())
+	assert.Empty(t, got.GetSessionId())
+	assert.Empty(t, got.GetNonce())
+
+	// A request without a proper nonce is refused.
+	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), &pbs.RegisterSessionRecordingRequest{SessionId: sid})
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
 	// A message that did not come through decryption has no worker.
-	_, err = h.Handler(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sid})
+	_, err = h.Handler(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce})
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }

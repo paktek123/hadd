@@ -28,9 +28,16 @@ const (
 // (MSG_TYPE_REGISTER_SESSION_RECORDING). It has no worker, user, target or
 // bucket field: the controller takes the worker from the key that encrypted
 // the message and reads the rest from its database.
+//
+// The request and the response are encrypted with the same key, and a relaying
+// worker sees both. They share no field number, so a request reflected back
+// does not read as a response, and the response repeats the session id and the
+// nonce, so a response to another request is not accepted.
 type RegisterSessionRecordingRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// 32 random bytes, new for every request.
+	Nonce         []byte `protobuf:"bytes,20,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -72,9 +79,20 @@ func (x *RegisterSessionRecordingRequest) GetSessionId() string {
 	return ""
 }
 
+func (x *RegisterSessionRecordingRequest) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
 type RegisterSessionRecordingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RecordingId   string                 `protobuf:"bytes,10,opt,name=recording_id,json=recordingId,proto3" json:"recording_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	RecordingId string                 `protobuf:"bytes,30,opt,name=recording_id,json=recordingId,proto3" json:"recording_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The session_id of the request.
+	SessionId string `protobuf:"bytes,40,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The nonce of the request.
+	Nonce         []byte `protobuf:"bytes,50,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,18 +134,35 @@ func (x *RegisterSessionRecordingResponse) GetRecordingId() string {
 	return ""
 }
 
+func (x *RegisterSessionRecordingResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *RegisterSessionRecordingResponse) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
 var File_controller_servers_services_v1_session_recording_registration_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_session_recording_registration_proto_rawDesc = "" +
 	"\n" +
-	"Ccontroller/servers/services/v1/session_recording_registration.proto\x12\x1econtroller.servers.services.v1\"@\n" +
+	"Ccontroller/servers/services/v1/session_recording_registration.proto\x12\x1econtroller.servers.services.v1\"V\n" +
 	"\x1fRegisterSessionRecordingRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
-	" \x01(\tR\tsessionId\"E\n" +
+	" \x01(\tR\tsessionId\x12\x14\n" +
+	"\x05nonce\x18\x14 \x01(\fR\x05nonce\"z\n" +
 	" RegisterSessionRecordingResponse\x12!\n" +
-	"\frecording_id\x18\n" +
-	" \x01(\tR\vrecordingIdBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\frecording_id\x18\x1e \x01(\tR\vrecordingId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18( \x01(\tR\tsessionId\x12\x14\n" +
+	"\x05nonce\x182 \x01(\fR\x05nonceBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_session_recording_registration_proto_rawDescOnce sync.Once
