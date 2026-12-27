@@ -68,5 +68,4 @@ export default class FormTargetComponent extends Component {
       (this.args.model.isSSH || this.args.model.isRDP)
     );
   }
-
 }
