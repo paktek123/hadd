@@ -44,6 +44,11 @@ const (
 	opExecute
 	opClose
 	opSync
+	opDescribe
+	// opCopyData and opCopyEnd mark copy messages sent before the server has
+	// asked for them.
+	opCopyData
+	opCopyEnd
 )
 
 // op is a client message waiting for the server's answer.
@@ -67,11 +72,28 @@ type tracker struct {
 	portals    map[string]queryaudit.Record
 	failure    string // SQLSTATE of the current cycle
 	skipping   bool   // the server discards messages up to the next Sync
+	copying    bool   // the server is reading copy data
 }
 
 func (t *tracker) add(o op) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.copying {
+		switch o.kind {
+		case opCopyData:
+			return nil
+		case opCopyEnd:
+			t.copying = false
+			return nil
+		case opSync:
+			// The server ignores it, unless the copy has just failed. Which of
+			// the two cannot be known here.
+			return fmt.Errorf("%w: Sync during a copy", ErrRefused)
+		}
+	}
+	if o.kind == opCopyData && len(t.pending) > 0 && t.pending[len(t.pending)-1].kind == opCopyData {
+		return nil
+	}
 	if len(t.pending) >= maxPending {
 		return fmt.Errorf("%w: too many messages without an answer", ErrRefused)
 	}
@@ -104,6 +126,10 @@ func audited(k opKind) bool { return k == opQuery || k == opParse || k == opExec
 func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	// Copy messages outside a copy are ignored by the server.
+	for len(t.pending) > 0 && (t.pending[0].kind == opCopyData || t.pending[0].kind == opCopyEnd) {
+		t.pending = t.pending[1:]
+	}
 	var head opKind = -1
 	if len(t.pending) > 0 {
 		head = t.pending[0].kind
@@ -161,22 +187,19 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 		}
 		r.Command = queryaudit.CommandExecute
 		return t.write(ctx, r, "")
-	case 'G': // CopyInResponse
-		// The server ignores a Sync sent before the copy data.
-		if head == opExecute {
-			for i := range t.pending {
-				if t.pending[i].kind == opSync {
-					t.pending = append(t.pending[:i], t.pending[i+1:]...)
-					break
-				}
-			}
+	case 'T', 'n': // RowDescription, NoData end the answer to a Describe
+		if head == opDescribe {
+			pop()
 		}
+	case 'G': // CopyInResponse
+		return t.startCopy()
 	case 'E':
 		t.failure = errorCode(body)
+		t.copying = false
 		t.skipping = t.skipping || (head != -1 && head != opQuery)
 	case 'Z': // ReadyForQuery ends a query or a Sync
 		code, skipping := t.failure, t.skipping
-		t.failure, t.skipping = "", false
+		t.failure, t.skipping, t.copying = "", false, false
 		for len(t.pending) > 0 {
 			o := pop()
 			if o.kind == opBind {
@@ -207,6 +230,32 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 			clear(t.portals)
 		}
 	}
+	return nil
+}
+
+// startCopy drops the messages that belong to the copy the server has begun for
+// the first pending message. One Sync sent before the copy data, as extended
+// protocol clients do, is ignored by the server. Any other order is refused.
+func (t *tracker) startCopy() error {
+	if len(t.pending) == 0 {
+		return fmt.Errorf("%w: unexpected copy", ErrRefused)
+	}
+	rest := t.pending[1:]
+	if len(rest) > 0 && rest[0].kind == opSync {
+		rest = rest[1:]
+	}
+	if len(rest) > 0 && rest[0].kind == opCopyData {
+		rest = rest[1:]
+	}
+	switch {
+	case len(rest) == 0:
+		t.copying = true
+	case rest[0].kind == opCopyEnd:
+		rest = rest[1:]
+	default:
+		return fmt.Errorf("%w: unexpected message during a copy", ErrRefused)
+	}
+	t.pending = append(t.pending[:1:1], rest...)
 	return nil
 }
 
@@ -382,6 +431,12 @@ func fromClient(client io.Reader, server io.Writer, t *tracker) error {
 			o = &op{kind: opClose, name: target, portal: body[0] == 'P'}
 		case 'S':
 			o = &op{kind: opSync}
+		case 'D':
+			o = &op{kind: opDescribe}
+		case 'd':
+			o = &op{kind: opCopyData}
+		case 'c', 'f':
+			o = &op{kind: opCopyEnd}
 		}
 		if o != nil {
 			if err := t.add(*o); err != nil {

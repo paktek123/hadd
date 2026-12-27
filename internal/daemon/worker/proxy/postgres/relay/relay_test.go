@@ -207,6 +207,82 @@ func TestServe(t *testing.T) {
 	}, rec.got)
 }
 
+// A client must not be able to move one statement's outcome to another by
+// making the relay lose step with the server.
+func TestServe_KeepsStepWithServer(t *testing.T) {
+	t.Parallel()
+	rec := &records{}
+	var skipping bool
+	fe, _, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+		switch v := m.(type) {
+		case *pgproto3.Describe:
+			skipping = true
+			return []pgproto3.BackendMessage{failed("26000")}
+		case *pgproto3.Query:
+			switch {
+			case skipping:
+				return nil
+			case v.String == "copy t from stdin":
+				return []pgproto3.BackendMessage{&pgproto3.CopyInResponse{}}
+			case v.String == "select * from missing":
+				return []pgproto3.BackendMessage{failed("42P01"), ready}
+			}
+			return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("DELETE 1")}, ready}
+		case *pgproto3.CopyDone:
+			return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("COPY 0")}, ready}
+		case *pgproto3.Sync:
+			// Ignored during a copy, which only follows the skipped cycle.
+			if !skipping {
+				return nil
+			}
+			skipping = false
+			return []pgproto3.BackendMessage{ready}
+		}
+		return nil
+	})
+	send := func(msgs ...pgproto3.FrontendMessage) {
+		for _, m := range msgs {
+			fe.Send(m)
+		}
+		require.NoError(t, fe.Flush())
+	}
+	receive := func() pgproto3.BackendMessage {
+		m, err := fe.Receive()
+		require.NoError(t, err)
+		return m
+	}
+	query := func(q string) {
+		send(&pgproto3.Query{String: q})
+		until(t, fe, 'Z')
+	}
+
+	send(&pgproto3.Describe{ObjectType: 'S', Name: "nope"}, &pgproto3.Flush{})
+	require.IsType(t, &pgproto3.ErrorResponse{}, receive())
+	send(&pgproto3.Query{String: "select 1"}, &pgproto3.Sync{})
+	until(t, fe, 'Z')
+	query("delete from t")
+
+	send(&pgproto3.Query{String: "copy t from stdin"})
+	require.IsType(t, &pgproto3.CopyInResponse{}, receive())
+	send(&pgproto3.CopyDone{})
+	until(t, fe, 'Z')
+	query("delete from t")
+	query("select * from missing")
+
+	send(&pgproto3.Query{String: "copy t from stdin"})
+	require.IsType(t, &pgproto3.CopyInResponse{}, receive())
+	send(&pgproto3.Sync{})
+	assert.ErrorIs(t, <-done, ErrRefused)
+	assert.Equal(t, []string{
+		"query select error 26000",
+		"query delete ok ",
+		"query copy ok ",
+		"query delete ok ",
+		"query select error 42P01",
+		"query copy error 08006",
+	}, rec.got)
+}
+
 func TestServe_AuditFailureEndsSession(t *testing.T) {
 	t.Parallel()
 	fe, _, done := start(t, &records{fail: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
