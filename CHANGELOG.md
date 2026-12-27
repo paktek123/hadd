@@ -187,6 +187,7 @@ fork, which is independent of HashiCorp.
 * fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
 * web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
 * feat: searching the target list of the desktop client for an alias finds the target. Refs #671.
+* web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
 
 ## 0.22.5 (2026/12/26)
 
