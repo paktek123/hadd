@@ -155,6 +155,7 @@ fork, which is independent of HashiCorp.
 * docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 * docs: the database targets and RDP injection RFCs are approved for building and record the answers to their security questions. No behaviour changes. Refs #28, #34.
 * notifications: add a library that authenticates a Slack approve or deny button press (signature, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #929.
+* notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
 
 ## 0.22.5 (2026/12/26)
 
