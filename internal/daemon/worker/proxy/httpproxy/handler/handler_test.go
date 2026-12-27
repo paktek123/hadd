@@ -83,15 +83,28 @@ func start(t *testing.T, app *httptest.Server, a *audit, change func(*Config)) *
 	return s
 }
 
-func (s *session) do(t *testing.T, raw string) (*http.Response, string) {
+// answer is what the client got.
+type answer struct {
+	StatusCode int
+	Header     http.Header
+}
+
+// read reads one response, its body included.
+func (s *session) read(t *testing.T) (answer, string) {
+	t.Helper()
+	resp, err := http.ReadResponse(s.br, nil)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	return answer{resp.StatusCode, resp.Header}, string(body)
+}
+
+func (s *session) do(t *testing.T, raw string) (answer, string) {
 	t.Helper()
 	_, err := io.WriteString(s.client, raw)
 	require.NoError(t, err)
-	resp, err := http.ReadResponse(s.br, nil)
-	require.NoError(t, err)
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	return resp, string(body)
+	return s.read(t)
 }
 
 func (s *session) wait(t *testing.T) error {
@@ -171,8 +184,7 @@ func TestWebsocketIsClosedWithTheSession(t *testing.T) {
 			})
 			_, err := io.WriteString(s.client, "GET /ws HTTP/1.1\r\nHost: localhost:1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
 			require.NoError(t, err)
-			resp, err := http.ReadResponse(s.br, nil)
-			require.NoError(t, err)
+			resp, _ := s.read(t)
 			require.Equal(t, 101, resp.StatusCode)
 			_, err = io.WriteString(s.client, "hello")
 			require.NoError(t, err)
@@ -235,10 +247,7 @@ func TestOrigin(t *testing.T) {
 			require.NoError(t, err)
 			send := func(origin string) int {
 				s := start(t, app, &audit{}, nil)
-				_, err := io.WriteString(s.client, "GET / HTTP/1.1\r\nHost: localhost:1\r\n"+extra+origin+"\r\n")
-				require.NoError(t, err)
-				resp, err := http.ReadResponse(s.br, nil)
-				require.NoError(t, err)
+				resp, _ := s.do(t, "GET / HTTP/1.1\r\nHost: localhost:1\r\n"+extra+origin+"\r\n")
 				return resp.StatusCode
 			}
 
