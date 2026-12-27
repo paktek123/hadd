@@ -1,6 +1,6 @@
 # RFC: Runbooks (parameterised, reviewable scripts run through targets)
 
-Status: Draft (security decisions recorded)  
+Status: Approved for building (owner decision, 2026-12-27)  
 Tracking: epic #89, issue #192  
 Implemented by: nothing yet; this RFC is docs only. No runbook resource, API,
 CLI or option exists or may be accepted until the enforcing code exists (see
@@ -97,9 +97,9 @@ Delivery rules:
 * A run executes only through an existing target session (for example an SSH
   target). There is no new execution path and no new credential handling, so
   recording, masking and guardrails apply unchanged.
-* A run may require an access request and approval. The approval is bound to
-  the commit SHA, script hash, a canonical hash of the parameter values,
-  requester, target and session; it is single use, its TTL is capped by the
+* A run requires an access request and approval by default. The approval is
+  bound to the commit SHA, script hash, a canonical hash of the parameter
+  values, requester, target and session; it is single use, its TTL is capped by the
   access-request maximum, and the requester cannot self-approve.
 * Authorization uses dedicated actions `runbooks:create|read|update|delete|list|execute`
   at the owning scope. `*` grants must not silently cover them for roles that
@@ -194,6 +194,13 @@ reference only. It never fetches, accepts or returns script bytes.
 
 Not resisted: a compromised repository admin landing a new commit that a
 reviewer then approves, and a compromised controller operator.
+
+10. Owner decision (2026-12-27, recorded on epic #89): a run requires approval
+    by default, bound to the commit, script hash, parameters, requester, target
+    and session. The RFC is approved for building with that change. Decisions 1
+    to 9 stand, including that runs go only through an existing target session,
+    that the controller alone fetches from Git and that `runbooks:execute` is a
+    dedicated action wildcard grants do not cover.
 
 ## Open security questions
 
