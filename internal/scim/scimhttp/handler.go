@@ -1,0 +1,362 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// Package scimhttp serves the SCIM Groups and discovery requests of
+// provisioning sources. It is not mounted on any listener: SCIM provisioning is
+// not available.
+//
+// Every request is authenticated with a token of the source in its path. A
+// request can read and change only what that source manages.
+package scimhttp
+
+import (
+	"context"
+	stderrors "errors"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
+	"github.com/paktek123/hadd/internal/iam"
+	"github.com/paktek123/hadd/internal/scim/scimconfig"
+	"github.com/paktek123/hadd/internal/scim/scimfilter"
+	"github.com/paktek123/hadd/internal/scim/scimgroup"
+	"github.com/paktek123/hadd/internal/scim/scimgrouppatch"
+	"github.com/paktek123/hadd/internal/scim/scimresource"
+	"github.com/paktek123/hadd/internal/scim/scimresponse"
+	"github.com/paktek123/hadd/internal/scim/scimschema"
+	"github.com/paktek123/hadd/internal/scim/scimstore"
+	"github.com/paktek123/hadd/internal/scim/scimsync"
+	"github.com/paktek123/hadd/internal/scim/scimtoken"
+)
+
+const maxBody = 1 << 20
+
+type handler struct {
+	store  *scimstore.Repository
+	iam    *iam.Repository
+	apiURL string
+}
+
+// request is one authenticated request.
+type request struct {
+	*handler
+	w               http.ResponseWriter
+	r               *http.Request
+	source, tokenId string
+}
+
+// New returns the handler of /scim/v2/{source id}/. apiURL is the configured
+// public https address of the API, without a trailing slash; resource
+// locations are never built from the request.
+func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, apiURL string) (http.Handler, error) {
+	const op = "scimhttp.New"
+	if store == nil || groups == nil || !strings.HasPrefix(apiURL, "https://") || strings.HasSuffix(apiURL, "/") {
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "repositories and an https api URL are required")
+	}
+	h := &handler{store: store, iam: groups, apiURL: apiURL}
+	mux := http.NewServeMux()
+	for pattern, f := range map[string]func(*request){
+		"GET /scim/v2/{source}/ServiceProviderConfig": func(q *request) { scimconfig.ServeHTTP(q.w, q.r) },
+		"GET /scim/v2/{source}/ResourceTypes":         func(q *request) { scimschema.ResourceTypes(q.w, q.r) },
+		"GET /scim/v2/{source}/Schemas":               func(q *request) { scimschema.Schemas(q.w, q.r) },
+		"GET /scim/v2/{source}/Groups":                (*request).listGroups,
+		"POST /scim/v2/{source}/Groups":               (*request).createGroup,
+		"GET /scim/v2/{source}/Groups/{id}":           (*request).getGroup,
+		"PATCH /scim/v2/{source}/Groups/{id}":         (*request).patchGroup,
+		"DELETE /scim/v2/{source}/Groups/{id}":        (*request).deleteGroup,
+	} {
+		mux.HandleFunc(pattern, h.authenticated(f))
+	}
+	// Anything else under a source answers 404, but only to its token.
+	mux.HandleFunc("/scim/v2/{source}/", h.authenticated(func(q *request) {
+		scimresponse.WriteError(q.w, http.StatusNotFound, "", "not found")
+	}))
+	return mux, nil
+}
+
+func (h *handler) authenticated(f func(*request)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		source := r.PathValue("source")
+		tokenId, err := h.store.Authenticate(r.Context(), source, r.Header.Get("Authorization"))
+		switch {
+		case stderrors.Is(err, scimtoken.ErrUnauthorized):
+			// The same answer for a bad token and an unknown source.
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			scimresponse.WriteError(w, http.StatusUnauthorized, "", "unauthorized")
+			return
+		case err != nil:
+			q := &request{handler: h, w: w, r: r}
+			q.internal(err)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		f(&request{handler: h, w: w, r: r, source: source, tokenId: tokenId})
+	}
+}
+
+// internal answers 500 and keeps the cause in the log.
+func (q *request) internal(err error) {
+	const op = "scimhttp.(request).internal"
+	event.WriteError(q.r.Context(), op, err)
+	scimresponse.WriteError(q.w, http.StatusInternalServerError, "", "internal error")
+}
+
+// fail answers for an error of a repository.
+func (q *request) fail(err error) {
+	switch {
+	case stderrors.Is(err, scimstore.ErrNotFound):
+		scimresponse.WriteError(q.w, http.StatusNotFound, "", "not found")
+	case stderrors.Is(err, scimsync.ErrNotManaged):
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "a member is not managed by this source")
+	case stderrors.Is(err, scimstore.ErrNotUnique), errors.Match(errors.T(errors.NotUnique), err):
+		scimresponse.WriteError(q.w, http.StatusConflict, "uniqueness", "displayName or externalId is already in use")
+	default:
+		q.internal(err)
+	}
+}
+
+// audit records a change: ids and attribute names, never values.
+func (q *request) audit(groupId string, changed ...string) {
+	const op = "scimhttp.(request).audit"
+	if err := event.WriteObservation(q.r.Context(), op, event.WithDetails(
+		"scim_source_id", q.source, "scim_token_id", q.tokenId, "scim_group_id", groupId, "scim_changed", changed)); err != nil {
+		event.WriteError(q.r.Context(), op, err)
+	}
+}
+
+func (q *request) body() ([]byte, bool) {
+	b, err := io.ReadAll(q.r.Body)
+	if err != nil {
+		scimresponse.WriteError(q.w, http.StatusRequestEntityTooLarge, "", "request body could not be read")
+		return nil, false
+	}
+	return b, true
+}
+
+// resource builds the resource of a managed group. Only members the source
+// manages are shown: the others are none of its business.
+func (q *request) resource(ctx context.Context, link scimstore.GroupLink) (scimresource.Group, error) {
+	group, members, err := q.iam.LookupGroup(ctx, link.GroupId)
+	if err != nil {
+		return scimresource.Group{}, err
+	}
+	if group == nil {
+		return scimresource.Group{}, scimstore.ErrNotFound
+	}
+	g := scimgroup.Group{DisplayName: group.Name, ExternalId: link.ExternalId}
+	for _, m := range members {
+		switch _, err := q.store.LookupUser(ctx, q.source, m.MemberId); {
+		case err == nil:
+			g.MemberIds = append(g.MemberIds, m.MemberId)
+		case !stderrors.Is(err, scimstore.ErrNotFound):
+			return scimresource.Group{}, err
+		}
+	}
+	return scimresource.NewGroup(scimresource.Meta{
+		Id:      link.GroupId,
+		BaseURL: q.apiURL + "/scim/v2/" + q.source,
+		Created: group.GetCreateTime().GetTimestamp().AsTime(),
+		Updated: group.GetUpdateTime().GetTimestamp().AsTime(),
+	}, g)
+}
+
+func (q *request) writeGroup(status int, groupId string) {
+	ctx := q.r.Context()
+	link, err := q.store.LookupGroup(ctx, q.source, groupId)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	res, err := q.resource(ctx, link)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	scimresource.Write(q.w, status, res)
+}
+
+func (q *request) getGroup() {
+	q.writeGroup(http.StatusOK, q.r.PathValue("id"))
+}
+
+func (q *request) listGroups() {
+	ctx := q.r.Context()
+	query := q.r.URL.Query()
+	var filter *scimfilter.Filter
+	if query.Has("filter") {
+		f, err := scimfilter.Parse(query.Get("filter"), scimstore.GroupFilterAttributes...)
+		if err != nil {
+			scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidFilter", "unsupported filter")
+			return
+		}
+		filter = &f
+	}
+	start, count, err := scimresponse.Paging(query.Get("startIndex"), query.Get("count"))
+	if err != nil {
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid paging")
+		return
+	}
+	links, total, err := q.store.ListGroups(ctx, q.source, filter, start, count)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	var out []scimresource.Group
+	for _, link := range links {
+		res, err := q.resource(ctx, link)
+		if err != nil {
+			q.fail(err)
+			return
+		}
+		out = append(out, res)
+	}
+	scimresponse.WriteList(q.w, out, total, start)
+}
+
+func (q *request) createGroup() {
+	ctx := q.r.Context()
+	b, ok := q.body()
+	if !ok {
+		return
+	}
+	in, err := scimgroup.Parse(b)
+	if err != nil {
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid group")
+		return
+	}
+	// Refuse unmanaged members before anything is created.
+	for _, id := range in.MemberIds {
+		switch _, err := q.store.LookupUser(ctx, q.source, id); {
+		case stderrors.Is(err, scimstore.ErrNotFound):
+			q.fail(scimsync.ErrNotManaged)
+			return
+		case err != nil:
+			q.fail(err)
+			return
+		}
+	}
+	scope, err := q.store.SourceScope(ctx, q.source)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	group, err := iam.NewGroup(ctx, scope, iam.WithName(in.DisplayName))
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	// An existing group of this name is never adopted: this fails.
+	if group, err = q.iam.CreateGroup(ctx, group); err != nil {
+		q.fail(err)
+		return
+	}
+	err = q.store.LinkGroup(ctx, q.source, group.PublicId, in.ExternalId)
+	if err == nil && len(in.MemberIds) > 0 {
+		err = scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, group.PublicId,
+			[]scimgrouppatch.Change{{Kind: scimgrouppatch.AddMembers, MemberIds: in.MemberIds}})
+	}
+	if err != nil {
+		if _, derr := q.iam.DeleteGroup(ctx, group.PublicId); derr != nil {
+			event.WriteError(ctx, "scimhttp.(request).createGroup", derr, event.WithInfoMsg("could not remove a partly created group", "group_id", group.PublicId))
+		}
+		q.fail(err)
+		return
+	}
+	q.audit(group.PublicId, "displayName", "externalId", "members")
+	q.writeGroup(http.StatusCreated, group.PublicId)
+}
+
+func (q *request) patchGroup() {
+	ctx := q.r.Context()
+	id := q.r.PathValue("id")
+	// Whether the group is this source's comes first, so that another
+	// source's group answers 404 whatever the body is.
+	if err := q.store.ManagesGroup(ctx, q.source, id); err != nil {
+		q.fail(err)
+		return
+	}
+	b, ok := q.body()
+	if !ok {
+		return
+	}
+	changes, err := scimgrouppatch.Parse(b)
+	if err != nil {
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "unsupported patch")
+		return
+	}
+	renames := 0
+	for _, c := range changes {
+		if c.Kind == scimgrouppatch.Rename {
+			renames++
+		}
+	}
+	switch {
+	case renames == 0:
+		if err := scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id, changes); err != nil {
+			q.fail(err)
+			return
+		}
+		q.audit(id, "members")
+	case len(changes) == 1:
+		group, _, err := q.iam.LookupGroup(ctx, id)
+		if err != nil || group == nil {
+			q.fail(stderrors.Join(err, scimstore.ErrNotFound))
+			return
+		}
+		group.Name = changes[0].Name
+		if _, _, _, err := q.iam.UpdateGroup(ctx, group, group.Version, []string{"name"}); err != nil {
+			q.fail(err)
+			return
+		}
+		q.audit(id, "displayName")
+	default:
+		// The two cannot be stored in one transaction, and a patch is applied
+		// completely or not at all.
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "rename a group in a request of its own")
+		return
+	}
+	q.writeGroup(http.StatusOK, id)
+}
+
+// deleteGroup removes a group only if nothing but the source put anything in
+// it: SCIM never changes role principals or removes others' members.
+func (q *request) deleteGroup() {
+	ctx := q.r.Context()
+	id := q.r.PathValue("id")
+	if err := q.store.ManagesGroup(ctx, q.source, id); err != nil {
+		q.fail(err)
+		return
+	}
+	hasRoles, err := q.store.GroupHasRoles(ctx, id)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	_, members, err := q.iam.LookupGroup(ctx, id)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	for _, m := range members {
+		switch _, err := q.store.LookupUser(ctx, q.source, m.MemberId); {
+		case stderrors.Is(err, scimstore.ErrNotFound):
+			scimresponse.WriteError(q.w, http.StatusConflict, "mutability", "the group has members this source does not manage")
+			return
+		case err != nil:
+			q.fail(err)
+			return
+		}
+	}
+	if hasRoles {
+		scimresponse.WriteError(q.w, http.StatusConflict, "mutability", "the group is assigned to a role; an administrator must remove it first")
+		return
+	}
+	if _, err := q.iam.DeleteGroup(ctx, id); err != nil {
+		q.fail(err)
+		return
+	}
+	q.audit(id, "deleted")
+	q.w.WriteHeader(http.StatusNoContent)
+}
