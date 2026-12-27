@@ -51,6 +51,7 @@ export const ALIASES_NEW_LINK_TEXT = 'Add an alias';
 export const ALIASES_VIEW_MORE_BTN = '[data-test-aliases-view-more]';
 export const ALIASES_FLYOUT = '[data-test-aliases-flyout]';
 export const ALIASES_ADD_BTN = '.target-sidebar-aliases .hds-button';
+export const ALIASES_ADD_ANOTHER_BTN = '[data-test-add-another-alias]';
 
 export const ENABLE_RECORDING_BTN = '.target-sidebar .hds-button';
 export const RECORDING_SETTINGS_LINK = '.target-sidebar .hds-link-standalone';

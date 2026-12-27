@@ -12,7 +12,11 @@ import {
   STATUS_SESSION_CANCELING,
   STATUS_SESSION_TERMINATED,
 } from 'api/models/session';
-import { TYPE_TARGET_SSH, TYPE_TARGET_TCP } from 'api/models/target';
+import {
+  TYPE_TARGET_SSH,
+  TYPE_TARGET_TCP,
+  TYPE_TARGET_KUBERNETES,
+} from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexRoute extends Route {
   // =services
@@ -119,6 +123,9 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       const typeMap = {
         [TYPE_TARGET_SSH]: this.intl.t('resources.target.types.ssh'),
         [TYPE_TARGET_TCP]: this.intl.t('resources.target.types.tcp'),
+        [TYPE_TARGET_KUBERNETES]: this.intl.t(
+          'resources.target.types.kubernetes',
+        ),
       };
 
       const sort =

@@ -1179,6 +1179,7 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		WorkerInfo:        workerInfos,
 		ConnectionLimit:   t.GetSessionConnectionLimit(),
 		DefaultClientPort: t.GetDefaultClientPort(),
+		SshWorkerHostKey:  sshWorkerTerminates(ctx, t, credSources),
 	}
 	if err := setSessionTLSTrust(ctx, t, sad); err != nil {
 		return nil, errors.Wrap(ctx, err, op)
