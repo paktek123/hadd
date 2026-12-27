@@ -245,5 +245,13 @@ func (s *Sender) dialUDP(ctx context.Context) (net.Conn, error) {
 		}
 		return nil
 	}}
-	return d.DialContext(ctx, "udp", net.JoinHostPort(ips[0].Unmap().String(), port))
+	// A UDP connect fails when there is no route to the address, such as an
+	// IPv6 address on an IPv4 host, so try each address in turn.
+	for _, ip := range ips {
+		var conn net.Conn
+		if conn, err = d.DialContext(ctx, "udp", net.JoinHostPort(ip.Unmap().String(), port)); err == nil {
+			return conn, nil
+		}
+	}
+	return nil, err
 }

@@ -40,6 +40,7 @@ type OTLPSinkTypeConfig struct {
 	BatchSize         int               `hcl:"batch_size"`         // records per request, 0 for the default
 	Timeout           string            `hcl:"timeout"`            // request timeout such as "10s", empty for the default
 	DeliveryGuarantee string            `hcl:"delivery_guarantee"` // only best-effort is accepted
+	CAFile            string            `hcl:"ca_file"`            // file:///abs/path, replaces the system roots
 }
 
 // Redaction: the url, header references and every other field are never
@@ -98,6 +99,11 @@ func (c *OTLPSinkTypeConfig) Validate() error {
 		}
 		if d < otlpMinTimeout || d > otlpMaxTimeout {
 			return netSinkErr(fmt.Sprintf("otlp timeout must be between %s and %s", otlpMinTimeout, otlpMaxTimeout))
+		}
+	}
+	if c.CAFile != "" {
+		if err := validateFileRef("otlp ca_file", c.CAFile); err != nil {
+			return err
 		}
 	}
 	return validateNetworkDelivery(c.DeliveryGuarantee)
