@@ -16,7 +16,8 @@ endif
 # See: https://pgtap.org/pg_prove.html
 PROVE_OPTS ?=
 
-TESTS ?= tests/setup/*.sql \
+DEFAULT_TESTS = tests/setup/*.sql \
+		 tests/access_request/*.sql \
 		 tests/account/*/*.sql \
 		 tests/alias/*.sql \
 		 tests/auth/*/*.sql \
@@ -42,6 +43,11 @@ TESTS ?= tests/setup/*.sql \
 		 tests/target/*.sql \
 		 tests/wh/*/*.sql \
 
+TESTS ?= $(DEFAULT_TESTS)
+
+# Test files that DEFAULT_TESTS does not match, so would never run.
+unlisted_tests = $(filter-out $(wildcard $(DEFAULT_TESTS)),$(shell find tests -name '*.sql'))
+
 POSTGRES_DOCKER_IMAGE_BASE ?= postgres
 
 POSTGRES_DOCKER_IMAGE := $(POSTGRES_DOCKER_IMAGE_BASE):$(PG_DOCKER_TAG)
@@ -62,7 +68,13 @@ SQL_TEST_NETWORK_NAME ?= boundary-sql-tests-net
 # re-write paths for docker
 dockerized_tests = $(patsubst tests/%,/test/%,$(TESTS))
 
-test:
+check-listed:
+	@if [ -n "$(strip $(unlisted_tests))" ]; then \
+		echo "SQL tests not matched by DEFAULT_TESTS in the Makefile: $(strip $(unlisted_tests))"; \
+		exit 1; \
+	fi
+
+test: check-listed
 	@echo Using $(POSTGRES_DOCKER_IMAGE)
 	@echo Using $(PG_TAP_DOCKER_IMAGE)
 	@docker network create $(SQL_TEST_NETWORK_NAME) 2>/dev/null || true

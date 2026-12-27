@@ -6,7 +6,9 @@ package aianalyzer
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -36,7 +38,8 @@ func TestAnalyzerEvaluate(t *testing.T) {
 				return answer, answerErr
 			})
 		}
-		a, err := NewAnalyzer(Config{Classifier: c, Trigger: trigger, Table: table, Cache: cache, Timeout: time.Second, MaxCalls: maxCalls})
+		a, err := NewAnalyzer(Config{Classifier: c, Trigger: trigger, Table: table, Cache: cache, Timeout: time.Second, MaxCalls: maxCalls,
+			Auditor: &fakeAuditor{}, SessionId: "s_1", TargetId: "tssh_1"})
 		require.NoError(t, err)
 		return a
 	}
@@ -75,4 +78,64 @@ func TestAnalyzerEvaluate(t *testing.T) {
 	assert.Equal(t, ActionBlock, none.Evaluate(ctx, "delete").Action)
 	_, err = NewAnalyzer(Config{})
 	assert.ErrorIs(t, err, ErrInvalidConfig)
+}
+
+type fakeAuditor struct {
+	mu     sync.Mutex
+	err    error
+	events []Event
+}
+
+func (f *fakeAuditor) Audit(ctx context.Context, e Event) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	f.events = append(f.events, e)
+	return f.err
+}
+
+func TestAnalyzerAudit(t *testing.T) {
+	table, err := NewTable(map[Level]Action{LevelLow: ActionAllow, LevelMedium: ActionAllow, LevelHigh: ActionAllow})
+	require.NoError(t, err)
+	trigger, err := NewTrigger([]string{"delete"})
+	require.NoError(t, err)
+	cache, err := NewCache[Level](10, time.Minute)
+	require.NoError(t, err)
+	auditor := &fakeAuditor{}
+	cfg := Config{
+		Classifier: fakeClassifier(func(context.Context, string) (Level, error) { return LevelLow, nil }),
+		Trigger:    trigger, Table: table, Cache: cache, Timeout: time.Second, MaxCalls: 9,
+		Auditor: auditor, SessionId: "s_1", TargetId: "tssh_1",
+	}
+	for name, mod := range map[string]func(*Config){
+		"auditor": func(c *Config) { c.Auditor = nil },
+		"session": func(c *Config) { c.SessionId = "" },
+		"target":  func(c *Config) { c.TargetId = "" },
+	} {
+		bad := cfg
+		mod(&bad)
+		_, err := NewAnalyzer(bad)
+		assert.ErrorIs(t, err, ErrInvalidConfig, name)
+	}
+	a, err := NewAnalyzer(cfg)
+	require.NoError(t, err)
+
+	a.Evaluate(context.Background(), "select 1")
+	assert.Empty(t, auditor.events, "an untriggered statement is not an event")
+
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	v := a.Evaluate(cancelled, "delete from canary")
+	require.Len(t, auditor.events, 1, "a cancelled session still records")
+	e := auditor.events[0]
+	assert.False(t, e.Timestamp.IsZero())
+	e.Timestamp = time.Time{}
+	assert.Equal(t, Event{SessionId: "s_1", TargetId: "tssh_1", Action: v.Action, Level: v.Level, Reason: v.Reason}, e)
+	assert.NotContains(t, fmt.Sprintf("%+v", auditor.events), "canary")
+
+	auditor.err = errors.New("canary")
+	assert.Equal(t, Verdict{Action: ActionBlock, Reason: ReasonAuditError}, a.Evaluate(context.Background(), "delete from t"),
+		"an allowed statement is blocked when it can not be recorded")
 }
