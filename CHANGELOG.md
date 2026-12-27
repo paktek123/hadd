@@ -152,6 +152,7 @@ fork, which is independent of HashiCorp.
 * feat: SCIM group member changes can be applied, limited to groups and users the source manages. No SCIM endpoint exists yet. Refs #40.
 * docs: `docs/rfc/runbooks.md` is approved for building; a runbook run requires approval by default, bound to the commit, script hash, parameters, requester, target and session (owner decision on #89). Nothing is enabled. Closes #928.
 * runbooks: an approval binding now covers a hash of the parameter values, the requester, the target and the session, so an approval cannot be used for a different run. Not wired; nothing is enabled. Closes #934.
+* docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 * web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
 
 ## 0.22.5 (2026/12/26)
