@@ -241,6 +241,68 @@ module('Acceptance | targets | list', function (hooks) {
     assert.dom(commonSelectors.HREF(urls.rdpTarget)).doesNotExist();
   });
 
+  test('user can search for a target by one of its aliases', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    this.server.create('alias', {
+      scope: this.server.schema.scopes.find('global'),
+      destination_id: instances.tcpTarget.id,
+      value: 'prod-db',
+    });
+
+    await visit(urls.projectScope);
+
+    await click(commonSelectors.HREF(urls.targets));
+
+    assert
+      .dom(selectors.TABLE_ALIASES(instances.tcpTarget.id))
+      .hasText('prod-db');
+    assert.dom(selectors.TABLE_ALIASES(instances.sshTarget.id)).hasNoText();
+
+    await fillIn(commonSelectors.SEARCH_INPUT, 'prod-db');
+    await waitFor(commonSelectors.HREF(urls.sshTarget), { count: 0 });
+    await waitFor(commonSelectors.HREF(urls.rdpTarget), { count: 0 });
+
+    await click(commonSelectors.HREF(urls.tcpTarget));
+
+    assert.strictEqual(currentURL(), urls.tcpTarget);
+  });
+
+  test('aliases are neither shown nor searched without permission to list them', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    const globalScope = this.server.schema.scopes.find('global');
+    globalScope.authorized_collection_actions.aliases = [];
+    this.server.create('alias', {
+      scope: globalScope,
+      destination_id: instances.tcpTarget.id,
+      value: 'prod-db',
+    });
+
+    await visit(urls.projectScope);
+
+    await click(commonSelectors.HREF(urls.targets));
+
+    assert
+      .dom(selectors.TABLE_ALIASES(instances.tcpTarget.id))
+      .doesNotExist();
+
+    await fillIn(commonSelectors.SEARCH_INPUT, 'prod-db');
+    await waitFor(selectors.NO_RESULTS_MSG, { count: 1 });
+
+    assert.dom(commonSelectors.HREF(urls.tcpTarget)).doesNotExist();
+  });
+
   test('user can search for targets and get no results', async function (assert) {
     setRunOptions({
       rules: {
