@@ -1016,6 +1016,30 @@ credential:
     json:
       label: JSON
       help: This is the JSON blob that provides credentials to the host. After this data is saved, you will not be able to edit it again without replacing it.
+scope-key:
+  title_plural: Keys
+  description: The keys that encrypt the data of this scope.
+  progress: '{completed} of {total} rows re-encrypted'
+  jobs: Pending key version destruction
+  actions:
+    rotate: Rotate keys
+    destroy: Destroy
+  form:
+    purpose:
+      label: Purpose
+    version:
+      label: Version
+    created:
+      label: Created
+    rewrap:
+      label: Rewrap old versions
+      help: Also re-encrypt the older key versions with the new root key version.
+  questions:
+    rotate: Create a new version of every key in this scope?
+    destroy: Destroy this key version? Data encrypted with it is re-encrypted first. This cannot be undone.
+  messages:
+    none: No keys that you can see
+
 scope:
   title: Scope
   title_plural: Scopes

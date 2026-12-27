@@ -27,6 +27,7 @@ Router.map(function () {
         this.route('new');
       });
       this.route('edit');
+      this.route('keys', function () {});
       this.route('add-storage-policy', function () {
         this.route('create');
       });

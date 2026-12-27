@@ -1,0 +1,120 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.scope-key.title_plural'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.scope-key.description'}}
+      </PH.Description>
+      {{#if (includes 'rotate-keys' this.scope.authorized_actions)}}
+        <PH.Actions>
+          <Hds::Button
+            data-test-rotate
+            @text={{t 'resources.scope-key.actions.rotate'}}
+            {{on 'click' this.rotate}}
+          />
+        </PH.Actions>
+      {{/if}}
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if (includes 'rotate-keys' this.scope.authorized_actions)}}
+      <Hds::Form::Checkbox::Field
+        name='rewrap'
+        checked={{this.rewrap}}
+        {{on 'change' this.toggleRewrap}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.scope-key.form.rewrap.label'}}</F.Label>
+        <F.HelperText>
+          {{t 'resources.scope-key.form.rewrap.help'}}
+        </F.HelperText>
+      </Hds::Form::Checkbox::Field>
+    {{/if}}
+
+    {{#if @model.keys}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'resources.scope-key.form.purpose.label'}}</H.Th>
+            <H.Th>{{t 'resources.scope-key.form.version.label'}}</H.Th>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.scope-key.form.created.label'}}</H.Th>
+            <H.Th>{{t 'titles.actions'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.keys as |key|}}
+            {{#each key.versions as |version|}}
+              <B.Tr data-test-key-version={{version.id}}>
+                <B.Td>{{key.purpose}}</B.Td>
+                <B.Td>{{version.version}}</B.Td>
+                <B.Td>
+                  <Hds::Copy::Snippet
+                    @textToCopy={{version.id}}
+                    @color='secondary'
+                  />
+                </B.Td>
+                <B.Td>
+                  <time datetime={{version.created_time}}>
+                    {{version.created_time}}
+                  </time>
+                </B.Td>
+                <B.Td>
+                  {{#if
+                    (and
+                      (not version.isNewest)
+                      (includes
+                        'destroy-key-version' this.scope.authorized_actions
+                      )
+                    )
+                  }}
+                    <Hds::Button
+                      data-test-destroy={{version.id}}
+                      @color='critical'
+                      @text={{t 'resources.scope-key.actions.destroy'}}
+                      {{on 'click' (fn this.destroyVersion version.id)}}
+                    />
+                  {{/if}}
+                </B.Td>
+              </B.Tr>
+            {{/each}}
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Hds::ApplicationState data-test-no-keys as |A|>
+        <A.Header @title={{t 'resources.scope-key.messages.none'}} />
+      </Hds::ApplicationState>
+    {{/if}}
+
+    {{#if @model.jobs}}
+      <Hds::Text::Display @tag='h2' @size='200'>
+        {{t 'resources.scope-key.jobs'}}
+      </Hds::Text::Display>
+      <ul>
+        {{#each @model.jobs as |job|}}
+          <li data-test-job={{job.key_version_id}}>
+            <Hds::Text::Code>{{job.key_version_id}}</Hds::Text::Code>
+            <Hds::Badge @text={{job.status}} />
+            {{t
+              'resources.scope-key.progress'
+              completed=job.completed_count
+              total=job.total_count
+            }}
+          </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>
