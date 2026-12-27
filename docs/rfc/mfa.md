@@ -1,7 +1,9 @@
 # RFC: multi-factor authentication (TOTP)
 
-Status: Proposed. Needs technical and security approval before the authenticate
-flow changes.  
+Status: Approved for building by the owner on 2026-12-27 (see the decision on
+#50). Where the security reviewer's safeguards on #50 differ from this
+design, the safeguards win. Nothing may accept a setting that is not yet
+enforced.  
 Tracking: epic #50, issue #51
 
 ## Summary

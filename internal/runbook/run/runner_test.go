@@ -62,13 +62,26 @@ func def() runbook.Definition {
 
 func approved(t *testing.T, s string, sh string) approval.Binding {
 	t.Helper()
+	return approvedFor(t, s, sh, "ttcp_1")
+}
+
+func approvedFor(t *testing.T, s, sh, targetID string) approval.Binding {
+	t.Helper()
 	d := def()
 	d.Script = []byte(s)
 	pin, err := source.NewPin(sh, d.Script)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := approval.Bind(d, pin)
+	c, err := runbook.Compile(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, err := c.Validate(map[string]string{"SVC": canary})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := approval.Bind(d, pin, approval.Subject{RequesterID: "u_1", TargetID: targetID, SessionID: "s_1", Params: vals})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +109,7 @@ func newFixture(t *testing.T) *fixture {
 			Def: def(), RepoURL: "https://example.invalid/repo.git", Path: "rb/restart.json", SHA: sha,
 			Limits: source.Limits{AllowUncountedTree: true},
 			Params: map[string]string{"SVC": canary}, Approved: approved(t, script, sha),
-			RunbookID: "rb_1", PrincipalID: "u_1", TargetID: "ttcp_1",
+			RunbookID: "rb_1", PrincipalID: "u_1", TargetID: "ttcp_1", SessionID: "s_1",
 		},
 	}
 }
@@ -152,12 +165,16 @@ func TestRun_FailsClosed(t *testing.T) {
 			b.RunbookRef = "other"
 			f.req.Approved = b
 		}, approval.ErrMismatch},
+		{"value differs", func(_ *testing.T, f *fixture) { f.req.Params["SVC"] = "other" }, approval.ErrMismatch},
+		{"requester differs", func(_ *testing.T, f *fixture) { f.req.PrincipalID = "u_2" }, approval.ErrMismatch},
+		{"session differs", func(_ *testing.T, f *fixture) { f.req.SessionID = "s_2" }, approval.ErrMismatch},
+		{"no session", func(_ *testing.T, f *fixture) { f.req.SessionID = "" }, approval.ErrEmptyBinding},
 		{"target not selected", func(_ *testing.T, f *fixture) { f.req.TargetID = "ttcp_2" }, ErrNotPermitted},
 		{"empty target", func(_ *testing.T, f *fixture) { f.req.TargetID = "" }, ErrNotPermitted},
 		{"fetch error", func(_ *testing.T, f *fixture) { f.r.Fetcher = &source.FakeFetcher{Err: errors.New("boom")} }, ErrFetch},
 		{"render error", func(_ *testing.T, f *fixture) { f.req.Params["SVC"] = "a\x01b" }, runbook.ErrInvalid},
 		{"audit emit error", func(_ *testing.T, f *fixture) { f.em.rec.Err = errors.New("sink down") }, ErrAudit},
-		{"invalid audit input", func(_ *testing.T, f *fixture) { f.req.PrincipalID = "" }, ErrAudit},
+		{"invalid audit input", func(_ *testing.T, f *fixture) { f.req.RunbookID = "" }, ErrAudit},
 		{"not configured", func(_ *testing.T, f *fixture) { f.r.Executor = nil }, ErrInvalidRequest},
 	}
 	for _, tt := range tests {
@@ -263,6 +280,7 @@ func TestRun_ScopeSelector(t *testing.T) {
 	f := newFixture(t)
 	f.req.Def.Selector = runbook.TargetSelector{ScopeIDs: []string{"p_1"}}
 	f.req.TargetID, f.req.TargetScopeID = "ttcp_9", "p_1"
+	f.req.Approved = approvedFor(t, script, sha, "ttcp_9")
 	if _, err := f.r.Run(context.Background(), f.req); err != nil {
 		t.Fatal(err)
 	}
