@@ -183,6 +183,13 @@
     {{/if}}
   {{/unless}}
 
+  {{! The server does not report this collection, so it is always listed }}
+  <Nav.Link
+    @icon='file-text'
+    @text={{t 'resources.runbook.title_plural'}}
+    @route='scopes.scope.runbooks'
+  />
+
   {{! Groups and roles are available for all scopes }}
   {{#if (can 'navigate model' @model collection='groups')}}
     <Nav.Link

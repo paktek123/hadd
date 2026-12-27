@@ -1,0 +1,107 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.runbook.title_plural'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.runbook.description'}}
+      </PH.Description>
+      {{#if @model.runbooks}}
+        <PH.Actions>
+          <Hds::Button
+            @route='scopes.scope.runbooks.new'
+            @text={{t 'resources.runbook.titles.new'}}
+          />
+        </PH.Actions>
+      {{/if}}
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if @model.runbooks}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'form.name.label'}}</H.Th>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.runbook.form.verification.label'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.runbooks as |data|}}
+            <B.Tr data-test-runbook={{data.id}}>
+              <B.Td>
+                <LinkTo
+                  @route='scopes.scope.runbooks.runbook'
+                  @model={{data.id}}
+                >
+                  {{data.displayName}}
+                </LinkTo>
+              </B.Td>
+              <B.Td>
+                <Hds::Copy::Snippet
+                  @textToCopy={{data.id}}
+                  @color='secondary'
+                />
+              </B.Td>
+              <B.Td>
+                <Hds::Badge
+                  @text={{t
+                    (if
+                      data.script_sha256
+                      'resources.runbook.states.verified'
+                      'resources.runbook.states.unverified'
+                    )
+                  }}
+                />
+              </B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Rose::Layout::Centered>
+        <Hds::ApplicationState data-test-no-runbooks as |A|>
+          {{#if @model.isUnavailable}}
+            <A.Header
+              @title={{t 'resources.runbook.messages.unavailable.title'}}
+            />
+            <A.Body
+              @text={{t 'resources.runbook.messages.unavailable.description'}}
+            />
+          {{else if @model.isForbidden}}
+            <A.Header
+              @title={{t 'resources.runbook.messages.forbidden.title'}}
+            />
+            <A.Body
+              @text={{t 'resources.runbook.messages.forbidden.description'}}
+            />
+          {{else}}
+            <A.Header
+              @title={{t 'resources.runbook.messages.none.title'}}
+            />
+            <A.Body
+              @text={{t 'resources.runbook.messages.none.description'}}
+            />
+            <A.Footer as |F|>
+              <F.LinkStandalone
+                @icon='plus-circle'
+                @text={{t 'resources.runbook.titles.new'}}
+                @route='scopes.scope.runbooks.new'
+              />
+            </A.Footer>
+          {{/if}}
+        </Hds::ApplicationState>
+      </Rose::Layout::Centered>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

@@ -1,0 +1,32 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.runbook.titles.new')}}
+<Breadcrumbs::Item
+  @text={{t 'resources.runbook.titles.new'}}
+  @route='scopes.scope.runbooks.new'
+/>
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{t 'resources.runbook.titles.new'}}</PH.Title>
+      <PH.Description>
+        {{t 'resources.runbook.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <Form::Runbook
+      @model={{@model}}
+      @submit={{fn this.save @model}}
+      @cancel={{this.cancel}}
+    />
+  </page.body>
+</Rose::Layout::Page>

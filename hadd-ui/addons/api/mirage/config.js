@@ -525,6 +525,22 @@ function routes() {
   this.del('/targets/:id');
   this.post('/targets/:idMethod', targetHandler);
 
+  // runbook
+
+  this.get(
+    '/runbooks',
+    ({ runbooks }, { queryParams: { scope_id: scopeId } }) => {
+      return runbooks.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/runbooks/:id');
+  this.patch('/runbooks/:id');
+  this.del('/runbooks/:id');
+  this.post('/runbooks', function ({ runbooks }) {
+    const attrs = this.normalizedRequestAttrs();
+    return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
   // session
 
   this.get(

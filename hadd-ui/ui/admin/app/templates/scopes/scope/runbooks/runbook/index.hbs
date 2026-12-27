@@ -1,0 +1,83 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{@model.displayName}}</PH.Title>
+      <PH.Description>{{@model.description}}</PH.Description>
+      <PH.Actions>
+        <Hds::Button
+          @route='scopes.scope.runbooks.runbook.edit'
+          @model={{@model.id}}
+          @text={{t 'actions.edit'}}
+        />
+        <Hds::Button
+          data-test-delete
+          @color='critical'
+          @text={{t 'resources.runbook.actions.delete'}}
+          {{on 'click' (fn this.delete @model)}}
+        />
+      </PH.Actions>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <InfoField @value={{@model.id}} as |F|>
+      <F.Label>{{t 'form.id.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.commit_sha}} as |F|>
+      <F.Label>{{t 'resources.runbook.form.commit_sha.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.script_path}} as |F|>
+      <F.Label>{{t 'resources.runbook.form.script_path.label'}}</F.Label>
+    </InfoField>
+    <InfoField
+      @value={{if
+        @model.script_sha256
+        @model.script_sha256
+        (t 'resources.runbook.states.unverified')
+      }}
+      as |F|
+    >
+      <F.Label>{{t 'resources.runbook.form.verification.label'}}</F.Label>
+    </InfoField>
+
+    <Hds::Text::Display @tag='h2' @size='200'>
+      {{t 'resources.runbook.form.selector.label'}}
+    </Hds::Text::Display>
+    <ul>
+      {{#if @model.selector.all_targets}}
+        <li>{{t 'resources.runbook.form.all_targets.label'}}</li>
+      {{/if}}
+      {{#each @model.selector.target_ids as |id|}}
+        <li><Hds::Text::Code>{{id}}</Hds::Text::Code></li>
+      {{/each}}
+      {{#each @model.selector.scope_ids as |id|}}
+        <li><Hds::Text::Code>{{id}}</Hds::Text::Code></li>
+      {{/each}}
+    </ul>
+
+    {{#if @model.parameters}}
+      <Hds::Text::Display @tag='h2' @size='200'>
+        {{t 'resources.runbook.form.parameters.label'}}
+      </Hds::Text::Display>
+      <ul>
+        {{#each @model.parameters as |parameter|}}
+          <li data-test-parameter>
+            <Hds::Text::Code>{{parameter.name}}</Hds::Text::Code>
+            <Hds::Badge @text={{parameter.type}} />
+            {{#if parameter.required}}
+              <Hds::Badge @text={{t 'resources.runbook.form.required.label'}} />
+            {{/if}}
+          </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>
