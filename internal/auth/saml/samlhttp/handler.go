@@ -240,6 +240,9 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request, m samlstore.A
 	if err != nil {
 		return errors.Wrap(ctx, err, op)
 	}
+	// Under no-referrer a browser posts this page's form with "Origin: null",
+	// which confirm refuses. same-origin still tells other sites nothing.
+	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	return confirmPage.Execute(w, map[string]string{
 		"Method":  m.Name,
@@ -380,12 +383,14 @@ func methodURL(m samlstore.AuthMethod, step string) string {
 	return m.APIURL + "/v1/auth-methods/" + m.PublicId + ":authenticate:" + step
 }
 
+// originOf returns the origin of apiURL as a browser writes it: in lower case
+// and without the default port.
 func originOf(apiURL string) string {
 	u, err := url.Parse(apiURL)
 	if err != nil {
 		return ""
 	}
-	return u.Scheme + "://" + u.Host
+	return strings.ToLower(u.Scheme) + "://" + strings.TrimSuffix(strings.ToLower(u.Host), ":443")
 }
 
 // newCode returns a short code a person can compare by eye.

@@ -154,13 +154,24 @@ func TestHandler(t *testing.T) {
 	other, err := h.Begin(ctx, id, "198.51.100.1")
 	require.NoError(t, err)
 	otherCookie, _ := browse(other.URL)
+	// What a browser sends as Origin when it submits the form of the page: the
+	// page's Referrer-Policy decides it (Fetch standard, "append a request
+	// Origin header").
+	policy := page.Header().Get("Referrer-Policy")
+	require.Equal(t, "same-origin", policy)
+	browserOrigin := "https://hadd.example.com"
+	if policy == "no-referrer" {
+		browserOrigin = "null"
+	}
+	assert.Equal(t, http.StatusUnauthorized, post("confirm", "null", cookie, confirm).Code, "an opaque origin")
+
 	assert.Equal(t, http.StatusUnauthorized, post("confirm", "", otherCookie, confirm).Code, "another browser")
 	assert.Equal(t, http.StatusUnauthorized, post("confirm", "https://evil.example.com", cookie, confirm).Code, "another site")
 	beginValue := strings.SplitN(cookie.Value, ".", 2)[1]
 	_, err = h.Poll(ctx, id, beginValue)
 	assert.Error(t, err, "the value in the link cannot collect the token")
 
-	require.Equal(t, http.StatusOK, post("confirm", "https://hadd.example.com", cookie, confirm).Code)
+	require.Equal(t, http.StatusOK, post("confirm", browserOrigin, cookie, confirm).Code)
 	at, err = h.Poll(ctx, id, started.PollToken)
 	require.NoError(t, err)
 	require.NotNil(t, at)
@@ -174,4 +185,16 @@ func TestHandler(t *testing.T) {
 	h.clock = func() time.Time { return time.Now().Add(lifetime + time.Minute) }
 	_, err = h.Poll(ctx, id, started.PollToken)
 	assert.Error(t, err, "expired")
+}
+
+func TestOriginOf(t *testing.T) {
+	for apiURL, want := range map[string]string{
+		"https://hadd.example.com":          "https://hadd.example.com",
+		"https://Hadd.Example.com:443/base": "https://hadd.example.com",
+		"https://hadd.example.com:9200":     "https://hadd.example.com:9200",
+		"https://hadd.example.com:4430":     "https://hadd.example.com:4430",
+		"https://[2001:DB8::1]:443":         "https://[2001:db8::1]",
+	} {
+		assert.Equal(t, want, originOf(apiURL), apiURL)
+	}
 }
