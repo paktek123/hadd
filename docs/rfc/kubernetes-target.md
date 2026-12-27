@@ -21,8 +21,9 @@ stores both `ca_certificate` and `tls_server_name`.
 - CLI: `hadd connect kube` exists
   (`internal/cmd/commands/connect/kube.go`).
 
-The API and SDK accept the `ca_certificate` and `tls_server_name` target
-attributes; the `hadd targets` commands have no flags for them yet.
+The API, SDK and `hadd targets` commands (`-kube-ca-certificate`,
+`-kube-tls-server-name`) accept the `ca_certificate` and `tls_server_name` target
+attributes.
 `internal/tests/api/kubeproxy` checks the path end to end.
 
 ## Summary

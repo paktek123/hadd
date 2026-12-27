@@ -117,6 +117,31 @@ fork, which is independent of HashiCorp.
 * The ssh session input can carry a signed user certificate with the injected private key. Credential injection on ssh targets still cannot be configured. Refs #8.
 * feat: database listing and filtering of the users and groups a SCIM source manages. No SCIM endpoint exists yet. Refs #40.
 * feat: database operations to list and delete SCIM sources and list their tokens. No API or CLI manages them yet. Refs #40.
+* feat: database operations to count and replace MFA recovery codes; replacing needs a current TOTP code. Password login does not use the factor yet. Refs #50.
+* database proxy: a library that reads a PostgreSQL client's startup messages, declines encryption on the already encrypted client leg, discards the user name and refuses parameters outside an allow-list, including `replication` (`internal/daemon/worker/proxy/postgres/startup`). Nothing calls it yet. Refs #31.
+* database proxy: a registry that gives a PostgreSQL client its own random cancel key and maps it to the server's key, only within the same session (`internal/daemon/worker/proxy/postgres/cancel`). Nothing calls it yet. Refs #31.
+* database proxy: a library that tells a PostgreSQL client its session is ready, forwarding only an allow-list of server parameters so the injected user name is not shown (`internal/daemon/worker/proxy/postgres/greeting`). Nothing calls it yet. Refs #31.
+* database proxy: the query audit record of the RFC, with the statement verb from a fixed list and its length, and never the statement text, values or server messages (`internal/dbaudit/queryaudit`). Nothing emits it yet. Refs #32.
+* database proxy: an allow-list of MySQL protocol commands for proxied sessions; `COM_CHANGE_USER`, replication and server administration commands are refused, and a server request for a client file is recognised (`internal/daemon/worker/proxy/mysql/commands`). Nothing calls it yet. Refs #33.
+* RDP proxy: a library for the X.224 connection request and confirm on both legs; standard RDP security is always refused and the server leg requires Network Level Authentication (`internal/daemon/worker/proxy/rdp/negotiation`). Nothing calls it yet. Refs #37.
+* RDP proxy: a filter that removes static virtual channels, such as clipboard and drive redirection, from the client's network data unless a channel is named (`internal/daemon/worker/proxy/rdp/channels`). Nothing calls it yet. Refs #37.
+* database proxy: a library for both MySQL logins of a proxied session. It logs in to the server over verified TLS with `caching_sha2_password` or `mysql_native_password`, and discards the client's user name and authentication data without offering TLS, compression or `LOAD DATA LOCAL` (`internal/daemon/worker/proxy/mysql/handshake`). Nothing calls it yet. Refs #33.
+* database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
+* feat: database storage for SAML auth methods and accounts. SAML login is not available. Refs #45.
+* feat: database storage for outstanding SAML requests and used assertions, shared by all controllers. SAML login is not available. Refs #45.
+* security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
+* security: cookie and redirect rewriting for the `http` target proxy. Cookies are named per target, so the cookie of one application never reaches another, and redirects to the application stay on the local listener. Nothing calls it yet. Refs #68.
+* feat: the upstream side of the `http` target proxy: verified TLS with no way to skip it, and injection of a Basic or Bearer credential that is never sent over plain http. Nothing calls it yet. Refs #68.
+* SSH credential injection: end-to-end test from the controller session input to the upstream server (#792).
+* `hadd targets create` and `update kubernetes` accept `-kube-ca-certificate` and `-kube-tls-server-name`, which a target needs before anyone can connect to it (#910).
+* SSH credential injection: a stored SSH certificate credential is carried to the worker with its private key. ssh targets still do not accept injected credentials (#912).
+* AI analyzer library: every triggered evaluation is audited with ids only, and a statement that cannot be recorded is blocked. Nothing uses the analyzer yet (#914).
+* test: the `access_request` SQL test now runs; its directory was not listed. The SQL test run fails if any test file is left unlisted. ([issue #918](https://github.com/paktek123/hadd/issues/918))
+* Vault: the controller writes a system event when a credential store's server is on a release line that is not tested with hadd. Nothing is refused (#917).
+* Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
+* feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
+* feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
+* feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
 
 ## 0.22.5 (2026/12/26)
