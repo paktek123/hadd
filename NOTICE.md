@@ -26,17 +26,20 @@ files in:
 - `internal/masking`
 - `internal/guardrails`
 - `internal/dbaudit`
+- `internal/daemon/worker/proxy/mysql`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
+- `internal/daemon/worker/proxy/rdp`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
+- `internal/daemon/worker/proxy/postgres`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`
