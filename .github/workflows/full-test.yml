@@ -5,7 +5,7 @@
 # packages a pull request changes, so it can miss a test in a package that
 # depends on the change. It uses no secrets.
 #
-# A run in progress is never cancelled. While one runs, at most one more waits;
+# A run takes about 12 minutes. A run in progress is never cancelled. While one runs, at most one more waits;
 # a newer push replaces the waiting one, which GitHub shows as cancelled on the
 # older commit. The newest commit of main is always tested.
 
@@ -15,9 +15,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Temporary, to measure the run time before merge. Removed before review.
-  pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -30,7 +27,7 @@ jobs:
   go-test:
     name: go test all (${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -105,7 +102,7 @@ jobs:
           # Every sixth package: the slow ones sit next to each other in the list.
           go list ./... | awk -v s="$SHARD" '(NR - 1) % 6 == s - 1' > pkgs.txt
           echo "$(wc -l < pkgs.txt) packages"
-          xargs go test -p 2 -count=1 -timeout 45m < pkgs.txt
+          xargs go test -p 2 -count=1 -timeout 25m < pkgs.txt
       - name: go test (other modules)
         if: ${{ !cancelled() && matrix.shard == 1 }}
         shell: bash
@@ -114,6 +111,6 @@ jobs:
           failed=""
           for mod in $(git ls-files '*/go.mod' | xargs -n1 dirname); do
             echo "== $mod"
-            (cd "$mod" && go test -count=1 -timeout 30m ./...) || failed="$failed $mod"
+            (cd "$mod" && go test -count=1 -timeout 20m ./...) || failed="$failed $mod"
           done
           if [ -n "$failed" ]; then echo "Failed modules:$failed"; exit 1; fi
