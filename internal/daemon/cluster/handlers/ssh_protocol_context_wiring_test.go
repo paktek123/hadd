@@ -84,29 +84,38 @@ func TestProtocolContextFor(t *testing.T) {
 
 func TestSshSessionProtocolContext(t *testing.T) {
 	t.Parallel()
-	sess := &session.Session{PublicId: "s_1", TargetId: "tssh_1234567890", Endpoint: "tcp://example.com:22",
-		ExpirationTime: &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))}}
 	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
-	call := func(tg target.Target, lookupErr error) (*anypb.Any, error) {
+	call := func(snapshot string, tg target.Target, lookupErr error) (*anypb.Any, error) {
+		sess := &session.Session{PublicId: "s_1", TargetId: "tssh_1234567890", Endpoint: "tcp://example.com:22",
+			ExpirationTime:       &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))},
+			SshHostKeyPolicyKeys: snapshot}
 		return sshSessionProtocolContext(sess, func(context.Context, string) (target.Target, error) {
 			return tg, lookupErr
 		})(context.Background(), nil, nil, nil, req, nil, "sc_1234567890", nil)
 	}
 
-	pc, err := call(lookupTarget(true, fakeHostKey(t)), nil)
-	require.NoError(t, err)
-	assert.NotNil(t, pc, "recording with a host key policy")
+	atAuthorize, edited := fakeHostKey(t), fakeHostKey(t)
+	require.NotEqual(t, atAuthorize, edited)
+	// The target was edited after the session was authorized: the session
+	// keeps the policy it was authorized with.
+	for _, onTarget := range []string{edited, ""} {
+		pc, err := call(atAuthorize, lookupTarget(true, onTarget), nil)
+		require.NoError(t, err, "recording with a host key policy")
+		in := &pbs.SshSessionInput{}
+		require.NoError(t, pc.UnmarshalTo(in))
+		assert.Equal(t, []string{atAuthorize}, in.GetPinnedHostKeys())
+	}
 
-	pc, err = call(lookupTarget(false, ""), nil)
+	pc, err := call("", lookupTarget(false, ""), nil)
 	require.NoError(t, err)
 	require.NotNil(t, pc)
 	assert.True(t, pc.MessageIs(&pbs.PlainRelaySessionInput{}), "features off is an explicit plain relay")
 
-	pc, err = call(lookupTarget(true, ""), nil)
-	require.Error(t, err, "recording with no host key policy")
+	pc, err = call("", lookupTarget(true, edited), nil)
+	require.Error(t, err, "a policy added after authorization does not apply")
 	assert.Nil(t, pc)
 
-	pc, err = call(nil, errors.New("canary-secret"))
+	pc, err = call("", nil, errors.New("canary-secret"))
 	require.Error(t, err)
 	assert.Nil(t, pc)
 	assert.NotContains(t, err.Error(), "canary-secret")
