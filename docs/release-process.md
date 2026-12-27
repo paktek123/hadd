@@ -82,6 +82,10 @@ approval.
 Each release carries `SHA256SUMS.sig`, an Ed25519 signature over `SHA256SUMS`, which lists
 the digest of every archive. Releases published before signing was added have no signature.
 
+The public keys are committed as `release-keys/hadd-release-current.pub` and
+`release-keys/hadd-release-spare.pub`. The publish job fails unless the signature verifies
+with one of them.
+
 Set this up once, before the first signed release:
 
 1. Create a GitHub environment named `release`. Limit its deployment branches to `main`
@@ -96,10 +100,12 @@ Set this up once, before the first signed release:
 
 3. Add the current private key, the whole PEM file, as the environment secret
    `RELEASE_SIGNING_KEY`. Do not add it as a repository secret. Keep both private keys
-   offline, and publish only the public keys.
+   offline, and commit only the public keys, in `release-keys/`.
 
-Without the secret the publish job fails and nothing is released. To rotate, replace the
-secret with the spare private key.
+Without the secret, or with a key that is not committed, the publish job fails and nothing
+is released. To rotate, replace the secret with the spare private key. A new key must be
+committed to `release-keys/`, and to every installer that carries a copy, before it signs a
+release.
 
 To verify a download by hand, take the public key from a source you trust, not from the
 release itself, and run these in the directory that holds the downloaded files:
