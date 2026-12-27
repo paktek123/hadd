@@ -139,6 +139,7 @@ fork, which is independent of HashiCorp.
 * test: the `access_request` SQL test now runs; its directory was not listed. The SQL test run fails if any test file is left unlisted. ([issue #918](https://github.com/paktek123/hadd/issues/918))
 * Vault: the controller writes a system event when a credential store's server is on a release line that is not tested with hadd. Nothing is refused (#917).
 * Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
+* feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
 
 ## 0.22.5 (2026/12/26)
 
