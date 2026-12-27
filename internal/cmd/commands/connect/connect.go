@@ -96,6 +96,8 @@ type Command struct {
 	// Cassandra
 	cassandraFlags
 
+	// Clickhouse
+	clickhouseFlags
 	// Mssql
 	mssqlFlags
 
@@ -136,6 +138,8 @@ func (c *Command) Synopsis() string {
 		return cassandraSynopsis
 	case "redis":
 		return redisSynopsis
+	case "clickhouse":
+		return clickhouseSynopsis
 	case "mssql":
 		return mssqlSynopsis
 	case "rdp":
@@ -283,6 +287,8 @@ func (c *Command) Flags() *base.FlagSets {
 
 	case "redis":
 		redisOptions(c, set)
+	case "clickhouse":
+		clickhouseOptions(c, set)
 	case "mssql":
 		mssqlOptions(c, set)
 
@@ -400,6 +406,8 @@ func (c *Command) Run(args []string) (retCode int) {
 			c.flagExec = c.cassandraFlags.defaultExec()
 		case "redis":
 			c.flagExec = c.redisFlags.defaultExec()
+		case "clickhouse":
+			c.flagExec = c.clickhouseFlags.defaultExec()
 		case "mssql":
 			c.flagExec = c.mssqlFlags.defaultExec()
 		case "rdp":
@@ -833,6 +841,15 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		envs = append(envs, redisEnvs...)
 		creds = redisCreds
 
+	case "clickhouse":
+		clickhouseArgs, clickhouseEnvs, clickhouseCreds, clickhouseErr := c.clickhouseFlags.buildArgs(c, port, host, addr, creds)
+		if clickhouseErr != nil {
+			argsErr = clickhouseErr
+			break
+		}
+		args = append(args, clickhouseArgs...)
+		envs = append(envs, clickhouseEnvs...)
+		creds = clickhouseCreds
 	case "mssql":
 		mssqlArgs, mssqlEnvs, mssqlCreds, mssqlErr := c.mssqlFlags.buildArgs(c, port, host, addr, creds)
 		if mssqlErr != nil {

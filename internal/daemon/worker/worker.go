@@ -346,10 +346,11 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 		w.HostServiceServer = hs
 	}
 
-	if w.conf.RawConfig.Worker.RecordingStoragePath != "" && recordingStorageFactory != nil {
-		plgClients := make(map[string]plgpb.StoragePluginServiceClient)
-		var enableStorageLoopback bool
-
+	// The storage plugin clients serve both the recording storage and the ssh
+	// recording upload, so they exist whenever recording is configured.
+	plgClients := make(map[string]plgpb.StoragePluginServiceClient)
+	var enableStorageLoopback bool
+	if w.conf.RawConfig.Worker.RecordingStoragePath != "" {
 		for _, enabledPlugin := range w.conf.Server.EnabledPlugins {
 			switch {
 			case enabledPlugin == base.EnabledPluginMinio && !w.conf.SkipPlugins:
@@ -374,7 +375,9 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 				enableStorageLoopback = true
 			}
 		}
+	}
 
+	if w.conf.RawConfig.Worker.RecordingStoragePath != "" && recordingStorageFactory != nil {
 		// passing in an empty context so that storage can finish syncing during an emergency shutdown or interrupt
 		s, err := recordingStorageFactory(
 			context.Background(),
@@ -394,19 +397,27 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 		return nil, fmt.Errorf("error creating ssh recording scratch store: %w", err)
 	}
 
-	// The recording factory is installed only when every dependency exists. No
-	// production finalizer exists yet, so this uninstalls the factory and logs
-	// why: recording-required sessions stay refused (fail closed).
-	recordingDeps := sshRecordingDepsFor(w.sshScratch, event.WriteSysEvent)
+	// The recording factory is installed only when every dependency exists.
+	// Otherwise this uninstalls it and logs why: recording-required sessions
+	// stay refused (fail closed).
+	workerId := func() string {
+		info := w.LastRoutingInfoSuccess()
+		if info == nil {
+			return ""
+		}
+		return info.GetWorkerId()
+	}
+	var finalizer []sshFinalizerInputs
+	if len(plgClients) > 0 {
+		finalizer = append(finalizer, sshFinalizerInputs{
+			Buckets: w.sessionBucketSource(workerId, NewPluginBucketOpener(plgClients, w.conf.RawConfig.Worker.RecordingStoragePath)),
+			Wrapper: w.conf.BsrKms,
+		})
+	}
+	recordingDeps := sshRecordingDepsFor(w.sshScratch, event.WriteSysEvent, finalizer...)
 	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, &managedSessionSource{
-		manager: func() session.Manager { return w.sessionManager },
-		workerId: func() string {
-			info := w.LastRoutingInfoSuccess()
-			if info == nil {
-				return ""
-			}
-			return info.GetWorkerId()
-		},
+		manager:  func() session.Manager { return w.sessionManager },
+		workerId: workerId,
 	}, event.WriteSysEvent)
 	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error installing ssh recording: %w", err)

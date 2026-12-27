@@ -67,6 +67,8 @@ func (h targetHooks) NewTarget(ctx context.Context, projectId string, opt ...tar
 			WorkerFilter:           opts.WithWorkerFilter,
 			EgressWorkerFilter:     opts.WithEgressWorkerFilter,
 			IngressWorkerFilter:    opts.WithIngressWorkerFilter,
+			CaCertificate:          opts.WithCaCertificate,
+			TlsServerName:          opts.WithTlsServerName,
 		},
 		Address: opts.WithAddress,
 	}
