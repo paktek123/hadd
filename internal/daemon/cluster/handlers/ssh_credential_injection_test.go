@@ -44,8 +44,11 @@ func TestSshProtocolContextInjection(t *testing.T) {
 	password := &pbs.Credential{Credential: &pbs.Credential_UsernamePassword{
 		UsernamePassword: &pbs.UsernamePassword{Username: "u", Password: canary},
 	}}
-	certificate := &pbs.Credential{Credential: &pbs.Credential_SshCertificate{
-		SshCertificate: &pbs.SshCertificate{Username: "u", PrivateKey: canary, Certificate: "c"},
+	noCert := &pbs.Credential{Credential: &pbs.Credential_SshCertificate{
+		SshCertificate: &pbs.SshCertificate{Username: "u", PrivateKey: canary},
+	}}
+	noKey := &pbs.Credential{Credential: &pbs.Credential_SshCertificate{
+		SshCertificate: &pbs.SshCertificate{Username: "u", Certificate: "c"},
 	}}
 	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1", WorkerId: "w_1"}
 	encrypt := func(_ context.Context, workerId string, _ []byte) ([]byte, error) {
@@ -90,12 +93,13 @@ func TestSshProtocolContextInjection(t *testing.T) {
 		info SshTargetInfo
 		inj  []sshInjection
 	}{
-		"no injection wired": {info, nil},
-		"no credential":      {info, []sshInjection{{credentials: creds(), encrypt: encrypt}}},
-		"two credentials":    {info, []sshInjection{{credentials: creds(password, password), encrypt: encrypt}}},
-		"certificate":        {info, []sshInjection{{credentials: creds(certificate), encrypt: encrypt}}},
-		"lookup error":       {info, []sshInjection{{credentials: failing, encrypt: encrypt}}},
-		"no encrypt":         {info, []sshInjection{{credentials: creds(password)}}},
+		"no injection wired":              {info, nil},
+		"no credential":                   {info, []sshInjection{{credentials: creds(), encrypt: encrypt}}},
+		"two credentials":                 {info, []sshInjection{{credentials: creds(password, password), encrypt: encrypt}}},
+		"certificate without certificate": {info, []sshInjection{{credentials: creds(noCert), encrypt: encrypt}}},
+		"certificate without key":         {info, []sshInjection{{credentials: creds(noKey), encrypt: encrypt}}},
+		"lookup error":                    {info, []sshInjection{{credentials: failing, encrypt: encrypt}}},
+		"no encrypt":                      {info, []sshInjection{{credentials: creds(password)}}},
 		"encrypt error": {info, []sshInjection{{credentials: creds(password), encrypt: func(context.Context, string, []byte) ([]byte, error) {
 			return nil, errors.New(canary)
 		}}}},
@@ -140,4 +144,20 @@ func TestEncryptForNode(t *testing.T) {
 
 	_, err = encryptForNode(ctx, storage, "unknown", plain)
 	assert.ErrorIs(t, err, errSshInjection)
+}
+
+// A stored certificate credential reaches the worker's session handler config
+// with its private key and certificate.
+func TestSshInjectedArgsCertificate(t *testing.T) {
+	t.Parallel()
+	raw, err := proto.Marshal(&pbs.Credential{Credential: &pbs.Credential_SshCertificate{
+		SshCertificate: &pbs.SshCertificate{Username: "u", PrivateKey: "key", Certificate: "cert"},
+	}})
+	require.NoError(t, err)
+	got, err := sshInjectedArgs(raw)
+	require.NoError(t, err)
+	assert.Equal(t, "u", string(got.Username))
+	assert.Equal(t, "key", string(got.PrivateKey))
+	assert.Equal(t, "cert", string(got.Certificate))
+	assert.Empty(t, got.Password)
 }
