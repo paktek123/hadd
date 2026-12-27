@@ -47,3 +47,19 @@ func TestChallenge(t *testing.T) {
 	_, err = Issue(key, "a", strings.Repeat("b", 2000), now)
 	assert.Error(t, err)
 }
+
+func TestIssue_unique(t *testing.T) {
+	key := make([]byte, 32)
+	now := time.Unix(1_800_000_000, 0)
+	a, err := Issue(key, "ampw_1", "acctpw_1", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := Issue(key, "ampw_1", "acctpw_1", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a == b {
+		t.Fatal("two challenges are the same token")
+	}
+}
