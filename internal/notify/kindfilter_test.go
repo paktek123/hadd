@@ -17,7 +17,7 @@ func kindEvent(k Kind) Event {
 }
 
 func TestKindFilter(t *testing.T) {
-	all := []Kind{KindRequested, KindApproved, KindDenied, KindExpired, KindCancelled}
+	all := []Kind{KindRequested, KindApproved, KindDenied, KindExpired, KindCancelled, KindRevoked}
 	tests := []struct {
 		name    string
 		allowed []Kind
