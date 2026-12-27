@@ -292,6 +292,9 @@ func extraKubernetesFlagsHandlingFuncImpl(c *KubernetesCommand, _ *base.FlagSets
 	return true
 }
 
-func extraKubernetesSynopsisFuncImpl(_ *KubernetesCommand) string {
+func extraKubernetesSynopsisFuncImpl(c *KubernetesCommand) string {
+	if c.Func == "update" {
+		return "Update a kubernetes-type target"
+	}
 	return "Create a kubernetes-type target"
 }
