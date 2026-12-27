@@ -162,9 +162,15 @@ fork, which is independent of HashiCorp.
 * notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
 * guardrails: add `CompileWithStored`, so stored rules only add to the configured ones and unreadable stored rules return no set. Not wired; nothing is accepted or stored. Closes #932.
 * guardrails: add rule administration logic for stored rules: explicit permission, audit before every change, and a change that weakens a rule is refused while the administrator has a covered session. Not wired; there is no API, grant type or storage. Closes #933.
+* security: the release workflow signs `SHA256SUMS` with Ed25519 (`SHA256SUMS.sig`) and refuses to publish without the signing key. Nothing verifies the signature on download yet. Refs #1035.
 * runbooks: add single-use run approval state: no self-approval, lifetime of at most 7 days, one successful use. Not wired. Closes #945.
 * host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role, with an external id derived from the project that the role's trust policy must require, or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
 * docs: the ssh credential injection, ssh session recording, kubernetes target and data masking designs are recorded as approved for building (#10).
+* notifications: add the library that applies a chat callback's approve or deny as the mapped user, writing the callback record first. Not wired. Closes #946.
+* feat: password login asks an account with a confirmed TOTP factor for a code before it gets a token. No API or CLI enrols a factor yet. Refs #50.
+* docs: the SCIM, SAML and MFA designs are approved for building. Refs #40, #45, #50.
+* ssh: when the worker terminates an ssh session it sends a per-connection host key in the proxy handshake, and `hadd connect ssh` verifies it strictly (#909).
+* notifications: add the library that reads a mapped user's approval authority without a hadd token, by the same grant rules as the API. Not wired. Closes #956.
 * Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
 
 ## 0.22.5 (2026/12/26)
