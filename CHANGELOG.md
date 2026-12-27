@@ -146,6 +146,7 @@ fork, which is independent of HashiCorp.
 * docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
 * ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
+* feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
 * host catalogs: groundwork for an Oracle Cloud Infrastructure host plugin (`internal/host/ocicompute`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/oracle/oci-go-sdk/v65` dependency (Refs #871, #982).
 
 ## 0.22.5 (2026/12/26)
