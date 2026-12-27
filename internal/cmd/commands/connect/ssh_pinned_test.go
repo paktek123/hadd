@@ -4,70 +4,105 @@
 package connect
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/paktek123/hadd/api/proxy"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/crypto/ssh"
 )
 
-func TestPinnedHostKeys(t *testing.T) {
-	newKey := func() string {
-		pub, _, err := ed25519.GenerateKey(rand.Reader)
-		require.NoError(t, err)
-		k, err := ssh.NewPublicKey(pub)
-		require.NoError(t, err)
-		return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(k)))
+func TestPinnedHostKeyArgs(t *testing.T) {
+	key := testAuthorizedKey(t)
+	args, cleanup, err := pinnedHostKeyArgs(key, "boundary-session-1", "")
+	require.NoError(t, err)
+	require.NotNil(t, cleanup)
+
+	joined := strings.Join(args, " ")
+	assert.Contains(t, joined, "-o StrictHostKeyChecking=yes")
+	assert.NotContains(t, joined, "NoHostAuthenticationForLocalhost")
+	assert.NotContains(t, joined, strings.Fields(key)[1], "the key must not be on the command line")
+
+	require.NotEmpty(t, args)
+	require.Equal(t, "-o", args[0], "first argument must be -o")
+	var file string
+	for i, a := range args {
+		if a == "-o" {
+			continue
+		}
+		assert.Equal(t, "-o", args[i-1], "every option is passed as -o <opt>")
+		if strings.HasPrefix(a, "UserKnownHostsFile=") {
+			file = strings.TrimPrefix(a, "UserKnownHostsFile=")
+		}
 	}
-	p, err := newPinnedHostKeys("s_1234567890")
+	require.NotEmpty(t, file)
+	st, err := os.Stat(file)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = os.Remove(p.path) })
-
-	require.Error(t, p.Add(""))
-	require.Error(t, p.Add("junk"))
-	b, err := os.ReadFile(p.path)
+	assert.Equal(t, os.FileMode(0o600), st.Mode().Perm())
+	b, err := os.ReadFile(file)
 	require.NoError(t, err)
-	assert.Empty(t, b, "nothing is trusted before a key arrives")
+	assert.Equal(t, "boundary-session-1 "+key+"\n", string(b))
 
-	a, c := newKey(), newKey()
-	require.NoError(t, p.Add(a))
-	require.NoError(t, p.Add(c))
-	b, err = os.ReadFile(p.path)
-	require.NoError(t, err)
-	assert.Equal(t, "s_1234567890 "+a+"\ns_1234567890 "+c+"\n", string(b))
-
-	args := p.sshArgs()
-	assert.Contains(t, args, "StrictHostKeyChecking=yes")
-	assert.Contains(t, args, "UserKnownHostsFile="+p.path)
-	assert.NotContains(t, args, "NoHostAuthenticationForLocalhost=yes")
-
-	require.NoError(t, p.Remove())
-	assert.Error(t, p.Add(a), "a removed file is not recreated")
-	_, err = newPinnedHostKeys("bad alias")
-	assert.Error(t, err)
+	cleanup()
+	_, err = os.Stat(file)
+	assert.True(t, os.IsNotExist(err))
+	assert.NotPanics(t, cleanup, "cleanup is idempotent")
 }
 
-func TestSshBuildArgsPinned(t *testing.T) {
-	p := &pinnedHostKeys{alias: "s_1", path: "/tmp/kh"}
-	c := &Command{}
-	c.sessInfo = SessionInfo{Type: "ssh", TargetId: "tssh_1234567890", SshWorkerHostKey: true}
+func TestPinnedHostKeyArgs_Port(t *testing.T) {
+	key := testAuthorizedKey(t)
+	// OpenSSH looks a HostKeyAlias up without the port, whatever the port.
+	for _, port := range []string{"", "22", "2222", "65535"} {
+		args, cleanup, err := pinnedHostKeyArgs(key, "alias", port)
+		require.NoError(t, err, port)
+		var file string
+		for _, a := range args {
+			if strings.HasPrefix(a, "UserKnownHostsFile=") {
+				file = strings.TrimPrefix(a, "UserKnownHostsFile=")
+			}
+		}
+		b, err := os.ReadFile(file)
+		require.NoError(t, err)
+		assert.True(t, strings.HasPrefix(string(b), "alias "), "port %q: %q", port, b)
+		cleanup()
+	}
+}
 
-	_, _, _, err := (&sshFlags{flagSshStyle: "ssh"}).buildArgs(c, "22", "127.0.0.1", "", proxy.Credentials{})
-	require.Error(t, err, "no file to pin to")
-
-	c.pinned = p
-	args, _, _, err := (&sshFlags{flagSshStyle: "ssh"}).buildArgs(c, "22", "127.0.0.1", "", proxy.Credentials{})
+func TestPinnedHostKeyArgs_NoPinUnchanged(t *testing.T) {
+	args, cleanup, err := pinnedHostKeyArgs("", "alias", "22")
 	require.NoError(t, err)
-	assert.Contains(t, args, "StrictHostKeyChecking=yes")
-	assert.NotContains(t, args, "NoHostAuthenticationForLocalhost=yes")
+	assert.Empty(t, args)
+	require.NotNil(t, cleanup)
+	cleanup()
+}
 
-	for _, style := range []string{"putty", "sshpass"} {
-		_, _, _, err := (&sshFlags{flagSshStyle: style}).buildArgs(c, "22", "127.0.0.1", "", proxy.Credentials{})
-		assert.Error(t, err, style)
+func TestPinnedHostKeyArgs_RejectsMalformedBeforeWriting(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	key := testAuthorizedKey(t)
+	for name, tc := range map[string]struct{ pin, alias, port string }{
+		"newline":        {key + "\n" + key, "alias", ""},
+		"trailing line":  {key + "\nfoo", "alias", ""},
+		"options":        {`command="id" ` + key, "alias", ""},
+		"cert authority": {"cert-authority " + key, "alias", ""},
+		"certificate":    {"ssh-ed25519-cert-v01@openssh.com AAAA", "alias", ""},
+		"control char":   {key + " a\x01b", "alias", ""},
+		"oversize":       {key + " " + strings.Repeat("a", maxPinnedKeyLength), "alias", ""},
+		"ecdsa":          {testECDSAKey(t), "alias", ""},
+		"garbage":        {"nope", "alias", ""},
+		"bad alias":      {key, "a b", ""},
+		"bad port":       {key, "alias", "70000"},
+		"non numeric":    {key, "alias", "ssh"},
+		"leading zero":   {key, "alias", "022"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args, cleanup, err := pinnedHostKeyArgs(tc.pin, tc.alias, tc.port)
+			require.Error(t, err)
+			assert.Nil(t, args)
+			assert.Nil(t, cleanup)
+			entries, derr := os.ReadDir(tmp)
+			require.NoError(t, derr)
+			assert.Empty(t, entries, "nothing may be written for a rejected pin: %v", tmp)
+		})
 	}
 }
