@@ -104,6 +104,7 @@ fork, which is independent of HashiCorp.
 * docs: an RFC proposes SAML authentication: SP initiated flow, signature policy, replay and signature wrapping defences and attribute mapping. Refs #46.
 * kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
 * The controller can put the injected credential of an ssh session into the worker session input, encrypted to that worker. Credential injection on ssh targets still cannot be configured. Refs #5.
+* The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
 
 ## 0.22.5 (2026/12/26)
 
