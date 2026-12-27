@@ -140,3 +140,19 @@ func TestVerifiedActorResolver_Allowed(t *testing.T) {
 	assert.False(t, nilR.Allowed(context.Background(), a, action.Read))
 	assert.False(t, (&VerifiedActorResolver{}).Allowed(context.Background(), a, action.Read))
 }
+
+// create and list are collection actions, so a grant without ids authorizes
+// them. The actions on one request still need ids=*.
+func TestVerifiedActorResolver_CollectionGrantWithoutIds(t *testing.T) {
+	const a = "o_1234567890"
+	r := &VerifiedActorResolver{
+		verify: fake(auth.VerifyResults{UserId: "u_1234567890"}),
+		aclOf:  aclWith(t, map[string][]string{a: {"type=access-request;actions=create,list"}}),
+	}
+	ctx := context.Background()
+	assert.True(t, r.Allowed(ctx, a, action.Create))
+	assert.True(t, r.Allowed(ctx, a, action.List))
+	for _, act := range []action.Type{action.Read, action.Cancel, action.Approve, action.Deny} {
+		assert.False(t, r.Allowed(ctx, a, act), act.String())
+	}
+}
