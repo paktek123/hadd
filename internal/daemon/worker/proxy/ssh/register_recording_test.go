@@ -194,3 +194,30 @@ func TestRecoverScratch(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, orphans)
 }
+
+// The handler presents the key whose public half the client was sent, not the
+// one the decoder made.
+func TestHandler_PresentsTheSentHostKey(t *testing.T) {
+	ctx := context.Background()
+	pt := newPasswordTarget(t)
+	decoded, sent := newSigner(t), newSigner(t)
+	withDecoder(t, recDecoder(t, pt.addr, decoded, pt.hostKey, false))
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+
+	c1, c2 := tcpPair(t)
+	fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, pt.addr), okAuth().ConnectionId, pb, nil, proxy.WithSshClientHostKey(sent))
+	require.NoError(t, err)
+	done := make(chan struct{})
+	go func() { fn(); close(done) }()
+	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
+		User: "anyone", HostKeyCallback: ssh.FixedHostKey(sent.PublicKey()), Timeout: 5 * time.Second,
+	})
+	require.NoError(t, err)
+	ssh.NewClient(sc, chans, reqs).Close()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("handler did not return")
+	}
+}

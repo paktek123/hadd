@@ -66,14 +66,58 @@ The next version is computed from the highest of the latest `v*` release tag,
    changed on `main`. It checks that the version is valid, that the changelog has a section
    for it and that the release does not exist yet, builds binaries for
    linux/amd64, linux/arm64, darwin/amd64, darwin/arm64 and windows/amd64, writes
-   `SHA256SUMS`, and creates the GitHub release and tag `vX.Y.Z` with the changelog section
-   as the release notes.
+   `SHA256SUMS`, signs it, and creates the GitHub release and tag `vX.Y.Z` with the
+   changelog section as the release notes. The publish job waits for the owner to approve
+   it (see [Signing](#signing)).
 
 ## Manual runs
 
 `release` can be started by hand from the Actions tab. With `dry_run` (the default for manual
 runs) it builds and packages everything but does not create a release, which is the safe way
-to check the pipeline.
+to check the pipeline. A dry run does not sign, so it needs neither the signing key nor an
+approval.
+
+## Signing
+
+Each release carries `SHA256SUMS.sig`, an Ed25519 signature over `SHA256SUMS`, which lists
+the digest of every archive. Releases published before signing was added have no signature.
+
+The public keys are committed as `release-keys/hadd-release-current.pub` and
+`release-keys/hadd-release-spare.pub`. The publish job fails unless the signature verifies
+with one of them.
+
+Set this up once, before the first signed release:
+
+1. Create a GitHub environment named `release`. Limit its deployment branches to `main`
+   and add the owner as a required reviewer. Do this before the workflow first runs:
+   GitHub creates a missing environment with no protection.
+2. On a trusted machine, generate a current and a spare key pair with OpenSSL 3.0 or later:
+
+   ```shell
+   openssl genpkey -algorithm ed25519 -out hadd-release.key
+   openssl pkey -in hadd-release.key -pubout -out hadd-release.pub
+   ```
+
+3. Add the current private key, the whole PEM file, as the environment secret
+   `RELEASE_SIGNING_KEY`. Do not add it as a repository secret. Keep both private keys
+   offline, and commit only the public keys, in `release-keys/`.
+
+Without the secret, or with a key that is not committed, the publish job fails and nothing
+is released. To rotate, replace the secret with the spare private key. A new key must be
+committed to `release-keys/`, and to every installer that carries a copy, before it signs a
+release.
+
+To verify a download by hand, take the public key from a source you trust, not from the
+release itself, and run these in the directory that holds the downloaded files:
+
+```shell
+openssl pkeyutl -verify -rawin -pubin -inkey hadd-release.pub \
+  -in SHA256SUMS -sigfile SHA256SUMS.sig &&
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The signature covers file names, which include the version. It does not show that a release
+is the latest one.
 
 ## Changing the rules
 
