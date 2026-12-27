@@ -4,12 +4,14 @@
 package targetscmd
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
 	"time"
 
 	"github.com/hashicorp/go-bexpr"
+	"github.com/hashicorp/go-secure-stdlib/parseutil"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/internal/cmd/base"
 )
@@ -27,10 +29,12 @@ func extraKubernetesActionsFlagsMapFuncImpl() map[string][]string {
 			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter",
 			"with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
+			"kube-ca-certificate", "kube-tls-server-name",
 		},
 		"update": {
 			"address", "default-port", "default-client-port", "session-max-seconds",
 			"session-connection-limit", "egress-worker-filter", "ingress-worker-filter",
+			"kube-ca-certificate", "kube-tls-server-name",
 		},
 	}
 }
@@ -46,6 +50,8 @@ type extraKubernetesCmdVars struct {
 	flagWithAliasValue         string
 	flagWithAliasScopeId       string
 	flagWithAliasHostId        string
+	flagKubeCaCertificate      string
+	flagKubeTlsServerName      string
 }
 
 func (c *KubernetesCommand) extraKubernetesHelpFunc(helpMap map[string]func() string) string {
@@ -81,6 +87,18 @@ func extraKubernetesFlagsFuncImpl(c *KubernetesCommand, set *base.FlagSets, f *b
 
 	for _, name := range flagsKubernetesMap[c.Func] {
 		switch name {
+		case "kube-ca-certificate":
+			fs.StringVar(&base.StringVar{
+				Name:   "kube-ca-certificate",
+				Target: &c.flagKubeCaCertificate,
+				Usage:  `The PEM CA certificate of the Kubernetes API server, or a "file://" or "env://" reference to it. "connect kube" needs it.`,
+			})
+		case "kube-tls-server-name":
+			fs.StringVar(&base.StringVar{
+				Name:   "kube-tls-server-name",
+				Target: &c.flagKubeTlsServerName,
+				Usage:  `The name the Kubernetes API server certificate is verified against. "connect kube" needs it.`,
+			})
 		case "address":
 			fs.StringVar(&base.StringVar{
 				Name:   "address",
@@ -238,6 +256,30 @@ func extraKubernetesFlagsHandlingFuncImpl(c *KubernetesCommand, _ *base.FlagSets
 		*opts = append(*opts, targets.DefaultAddress())
 	default:
 		*opts = append(*opts, targets.WithAddress(c.flagAddress))
+	}
+
+	switch c.flagKubeCaCertificate {
+	case "":
+	case "null":
+		*opts = append(*opts, targets.DefaultKubernetesTargetCaCertificate())
+	default:
+		ca, err := parseutil.ParsePath(c.flagKubeCaCertificate)
+		if err != nil && !errors.Is(err, parseutil.ErrNotAUrl) {
+			c.UI.Error(fmt.Sprintf("Error reading kube-ca-certificate: %s", err))
+			return false
+		}
+		if ca == "" {
+			c.UI.Error("The kube-ca-certificate value is empty")
+			return false
+		}
+		*opts = append(*opts, targets.WithKubernetesTargetCaCertificate(ca))
+	}
+	switch c.flagKubeTlsServerName {
+	case "":
+	case "null":
+		*opts = append(*opts, targets.DefaultKubernetesTargetTlsServerName())
+	default:
+		*opts = append(*opts, targets.WithKubernetesTargetTlsServerName(c.flagKubeTlsServerName))
 	}
 
 	var aliasValue string
