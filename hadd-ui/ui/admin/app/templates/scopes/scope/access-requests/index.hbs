@@ -1,0 +1,108 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.access-request.title_plural'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.access-request.description'}}
+      </PH.Description>
+      {{#if @model.accessRequests}}
+        <PH.Actions>
+          <Hds::Button
+            @route='scopes.scope.access-requests.new'
+            @text={{t 'resources.access-request.titles.new'}}
+          />
+        </PH.Actions>
+      {{/if}}
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if @model.accessRequests}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.access-request.form.requester.label'}}</H.Th>
+            <H.Th>{{t 'form.status.label'}}</H.Th>
+            <H.Th>{{t 'resources.access-request.form.created.label'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.accessRequests as |data|}}
+            <B.Tr data-test-access-request={{data.id}}>
+              <B.Td>
+                <LinkTo
+                  @route='scopes.scope.access-requests.access-request'
+                  @model={{data.id}}
+                >
+                  {{data.id}}
+                </LinkTo>
+              </B.Td>
+              <B.Td>{{data.requester_id}}</B.Td>
+              <B.Td>
+                <Hds::Badge
+                  @text={{t
+                    (concat 'resources.access-request.states.' data.state)
+                  }}
+                />
+              </B.Td>
+              <B.Td>
+                <time datetime={{format-date-iso data.created_time}}>
+                  {{format-date-iso-human data.created_time}}
+                </time>
+              </B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Rose::Layout::Centered>
+        <Hds::ApplicationState data-test-no-access-requests as |A|>
+          {{#if @model.isDisabled}}
+            <A.Header
+              @title={{t 'resources.access-request.messages.disabled.title'}}
+            />
+            <A.Body
+              @text={{t
+                'resources.access-request.messages.disabled.description'
+              }}
+            />
+          {{else if @model.isForbidden}}
+            <A.Header
+              @title={{t 'resources.access-request.messages.forbidden.title'}}
+            />
+            <A.Body
+              @text={{t
+                'resources.access-request.messages.forbidden.description'
+              }}
+            />
+          {{else}}
+            <A.Header
+              @title={{t 'resources.access-request.messages.none.title'}}
+            />
+            <A.Body
+              @text={{t 'resources.access-request.messages.none.description'}}
+            />
+            <A.Footer as |F|>
+              <F.LinkStandalone
+                @icon='plus-circle'
+                @text={{t 'resources.access-request.titles.new'}}
+                @route='scopes.scope.access-requests.new'
+              />
+            </A.Footer>
+          {{/if}}
+        </Hds::ApplicationState>
+      </Rose::Layout::Centered>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

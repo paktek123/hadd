@@ -1,0 +1,87 @@
+{{!
+  Copyright Boundary Unlimited contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.access-request.titles.new')}}
+<Breadcrumbs::Item
+  @text={{t 'resources.access-request.titles.new'}}
+  @route='scopes.scope.access-requests.new'
+/>
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.access-request.titles.new'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.access-request.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <form {{on 'submit' (fn this.create @model.accessRequest)}}>
+      <Hds::Form::Checkbox::Group @name='targets' as |G|>
+        <G.Legend>{{t 'resources.access-request.form.targets.label'}}</G.Legend>
+        <G.HelperText>
+          {{t 'resources.access-request.form.targets.help'}}
+        </G.HelperText>
+        {{#each @model.targets as |target|}}
+          <G.CheckboxField
+            @value={{target.id}}
+            checked={{includes target.id this.targetIds}}
+            {{on 'change' (fn this.toggleTarget target.id)}}
+            as |F|
+          >
+            <F.Label>{{target.displayName}}</F.Label>
+          </G.CheckboxField>
+        {{/each}}
+      </Hds::Form::Checkbox::Group>
+
+      <Hds::Form::TextInput::Field
+        @isRequired={{true}}
+        @type='number'
+        @value={{this.durationMinutes}}
+        name='duration_minutes'
+        min='1'
+        {{on 'input' (set-from-event this 'durationMinutes')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.access-request.form.duration.label'}}</F.Label>
+        <F.HelperText>
+          {{t 'resources.access-request.form.duration.help'}}
+        </F.HelperText>
+      </Hds::Form::TextInput::Field>
+
+      <Hds::Form::Textarea::Field
+        @isRequired={{true}}
+        @value={{this.justification}}
+        name='justification'
+        {{on 'input' (set-from-event this 'justification')}}
+        as |F|
+      >
+        <F.Label>
+          {{t 'resources.access-request.form.justification.label'}}
+        </F.Label>
+      </Hds::Form::Textarea::Field>
+
+      <Hds::ButtonSet>
+        <Hds::Button
+          @text={{t 'actions.save'}}
+          type='submit'
+          disabled={{this.cannotSubmit}}
+        />
+        <Hds::Button
+          @text={{t 'actions.cancel'}}
+          @color='secondary'
+          {{on 'click' this.cancel}}
+        />
+      </Hds::ButtonSet>
+    </form>
+  </page.body>
+</Rose::Layout::Page>
