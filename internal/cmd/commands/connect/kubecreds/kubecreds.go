@@ -90,6 +90,16 @@ func Parse(cred map[string]any) (*Result, error) {
 	_, hasClusters := cred["clusters"]
 	isCfg := hasKubeconfig || hasClusters
 
+	// The Vault Kubernetes secrets engine names its token
+	// service_account_token. It is read only when no other shape is present.
+	if v, ok := cred["service_account_token"]; ok && !isCfg && !hasToken && !hasCert && !hasKey {
+		tok, err := parseToken(v)
+		if err != nil {
+			return nil, err
+		}
+		return &Result{Shape: ShapeBearerToken, Token: tok}, nil
+	}
+
 	switch {
 	case isCfg && (hasToken || hasCert || hasKey):
 		return nil, fmt.Errorf("%w: kubeconfig mixed with other credential fields", ErrUnsupportedShape)

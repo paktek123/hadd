@@ -79,6 +79,9 @@ var (
 	jwtRe    = regexp.MustCompile(`\beyJ[A-Za-z0-9_\-]{4,}\.eyJ[A-Za-z0-9_\-]{4,}\.[A-Za-z0-9_\-]*`)
 	pemRe    = regexp.MustCompile(`(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
 	pemBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----`)
+	// No closing \b: a longer run is still masked up to the upper bound.
+	githubRe = regexp.MustCompile(`\b(?:gh[oprsu]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})`)
+	slackRe  = regexp.MustCompile(`\bxox[abprs]-[A-Za-z0-9\-]{10,250}`)
 )
 
 // luhnValid reports whether the digits in b (ignoring spaces and dashes) are
@@ -180,6 +183,12 @@ func EmailDetector() Detector { return &RegexDetector{name: "email", re: emailRe
 // AWSAccessKeyDetector finds AWS access key ids.
 func AWSAccessKeyDetector() Detector { return &RegexDetector{name: "aws_access_key", re: awsRe} }
 
+// GitHubTokenDetector finds GitHub access tokens by their prefix.
+func GitHubTokenDetector() Detector { return &RegexDetector{name: "github_token", re: githubRe} }
+
+// SlackTokenDetector finds Slack tokens by their prefix.
+func SlackTokenDetector() Detector { return &RegexDetector{name: "slack_token", re: slackRe} }
+
 // JWTDetector finds JWT-shaped tokens (two base64url JSON segments and a
 // signature segment).
 func JWTDetector() Detector { return &jwtDetector{RegexDetector{name: "jwt", re: jwtRe}} }
@@ -238,5 +247,5 @@ func (d pemDetector) Partial(b []byte) int {
 
 // DefaultDetectors returns the built-in detectors.
 func DefaultDetectors() []Detector {
-	return []Detector{PrivateKeyDetector(), JWTDetector(), AWSAccessKeyDetector(), CardDetector(), EmailDetector()}
+	return []Detector{PrivateKeyDetector(), JWTDetector(), AWSAccessKeyDetector(), GitHubTokenDetector(), SlackTokenDetector(), CardDetector(), EmailDetector()}
 }
