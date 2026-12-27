@@ -23,7 +23,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"golang.org/x/crypto/md4"
+	"golang.org/x/crypto/md4" //nolint:staticcheck // NTLMv2 (MS-NLMP) requires MD4; there is no alternative.
 )
 
 var (
