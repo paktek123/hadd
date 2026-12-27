@@ -37,6 +37,7 @@ files in:
 - `internal/scim`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
+- `internal/daemon/worker/proxy/postgres`
 - `internal/event/syslogfmt`
 - `internal/event/syslogsink`
 - `internal/event/httpsink`
