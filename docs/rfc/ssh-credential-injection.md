@@ -1,6 +1,6 @@
 # RFC: Credential injection for `ssh` targets
 
-Status: Draft  
+Status: Approved for building (owner decision, 2026-12-27, on epic #1); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #1, issue #4  
 Implemented by: #5, #6, #7, #8, #9 (none merged yet)
 
@@ -78,13 +78,15 @@ Two independent trust decisions exist:
   trusted host CA) and the worker rejects mismatches. Where to store these
   (target attribute vs. host/host-catalog attribute) is the main open question
   below; until it is resolved and implemented, injection must not be enabled.
-* **Client to worker.** The worker host key is stable per worker/target pair
-  so users can verify it. The CLI (`boundary connect ssh`) already sets
-  `HostKeyAlias` to the host/target id (`internal/cmd/commands/connect/ssh.go`),
-  which keeps `known_hosts` entries per target rather than per `127.0.0.1:port`.
-  The worker host key is derived/stored so it is identical across sessions to the
-  same target and is distributed to the user as part of session authorization
-  info so the CLI can pin it.
+* **Client to worker.** (Owner decision of 2026-12-27 on #909.) The worker
+  generates an Ed25519 host key for each connection and sends only the public
+  half in the proxy handshake result, over the connection pinned to the session
+  certificate. The session authorization data says when to expect it.
+  `hadd connect ssh` then writes a private known_hosts file from it and runs
+  ssh with `StrictHostKeyChecking=yes`, and refuses the connection when no key
+  arrives. Only the `ssh` client style can do this; `putty` and `sshpass` are
+  refused for such a session. A plain `hadd connect` with a client you start
+  yourself does not pin anything.
 
 ## Failure modes
 
@@ -118,7 +120,4 @@ Two independent trust decisions exist:
 
 ## Open questions
 
-* Where target host keys / host CAs are configured (new target field vs. host
-  attribute). Needs a schema decision and migration; to be decided before #6.
-* Whether the worker presents a per-worker or per-target host key to clients.
 * Whether to support `keyboard-interactive` beyond password prompts.
