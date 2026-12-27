@@ -44,19 +44,20 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 	if ws.targetRepoFn == nil {
 		return NewSshProtocolContext(nil)
 	}
-	return sshSessionProtocolContext(sess, func(ctx context.Context, id string) (target.Target, error) {
+	lookup := func(ctx context.Context, id string) (target.Target, error) {
 		repo, err := ws.targetRepoFn()
 		if err != nil || repo == nil {
 			return nil, errSshSessionTarget
 		}
 		return repo.LookupTarget(ctx, id)
-	})
+	}
+	return sshSessionProtocolContext(sess, lookup, ws.sshInjectionFor(sess))
 }
 
 // sshSessionProtocolContext builds the hook for one ssh session from a stored
 // target lookup.
-func sshSessionProtocolContext(sess *session.Session, lookup func(context.Context, string) (target.Target, error)) SshProtocolContextFunc {
-	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, lookup)))
+func sshSessionProtocolContext(sess *session.Session, lookup func(context.Context, string) (target.Target, error), injection ...sshInjection) SshProtocolContextFunc {
+	return NewSshProtocolContext(NewSshTargetLookup(sshSessionTargetSource(sess, lookup)), injection...)
 }
 
 // sshSessionTargetSource builds an SshTargetSource for one session. The target
