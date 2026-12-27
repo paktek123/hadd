@@ -18,11 +18,12 @@ var networkSinkKeys = map[string]map[string]bool{
 	"syslog": {
 		"network": true, "address": true, "insecure_plaintext": true,
 		"ca_file": true, "client_cert_file": true, "client_key_file": true,
+		"server_name":         true,
 		"allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 	"otlp": {
 		"url": true, "headers": true, "batch_size": true, "ca_file": true,
-		"timeout": true, "delivery_guarantee": true,
+		"timeout": true, "allow_private_cidrs": true, "delivery_guarantee": true,
 	},
 }
 
