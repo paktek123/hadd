@@ -79,6 +79,11 @@ func sshSessionTargetSource(sess *session.Session, lookup func(context.Context, 
 		if err != nil || t == nil {
 			return fail()
 		}
+		// The host key policy is the one stored with the session when it was
+		// authorized, so a later edit of the target does not change it.
+		if st, ok := t.(*ssh.Target); ok && st != nil {
+			st.SetStoredHostKeyPolicy(sess.SshHostKeyPolicyKeys, sess.SshHostKeyPolicyCas)
+		}
 		var exp time.Time
 		if ts := sess.ExpirationTime.GetTimestamp(); ts != nil {
 			exp = ts.AsTime()

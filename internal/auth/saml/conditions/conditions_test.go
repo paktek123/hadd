@@ -14,7 +14,7 @@ func TestCheck(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	good := func() (Assertion, Expected) {
 		return Assertion{
-				Issuer: "idp", AudienceRestrictions: [][]string{{"other", "sp"}}, Recipient: "acs", InResponseTo: "_1",
+				Issuer: "idp", ConfirmationMethod: bearer, AudienceRestrictions: [][]string{{"other", "sp"}}, Recipient: "acs", InResponseTo: "_1",
 				NotBefore: now.Add(-time.Minute), NotOnOrAfter: now.Add(5 * time.Minute),
 			},
 			Expected{Issuer: "idp", Audience: "sp", Recipient: "acs", InResponseTo: "_1"}
@@ -28,6 +28,8 @@ func TestCheck(t *testing.T) {
 		mod  func(*Assertion, *Expected)
 		want error
 	}{
+		"holder of key":   {func(a *Assertion, _ *Expected) { a.ConfirmationMethod = "urn:oasis:names:tc:SAML:2.0:cm:holder-of-key" }, ErrConfirmation},
+		"no confirmation": {func(a *Assertion, _ *Expected) { a.ConfirmationMethod = "" }, ErrConfirmation},
 		"issuer":          {func(a *Assertion, _ *Expected) { a.Issuer = "evil" }, ErrIssuer},
 		"empty issuer":    {func(a *Assertion, w *Expected) { a.Issuer, w.Issuer = "", "" }, ErrIssuer},
 		"no audience":     {func(a *Assertion, _ *Expected) { a.AudienceRestrictions = nil }, ErrAudience},
