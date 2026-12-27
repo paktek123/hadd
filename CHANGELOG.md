@@ -144,6 +144,7 @@ fork, which is independent of HashiCorp.
 * feat: database operations to update a SCIM user link and stop managing a group. No SCIM endpoint exists yet. Refs #40.
 * SSH session recording: the worker refuses a session when its storage bucket does not take a test write at session start, before the upstream is dialled (#906).
 * docs: a security policy for hadd. Vulnerabilities are reported through GitHub private vulnerability reporting, not to HashiCorp. Refs #954.
+* runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
 
 ## 0.22.5 (2026/12/26)
 
