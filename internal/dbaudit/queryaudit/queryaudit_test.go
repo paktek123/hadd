@@ -63,4 +63,5 @@ func TestVerb(t *testing.T) {
 	}
 	assert.Equal(t, "drop", verb(MySQL, "# note\ndrop table t"))
 	assert.Equal(t, "other", verb(MySQL, "/*!50100 drop table t */ select 1"))
+	assert.Equal(t, "other", verb(MySQL, "/*M!100000 drop table t */ select 1"), "MariaDB")
 }

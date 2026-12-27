@@ -96,9 +96,9 @@ func verb(protocol, s string) string {
 			}
 			s = rest
 		case strings.HasPrefix(s, "/*"):
-			// A MySQL executable comment is run by the server, so what follows
-			// it cannot be taken as the statement.
-			if protocol == MySQL && (strings.HasPrefix(s, "/*!") || strings.HasPrefix(s, "/*+")) {
+			// An executable comment of MySQL or MariaDB is run by the server, so
+			// what follows it cannot be taken as the statement.
+			if protocol == MySQL && (strings.HasPrefix(s, "/*!") || strings.HasPrefix(s, "/*M!") || strings.HasPrefix(s, "/*+")) {
 				return verbOther
 			}
 			_, rest, ok := strings.Cut(s[2:], "*/")
