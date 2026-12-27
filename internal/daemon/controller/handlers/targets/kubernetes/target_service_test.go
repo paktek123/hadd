@@ -5,9 +5,17 @@ package kubernetes_test
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
@@ -191,4 +199,101 @@ func TestKubernetesTargetService_CRUD(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
+}
+
+// TestKubernetesTargetService_TLSTrust stores, reads back, updates and clears
+// the API server trust attributes through the service and the database.
+func TestKubernetesTargetService_TLSTrust(t *testing.T) {
+	ctx := context.Background()
+	conn, _ := db.TestSetup(t, "postgres")
+	wrapper := db.TestWrapper(t)
+	testKms := kms.TestKms(t, conn, wrapper)
+	rw := db.New(conn)
+	iamRepo := iam.TestRepo(t, conn, wrapper)
+	iamRepoFn := func() (*iam.Repository, error) { return iamRepo, nil }
+	tokenRepoFn := func() (*authtoken.Repository, error) {
+		return authtoken.NewRepository(ctx, rw, rw, testKms)
+	}
+	serversRepoFn := func() (*server.Repository, error) {
+		return server.NewRepository(ctx, rw, rw, testKms)
+	}
+	org, proj := iam.TestScopes(t, iamRepo)
+	at := authtoken.TestAuthToken(t, conn, testKms, org.GetPublicId())
+	r := iam.TestRole(t, conn, "global")
+	_ = iam.TestUserRole(t, conn, r.GetPublicId(), at.GetIamUserId())
+	_ = iam.TestRoleGrant(t, conn, r.GetPublicId(), "ids=*;type=*;actions=*")
+	_ = iam.TestRoleGrantScope(t, conn, r, globals.GrantScopeDescendants)
+	server.TestUseCommunityFilterWorkersFn(t)
+
+	s, err := kubeTestService(t, ctx, conn, testKms, wrapper)
+	require.NoError(t, err)
+	requestContext := context.WithValue(ctx, requests.ContextRequestInformationKey, &requests.RequestContext{})
+	authCtx := auth.NewVerifierContext(requestContext, iamRepoFn, tokenRepoFn, serversRepoFn, testKms, &authpb.RequestInfo{
+		TokenFormat: uint32(auth.AuthTokenTypeBearer),
+		PublicId:    at.GetPublicId(),
+		Token:       at.GetToken(),
+	})
+
+	ca := testCAPEM(t)
+	created, err := s.CreateTarget(authCtx, &pbs.CreateTargetRequest{Item: &pb.Target{
+		ScopeId: proj.GetPublicId(),
+		Name:    wrapperspb.String("kube-trust"),
+		Type:    kubernetes.Subtype.String(),
+		Attrs: &pb.Target_KubernetesTargetAttributes{KubernetesTargetAttributes: &pb.KubernetesTargetAttributes{
+			CaCertificate: wrapperspb.String(ca),
+			TlsServerName: wrapperspb.String("k8s.example.com"),
+		}},
+	}})
+	require.NoError(t, err)
+	id := created.GetItem().GetId()
+
+	read := func() *pb.Target {
+		got, err := s.GetTarget(authCtx, &pbs.GetTargetRequest{Id: id})
+		require.NoError(t, err)
+		return got.GetItem()
+	}
+	update := func(attrs *pb.KubernetesTargetAttributes, item *pb.Target, path string) {
+		item.Version = read().GetVersion()
+		item.Attrs = &pb.Target_KubernetesTargetAttributes{KubernetesTargetAttributes: attrs}
+		_, err := s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
+			Id: id, Item: item, UpdateMask: &field_mask.FieldMask{Paths: []string{path}},
+		})
+		require.NoError(t, err)
+	}
+	attrs := read().GetKubernetesTargetAttributes()
+	assert.Equal(t, ca, attrs.GetCaCertificate().GetValue())
+	assert.Equal(t, "k8s.example.com", attrs.GetTlsServerName().GetValue())
+
+	// An update of something else keeps the trust material.
+	update(&pb.KubernetesTargetAttributes{}, &pb.Target{Name: wrapperspb.String("renamed")}, "name")
+	assert.Equal(t, ca, read().GetKubernetesTargetAttributes().GetCaCertificate().GetValue())
+
+	update(&pb.KubernetesTargetAttributes{TlsServerName: wrapperspb.String("api.example.com")}, &pb.Target{}, "attributes.tls_server_name")
+	attrs = read().GetKubernetesTargetAttributes()
+	assert.Equal(t, "api.example.com", attrs.GetTlsServerName().GetValue())
+	assert.Equal(t, ca, attrs.GetCaCertificate().GetValue())
+
+	update(&pb.KubernetesTargetAttributes{}, &pb.Target{}, "attributes.ca_certificate")
+	attrs = read().GetKubernetesTargetAttributes()
+	assert.Nil(t, attrs.GetCaCertificate())
+	assert.Equal(t, "api.example.com", attrs.GetTlsServerName().GetValue())
+}
+
+// testCAPEM returns a freshly generated self-signed CA certificate.
+func testCAPEM(t *testing.T) string {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "test ca"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }
