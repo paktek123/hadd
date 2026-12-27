@@ -155,6 +155,10 @@ fork, which is independent of HashiCorp.
 * docs: add `docs/rfc/notifications.md`, a draft design for approving or denying access requests from Slack and Microsoft Teams. It awaits independent security review; nothing is enabled. Closes #935.
 * docs: the database targets and RDP injection RFCs are approved for building and record the answers to their security questions. No behaviour changes. Refs #28, #34.
 * notifications: add a library that authenticates a Slack approve or deny button press (signature, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #929.
+* notifications: add a library that authenticates a Microsoft Teams outgoing-webhook approve or deny command (HMAC, five minute window, replay refused). Not wired; no endpoint accepts callbacks. Closes #930.
+* notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
+* guardrails: add `CompileWithStored`, so stored rules only add to the configured ones and unreadable stored rules return no set. Not wired; nothing is accepted or stored. Closes #932.
+* guardrails: add rule administration logic for stored rules: explicit permission, audit before every change, and a change that weakens a rule is refused while the administrator has a covered session. Not wired; there is no API, grant type or storage. Closes #933.
 * web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
 
 ## 0.22.5 (2026/12/26)
