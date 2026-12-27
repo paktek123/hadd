@@ -180,6 +180,7 @@ fork, which is independent of HashiCorp.
 * feat: a user deactivated by a SCIM source gets no auth token or session, and loses the ones it has. No SCIM endpoint exists yet. Refs #40.
 * feat: the reverse proxy that serves a connection of an `http` target session: it refuses browser-forged requests, injects the credential, verifies the application, keeps cookies apart and audits every request. It refuses `TRACE`, which would show the user the injected credential, and rewrites `Origin` to the application's own only after the browser checks pass. It is not registered with the worker yet. Refs #68.
 * feat: the SSH worker proxy can copy the masked terminal output of a session to observers without ever delaying the session. The worker does not enable it yet: nothing can observe a session. Refs #72.
+* security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
 
 ## 0.22.5 (2026/12/26)
 
