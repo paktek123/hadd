@@ -16,6 +16,9 @@
 // one {"event":<entry>} object per entry, sent with
 // "Authorization: Splunk <token>". Generic format (Format "json"): the body is
 // a JSON array of the entries, sent with "Authorization: Bearer <token>".
+// Datadog format (Format "datadog"): the JSON array of the generic format, sent
+// with the API key in "DD-API-KEY", in requests within the limits of the
+// Datadog logs intake (5 MB and 1000 entries).
 package httpsink
 
 import (
@@ -43,8 +46,9 @@ type Format string
 
 // Formats.
 const (
-	FormatHEC  Format = "hec"
-	FormatJSON Format = "json"
+	FormatHEC     Format = "hec"
+	FormatJSON    Format = "json"
+	FormatDatadog Format = "datadog"
 )
 
 // Limits and defaults.
@@ -54,6 +58,10 @@ const (
 	MinTokenLen      = 8
 	MaxBodyBytes     = 8 << 20
 	maxResponseBytes = 4 << 10
+
+	// Limits of one request to the Datadog logs intake.
+	DatadogMaxBodyBytes = 5_000_000
+	DatadogMaxEntries   = 1000
 )
 
 // Errors. They never carry entry contents, the URL, the token or the body.
@@ -95,7 +103,7 @@ func (*Sender) GoString() string { return "httpsink.Sender{redacted}" }
 // New validates cfg.
 func New(cfg Config) (*Sender, error) {
 	switch cfg.Format {
-	case FormatHEC, FormatJSON:
+	case FormatHEC, FormatJSON, FormatDatadog:
 	default:
 		return nil, fmt.Errorf("%w: unknown format", ErrInvalidConfig)
 	}
@@ -160,17 +168,21 @@ func New(cfg Config) (*Sender, error) {
 const frameOverhead = len(`{"event":}`)
 
 // split groups the sendable entries into batches whose request bodies fit in
-// MaxBodyBytes. skipped counts the entries that can never be sent: not valid
+// the limits of the format. skipped counts the entries that can never be sent: not valid
 // JSON, or too large on their own.
-func split(batch [][]byte) (groups [][][]byte, skipped int) {
+func split(f Format, batch [][]byte) (groups [][][]byte, skipped int) {
+	maxBody, maxEntries := MaxBodyBytes, 0
+	if f == FormatDatadog {
+		maxBody, maxEntries = DatadogMaxBodyBytes, DatadogMaxEntries
+	}
 	var group [][]byte
 	size := 0
 	for _, e := range batch {
-		if len(e) > MaxBodyBytes-frameOverhead || !json.Valid(e) {
+		if len(e) > maxBody-frameOverhead || !json.Valid(e) {
 			skipped++
 			continue
 		}
-		if len(group) > 0 && size+len(e)+frameOverhead > MaxBodyBytes {
+		if len(group) > 0 && (size+len(e)+frameOverhead > maxBody || len(group) == maxEntries) {
 			groups = append(groups, group)
 			group, size = nil, 0
 		}
@@ -186,7 +198,8 @@ func split(batch [][]byte) (groups [][][]byte, skipped int) {
 // body builds the request body for one group returned by split.
 func (s *Sender) body(batch [][]byte) []byte {
 	var buf bytes.Buffer
-	if s.format == FormatJSON {
+	array := s.format != FormatHEC
+	if array {
 		buf.WriteByte('[')
 	}
 	for i, e := range batch {
@@ -202,7 +215,7 @@ func (s *Sender) body(batch [][]byte) []byte {
 			buf.Write(e)
 		}
 	}
-	if s.format == FormatJSON {
+	if array {
 		buf.WriteByte(']')
 	}
 	return buf.Bytes()
@@ -213,7 +226,7 @@ func (s *Sender) body(batch [][]byte) []byte {
 // enforces the delivery guarantee. A batch too large for one request is sent
 // in several.
 func (s *Sender) Send(ctx context.Context, batch [][]byte) error {
-	groups, skipped := split(batch)
+	groups, skipped := split(s.format, batch)
 	var refused error
 	for _, group := range groups {
 		if err := s.post(ctx, s.body(group)); err != nil {
@@ -241,9 +254,12 @@ func (s *Sender) post(ctx context.Context, b []byte) error {
 		return ErrDelivery
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if s.format == FormatHEC {
+	switch s.format {
+	case FormatHEC:
 		req.Header.Set("Authorization", "Splunk "+string(s.token))
-	} else {
+	case FormatDatadog:
+		req.Header.Set("DD-API-KEY", string(s.token))
+	default:
 		req.Header.Set("Authorization", "Bearer "+string(s.token))
 	}
 	resp, err := s.client.Do(req)

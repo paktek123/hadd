@@ -20,8 +20,9 @@ func TestServiceRevoke(t *testing.T) {
 	const grant = "ids=ttcp_1234567890;actions=authorize-session"
 	repo := NewMemRepository()
 	audit := &RecordingEmitter{}
+	notes := &revokeNotes{}
 	svc, err := NewService(ServiceConfig{
-		Repo: repo, Policy: DefaultApprovalPolicy(), Audit: audit, Clock: SystemClock{},
+		Repo: repo, Policy: DefaultApprovalPolicy(), Audit: audit, Clock: SystemClock{}, Notifier: notes,
 		NewId: func() (string, error) { return "ar_1", nil },
 	})
 	require.NoError(t, err)
@@ -42,6 +43,7 @@ func TestServiceRevoke(t *testing.T) {
 	cur, err := repo.Get(ctx, "ar_1")
 	require.NoError(t, err)
 	assert.Equal(t, StateApproved, cur.State)
+	assert.NotContains(t, notes.kinds, NotifyRevoked, "a refused revoke sends nothing")
 
 	audit.Err = nil
 	out, err := svc.Revoke(ctx, req, "ar_1") // the requester gives up access
@@ -54,4 +56,12 @@ func TestServiceRevoke(t *testing.T) {
 	last := evs[len(evs)-1]
 	assert.Equal(t, EventRevoke, last.Type)
 	assert.Equal(t, "u_req", last.ApproverId)
+	assert.Equal(t, []NotifyKind{NotifyRequested, NotifyApproved, NotifyRevoked}, notes.kinds)
+}
+
+type revokeNotes struct{ kinds []NotifyKind }
+
+func (n *revokeNotes) Notify(_ context.Context, kind NotifyKind, _ Request) error {
+	n.kinds = append(n.kinds, kind)
+	return nil
 }
