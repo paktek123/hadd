@@ -91,6 +91,7 @@ fork, which is independent of HashiCorp.
 * feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
 * feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 * feat: library mapping verified SAML assertion attributes to account fields. No SAML auth method exists yet. Refs #45.
+* feat: a library that logs in to a PostgreSQL server with a credential the client never sees, the first part of PostgreSQL credential injection. SCRAM-SHA-256 by default, MD5 only on request, and cleartext or unauthenticated logins are refused. Nothing calls it yet. Refs #31.
 
 ## 0.22.5 (2026/12/26)
 
