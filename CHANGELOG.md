@@ -78,6 +78,7 @@ fork, which is independent of HashiCorp.
 * event sinks: OTLP log records of `error` events have severity `ERROR` instead of `INFO`, and records carry `severityNumber` so collectors can filter on it.
 * docs: RFC for `postgres` and `mysql` protocol targets with credential injection and query audit (`docs/rfc/database-targets.md`). Design only; neither target type exists yet. Refs #29.
 * docs: RFC for RDP credential injection and session recording (`docs/rfc/rdp-injection-recording.md`). Design only; nothing changes for `rdp` targets yet. Refs #35.
+* feat: library that locks an account after repeated wrong second factor codes. Password authentication does not use it yet. Refs #50.
 
 ## 0.22.5 (2026/12/26)
 
