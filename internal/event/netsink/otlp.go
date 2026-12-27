@@ -50,11 +50,19 @@ func NewOTLP(cfg *event.OTLPSinkTypeConfig, deps Deps) (*Sink, error) {
 	if err != nil {
 		return nil, err
 	}
+	roots := deps.RootCAs
+	if cfg.CAFile != "" {
+		pool, err := loadCAFile(cfg.CAFile)
+		if err != nil {
+			return nil, err
+		}
+		roots = pool
+	}
 	s, err := otlpsink.New(otlpsink.Config{
 		URL:          cfg.URL,
 		Headers:      headers,
 		Timeout:      timeout,
-		RootCAs:      deps.RootCAs,
+		RootCAs:      roots,
 		Resolver:     deps.Resolver,
 		AllowedCIDRs: prefixes,
 	})

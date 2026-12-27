@@ -39,8 +39,9 @@ type OTLPSinkTypeConfig struct {
 	Headers           map[string]string `hcl:"headers"`             // header name to env:// or file:// secret reference
 	BatchSize         int               `hcl:"batch_size"`          // records per request, 0 for the default
 	Timeout           string            `hcl:"timeout"`             // request timeout such as "10s", empty for the default
-	AllowPrivateCIDRs []string          `hcl:"allow_private_cidrs"` // private destinations the collector may resolve to
 	DeliveryGuarantee string            `hcl:"delivery_guarantee"`  // only best-effort is accepted
+	CAFile            string            `hcl:"ca_file"`             // file:///abs/path, replaces the system roots
+	AllowPrivateCIDRs []string          `hcl:"allow_private_cidrs"` // private destinations the collector may resolve to
 }
 
 // Redaction: the url, header references and every other field are never
@@ -99,6 +100,11 @@ func (c *OTLPSinkTypeConfig) Validate() error {
 		}
 		if d < otlpMinTimeout || d > otlpMaxTimeout {
 			return netSinkErr(fmt.Sprintf("otlp timeout must be between %s and %s", otlpMinTimeout, otlpMaxTimeout))
+		}
+	}
+	if c.CAFile != "" {
+		if err := validateFileRef("otlp ca_file", c.CAFile); err != nil {
+			return err
 		}
 	}
 	if err := validateAllowCIDRs(c.AllowPrivateCIDRs); err != nil {
