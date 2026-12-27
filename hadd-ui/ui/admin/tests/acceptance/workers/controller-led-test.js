@@ -4,7 +4,7 @@
  */
 
 import { module, test } from 'qunit';
-import { visit, click, currentURL } from '@ember/test-helpers';
+import { visit, click, currentURL, waitFor } from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setupSqlite } from 'api/test-support/helpers/sqlite';
 import { setRunOptions } from 'ember-a11y-testing/test-support';
@@ -35,6 +35,8 @@ module('Acceptance | workers | controller-led', function (hooks) {
 
     await visit(url);
     await click('[type="submit"]');
+    // The request is made with adapter.ajax, which settling does not wait for
+    await waitFor('[data-test-activation-token]');
 
     assert.dom('[data-test-activation-token]').includesText('neslat_test');
   });
