@@ -137,6 +137,7 @@ fork, which is independent of HashiCorp.
 * SSH credential injection: a stored SSH certificate credential is carried to the worker with its private key. ssh targets still do not accept injected credentials (#912).
 * AI analyzer library: every triggered evaluation is audited with ids only, and a statement that cannot be recorded is blocked. Nothing uses the analyzer yet (#914).
 * test: the `access_request` SQL test now runs; its directory was not listed. The SQL test run fails if any test file is left unlisted. ([issue #918](https://github.com/paktek123/hadd/issues/918))
+* Vault: the controller writes a system event when a credential store's server is on a release line that is not tested with hadd. Nothing is refused (#917).
 
 ## 0.22.5 (2026/12/26)
 
