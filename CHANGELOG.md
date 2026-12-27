@@ -141,6 +141,7 @@ fork, which is independent of HashiCorp.
 * Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
 * feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
 * feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
+* host catalogs: a new `awsrds` host plugin lists AWS RDS instances and clusters, filtered by engine and tags. It assumes an IAM role or uses static keys stored as plugin secrets, and calls only `rds:DescribeDBInstances` and `rds:DescribeDBClusters`. Controllers and workers run it with the other host plugins, so builds contain one more plugin binary. See `docs/aws-rds-host-plugin.md`. Refs #59.
 
 ## 0.22.5 (2026/12/26)
 

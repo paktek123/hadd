@@ -59,6 +59,8 @@ project {
     "internal/credential/vaultversions/**",
     "internal/notify/**",
     "internal/host/kubediscovery/**",
+    "internal/host/awsrds/**",
+    "plugins/boundary/mains/awsrds/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
