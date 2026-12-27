@@ -35,6 +35,9 @@ const (
 
 var sqlstate = regexp.MustCompile(`^[0-9A-Z]{5}$`)
 
+// errCopyFailed ends a session after the error it follows has reached the client.
+var errCopyFailed = fmt.Errorf("%w: a copy failed after a Sync, so later answers cannot be matched", ErrRefused)
+
 type opKind int
 
 const (
@@ -73,6 +76,9 @@ type tracker struct {
 	failure    string // SQLSTATE of the current cycle
 	skipping   bool   // the server discards messages up to the next Sync
 	copying    bool   // the server is reading copy data
+	// syncDropped is set while a Sync sent ahead of copy data is assumed to be
+	// ignored by the server, and nothing has proved that it was.
+	syncDropped bool
 }
 
 func (t *tracker) add(o op) error {
@@ -122,7 +128,7 @@ func (t *tracker) write(ctx context.Context, r queryaudit.Record, code string) e
 func audited(k opKind) bool { return k == opQuery || k == opParse || k == opExecute }
 
 // answer handles one server message. It returns an error when the message must
-// not reach the client.
+// not reach the client, except errCopyFailed, which ends the session after it.
 func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -171,6 +177,8 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 		}
 	case 'C', 'I', 's': // CommandComplete, EmptyQueryResponse, PortalSuspended
 		if kind == 'C' {
+			// A copy completes only after the server has read all of its input.
+			t.syncDropped = false
 			defer t.forget(string(bytes.TrimRight(body, "\x00")))
 		}
 		if head != opExecute {
@@ -197,9 +205,20 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 		t.failure = errorCode(body)
 		t.copying = false
 		t.skipping = t.skipping || (head != -1 && head != opQuery)
+		if t.syncDropped && len(t.pending) > 0 {
+			// The server may have failed before it read the Sync, and then
+			// answers it with a ReadyForQuery of its own. Record the failed
+			// statement and let flush record the rest as unanswered.
+			o := pop()
+			t.failure = ""
+			if err := t.write(ctx, t.executed(o), errorCode(body)); err != nil {
+				return err
+			}
+			return errCopyFailed
+		}
 	case 'Z': // ReadyForQuery ends a query or a Sync
 		code, skipping := t.failure, t.skipping
-		t.failure, t.skipping, t.copying = "", false, false
+		t.failure, t.skipping, t.copying, t.syncDropped = "", false, false, false
 		for len(t.pending) > 0 {
 			o := pop()
 			if o.kind == opBind {
@@ -211,13 +230,7 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 				if c == "" && o.kind != opQuery {
 					c = codeNone
 				}
-				if o.kind == opExecute {
-					if r, ok := t.portals[o.name]; ok {
-						r.Command = queryaudit.CommandExecute
-						o.record = r
-					}
-				}
-				if err := t.write(ctx, o.record, c); err != nil {
+				if err := t.write(ctx, t.executed(o), c); err != nil {
 					return err
 				}
 			}
@@ -233,9 +246,21 @@ func (t *tracker) answer(ctx context.Context, kind byte, body []byte) error {
 	return nil
 }
 
+// executed is the record for o, taking an Execute's statement from its portal.
+func (t *tracker) executed(o op) queryaudit.Record {
+	if o.kind == opExecute {
+		if r, ok := t.portals[o.name]; ok {
+			r.Command = queryaudit.CommandExecute
+			return r
+		}
+	}
+	return o.record
+}
+
 // startCopy drops the messages that belong to the copy the server has begun for
 // the first pending message. One Sync sent before the copy data, as extended
-// protocol clients do, is ignored by the server. Any other order is refused.
+// protocol clients do, is ignored by the server unless the copy fails before the
+// server reads it, so an error then ends the session. Any other order is refused.
 func (t *tracker) startCopy() error {
 	if len(t.pending) == 0 {
 		return fmt.Errorf("%w: unexpected copy", ErrRefused)
@@ -243,6 +268,7 @@ func (t *tracker) startCopy() error {
 	rest := t.pending[1:]
 	if len(rest) > 0 && rest[0].kind == opSync {
 		rest = rest[1:]
+		t.syncDropped = true
 	}
 	if len(rest) > 0 && rest[0].kind == opCopyData {
 		rest = rest[1:]
@@ -473,11 +499,15 @@ func fromServer(ctx context.Context, server io.Reader, client io.Writer, t *trac
 		if _, err := io.ReadFull(server, body); err != nil {
 			return err
 		}
-		if err := t.answer(ctx, h[0], body); err != nil {
-			return err
+		end := t.answer(ctx, h[0], body)
+		if end != nil && !errors.Is(end, errCopyFailed) {
+			return end
 		}
 		if err := forward(client, server, h, body, size); err != nil {
 			return err
+		}
+		if end != nil {
+			return end
 		}
 	}
 }

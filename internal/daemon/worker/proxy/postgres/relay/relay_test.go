@@ -283,6 +283,104 @@ func TestServe_KeepsStepWithServer(t *testing.T) {
 	}, rec.got)
 }
 
+// A server that fails a copy before it reads a Sync sent ahead of the data
+// answers that Sync too. The extra ReadyForQuery must not answer a later
+// statement.
+func TestServe_CopyFailureAfterSync(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		send []pgproto3.FrontendMessage
+		want []string
+	}{
+		{
+			name: "simple",
+			send: []pgproto3.FrontendMessage{&pgproto3.Query{String: "copy t from stdin"}, &pgproto3.Sync{}},
+			want: []string{"query copy error P0001"},
+		},
+		{
+			name: "extended",
+			send: []pgproto3.FrontendMessage{&pgproto3.Parse{Query: "copy t from stdin"}, &pgproto3.Bind{}, &pgproto3.Execute{}, &pgproto3.Sync{}},
+			want: []string{"prepare copy ok ", "execute copy error P0001"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			rec := &records{}
+			fe, _, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+				switch m.(type) {
+				case *pgproto3.Parse:
+					return []pgproto3.BackendMessage{&pgproto3.ParseComplete{}}
+				case *pgproto3.Bind:
+					return []pgproto3.BackendMessage{&pgproto3.BindComplete{}}
+				case *pgproto3.Sync:
+					// The copy is only announced now, so that the relay has
+					// the Sync before it hears of the copy.
+					return []pgproto3.BackendMessage{&pgproto3.CopyInResponse{}, failed("P0001"), ready, ready}
+				}
+				return nil
+			})
+			for _, m := range tt.send {
+				fe.Send(m)
+			}
+			flushed := make(chan error, 1)
+			go func() { flushed <- fe.Flush() }()
+			var sawError bool
+			for {
+				m, err := fe.Receive()
+				if err != nil {
+					break
+				}
+				assert.NotEqual(t, ready, m, "no ReadyForQuery may follow")
+				_, isError := m.(*pgproto3.ErrorResponse)
+				sawError = sawError || isError
+			}
+			assert.True(t, sawError, "the client must get the server's error")
+			assert.ErrorIs(t, <-done, ErrRefused)
+			require.NoError(t, <-flushed)
+			assert.Equal(t, tt.want, rec.got)
+		})
+	}
+}
+
+// Once a copy has completed the server has read the Sync, so a later error in
+// the same query does not end the session.
+func TestServe_ErrorAfterCompletedCopy(t *testing.T) {
+	t.Parallel()
+	rec := &records{}
+	fe, _, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+		switch v := m.(type) {
+		case *pgproto3.Query:
+			if v.String == "select 1" {
+				return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("SELECT 1")}, ready}
+			}
+		case *pgproto3.Sync:
+			return []pgproto3.BackendMessage{&pgproto3.CopyInResponse{}}
+		case *pgproto3.CopyDone:
+			return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("COPY 0")}, failed("22012"), ready}
+		}
+		return nil
+	})
+	send := func(msgs ...pgproto3.FrontendMessage) {
+		for _, m := range msgs {
+			fe.Send(m)
+		}
+		require.NoError(t, fe.Flush())
+	}
+	send(&pgproto3.Query{String: "copy t from stdin; select 1/0"}, &pgproto3.Sync{})
+	m, err := fe.Receive()
+	require.NoError(t, err)
+	require.IsType(t, &pgproto3.CopyInResponse{}, m)
+	send(&pgproto3.CopyDone{})
+	until(t, fe, 'Z')
+	send(&pgproto3.Query{String: "select 1"})
+	until(t, fe, 'Z')
+	send(&pgproto3.Terminate{})
+	require.NoError(t, <-done)
+	assert.Equal(t, []string{"query copy error 22012", "query select ok "}, rec.got)
+}
+
 func TestServe_AuditFailureEndsSession(t *testing.T) {
 	t.Parallel()
 	fe, _, done := start(t, &records{fail: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
