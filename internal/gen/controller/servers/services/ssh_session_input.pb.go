@@ -160,7 +160,10 @@ type SshInjectedCredential struct {
 	// private_key is a PEM or OpenSSH private key, used instead of password.
 	PrivateKey []byte `protobuf:"bytes,30,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	// passphrase decrypts private_key when it is encrypted.
-	Passphrase    []byte `protobuf:"bytes,40,opt,name=passphrase,proto3" json:"passphrase,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	Passphrase []byte `protobuf:"bytes,40,opt,name=passphrase,proto3" json:"passphrase,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// certificate is a signed user certificate in authorized-key format for
+	// private_key. It is only used together with private_key.
+	Certificate   []byte `protobuf:"bytes,50,opt,name=certificate,proto3" json:"certificate,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -223,6 +226,13 @@ func (x *SshInjectedCredential) GetPassphrase() []byte {
 	return nil
 }
 
+func (x *SshInjectedCredential) GetCertificate() []byte {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
 var File_controller_servers_services_v1_ssh_session_input_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_ssh_session_input_proto_rawDesc = "" +
@@ -241,7 +251,7 @@ const file_controller_servers_services_v1_ssh_session_input_proto_rawDesc = "" +
 	"\n" +
 	"expiration\x18P \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expiration\x12/\n" +
-	"\x13injected_credential\x18Z \x01(\fR\x12injectedCredential\"\x90\x01\n" +
+	"\x13injected_credential\x18Z \x01(\fR\x12injectedCredential\"\xb2\x01\n" +
 	"\x15SshInjectedCredential\x12\x1a\n" +
 	"\busername\x18\n" +
 	" \x01(\tR\busername\x12\x1a\n" +
@@ -250,7 +260,8 @@ const file_controller_servers_services_v1_ssh_session_input_proto_rawDesc = "" +
 	"privateKey\x12\x1e\n" +
 	"\n" +
 	"passphrase\x18( \x01(\fR\n" +
-	"passphraseBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"passphrase\x12 \n" +
+	"\vcertificate\x182 \x01(\fR\vcertificateBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_ssh_session_input_proto_rawDescOnce sync.Once
