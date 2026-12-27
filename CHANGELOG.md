@@ -141,6 +141,7 @@ fork, which is independent of HashiCorp.
 * Worker: a test that start recovers ssh recording scratch before any session can be accepted (#259).
 * feat: the audit record of one request of an `http` target session: ids, method, the first path segment, status and byte counts, never headers, bodies, query values or later path segments. Nothing calls it yet. Refs #69.
 * feat: the protocol message that will carry an `http` target session to its worker, with the injected credential in an encrypted field. Nothing sends or reads it yet. Refs #68.
+* notifications: add the chat user mapping library for approval callbacks: administrator-written entries only, one to one per workspace, unknown users map to nobody. Not wired; no configuration accepts it. Closes #931.
 
 ## 0.22.5 (2026/12/26)
 
