@@ -147,6 +147,7 @@ fork, which is independent of HashiCorp.
 * ui: the web UI source now lives in `hadd-ui/`, a copy of `hashicorp/boundary-ui` under its own license, and `make build-ui` builds from it. Release workflows still fetch the upstream UI. Refs #670.
 * ci: lint, test and build the web UI when `hadd-ui/` changes. Refs #670.
 * feat: migration 131 adds the database schema of the `http` target type. Nothing can create one yet. Refs #67.
+* web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
 
 ## 0.22.5 (2026/12/26)
 
