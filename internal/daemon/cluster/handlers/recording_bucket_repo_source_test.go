@@ -10,10 +10,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
+	pluginrepo "github.com/paktek123/hadd/internal/plugin"
 	storageplugin "github.com/paktek123/hadd/internal/storage/plugin"
 	"github.com/paktek123/hadd/internal/storage/plugin/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 type fakeBucketReader struct {
@@ -46,12 +49,27 @@ func okStates(context.Context, string) (map[string]*plugin.StorageBucketCredenti
 	return map[string]*plugin.StorageBucketCredentialState{"sb_1": okState()}, nil
 }
 
+type fakePluginReader struct {
+	plugin *pluginrepo.Plugin
+	err    error
+}
+
+func (f *fakePluginReader) LookupPlugin(context.Context, string, ...pluginrepo.Option) (*pluginrepo.Plugin, error) {
+	return f.plugin, f.err
+}
+
+func okPlugins() *fakePluginReader {
+	p := pluginrepo.NewPlugin()
+	p.PublicId, p.Name = "pl_1", "aws"
+	return &fakePluginReader{plugin: p}
+}
+
 func TestRepoRecordingBucketSource(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("success", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, err := newRepoRecordingBucketSource(ctx, r, okStates, "w_1")
+		src, err := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
 		require.NoError(t, err)
 		d, err := src.LookupRecordingBucket(ctx, "sb_1")
 		require.NoError(t, err)
@@ -64,16 +82,76 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 	})
 
 	t.Run("not configured", func(t *testing.T) {
-		_, err := newRepoRecordingBucketSource(ctx, nil, okStates, "w_1")
+		_, err := newRepoRecordingBucketSource(ctx, nil, okPlugins(), okStates, "w_1")
 		require.Error(t, err)
-		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, nil, "w_1")
+		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), nil, "w_1")
 		require.Error(t, err)
-		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okStates, "")
+		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "")
 		require.Error(t, err)
 	})
 
+	t.Run("missing plugin reader", func(t *testing.T) {
+		_, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, nil, okStates, "w_1")
+		require.Error(t, err)
+	})
+
+	t.Run("plugin name and attributes are sent without the secret", func(t *testing.T) {
+		attrs, err := structpb.NewStruct(map[string]any{"region": "eu-west-1"})
+		require.NoError(t, err)
+		b := testBucket()
+		b.Attributes, err = proto.Marshal(attrs)
+		require.NoError(t, err)
+		secrets, err := structpb.NewStruct(map[string]any{"secret_access_key": canarySecret})
+		require.NoError(t, err)
+		encoded, err := proto.Marshal(secrets)
+		require.NoError(t, err)
+		src, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{bucket: b, secret: encoded}, okPlugins(), okStates, "w_1")
+		require.NoError(t, err)
+		got, err := recordingBucketForWorker(ctx, allowedInput(), src)
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		assert.Equal(t, "aws", got.GetStoragePluginName())
+		assert.Equal(t, "eu-west-1", got.GetBucketAttributes().GetFields()["region"].GetStringValue())
+		assert.NotContains(t, got.GetBucketAttributes().String(), canarySecret)
+		// The secret is the marshalled Struct, as the proto comment says.
+		decoded := &structpb.Struct{}
+		require.NoError(t, proto.Unmarshal(got.GetSecret(), decoded))
+		assert.True(t, proto.Equal(secrets, decoded))
+	})
+
+	t.Run("unusable plugin or attributes refuse before the secret is read", func(t *testing.T) {
+		unnamed := okPlugins()
+		unnamed.plugin.Name = ""
+		other := okPlugins()
+		other.plugin.PublicId = "pl_2"
+		garbled := testBucket()
+		garbled.Attributes = []byte{0xff, 0xff}
+		cases := map[string]struct {
+			bucket  *storageplugin.StorageBucket
+			plugins *fakePluginReader
+		}{
+			"lookup error":          {testBucket(), &fakePluginReader{err: stderrors.New("db " + canarySecret)}},
+			"not found":             {testBucket(), &fakePluginReader{}},
+			"no name":               {testBucket(), unnamed},
+			"wrong plugin":          {testBucket(), other},
+			"unreadable attributes": {garbled, okPlugins()},
+		}
+		for name, c := range cases {
+			t.Run(name, func(t *testing.T) {
+				r := &fakeBucketReader{bucket: c.bucket, secret: []byte(canarySecret)}
+				src, err := newRepoRecordingBucketSource(ctx, r, c.plugins, okStates, "w_1")
+				require.NoError(t, err)
+				got, err := recordingBucketForWorker(ctx, allowedInput(), src)
+				require.Error(t, err)
+				assert.Nil(t, got)
+				assert.NotContains(t, err.Error(), canarySecret)
+				assert.Zero(t, r.secretHit)
+			})
+		}
+	})
+
 	t.Run("missing bucket id", func(t *testing.T) {
-		src, _ := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okStates, "w_1")
+		src, _ := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "w_1")
 		_, err := src.LookupRecordingBucket(ctx, "")
 		require.Error(t, err)
 	})
@@ -86,7 +164,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 	}
 	for name, r := range failures {
 		t.Run(name, func(t *testing.T) {
-			src, _ := newRepoRecordingBucketSource(ctx, r, okStates, "w_1")
+			src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
 			d, err := src.LookupRecordingBucket(ctx, "sb_1")
 			require.Error(t, err)
 			assert.Nil(t, d)
@@ -96,7 +174,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 
 	t.Run("state error never reads secret", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, _ := newRepoRecordingBucketSource(ctx, r, func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
+		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
 			return nil, stderrors.New("boom")
 		}, "w_1")
 		_, err := src.LookupRecordingBucket(ctx, "sb_1")
@@ -106,7 +184,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 
 	t.Run("no state for bucket is refused by the gate", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, _ := newRepoRecordingBucketSource(ctx, r, func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
+		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
 			return map[string]*plugin.StorageBucketCredentialState{}, nil
 		}, "w_1")
 		in := allowedInput()
@@ -118,7 +196,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 
 	t.Run("end to end through the gate", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, _ := newRepoRecordingBucketSource(ctx, r, okStates, "w_1")
+		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
 		got, err := recordingBucketForWorker(ctx, allowedInput(), src)
 		require.NoError(t, err)
 		require.NotNil(t, got)

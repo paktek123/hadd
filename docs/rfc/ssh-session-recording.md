@@ -67,6 +67,12 @@ inventing a new format:
   registers the session recording record (#13).
 * Local scratch is bounded (configurable quota); when it fills, the session is
   terminated rather than continuing unrecorded (fail-closed).
+* The controller gives the owning worker, in `LookupSession` only, the bucket id,
+  name, prefix, storage plugin id and name, the non-secret bucket attributes and
+  the bucket credential. `secret` is the decrypted
+  `StorageBucketCredential.Secrets` bytes exactly as stored: a marshalled
+  `google.protobuf.Struct` that the worker unmarshals into
+  `StorageBucket.secrets`.
 * Scratch files are removed after a verified upload. A restarted worker uploads
   or discards orphaned partial recordings, marking them incomplete.
 

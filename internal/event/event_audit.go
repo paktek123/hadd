@@ -143,6 +143,10 @@ func (a *audit) ComposeFrom(events []*eventlogger.Event) (eventlogger.EventType,
 			if gated.Request.Operation != "" {
 				payload.Request.Operation = gated.Request.Operation
 			}
+			if gated.Request.AliasId != "" {
+				payload.Request.AliasId = gated.Request.AliasId
+				payload.Request.AliasValue = gated.Request.AliasValue
+			}
 			if gated.Request.Details != nil {
 				payload.Request.Details = gated.Request.Details
 			}
