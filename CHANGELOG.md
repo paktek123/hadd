@@ -100,6 +100,7 @@ fork, which is independent of HashiCorp.
 * docs: an RFC proposes the `http` target type: a local listener, a worker reverse proxy with verified upstream TLS, credential injection and per request audit events. Refs #66.
 * docs: an RFC proposes live session observation and moderated sessions: the stream path, `observe` and `moderate` grants and the moderator requirement. Refs #71.
 * docs: an RFC proposes SCIM provisioning: the mapping to users and groups, deactivation, bearer tokens and error rules. Refs #41.
+* docs: an RFC proposes TOTP multi-factor authentication: storage, enrolment, the challenge in the authenticate flow and lockout. Refs #51.
 
 ## 0.22.5 (2026/12/26)
 
