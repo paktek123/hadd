@@ -3,11 +3,12 @@
 
 // Package challenge issues the short lived token that ties a second factor
 // answer to a password that was already verified. The token is authenticated,
-// not encrypted: it carries only ids. Nothing in the product calls it yet.
+// not encrypted: it carries only ids.
 package challenge
 
 import (
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -32,6 +33,9 @@ type Claims struct {
 	AuthMethodId string `json:"am"`
 	AccountId    string `json:"acct"`
 	ExpiresAt    int64  `json:"exp"`
+	// Nonce makes every token different, so that using one up does not use up
+	// another issued for the same account in the same second.
+	Nonce []byte `json:"n"`
 }
 
 // Issue returns a token for the account, valid for Lifetime from now.
@@ -42,7 +46,11 @@ func Issue(key []byte, authMethodId, accountId string, now time.Time) (string, e
 	if authMethodId == "" || accountId == "" {
 		return "", errors.New("challenge: auth method id and account id are required")
 	}
-	body, err := json.Marshal(Claims{AuthMethodId: authMethodId, AccountId: accountId, ExpiresAt: now.Add(Lifetime).Unix()})
+	nonce := make([]byte, 16)
+	if _, err := rand.Read(nonce); err != nil {
+		return "", errors.New("challenge: could not generate a nonce")
+	}
+	body, err := json.Marshal(Claims{AuthMethodId: authMethodId, AccountId: accountId, ExpiresAt: now.Add(Lifetime).Unix(), Nonce: nonce})
 	if err != nil {
 		return "", errors.New("challenge: could not encode claims")
 	}
