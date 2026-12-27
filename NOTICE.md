@@ -33,6 +33,7 @@ files in:
 - `internal/netguard`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/auth/saml`
