@@ -171,6 +171,7 @@ fork, which is independent of HashiCorp.
 * docs: the SCIM, SAML and MFA designs are approved for building. Refs #40, #45, #50.
 * ssh: when the worker terminates an ssh session it sends a per-connection host key in the proxy handshake, and `hadd connect ssh` verifies it strictly (#909).
 * notifications: add the library that reads a mapped user's approval authority without a hadd token, by the same grant rules as the API. Not wired. Closes #956.
+* session recording: the controller can create the record of a recorded session, only for the worker its connections are authorized on; nothing calls it yet (#916).
 
 ## 0.22.5 (2026/12/26)
 
