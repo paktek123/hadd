@@ -1,0 +1,20 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// RegisterSessionRecordingRequest is sent as an encrypted upstream message
+// (MSG_TYPE_REGISTER_SESSION_RECORDING). It has no worker, user, target or
+// bucket field: the controller takes the worker from the key that encrypted
+// the message and reads the rest from its database.
+message RegisterSessionRecordingRequest {
+  string session_id = 10; // @gotags: `class:"public"`
+}
+
+message RegisterSessionRecordingResponse {
+  string recording_id = 10; // @gotags: `class:"public"`
+}
