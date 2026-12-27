@@ -89,6 +89,7 @@ fork, which is independent of HashiCorp.
 * feat: library parsing SCIM group membership PATCH requests, refusing anything it does not understand. No SCIM endpoint exists yet. Refs #40.
 * feat: library writing SCIM error and list responses and reading paging parameters. No SCIM endpoint exists yet. Refs #40.
 * feat: handler for the SCIM service provider configuration document. It is not mounted: no SCIM endpoint exists yet. Refs #40.
+* feat: library writing SAML service provider metadata that always requires signed assertions. No SAML auth method exists yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
