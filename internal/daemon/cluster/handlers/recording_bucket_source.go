@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/errors"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // RecordingBucketData is what a recordingBucketSource returns for a bucket.
@@ -19,6 +20,10 @@ type RecordingBucketData struct {
 	Name     string
 	Prefix   string
 	PluginId string
+	// PluginName and Attributes are the non-secret values a worker needs to
+	// call the storage plugin.
+	PluginName string
+	Attributes *structpb.Struct
 	// State is the bucket's current credential state, nil when unknown.
 	State *plugin.StorageBucketCredentialState
 	// Secret is the decrypted bucket credential.
@@ -55,7 +60,7 @@ func recordingBucketForWorker(ctx context.Context, in RecordingBucketGateInput, 
 		// bucket or credential text.
 		return nil, errors.New(ctx, errors.Internal, op, "recording bucket could not be read")
 	}
-	if d == nil || d.BucketId != in.BucketId || len(d.Secret) == 0 {
+	if d == nil || d.BucketId != in.BucketId || len(d.Secret) == 0 || d.PluginName == "" || d.Attributes == nil {
 		return nil, errors.New(ctx, errors.Internal, op, "recording bucket is not usable")
 	}
 	// Re-check the state the source observed, not only the state the gate saw.
@@ -66,10 +71,12 @@ func recordingBucketForWorker(ctx context.Context, in RecordingBucketGateInput, 
 	secret := make([]byte, len(d.Secret))
 	copy(secret, d.Secret)
 	return &pbs.RecordingBucket{
-		StorageBucketId: d.BucketId,
-		Secret:          secret,
-		BucketName:      d.Name,
-		BucketPrefix:    d.Prefix,
-		StoragePluginId: d.PluginId,
+		StorageBucketId:   d.BucketId,
+		Secret:            secret,
+		BucketName:        d.Name,
+		BucketPrefix:      d.Prefix,
+		StoragePluginId:   d.PluginId,
+		StoragePluginName: d.PluginName,
+		BucketAttributes:  d.Attributes,
 	}, nil
 }
