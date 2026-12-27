@@ -1,6 +1,6 @@
 # RFC: RDP credential injection and session recording
 
-Status: Draft. The security questions at the end are open.
+Status: Approved for building by the owner on 2026-12-27 (#34).
 Tracking: epic #34, issue #35.
 Implemented by: #36, #37, #38, #39 (none started).
 
@@ -84,10 +84,16 @@ must be refused rather than run without them.
    after the worker handler that enforces it.
 4. #38, which accepts `enable_session_recording`, only after the worker records.
 
-## Open security questions
+## Security decisions
 
-1. Is a client leg without Network Level Authentication acceptable, given that
-   the listener is on the user's loopback interface?
-2. Is NTLMv2 acceptable for the worker-to-target leg, or is injection limited
-   to environments where Kerberos can be added later?
-3. Which role may play back an RDP recording?
+Answered by the owner on 2026-12-27 (#34).
+
+1. A client leg without Network Level Authentication is acceptable on a
+   loopback-only listener, after a prototype confirms that real RDP clients
+   accept it. No such confirmation has been made yet, so this is not to be
+   relied on until it is.
+2. NTLMv2 is acceptable on the worker-to-target leg. The limit must be
+   documented: NTLMv2 is weaker than Kerberos, and targets or accounts that
+   forbid NTLM cannot use injection.
+3. Playing back a recording needs a separate grant that wildcard grants do not
+   cover.
