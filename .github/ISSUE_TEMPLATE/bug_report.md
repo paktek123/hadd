@@ -2,16 +2,15 @@
 name: Bug report
 about: Let us know about a bug!
 title: ''
-labels: bug
+labels: bug, enhancement
 assignees: ''
 
 ---
 
 <!-- Please reserve GitHub issues for bug reports and feature requests.
 
-For questions, the best place to get answers is on our [discussion forum](https://discuss.hashicorp.com/c/boundary), as they will get more visibility from experienced users than the issue tracker.
 
-Please note: We take Boundary's security and our users' trust very seriously. If you believe you have found a security issue in Boundary, please responsibly disclose by contacting us at security@hashicorp.com. Our PGP key is available at [our security page](https://www.hashicorp.com/security/).
+Please note: We take Hadd's security and our users' trust very seriously. If you believe you have found a security issue in Hadd, please responsibly disclose by contacting us at paktek123@gmail.com. 
 
 -->
 
