@@ -104,6 +104,32 @@ fork, which is independent of HashiCorp.
 * docs: an RFC proposes SAML authentication: SP initiated flow, signature policy, replay and signature wrapping defences and attribute mapping. Refs #46.
 * kubernetes targets accept the `ca_certificate` and `tls_server_name` attributes on create and update, which a target needs before anyone can connect to it. Refs #406.
 * The controller can put the injected credential of an ssh session into the worker session input, encrypted to that worker. Credential injection on ssh targets still cannot be configured. Refs #5.
+* The worker can open a session's storage bucket through the storage plugin and upload a finished ssh recording to it. Session recording on ssh targets still cannot be enabled. Refs #455.
+* The AI analyzer library can now decide the action for a statement, failing closed when it can not be classified. It is not used by any session yet. Refs #252.
+* An ssh session keeps the host key policy its target had when the session was authorized. Refs #876.
+* feat: library writing SCIM User and Group resources. No SCIM endpoint exists yet. Refs #40.
+* feat: handlers for the SCIM ResourceTypes and Schemas documents. They are not mounted: no SCIM endpoint exists yet. Refs #40.
+* feat: library refusing SAML responses with the shapes signature wrapping relies on, before verification. No SAML auth method exists yet. Refs #45.
+* security: the SAML libraries refuse an assertion without bearer subject confirmation or without a persistent NameID. No SAML auth method exists yet. Refs #45.
+* feat: database storage for TOTP second factors of password accounts, with encrypted secrets, attempt lockout and single use codes. Password login does not use it yet. Login challenge tokens containing line breaks are refused, so a token has one spelling. Refs #50.
+* feat: database storage for SCIM provisioning sources, their hashed bearer tokens and the users and groups each manages. No SCIM endpoint exists yet. Refs #40.
+* event sinks: Splunk HEC requests set the `time` field from the event, so Splunk records when the event happened rather than when the batch arrived.
+* The ssh session input can carry a signed user certificate with the injected private key. Credential injection on ssh targets still cannot be configured. Refs #8.
+* feat: database listing and filtering of the users and groups a SCIM source manages. No SCIM endpoint exists yet. Refs #40.
+* feat: database operations to list and delete SCIM sources and list their tokens. No API or CLI manages them yet. Refs #40.
+* feat: database operations to count and replace MFA recovery codes; replacing needs a current TOTP code. Password login does not use the factor yet. Refs #50.
+* database proxy: a library that reads a PostgreSQL client's startup messages, declines encryption on the already encrypted client leg, discards the user name and refuses parameters outside an allow-list, including `replication` (`internal/daemon/worker/proxy/postgres/startup`). Nothing calls it yet. Refs #31.
+* database proxy: a registry that gives a PostgreSQL client its own random cancel key and maps it to the server's key, only within the same session (`internal/daemon/worker/proxy/postgres/cancel`). Nothing calls it yet. Refs #31.
+* database proxy: a library that tells a PostgreSQL client its session is ready, forwarding only an allow-list of server parameters so the injected user name is not shown (`internal/daemon/worker/proxy/postgres/greeting`). Nothing calls it yet. Refs #31.
+* database proxy: the query audit record of the RFC, with the statement verb from a fixed list and its length, and never the statement text, values or server messages (`internal/dbaudit/queryaudit`). Nothing emits it yet. Refs #32.
+* database proxy: an allow-list of MySQL protocol commands for proxied sessions; `COM_CHANGE_USER`, replication and server administration commands are refused, and a server request for a client file is recognised (`internal/daemon/worker/proxy/mysql/commands`). Nothing calls it yet. Refs #33.
+* RDP proxy: a library for the X.224 connection request and confirm on both legs; standard RDP security is always refused and the server leg requires Network Level Authentication (`internal/daemon/worker/proxy/rdp/negotiation`). Nothing calls it yet. Refs #37.
+* RDP proxy: a filter that removes static virtual channels, such as clipboard and drive redirection, from the client's network data unless a channel is named (`internal/daemon/worker/proxy/rdp/channels`). Nothing calls it yet. Refs #37.
+* database proxy: a library for both MySQL logins of a proxied session. It logs in to the server over verified TLS with `caching_sha2_password` or `mysql_native_password`, and discards the client's user name and authentication data without offering TLS, compression or `LOAD DATA LOCAL` (`internal/daemon/worker/proxy/mysql/handshake`). Nothing calls it yet. Refs #33.
+* database proxy: a library that upgrades the connection to a PostgreSQL server to TLS, verifying the certificate chain and server name against the given CA, with no plain text fallback or way to skip verification (`internal/daemon/worker/proxy/postgres/upstreamtls`). Nothing calls it yet. Refs #31.
+* feat: database storage for SAML auth methods and accounts. SAML login is not available. Refs #45.
+* feat: database storage for outstanding SAML requests and used assertions, shared by all controllers. SAML login is not available. Refs #45.
+* security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
 * security: cookie and redirect rewriting for the `http` target proxy. Cookies are named per target, so the cookie of one application never reaches another, and redirects to the application stay on the local listener. Nothing calls it yet. Refs #68.
 
 ## 0.22.5 (2026/12/26)
