@@ -1,7 +1,10 @@
 # RFC: SAML authentication
 
-Status: Proposed. Needs technical and security approval before an auth method is
-accepted.  
+Status: Approved for building by the owner on 2026-12-27 (see the decision on
+#45). Where the security reviewer's safeguards on #45 differ from this
+design, the safeguards win. Nothing may accept a setting that is not yet
+enforced.
+The library is `github.com/russellhaering/gosaml2` with `goxmldsig` (#46).  
 Tracking: epic #45, issue #46
 
 ## Summary

@@ -82,3 +82,16 @@ func TestRequireSshHostKeyPolicy(t *testing.T) {
 		})
 	}
 }
+
+func TestSshWorkerTerminates(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	injected := []target.CredentialSource{gateSource{p: credential.InjectedApplicationPurpose}}
+	brokered := []target.CredentialSource{gateSource{p: credential.BrokeredPurpose}}
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype}, injected))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, recording: true}, nil))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, keys: []string{"k"}}, brokered))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, err: errors.New("bad")}, nil))
+	assert.False(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype}, brokered))
+	assert.False(t, sshWorkerTerminates(ctx, &gateTarget{typ: "tcp", recording: true}, injected))
+}
