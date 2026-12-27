@@ -30,6 +30,7 @@ project {
     "internal/accessrequest/**",
     "internal/aianalyzer/**",
     "internal/daemon/worker/observe/**",
+    "internal/daemon/worker/proxy/httpproxy/rewrite/**",
     "internal/proto/controller/api/resources/accessrequests/**",
     "internal/proto/controller/api/services/v1/access_request_service.proto",
     "sdk/pbs/controller/api/resources/accessrequests/**",
