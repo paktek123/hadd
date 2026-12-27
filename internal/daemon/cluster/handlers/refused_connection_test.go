@@ -26,6 +26,7 @@ import (
 	"github.com/paktek123/hadd/internal/types/scope"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 // A refused connection leaves no connection record, so it does not use up the
@@ -77,6 +78,23 @@ func TestAuthorizeConnection_RefusalUsesNoConnection(t *testing.T) {
 			return session.NewConnectionRepository(ctx, rw, rw, kmsCache)
 		},
 		nil, new(sync.Map), kmsCache, new(atomic.Int64), &fakeControllerExtension{reader: rw, writer: rw})
+
+	// The stored injected credential of an ssh session is never returned by
+	// LookupSession; the injection reads it for the session input only.
+	credential, err := proto.Marshal(&pbs.Credential{Credential: &pbs.Credential_UsernamePassword{
+		UsernamePassword: &pbs.UsernamePassword{Username: "u", Password: "canary-password"},
+	}})
+	require.NoError(t, err)
+	require.NoError(t, repo.AddSessionCredentials(ctx, prj.GetPublicId(), sess.GetPublicId(),
+		[]session.Credential{credential}))
+	looked, err := s.LookupSession(ctx, &pbs.LookupSessionRequest{SessionId: sess.GetPublicId(), WorkerId: worker.GetPublicId()})
+	require.NoError(t, err)
+	assert.Empty(t, looked.GetCredentials())
+	stored, _, err := repo.LookupSession(ctx, sess.GetPublicId())
+	require.NoError(t, err)
+	got, err := s.sshInjectionFor(stored).credentials(ctx, sess.GetPublicId())
+	require.NoError(t, err)
+	assert.Equal(t, []session.Credential{credential}, got)
 
 	for range 2 {
 		_, err = s.AuthorizeConnection(ctx, &pbs.AuthorizeConnectionRequest{SessionId: sess.GetPublicId(), WorkerId: worker.GetPublicId()})
