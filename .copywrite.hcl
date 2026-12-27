@@ -57,6 +57,7 @@ project {
     "internal/notify/**",
     "internal/host/kubediscovery/**",
     "internal/netguard/**",
+    "internal/daemon/worker/proxy/rdp/**",
     "internal/auth/mfa/**",
     "internal/scim/**",
     "internal/aianalyzer/**",
