@@ -132,6 +132,8 @@ fork, which is independent of HashiCorp.
 * security: a check for the `http` target proxy that refuses requests a web page in the browser could forge: a non loopback `Host`, another `Origin`, or a cross or same site fetch. Nothing calls it yet. Refs #68.
 * security: cookie and redirect rewriting for the `http` target proxy. Cookies are named per target, so the cookie of one application never reaches another, and redirects to the application stay on the local listener. Nothing calls it yet. Refs #68.
 * feat: the upstream side of the `http` target proxy: verified TLS with no way to skip it, and injection of a Basic or Bearer credential that is never sent over plain http. Nothing calls it yet. Refs #68.
+* SSH credential injection: end-to-end test from the controller session input to the upstream server (#792).
+* `hadd targets create` and `update kubernetes` accept `-kube-ca-certificate` and `-kube-tls-server-name`, which a target needs before anyone can connect to it (#910).
 * database proxy: a library that serves one PostgreSQL session on the worker. It logs in with the injected credential over verified TLS, relays the protocol, writes a query audit record for each statement and ends the connection when a record cannot be written. It also ends the connection, after sending the server's error, when a `COPY FROM STDIN` fails and the client had sent a `Sync` ahead of the copy data, as extended protocol clients do, because later answers could then be recorded against the wrong statement. The client's allowed startup parameters are now passed to the server (`internal/daemon/worker/proxy/postgres/relay`). No handler is registered, so nothing calls it yet. Refs #31, #32.
 
 ## 0.22.5 (2026/12/26)
