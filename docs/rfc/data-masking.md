@@ -1,6 +1,6 @@
 # RFC: Data masking for proxied sessions
 
-Status: Draft  
+Status: Approved for building (owner decision, 2026-12-27, on epic #87); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #87, issue #148  
 Implemented by: #147 (redactor library, standalone); rule storage, API and
 wiring slices are not filed yet
