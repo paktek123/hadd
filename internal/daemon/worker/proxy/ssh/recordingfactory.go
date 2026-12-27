@@ -66,6 +66,15 @@ type SpecProvider interface {
 	RecordingSpec(ctx context.Context, auth Authorization) (SessionRecordingSpec, error)
 }
 
+// BucketChecker proves that the session's storage bucket takes writes. Its
+// error must not carry bucket or credential data.
+type BucketChecker interface {
+	CheckBucket(ctx context.Context, sessionId string) error
+}
+
+// bucketCheckTimeout bounds CheckBucket at session start.
+const bucketCheckTimeout = 15 * time.Second
+
 // RecordingFactoryDeps are the dependencies of NewRecordingFactory. All
 // fields are required.
 type RecordingFactoryDeps struct {
@@ -73,6 +82,7 @@ type RecordingFactoryDeps struct {
 	Finalizer RecordingFinalizer
 	Specs     SpecProvider
 	Reporter  FinalizeReporter
+	Bucket    BucketChecker
 }
 
 type recordingFactory struct {
@@ -106,11 +116,13 @@ func NewRecordingFactory(deps RecordingFactoryDeps) (RecordingFactory, error) {
 		return nil, errNew(ctx, op, "missing spec provider")
 	case deps.Reporter == nil:
 		return nil, errNew(ctx, op, "missing reporter")
+	case deps.Bucket == nil:
+		return nil, errNew(ctx, op, "missing bucket checker")
 	}
 	return &recordingFactory{deps: deps}, nil
 }
 
-// Wrap reserves scratch space, builds the BSR recorder over it and returns
+// Wrap checks that the storage bucket takes writes, reserves scratch space, builds the BSR recorder over it and returns
 // the recording upstream. A reservation failure (for example quota exceeded)
 // returns an error before anything is dialled. A recorded session supports one
 // recorded connection on a worker: a later one is refused.
@@ -127,6 +139,13 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 		return nil, errNew(ctx, op, "incomplete recording spec")
 	}
 	sid := auth.SessionId
+	// Checked before anything is reserved or dialled: a session whose
+	// recording could not be stored does not start.
+	cctx, cancel := context.WithTimeout(ctx, bucketCheckTimeout)
+	defer cancel()
+	if err := f.deps.Bucket.CheckBucket(cctx, sid); err != nil || cctx.Err() != nil {
+		return nil, errNew(ctx, op, "recording storage bucket is unavailable")
+	}
 	if err := f.deps.Scratch.Reserve(sid, spec.Capacity); err != nil {
 		return nil, berrors.Wrap(ctx, err, berrors.Op(op), berrors.WithMsg("reserving recording capacity"))
 	}
