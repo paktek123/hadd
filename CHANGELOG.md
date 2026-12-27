@@ -183,6 +183,7 @@ fork, which is independent of HashiCorp.
 * feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
 * runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
 * feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
+* feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
