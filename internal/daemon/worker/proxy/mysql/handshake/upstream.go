@@ -22,8 +22,8 @@ type Config struct {
 	Password string
 	// Database is selected at login when set.
 	Database string
-	// TLS verifies the server. It must name the server and must not skip
-	// verification.
+	// TLS verifies the server. It must hold the CA certificates to trust, as
+	// system roots are never used, name the server and not skip verification.
 	TLS *tls.Config
 }
 
@@ -41,7 +41,7 @@ func (c Config) validate() error {
 		return fmt.Errorf("%w: no user name or password", ErrRefused)
 	case strings.ContainsRune(c.User, 0), strings.ContainsRune(c.Database, 0), strings.ContainsRune(c.Password, 0):
 		return fmt.Errorf("%w: a login value contains NUL", ErrRefused)
-	case c.TLS == nil || c.TLS.ServerName == "" || c.TLS.InsecureSkipVerify:
+	case c.TLS == nil || c.TLS.RootCAs == nil || c.TLS.ServerName == "" || c.TLS.InsecureSkipVerify:
 		return fmt.Errorf("%w: server verification is required", ErrRefused)
 	}
 	return nil

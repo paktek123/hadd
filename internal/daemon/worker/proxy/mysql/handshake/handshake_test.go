@@ -155,13 +155,14 @@ func TestUpstream_Refused(t *testing.T) {
 	t.Parallel()
 	a, b := net.Pipe()
 	t.Cleanup(func() { _ = a.Close(); _ = b.Close() })
-	good := &tls.Config{ServerName: "db"}
+	good := &tls.Config{RootCAs: x509.NewCertPool(), ServerName: "db"}
 	for _, cfg := range []Config{
 		{Password: "p", TLS: good},
 		{User: "u", TLS: good},
 		{User: "u", Password: "p"},
-		{User: "u", Password: "p", TLS: &tls.Config{}},
-		{User: "u", Password: "p", TLS: &tls.Config{ServerName: "db", InsecureSkipVerify: true}},
+		{User: "u", Password: "p", TLS: &tls.Config{RootCAs: x509.NewCertPool()}},
+		{User: "u", Password: "p", TLS: &tls.Config{ServerName: "db"}}, // system roots
+		{User: "u", Password: "p", TLS: &tls.Config{RootCAs: x509.NewCertPool(), ServerName: "db", InsecureSkipVerify: true}},
 		{User: "u\x00", Password: "p", TLS: good},
 	} {
 		_, err := Upstream(context.Background(), a, cfg)
