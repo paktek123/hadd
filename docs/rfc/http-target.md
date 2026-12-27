@@ -37,7 +37,9 @@ not be able to use the listener. The handler refuses a request:
 - whose `Host` is not `localhost` or a loopback address (this stops DNS
   rebinding);
 - with an `Origin` that is not the same as `Host`;
-- with `Sec-Fetch-Site: cross-site`.
+- with a `Sec-Fetch-Site` other than `same-origin` or `none`. `same-site`
+  must be refused too: a page on another port of `localhost` counts as the same
+  site and may send a `GET` without `Origin`.
 
 Other local users of the same machine can reach the listener, as they can for
 any session today.
@@ -48,6 +50,9 @@ any session today.
 target's CA bundle, or the system roots when none is set, and against the
 target's server name. There is no option to skip verification. `http` upstreams
 are allowed only for a target with no injected credential.
+
+A browser too old to send `Sec-Fetch-Site` is not protected against such a
+`GET`; the documentation must say so.
 
 ### Credential injection
 
@@ -64,6 +69,13 @@ prevent that, and the documentation must say so.
 
 - `Set-Cookie`: the `Domain` attribute is removed so that the cookie binds to
   the local address. `Secure` cookies are passed on unchanged.
+- Browsers do not keep cookies apart by port, so the cookies of one session
+  are also sent to every other listener on the same loopback host. The handler
+  prefixes each cookie name it passes to the client with a value unique to the
+  target, sends upstream only cookies with that prefix, and removes the prefix.
+  A cookie of one application therefore never reaches another application
+  through hadd. Other local servers on that host still receive it, which the
+  documentation must say.
 - `Location`: a URL on the upstream origin is made relative. Any other URL is
   passed on unchanged, and the browser then leaves the session.
 - Response bodies are not rewritten. Applications that build absolute URLs need
@@ -91,6 +103,9 @@ longer than 2048 bytes is cut.
 
 ## Open questions for review
 
+- A cookie prefix breaks scripts that read cookies by name, such as some
+  anti-CSRF schemes. A separate `*.localhost` name per session would avoid
+  that, where the client resolves it.
 - Are paths safe to audit? Some applications put tokens in them. An alternative
   is to record only the first path segment.
 - Should Basic authentication over an `http` upstream ever be allowed on a
