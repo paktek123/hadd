@@ -47,7 +47,9 @@ type Config struct {
 
 // Proxy serves one client connection.
 type Proxy struct {
-	cfg     Config
+	cfg Config
+	// origin is the origin of the application, as a browser would write it.
+	origin  string
 	up      *upstream.Upstream
 	cookies *rewrite.Rewriter
 }
@@ -81,7 +83,19 @@ func New(cfg Config) (*Proxy, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Proxy{cfg: cfg, up: up, cookies: cookies}, nil
+	return &Proxy{cfg: cfg, up: up, cookies: cookies, origin: origin(scheme, host, port)}, nil
+}
+
+// origin leaves out the default port of the scheme.
+func origin(scheme, host, port string) string {
+	host = strings.ToLower(host)
+	if (scheme == "https" && port == "443") || (scheme == "http" && port == "80") {
+		if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
+		return scheme + "://" + host
+	}
+	return scheme + "://" + net.JoinHostPort(host, port)
 }
 
 // Serve answers the requests on conn until the client closes it, ctx is done or
@@ -105,9 +119,20 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			p.up.Rewrite(pr)
+			// Only requests that passed guard.Check get here, so an Origin is
+			// that of the loopback listener. A request without one gets none.
+			if pr.Out.Header.Get("Origin") != "" {
+				pr.Out.Header.Set("Origin", p.origin)
+			}
+			// Trailers would carry headers past the checks on headers.
+			pr.Out.Trailer = nil
 			p.cookies.Request(pr.Out.Header)
 		},
 		ModifyResponse: func(resp *http.Response) error {
+			// Such a status can not be audited, so it is not passed on.
+			if resp.StatusCode > 599 {
+				return errors.New("http proxy: invalid upstream status")
+			}
 			p.cookies.Response(resp.Header)
 			return nil
 		},

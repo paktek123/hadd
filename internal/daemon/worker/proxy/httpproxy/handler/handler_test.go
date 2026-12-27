@@ -197,6 +197,113 @@ func TestAuditFailureClosesTheConnection(t *testing.T) {
 	assert.Len(t, a.recs, 1)
 }
 
+// seen is what reached the application.
+type seen struct {
+	method  string
+	origin  []string
+	trailer http.Header
+}
+
+func recording(t *testing.T, status int) (*httptest.Server, chan seen) {
+	t.Helper()
+	got := make(chan seen, 8)
+	app := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		got <- seen{r.Method, r.Header.Values("Origin"), r.Trailer}
+		if r.Header.Get("Upgrade") == "" {
+			w.WriteHeader(status)
+			return
+		}
+		conn, brw, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = brw.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+		_ = brw.Flush()
+	}))
+	t.Cleanup(app.Close)
+	return app, got
+}
+
+func TestOrigin(t *testing.T) {
+	const upgrade = "Connection: Upgrade\r\nUpgrade: websocket\r\n"
+	for name, extra := range map[string]string{"request": "", "websocket": upgrade} {
+		t.Run(name, func(t *testing.T) {
+			app, got := recording(t, http.StatusOK)
+			_, port, err := net.SplitHostPort(app.Listener.Addr().String())
+			require.NoError(t, err)
+			send := func(origin string) int {
+				s := start(t, app, &audit{}, nil)
+				_, err := io.WriteString(s.client, "GET / HTTP/1.1\r\nHost: localhost:1\r\n"+extra+origin+"\r\n")
+				require.NoError(t, err)
+				resp, err := http.ReadResponse(s.br, nil)
+				require.NoError(t, err)
+				return resp.StatusCode
+			}
+
+			// A foreign origin, the application's own included, is refused and
+			// nothing reaches the application.
+			for _, foreign := range []string{"http://evil.example", "http://localhost:2", "https://example.com:" + port, "null"} {
+				assert.Equal(t, 403, send("Origin: "+foreign+"\r\n"), foreign)
+			}
+			assert.Empty(t, got)
+
+			send("Origin: http://localhost:1\r\n")
+			assert.Equal(t, []string{"https://example.com:" + port}, (<-got).origin)
+			send("")
+			assert.Empty(t, (<-got).origin)
+		})
+	}
+}
+
+func TestOriginLeavesOutTheDefaultPort(t *testing.T) {
+	assert.Equal(t, "https://app.test", origin("https", "App.test", "443"))
+	assert.Equal(t, "http://app.test", origin("http", "app.test", "80"))
+	assert.Equal(t, "https://app.test:80", origin("https", "app.test", "80"))
+	assert.Equal(t, "https://[::1]", origin("https", "::1", "443"))
+	assert.Equal(t, "https://[::1]:8443", origin("https", "::1", "8443"))
+}
+
+func TestTraceIsNotForwarded(t *testing.T) {
+	app, got := recording(t, http.StatusOK)
+	a := &audit{}
+	s := start(t, app, a, nil)
+	for _, method := range []string{"TRACE", "TRACK"} {
+		resp, body := s.do(t, method+" / HTTP/1.1\r\nHost: localhost:1\r\n\r\n")
+		assert.Equal(t, 403, resp.StatusCode)
+		assert.NotContains(t, body, "test-token")
+	}
+	require.NoError(t, s.client.Close())
+	require.NoError(t, s.wait(t))
+	assert.Empty(t, got)
+	require.Len(t, a.recs, 2)
+	assert.Equal(t, 403, a.recs[0].Status)
+}
+
+func TestTrailersAreNotForwarded(t *testing.T) {
+	app, got := recording(t, http.StatusOK)
+	s := start(t, app, &audit{}, nil)
+	for _, declare := range []string{"Trailer: Authorization, Cookie\r\n", ""} {
+		resp, _ := s.do(t, "POST / HTTP/1.1\r\nHost: localhost:1\r\nTransfer-Encoding: chunked\r\n"+declare+
+			"\r\n4\r\nping\r\n0\r\nAuthorization: client\r\nCookie: a=1\r\n\r\n")
+		assert.Equal(t, 200, resp.StatusCode)
+		assert.Empty(t, (<-got).trailer)
+	}
+}
+
+func TestStatusThatCanNotBeAudited(t *testing.T) {
+	app, _ := recording(t, 799)
+	a := &audit{}
+	s := start(t, app, a, nil)
+	resp, _ := s.do(t, "GET / HTTP/1.1\r\nHost: localhost:1\r\n\r\n")
+	assert.Equal(t, 502, resp.StatusCode)
+	require.NoError(t, s.client.Close())
+	require.NoError(t, s.wait(t))
+	require.Len(t, a.recs, 1)
+	assert.Equal(t, 502, a.recs[0].Status)
+}
+
 func TestUnreachableApplication(t *testing.T) {
 	a := &audit{}
 	s := start(t, application(t), a, func(c *Config) { c.Upstream.ServerName = "other.test" })
