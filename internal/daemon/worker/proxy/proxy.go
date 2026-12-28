@@ -24,6 +24,10 @@ var (
 	// under.
 	KubernetesHandlerName = "kubernetes"
 
+	// HttpHandlerName is the name the http reverse proxy handler registers
+	// under.
+	HttpHandlerName = "http"
+
 	// handlers is the map of registered handlers
 	handlers *sync.Map = new(sync.Map)
 

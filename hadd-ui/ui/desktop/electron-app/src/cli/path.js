@@ -9,7 +9,7 @@ const isDev = require('electron-is-dev');
 const { existsSync } = require('node:fs');
 const which = require('which');
 
-const binaryName = isWindows() ? 'boundary.exe' : 'boundary';
+const binaryName = isWindows() ? 'hadd.exe' : 'hadd';
 const builtInCliPath = isDev
   ? path.resolve(__dirname, '..', '..', 'cli', binaryName)
   : path.resolve(process.resourcesPath, 'cli', binaryName);
@@ -18,14 +18,14 @@ const builtInCliPath = isDev
 const isBuiltInCli = existsSync(builtInCliPath);
 
 /**
- * Returns Boundary CLI path if the CLI is built in or the Boundary binary name
- * if not, so we assume boundary is available within user $PATH.
+ * Returns the hadd CLI path if the CLI is built in or the hadd binary name
+ * if not, so we assume hadd is available within user $PATH.
  */
 const pathBoundary = isBuiltInCli
   ? builtInCliPath
   : // On Windows, we need to filter out the path that is within the current working directory.
     // This is necessary because the spawn methods may not always find the correct binary path.
-    // The `which` module returns an array of all available paths for the 'boundary' binary.
+    // The `which` module returns an array of all available paths for the 'hadd' binary.
     // We then filter out the path that is within the current working directory.
     isWindows()
     ? which

@@ -55,6 +55,8 @@ enum MsgType {
   MSG_TYPE_CLOSE_SESSION_RECORDING = 4;
   MSG_TYPE_CLOSE_CONNECTION_RECORDING = 5;
   MSG_TYPE_CREATE_CHANNEL_RECORDING = 6;
+  // Numbered apart from the upstream values, so that a new one can not collide.
+  MSG_TYPE_REGISTER_SESSION_RECORDING = 100;
 }
 
 message EchoUpstreamMessageRequest {

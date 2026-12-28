@@ -24,6 +24,21 @@
           {{/if}}
         </PH.Actions>
       {{/if}}
+      {{#if
+        (includes
+          'create:controller-led'
+          this.scope.authorized_collection_actions.workers
+        )
+      }}
+        <PH.Actions>
+          <Hds::Button
+            data-test-new-controller-led
+            @color='secondary'
+            @route='scopes.scope.workers.new-controller-led'
+            @text={{t 'resources.controller-led-worker.title'}}
+          />
+        </PH.Actions>
+      {{/if}}
     </Hds::PageHeader>
   </page.header>
 
