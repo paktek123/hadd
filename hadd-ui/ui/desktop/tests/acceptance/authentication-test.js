@@ -330,7 +330,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await click(MODAL_CANCEL_BTN);
 
@@ -362,7 +362,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await click(MODAL_CONFIRM_BTN);
 
@@ -412,7 +412,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await triggerEvent(window, 'onAppQuit');
 
