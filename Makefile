@@ -211,6 +211,8 @@ protobuild:
 	@protoc-go-inject-tag -input=./internal/kms/store/audit_key.pb.go
 	@protoc-go-inject-tag -input=./internal/auth/ldap/store/ldap.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/upstream_message_service.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/database_query_audit.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/database_session_input.pb.go
 	@protoc-go-inject-tag -input=./internal/storage/plugin/store/storage.pb.go
 	@protoc-go-inject-tag -input=./internal/policy/storage/store/policy.pb.go
 	@protoc-go-inject-tag -input=./internal/policy/store/policy.pb.go
