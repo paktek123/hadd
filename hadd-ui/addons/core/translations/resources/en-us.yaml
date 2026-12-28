@@ -1075,6 +1075,24 @@ billing:
     none: No data for these months
     forbidden: You cannot view monthly active users
 
+certificate-authority:
+  title: Worker Certificate Authority
+  description: The root certificates used to authenticate workers.
+  actions:
+    reinitialize: Reinitialize
+  form:
+    sha:
+      label: Public key SHA-256
+    not_before:
+      label: Not before
+    not_after:
+      label: Not after
+  questions:
+    reinitialize: Replace both root certificates? Workers that trust the current ones are disconnected and must be registered again. This cannot be undone.
+  messages:
+    none: No certificates
+    forbidden: You cannot view the worker certificate authority
+
 credential:
   title: Credential
   title_plural: Credentials

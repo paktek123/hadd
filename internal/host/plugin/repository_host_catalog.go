@@ -144,6 +144,10 @@ func (r *Repository) CreateCatalog(ctx context.Context, c *HostCatalog, _ ...Opt
 		}
 	}
 
+	if err := checkReservedExternalId(ctx, c.Attributes); err != nil {
+		return nil, nil, errors.Wrap(ctx, err, op)
+	}
+
 	oplogWrapper, err := r.kms.GetWrapper(ctx, c.ProjectId, kms.KeyPurposeOplog)
 	if err != nil {
 		return nil, nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to get oplog wrapper"))
@@ -381,6 +385,12 @@ func (r *Repository) UpdateCatalog(ctx context.Context, c *HostCatalog, version 
 				return nil, nil, db.NoRowsAffected, errors.Wrap(ctx, err, op)
 			}
 		}
+	}
+
+	// Checked on every update, so that a catalog stored with a reserved id
+	// cannot keep it.
+	if err := checkReservedExternalId(ctx, newCatalog.Attributes); err != nil {
+		return nil, nil, db.NoRowsAffected, errors.Wrap(ctx, err, op)
 	}
 
 	// Get the oplog.

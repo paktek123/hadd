@@ -1,0 +1,74 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// The hadd dark theme, "Indigo dark" (#670). It only changes color tokens, on
+// top of the upstream dark mode, so it must be loaded after `dark-mode`.
+
+@mixin indigo-dark {
+  // Accent ramp. HDS uses the blue palette for buttons, checked controls and
+  // action borders. In dark mode 500 is the lightest.
+  --token-color-palette-blue-50: #1e1d45;
+  --token-color-palette-blue-100: #3730a3;
+  --token-color-palette-blue-200: #4f46e5;
+  --token-color-palette-blue-300: #5850e8;
+  --token-color-palette-blue-400: #4338ca;
+  --token-color-palette-blue-500: #f0effe;
+
+  // Neutrals that components use directly as backgrounds
+  --token-color-palette-neutral-0: #0f1020;
+  --token-color-palette-neutral-50: #181a2e;
+  --token-color-palette-neutral-100: #2a2a55;
+
+  // Background and card
+  --token-color-page-primary: #0f1020;
+  --token-color-page-faint: #13142a;
+  --token-color-surface-primary: #181a2e;
+  --token-color-surface-faint: #13142a;
+  --token-color-surface-interactive: #181a2e;
+  --token-color-surface-interactive-disabled: #13142a;
+
+  // Soft accent
+  --token-color-surface-strong: #2a2a55;
+  --token-color-surface-interactive-hover: #24264a;
+  --token-color-surface-interactive-active: #2e3160;
+  --token-color-surface-action: #2a2a55;
+
+  // Border
+  --token-color-border-primary: #2e3150;
+  --token-color-border-faint: #24264a;
+  --token-color-border-strong: #4a4e7a;
+
+  // Text and muted text
+  --token-color-foreground-strong: #f4f5fc;
+  --token-color-foreground-primary: #e8e9f5;
+  --token-color-foreground-faint: #a3a8c8;
+  --token-form-label-color: #f4f5fc;
+  --token-form-legend-color: #f4f5fc;
+  --token-form-helper-text-color: #a3a8c8;
+  --token-form-indicator-optional-color: #a3a8c8;
+  --token-form-control-base-foreground-value-color: #f4f5fc;
+  --token-form-control-base-foreground-placeholder-color: #8b90b5;
+  --token-form-control-base-surface-color-default: #13142a;
+  --token-form-control-base-surface-color-hover: #24264a;
+  --token-form-control-base-border-color-default: #6b70a0;
+
+  // Link
+  --token-color-foreground-action: #a5b4fc;
+  --token-color-foreground-action-hover: #c7d2fe;
+  --token-color-foreground-action-active: #e0e7ff;
+  --token-color-focus-action-external: #818cf8;
+
+  // Success
+  --token-color-foreground-success: #4ade80;
+  --token-color-foreground-success-on-surface: #86efac;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ember-application:not(.rose-theme-light) {
+    @include indigo-dark;
+  }
+}
+
+.ember-application.rose-theme-dark {
+  @include indigo-dark;
+}

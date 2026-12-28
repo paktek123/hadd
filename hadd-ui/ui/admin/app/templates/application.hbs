@@ -14,12 +14,9 @@
       <:header>
         <Hds::SideNav::Header>
           <:logo>
-            <Hds::SideNav::Header::HomeLink
-              @icon='boundary'
-              @color='var(--token-color-boundary-brand)'
-              @ariaLabel={{(app-name)}}
-              @route='index'
-            />
+            <LinkTo @route='index' aria-label={{(app-name)}}>
+              <Image @name='logo-app-background' />
+            </LinkTo>
           </:logo>
           <:actions>
             {{#if (feature-flag 'dev-edition-toggle')}}

@@ -36,6 +36,9 @@ type Event struct {
 	Timestamp time.Time `json:"timestamp"`
 	// Summary is a short human-readable description.
 	Summary string `json:"summary"`
+	// Approval is set by WithApprovalDetails. It is not part of the default
+	// body; see ApprovalDetails.
+	Approval *ApprovalDetails `json:"-"`
 }
 
 // Notifier delivers events.

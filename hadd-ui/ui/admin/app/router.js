@@ -179,6 +179,8 @@ Router.map(function () {
           this.route('create-tags');
         });
       });
+      this.route('certificate-authority', function () {});
+
       this.route('session-recordings', function () {
         this.route(
           'session-recording',
