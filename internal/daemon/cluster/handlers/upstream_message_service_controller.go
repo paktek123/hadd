@@ -142,6 +142,7 @@ func (s *controllerUpstreamMessageServiceServer) UpstreamMessage(ctx context.Con
 		if err := nodeenrollment.DecryptMessage(ctx, req.GetCt(), nodeInfo, msg); err != nil {
 			return nil, status.Errorf(codes.Internal, "%s: error decrypting request message: %v", op, err)
 		}
+		ctx = withAuthenticatedWorkerKeyId(ctx, req.GetOriginatingWorkerKeyId())
 	}
 	clonedMsg := proto.Clone(msg)
 	if err := event.WriteAudit(ctx, "handlers.(controllerUpstreamMessageServiceServer).UpstreamMessage",

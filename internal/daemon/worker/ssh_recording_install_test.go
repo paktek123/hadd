@@ -32,7 +32,7 @@ func TestInstallSSHRecording_MissingDepsFailClosed(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, ok)
 	require.Len(t, events, 1)
-	assert.ElementsMatch(t, []string{"recording_storage_path", "finalizer", "bsr_kms_wrapper", "reporter", "bucket_check"}, missing)
+	assert.ElementsMatch(t, []string{"recording_storage_path", "finalizer", "bsr_kms_wrapper", "reporter", "bucket_check", "registrar"}, missing)
 }
 
 func TestInstallSSHRecording_NilWriterOK(t *testing.T) {
@@ -84,7 +84,7 @@ func TestInstallSSHRecording_AllDepsInstallsFactory(t *testing.T) {
 	require.NoError(t, err)
 
 	ok, err := installSSHRecording(context.Background(), sshRecordingDeps{
-		Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{},
+		Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{},
 	}, nil)
 	require.NoError(t, err)
 	assert.True(t, ok)
@@ -95,15 +95,16 @@ func TestInstallSSHRecording_AllDepsInstallsFactory(t *testing.T) {
 		d       sshRecordingDeps
 		missing string
 	}{
-		"no finalizer": {sshRecordingDeps{Scratch: store, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}}, "finalizer"},
-		"no specs":     {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}}, "bsr_kms_wrapper"},
-		"no reporter":  {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Bucket: fakeCheck{}}, "reporter"},
-		"no check":     {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}}, "bucket_check"},
-		"no scratch":   {sshRecordingDeps{Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}}, "recording_storage_path"},
+		"no finalizer": {sshRecordingDeps{Scratch: store, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{}}, "finalizer"},
+		"no specs":     {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{}}, "bsr_kms_wrapper"},
+		"no reporter":  {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{}}, "reporter"},
+		"no registrar": {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}}, "registrar"},
+		"no check":     {sshRecordingDeps{Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Registrar: recordingRegistrar{}}, "bucket_check"},
+		"no scratch":   {sshRecordingDeps{Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{}}, "recording_storage_path"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ok, err := installSSHRecording(context.Background(), sshRecordingDeps{
-				Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{},
+				Scratch: store, Finalizer: fakeFinalizer{}, Specs: unusedSpecs{}, Reporter: fakeReporter{}, Bucket: fakeCheck{}, Registrar: recordingRegistrar{},
 			}, nil)
 			require.NoError(t, err)
 			require.True(t, ok)
@@ -151,5 +152,5 @@ func TestSSHRecordingDepsFor(t *testing.T) {
 	ok, err := installSSHRecording(context.Background(), d, write)
 	require.NoError(t, err)
 	assert.False(t, ok)
-	assert.ElementsMatch(t, []string{"finalizer", "bsr_kms_wrapper", "bucket_check"}, missing)
+	assert.ElementsMatch(t, []string{"finalizer", "bsr_kms_wrapper", "bucket_check", "registrar"}, missing)
 }

@@ -1,0 +1,28 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// DatabaseQueryAudit is the details of the audit event of one statement or
+// protocol command of a database session (docs/rfc/database-targets.md). It
+// holds no statement text, parameter, result or database error message, so
+// every field is public.
+message DatabaseQueryAudit {
+  string session_id = 10; // @gotags: `class:"public"`
+  string connection_id = 20; // @gotags: `class:"public"`
+  // protocol is "postgres" or "mysql".
+  string protocol = 30; // @gotags: `class:"public"`
+  // command is the protocol message kind.
+  string command = 40; // @gotags: `class:"public"`
+  // statement_verb is the first keyword, from a fixed list, otherwise "other".
+  string statement_verb = 50; // @gotags: `class:"public"`
+  // statement_bytes is the length of the statement.
+  int64 statement_bytes = 60; // @gotags: `class:"public"`
+  string outcome = 70; // @gotags: `class:"public"`
+  // error_code is the database error code of a failed statement.
+  string error_code = 80; // @gotags: `class:"public"`
+}
