@@ -209,6 +209,7 @@ fork, which is independent of HashiCorp.
 * docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
 * Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
 * notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
+* web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
 
 ## 0.22.5 (2026/12/26)
 
