@@ -28,6 +28,7 @@ files in:
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
+- `internal/daemon/worker/proxy/httpproxy/handler`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
@@ -41,6 +42,7 @@ files in:
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
+- `internal/session/observation`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`
