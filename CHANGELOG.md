@@ -258,6 +258,7 @@ fork, which is independent of HashiCorp.
 * feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
 * feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
 * `hadd connect ssh` works when the temporary directory path has a space.
+* Fix a flaky controller test that could fail while shutting down its test server.
 * fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
 
 ## 0.22.5 (2026/12/26)
