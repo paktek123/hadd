@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package scimhttp serves the SCIM Groups and discovery requests of
+// Package scimhttp serves the SCIM Users, Groups and discovery requests of
 // provisioning sources. It is not mounted on any listener: SCIM provisioning is
 // not available.
 //
@@ -34,9 +34,10 @@ import (
 const maxBody = 1 << 20
 
 type handler struct {
-	store  *scimstore.Repository
-	iam    *iam.Repository
-	apiURL string
+	store    *scimstore.Repository
+	iam      *iam.Repository
+	apiURL   string
+	accounts Accounts
 }
 
 // request is one authenticated request.
@@ -50,13 +51,17 @@ type request struct {
 // New returns the handler of /scim/v2/{source id}/. apiURL is the configured
 // public https address of the API, without a trailing slash; resource
 // locations are never built from the request.
-func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, apiURL string) (http.Handler, error) {
+func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, apiURL string, opts ...Option) (http.Handler, error) {
 	const op = "scimhttp.New"
 	if store == nil || groups == nil || !strings.HasPrefix(apiURL, "https://") || strings.HasSuffix(apiURL, "/") {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "repositories and an https api URL are required")
 	}
 	h := &handler{store: store, iam: groups, apiURL: apiURL}
+	for _, o := range opts {
+		o(h)
+	}
 	mux := http.NewServeMux()
+	h.registerUsers(mux)
 	for pattern, f := range map[string]func(*request){
 		"GET /scim/v2/{source}/ServiceProviderConfig": func(q *request) { scimconfig.ServeHTTP(q.w, q.r) },
 		"GET /scim/v2/{source}/ResourceTypes":         func(q *request) { scimschema.ResourceTypes(q.w, q.r) },
@@ -109,6 +114,8 @@ func (q *request) fail(err error) {
 	switch {
 	case stderrors.Is(err, scimstore.ErrNotFound):
 		scimresponse.WriteError(q.w, http.StatusNotFound, "", "not found")
+	case stderrors.Is(err, errStale):
+		scimresponse.WriteError(q.w, http.StatusConflict, "", "changed by another request, try again")
 	case stderrors.Is(err, scimsync.ErrNotManaged):
 		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "a member is not managed by this source")
 	case stderrors.Is(err, scimstore.ErrNotUnique), errors.Match(errors.T(errors.NotUnique), err):
@@ -269,7 +276,9 @@ func (q *request) createGroup() {
 			[]scimgrouppatch.Change{{Kind: scimgrouppatch.AddMembers, MemberIds: in.MemberIds}})
 	}
 	if err != nil {
-		if _, derr := q.iam.DeleteGroup(ctx, group.PublicId); derr != nil {
+		cleanup, cancel := cleanupContext(ctx)
+		defer cancel()
+		if _, derr := q.iam.DeleteGroup(cleanup, group.PublicId); derr != nil {
 			event.WriteError(ctx, "scimhttp.(request).createGroup", derr, event.WithInfoMsg("could not remove a partly created group", "group_id", group.PublicId))
 		}
 		q.fail(err)
@@ -334,7 +343,10 @@ func (q *request) rename(ctx context.Context, groupId, name string) error {
 		return scimstore.ErrNotFound
 	}
 	group.Name = name
-	_, _, _, err = q.iam.UpdateGroup(ctx, group, group.Version, []string{"name"})
+	_, _, rows, err := q.iam.UpdateGroup(ctx, group, group.Version, []string{"name"})
+	if err == nil && rows != 1 {
+		return errStale
+	}
 	return err
 }
 
