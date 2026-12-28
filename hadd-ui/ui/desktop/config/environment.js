@@ -5,7 +5,7 @@
 
 'use strict';
 
-const APP_NAME = process.env.APP_NAME || 'Boundary';
+const APP_NAME = process.env.APP_NAME || 'hadd';
 const locationType = process.env.EMBER_CLI_ELECTRON ? 'hash' : 'history';
 const ENABLE_A11Y_AUDIT = process.env.ENABLE_A11Y_AUDIT || false;
 const COLOR_THEME = process.env.COLOR_THEME ?? 'light';
@@ -56,7 +56,7 @@ module.exports = function (environment) {
           '/tutorials/oss-getting-started/oss-getting-started-desktop-app#connect',
         sessions:
           '/tutorials/oss-getting-started/oss-getting-started-desktop-app#connect',
-        'support-page': 'https://support.hashicorp.com/hc/en-us',
+        'support-page': 'https://github.com/paktek123/hadd/issues',
       },
     },
 
