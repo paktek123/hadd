@@ -39,6 +39,7 @@ to contribute.
 | Kubernetes host catalogs | [Kubernetes host catalogs](kubernetes-host-plugin.md) |
 | Target aliases | [Target aliases](target-aliases.md) |
 | OCI and Alibaba Cloud host catalogs | [OCI and Alibaba Cloud host catalogs](oci-and-alicloud-host-plugins.md) |
+| AWS RDS host catalogs | [AWS RDS host catalogs](aws-rds-host-plugin.md) |
 | Connect to ClickHouse | [hadd connect clickhouse](connect-clickhouse.md) |
 | Connect to SQL Server | [hadd connect mssql](connect-mssql.md) |
 | Notifier configuration | [Notifier](notifier.md) |
