@@ -227,6 +227,7 @@ fork, which is independent of HashiCorp.
 * The README has a sponsor button.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 * web UI: create a controller-led worker and copy its activation token (#1044).
+* access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
 
 ## 0.22.5 (2026/12/26)
 
