@@ -36,6 +36,8 @@ const (
 	dialTimeout    = 10 * time.Second
 	// maxTokens leaves room for the model's thinking before the short answer.
 	maxTokens = 4096
+	// maxResponseBytes is far more than an answer of maxTokens needs.
+	maxResponseBytes = 1 << 20
 )
 
 // Every error is fixed text: no statement, key, URL or response body.
@@ -94,7 +96,7 @@ func newClient(cfg Config, rt http.RoundTripper) (*Client, error) {
 		return nil, ErrInvalidConfig
 	}
 	hc := &http.Client{
-		Transport: rt,
+		Transport: limitedTransport{rt},
 		// A redirect would carry the key and statement somewhere else.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
@@ -109,6 +111,19 @@ func newClient(cfg Config, rt http.RoundTripper) (*Client, error) {
 			option.WithMaxRetries(0),
 		),
 	}, nil
+}
+
+// limitedTransport fails the read of a response body over maxResponseBytes,
+// counted after any decompression.
+type limitedTransport struct{ next http.RoundTripper }
+
+func (t limitedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.next.RoundTrip(req)
+	if err != nil {
+		return nil, err
+	}
+	resp.Body = http.MaxBytesReader(nil, resp.Body, maxResponseBytes)
+	return resp, nil
 }
 
 const instructions = `You rate the risk of one statement a user is about to run on a production system through an access proxy. The statement has had literal values removed.
