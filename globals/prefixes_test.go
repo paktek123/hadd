@@ -19,6 +19,7 @@ func TestResourceInfoFromPrefix(t *testing.T) {
 		StaticHostSetPrefix:          resource.HostSet,
 		JsonCredentialPrefix:         resource.Credential,
 		KubernetesTargetPrefix:       resource.Target,
+		HttpTargetPrefix:             resource.Target,
 	}
 
 	for prefix, typ := range vals {
