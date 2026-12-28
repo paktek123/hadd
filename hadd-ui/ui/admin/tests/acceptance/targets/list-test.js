@@ -11,6 +11,8 @@ import {
   waitFor,
   currentRouteName,
   currentURL,
+  select,
+  triggerKeyEvent,
 } from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setupSqlite } from 'api/test-support/helpers/sqlite';
@@ -262,7 +264,7 @@ module('Acceptance | targets | list', function (hooks) {
     assert
       .dom(selectors.TABLE_ALIASES(instances.tcpTarget.id))
       .hasText('prod-db');
-    assert.dom(selectors.TABLE_ALIASES(instances.sshTarget.id)).hasNoText();
+    assert.dom(selectors.TABLE_ALIASES(instances.sshTarget.id)).doesNotExist();
 
     await fillIn(commonSelectors.SEARCH_INPUT, 'prod-db');
     await waitFor(commonSelectors.HREF(urls.sshTarget), { count: 0 });
@@ -349,13 +351,25 @@ module('Acceptance | targets | list', function (hooks) {
     assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
     assert.dom(commonSelectors.HREF(urls.rdpTarget)).isVisible();
 
-    await click(commonSelectors.FILTER_DROPDOWN('type'));
-    await click(commonSelectors.FILTER_DROPDOWN_ITEM('tcp'));
-    await click(commonSelectors.FILTER_DROPDOWN_ITEM_APPLY_BTN('type'));
+    assert
+      .dom(selectors.TARGET_TYPE_CHIP('all'))
+      .hasAttribute('aria-pressed', 'true');
 
+    await click(selectors.TARGET_TYPE_CHIP('tcp'));
+
+    assert
+      .dom(selectors.TARGET_TYPE_CHIP('tcp'))
+      .hasAttribute('aria-pressed', 'true');
+    assert
+      .dom(selectors.TARGET_TYPE_CHIP('all'))
+      .hasAttribute('aria-pressed', 'false');
     assert.dom(commonSelectors.HREF(urls.sshTarget)).doesNotExist();
     assert.dom(commonSelectors.HREF(urls.rdpTarget)).doesNotExist();
     assert.dom(commonSelectors.HREF(urls.tcpTarget)).isVisible();
+
+    await click(selectors.TARGET_TYPE_CHIP('all'));
+
+    assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
   });
 
   test('user can filter for targets by active sessions', async function (assert) {
@@ -438,7 +452,7 @@ module('Acceptance | targets | list', function (hooks) {
       .exists('the target is listed in the table');
     assert
       .dom(selectors.TABLE_ACTIVE_SESSIONS(instances.sshTarget.id))
-      .includesText('Yes', 'target shows the active session in the table');
+      .includesText('Active sessions', 'target shows the active session');
 
     await click(commonSelectors.HREF(urls.sessions));
     assert
@@ -510,11 +524,11 @@ module('Acceptance | targets | list', function (hooks) {
     await visit(urls.targets);
 
     assert
-      .dom(commonSelectors.TABLE_ROWS)
+      .dom(selectors.TARGET_CARDS)
       .isVisible({ count: CREATED_TIME_VALUES_ARRAY.length });
     NAME_VALUES_ARRAY.forEach((expected, index) => {
       // nth-child index starts at 1
-      assert.dom(commonSelectors.TABLE_ROW(index + 1)).containsText(expected);
+      assert.dom(selectors.TARGET_CARD(index + 1)).containsText(expected);
     });
   });
 
@@ -527,7 +541,6 @@ module('Acceptance | targets | list', function (hooks) {
           values: NAME_VALUES_ARRAY,
         },
         expectedAscendingSort: NAME_VALUES_ARRAY,
-        column: 1,
       },
       'on type': {
         attribute: {
@@ -535,7 +548,6 @@ module('Acceptance | targets | list', function (hooks) {
           values: [TYPE_TARGET_SSH, TYPE_TARGET_TCP, TYPE_TARGET_SSH],
         },
         expectedAscendingSort: ['Generic TCP', 'SSH', 'SSH'],
-        column: 2,
       },
       'on id': {
         attribute: {
@@ -543,7 +555,6 @@ module('Acceptance | targets | list', function (hooks) {
           values: ID_VALUES_ARRAY,
         },
         expectedAscendingSort: ID_VALUES_ARRAY,
-        column: 4,
       },
     },
 
@@ -565,39 +576,38 @@ module('Acceptance | targets | list', function (hooks) {
         });
       });
       await visit(urls.targets);
+      // Cards do not show the id, so it is read from the card itself.
+      const assertOrder = (expected) =>
+        expected.forEach((value, index) => {
+          // nth-child index starts at 1
+          const card = assert.dom(selectors.TARGET_CARD(index + 1));
+          if (input.attribute.key === 'id') {
+            card.hasAttribute('data-test-targets-table-row', value);
+          } else {
+            card.containsText(value);
+          }
+        });
 
-      // click the sort button to sort in ascending order for provided column key
-      await click(commonSelectors.TABLE_SORT_BTN(input.column));
+      // choose the attribute to sort by, ascending first
+      await select(selectors.TARGET_SORT, input.attribute.key);
 
       assert.true(currentURL().includes('sortDirection=asc'));
       assert.true(
         currentURL().includes(`sortAttribute=${input.attribute.key}`),
       );
       assert
-        .dom(commonSelectors.TABLE_SORT_BTN_ARROW_UP(input.column))
-        .isVisible();
-      assert
-        .dom(commonSelectors.TABLE_ROWS)
+        .dom(selectors.TARGET_CARDS)
         .isVisible({ count: input.attribute.values.length });
-      input.expectedAscendingSort.forEach((expected, index) => {
-        // nth-child index starts at 1
-        assert.dom(commonSelectors.TABLE_ROW(index + 1)).containsText(expected);
-      });
+      assertOrder(input.expectedAscendingSort);
 
-      // click the sort button again to sort in descending order
-      await click(commonSelectors.TABLE_SORT_BTN(input.column));
+      // reverse the order
+      await click(selectors.TARGET_SORT_DIRECTION);
 
       assert.true(currentURL().includes('sortDirection=desc'));
       assert.true(
         currentURL().includes(`sortAttribute=${input.attribute.key}`),
       );
-      assert
-        .dom(commonSelectors.TABLE_SORT_BTN_ARROW_DOWN(input.column))
-        .isVisible();
-      input.expectedAscendingSort.toReversed().forEach((expected, index) => {
-        // nth-child index starts at 1
-        assert.dom(commonSelectors.TABLE_ROW(index + 1)).containsText(expected);
-      });
+      assertOrder(input.expectedAscendingSort.toReversed());
     },
   );
 
@@ -621,11 +631,9 @@ module('Acceptance | targets | list', function (hooks) {
     assert.dom(commonSelectors.HREF(urls.rdpTarget)).isVisible();
     assert.dom(commonSelectors.HREF(urls.sshTarget)).doesNotExist();
 
-    await click(commonSelectors.FILTER_DROPDOWN('type'));
-
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('tcp')).isVisible();
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('rdp')).isVisible();
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('ssh')).doesNotExist();
+    assert.dom(selectors.TARGET_TYPE_CHIP('tcp')).isVisible();
+    assert.dom(selectors.TARGET_TYPE_CHIP('rdp')).isVisible();
+    assert.dom(selectors.TARGET_TYPE_CHIP('ssh')).doesNotExist();
   });
 
   test('user can only see SSH and TCP targets when ssh-target feature is enabled', async function (assert) {
@@ -648,10 +656,43 @@ module('Acceptance | targets | list', function (hooks) {
     assert.dom(commonSelectors.HREF(urls.rdpTarget)).doesNotExist();
     assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
 
-    await click(commonSelectors.FILTER_DROPDOWN('type'));
+    assert.dom(selectors.TARGET_TYPE_CHIP('tcp')).isVisible();
+    assert.dom(selectors.TARGET_TYPE_CHIP('rdp')).doesNotExist();
+    assert.dom(selectors.TARGET_TYPE_CHIP('ssh')).isVisible();
+  });
 
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('tcp')).isVisible();
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('rdp')).doesNotExist();
-    assert.dom(commonSelectors.FILTER_DROPDOWN_ITEM('ssh')).isVisible();
+  test('Cmd or Ctrl K moves focus to the target search', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+
+    await visit(urls.targets);
+
+    assert.dom(commonSelectors.SEARCH_INPUT).isNotFocused();
+
+    await triggerKeyEvent(document.body, 'keydown', 'K', { ctrlKey: true });
+
+    assert.dom(commonSelectors.SEARCH_INPUT).isFocused();
+  });
+
+  test('a card links to its target only with permission to read it', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    instances.tcpTarget.update({ authorized_actions: [] });
+
+    await visit(urls.targets);
+
+    assert.dom(selectors.TABLE_TARGETS_ROW(instances.tcpTarget.id)).exists();
+    assert.dom(commonSelectors.HREF(urls.tcpTarget)).doesNotExist();
+    assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
   });
 });
