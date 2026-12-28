@@ -235,6 +235,7 @@ fork, which is independent of HashiCorp.
 * web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
 * Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
 * docs: the README says that the web UI in release binaries and signed checksums start with the next release.
+* notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
 
 ## 0.22.5 (2026/12/26)
 
