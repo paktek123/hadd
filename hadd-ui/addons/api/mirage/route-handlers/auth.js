@@ -11,31 +11,43 @@ import { Response } from 'miragejs';
 let oidcAttemptCounter = 0;
 const oidcRequiredAttempts = 3;
 
+const passwordToken = (auth_method_id, account_id, scopeAttrs) =>
+  new Response(
+    200,
+    {},
+    {
+      attributes: {
+        scope: scopeAttrs,
+        id: 'token123',
+        token: 'thetokenstring',
+        account_id: account_id || 'authenticatedaccount',
+        user_id: 'authenticateduser',
+        auth_method_id: auth_method_id || 'authmethod123',
+        created_time: '',
+        updated_time: '',
+        last_used_time: '',
+        expiration_time: '',
+      },
+    },
+  );
+
 const commandHandlers = {
   password: {
     login: (payload, auth_method_id, account_id, scopeAttrs) => {
       if (payload.attributes.login_name === 'error') {
         return new Response(400);
+      } else if (payload.attributes.login_name === 'mfa') {
+        const attributes = { mfa_required: true, challenge: 'challenge123' };
+        return new Response(200, {}, { attributes });
       } else {
-        return new Response(
-          200,
-          {},
-          {
-            attributes: {
-              scope: scopeAttrs,
-              id: 'token123',
-              token: 'thetokenstring',
-              account_id: account_id || 'authenticatedaccount',
-              user_id: 'authenticateduser',
-              auth_method_id: auth_method_id || 'authmethod123',
-              created_time: '',
-              updated_time: '',
-              last_used_time: '',
-              expiration_time: '',
-            },
-          },
-        );
+        return passwordToken(auth_method_id, account_id, scopeAttrs);
       }
+    },
+    mfa: (payload, auth_method_id, account_id, scopeAttrs) => {
+      const { challenge, code, recovery_code } = payload.attributes;
+      const isValid = code === '123456' || recovery_code === 'recovery';
+      if (challenge !== 'challenge123' || !isValid) return new Response(401);
+      return passwordToken(auth_method_id, account_id, scopeAttrs);
     },
   },
 

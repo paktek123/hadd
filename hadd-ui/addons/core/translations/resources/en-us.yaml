@@ -1,6 +1,17 @@
 # Copyright (c) HashiCorp, Inc.
 # SPDX-License-Identifier: BUSL-1.1
 
+second-factor:
+  code:
+    label: Authentication code
+    help: The 6-digit code from your authenticator app.
+  recovery-code:
+    label: Recovery code
+    help: Each recovery code works once.
+  actions:
+    use-code: Use an authentication code
+    use-recovery-code: Use a recovery code
+
 access-request:
   title: Access Request
   title_plural: Access Requests

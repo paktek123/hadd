@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/paktek123/hadd/globals"
 )
 
 // Provider is a chat service.
@@ -49,6 +51,14 @@ var (
 	guid    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	userID  = regexp.MustCompile(`^u_[A-Za-z0-9]{4,32}$`)
 )
+
+// reservedUsers are the ids of the anonymous, any-authenticated and recovery
+// users. None is a person, so none may be mapped.
+var reservedUsers = map[string]bool{
+	globals.AnonymousUserId:        true,
+	globals.AnyAuthenticatedUserId: true,
+	globals.RecoveryUserId:         true,
+}
 
 type key struct {
 	provider  Provider
@@ -85,7 +95,7 @@ func New(entries []Entry) (*Map, error) {
 	for i, e := range entries {
 		ws, wsOK := normalize(e.Provider, e.Workspace)
 		id, idOK := normalize(e.Provider, e.ChatUser)
-		if !wsOK || !idOK || !userID.MatchString(e.UserID) {
+		if !wsOK || !idOK || !userID.MatchString(e.UserID) || reservedUsers[e.UserID] {
 			return nil, fmt.Errorf("%w: entry %d", ErrInvalid, i)
 		}
 		chat, user := key{e.Provider, ws, id}, key{e.Provider, ws, e.UserID}
