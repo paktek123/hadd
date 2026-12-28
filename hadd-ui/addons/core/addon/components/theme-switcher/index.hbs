@@ -1,0 +1,27 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Hds::Dropdown
+  @enableCollisionDetection={{true}}
+  data-test-theme-switcher
+  ...attributes
+  as |dd|
+>
+  <dd.ToggleIcon
+    @icon={{this.current.icon}}
+    @text={{t 'actions.toggle-color-theme'}}
+  />
+  <dd.Title @text={{t 'actions.toggle-color-theme'}} />
+  {{#each this.themes as |theme|}}
+    <dd.Radio
+      name='hadd-theme'
+      @value={{theme.value}}
+      checked={{eq this.current.value theme.value}}
+      {{on 'change' (fn @onChange theme.value)}}
+    >
+      {{t (concat 'themes.' theme.label)}}
+    </dd.Radio>
+  {{/each}}
+</Hds::Dropdown>

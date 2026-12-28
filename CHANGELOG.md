@@ -237,6 +237,8 @@ fork, which is independent of HashiCorp.
 * docs: the README says that the web UI in release binaries and signed checksums start with the next release.
 * notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
 * feat: `hadd authenticate password` prompts for the second factor. Refs #52.
+* web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
+* web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
 
 ## 0.22.5 (2026/12/26)
 
