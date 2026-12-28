@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgproto3"
@@ -25,13 +26,23 @@ import (
 type records struct {
 	mu   sync.Mutex
 	got  []string
+	sent []string
 	fail bool
+	// failResults refuses only the records written after a statement was sent.
+	failResults bool
 }
 
 func (r *records) write(_ context.Context, q queryaudit.Record) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.fail {
+		return errors.New("sink is down")
+	}
+	if q.Outcome == queryaudit.OutcomeSent {
+		r.sent = append(r.sent, q.Command+" "+q.Verb)
+		return nil
+	}
+	if r.failResults {
 		return errors.New("sink is down")
 	}
 	r.got = append(r.got, q.Command+" "+q.Verb+" "+q.Outcome+" "+q.ErrorCode)
@@ -383,7 +394,7 @@ func TestServe_ErrorAfterCompletedCopy(t *testing.T) {
 
 func TestServe_AuditFailureEndsSession(t *testing.T) {
 	t.Parallel()
-	fe, _, done := start(t, &records{fail: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+	fe, _, done := start(t, &records{failResults: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
 		return []pgproto3.BackendMessage{&pgproto3.CommandComplete{CommandTag: []byte("SELECT 1")}, ready}
 	})
 	fe.Send(&pgproto3.Query{String: "select 1"})
@@ -393,6 +404,28 @@ func TestServe_AuditFailureEndsSession(t *testing.T) {
 	_, err = fe.Receive()
 	assert.Error(t, err, "ReadyForQuery must not arrive")
 	assert.ErrorIs(t, <-done, ErrAudit)
+}
+
+// A connection opened while records cannot be written must not run anything.
+func TestServe_NothingRunsUnrecorded(t *testing.T) {
+	t.Parallel()
+	for name, msg := range map[string]pgproto3.FrontendMessage{
+		"query":   &pgproto3.Query{String: "delete from t"},
+		"parse":   &pgproto3.Parse{Query: "delete from t"},
+		"execute": &pgproto3.Execute{},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var reached atomic.Int32
+			fe, _, done := start(t, &records{fail: true}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+				reached.Add(1)
+				return nil
+			})
+			fe.Send(msg)
+			go func() { _ = fe.Flush() }()
+			assert.ErrorIs(t, <-done, ErrAudit)
+			assert.Zero(t, reached.Load(), "the server received the statement")
+		})
+	}
 }
 
 func TestServe_Refused(t *testing.T) {

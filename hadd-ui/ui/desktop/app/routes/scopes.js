@@ -11,7 +11,6 @@ export default class ScopesRoute extends Route {
   // =services
 
   @service store;
-  @service ipc;
 
   // =methods
 
@@ -50,52 +49,12 @@ export default class ScopesRoute extends Route {
   }
 
   /**
-   * Adds `isPaginationSupported`, `downloadLink`, and
-   * `downloadError` to the controller.
+   * Adds `isPaginationSupported` to the controller.
    * @param {Controller} controller
    */
-  async setupController(controller) {
+  setupController(controller) {
     super.setupController(...arguments);
 
     controller.set('isPaginationSupported', this.isPaginationSupported);
-
-    let downloadLink;
-    let downloadError = false;
-
-    if (!this.isPaginationSupported) {
-      const metaDataUrl =
-        'https://api.releases.hashicorp.com/v1/releases/boundary-desktop/1.7.1';
-      const { isWindows, isMac, isLinux } = await this.ipc.invoke('checkOS');
-
-      try {
-        const metaDataResponse = await fetch(metaDataUrl);
-        const metaData = await metaDataResponse.json();
-
-        if (isWindows) {
-          downloadLink = this.extractOsSpecificUrl(metaData, 'windows', '.zip');
-        } else if (isMac) {
-          downloadLink = this.extractOsSpecificUrl(metaData, 'darwin', '.dmg');
-        } else if (isLinux) {
-          downloadLink = this.extractOsSpecificUrl(metaData, 'linux', '.deb');
-        }
-
-        if (!downloadLink) throw new Error('No build found');
-      } catch (e) {
-        // this is a catch for any errors that may occur and shows the user
-        // an error alert directing them to the releases page
-        downloadError = true;
-      }
-    }
-
-    controller.set('downloadLink', downloadLink);
-    controller.set('downloadError', downloadError);
-  }
-
-  extractOsSpecificUrl(metaData, os, fileExtension) {
-    const build = metaData.builds.find(
-      (build) => build.os === os && build.url.endsWith(fileExtension),
-    );
-
-    return build?.url;
   }
 }

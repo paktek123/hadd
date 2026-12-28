@@ -17,7 +17,7 @@ module.exports = {
     icon: './assets/app-icons/icon',
     name: config.productName,
     appVersion: config.releaseVersion,
-    appBundleId: 'com.electron.boundary',
+    appBundleId: 'io.github.paktek123.hadd-desktop',
     appCopyright: config.copyright,
     executableName: config.executableName,
     osxSign: {
@@ -39,7 +39,7 @@ module.exports = {
     },
     beforeAsar: [
       async (buildPath, electronVersion, platform, arch, done) => {
-        // Delete the boundary CLI before we build the ASAR as it gets copied outside
+        // Delete the hadd CLI before we build the ASAR as it gets copied outside
         // in the resources folder
         const cliPath = path.join(buildPath, 'cli');
         await fs.promises.rm(cliPath, { recursive: true, force: true });
@@ -68,11 +68,11 @@ module.exports = {
       name: '@electron-forge/maker-deb',
       config: {
         options: {
-          name: 'boundary-desktop',
+          name: 'hadd-desktop',
           version: config.releaseVersion,
           icon: './assets/app-icons/icon.png',
-          description: 'Desktop Client for Boundary',
-          productDescription: 'Desktop Client for Boundary',
+          description: 'Desktop Client for hadd',
+          productDescription: 'Desktop Client for hadd',
         },
       },
     },
@@ -116,11 +116,11 @@ module.exports = {
           }
 
           if (platform === 'linux' && artifact.endsWith('.deb')) {
-            name = `boundary-desktop_${version}_${arch}${path.extname(
+            name = `hadd-desktop_${version}_${arch}${path.extname(
               artifact,
             )}`;
           } else {
-            name = `boundary-desktop_${version}_${platform}_${arch}${path.extname(
+            name = `hadd-desktop_${version}_${platform}_${arch}${path.extname(
               artifact,
             )}`;
           }
