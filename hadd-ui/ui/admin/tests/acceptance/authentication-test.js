@@ -420,8 +420,8 @@ module('Acceptance | authentication', function (hooks) {
     assert.ok(getRootElement().classList.contains('rose-theme-light'));
     assert.notOk(getRootElement().classList.contains('rose-theme-dark'));
 
-    // open dropdown
-    await click(commonSelectors.SIDEBAR_USER_DROPDOWN);
+    // open the theme switcher
+    await click(commonSelectors.THEME_SWITCHER);
 
     // toggle system default
     await click(commonSelectors.TOGGLE_THEME_DEFAULT);
@@ -449,6 +449,17 @@ module('Acceptance | authentication', function (hooks) {
     );
     assert.notOk(getRootElement().classList.contains('rose-theme-light'));
     assert.notOk(getRootElement().classList.contains('rose-theme-dark'));
+  });
+
+  test('the theme switcher is offered before signing in', async function (assert) {
+    await visit(authenticateURL);
+
+    await click(commonSelectors.THEME_SWITCHER);
+    await click(commonSelectors.TOGGLE_THEME_DARK);
+
+    assert.strictEqual(currentSession().get('data.theme'), 'dark');
+    assert.ok(getRootElement().classList.contains('rose-theme-dark'));
+    assert.dom('[data-test-side-nav-user-dropdown]').doesNotExist();
   });
 
   // TODO:  figure out a sustainable test strategy for polling routes

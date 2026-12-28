@@ -236,6 +236,15 @@ fork, which is independent of HashiCorp.
 * Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
 * docs: the README says that the web UI in release binaries and signed checksums start with the next release.
 * notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
+* feat: `hadd authenticate password` prompts for the second factor. Refs #52.
+* web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
+* web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
+* AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
+* fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
+* The http proxy sends the target's port in `Host` when it is not the default for the scheme.
+* notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
+* feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
+* web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 
 ## 0.22.5 (2026/12/26)

@@ -74,6 +74,11 @@
           </Hds::Dropdown>
         {{/if}}
 
+        <ThemeSwitcher
+          @theme={{this.session.data.theme}}
+          @onChange={{this.toggleTheme}}
+          class='header-dropdown-button-override'
+        />
       </header.utilities>
     </Rose::Header>
   </layout.header>

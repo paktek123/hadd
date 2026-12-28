@@ -836,6 +836,12 @@ target:
     view-more-sessions: View more sessions
     add-an-alias: Add an alias
     view-more-aliases: View more aliases
+  list:
+    all-types: All
+    sort-by: Sort by
+    newest: Newest first
+    ascending: Ascending
+    descending: Descending
   types:
     tcp: Generic TCP
     ssh: SSH
