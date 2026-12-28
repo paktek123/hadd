@@ -51,6 +51,7 @@ export const ALIASES_NEW_LINK_TEXT = 'Add an alias';
 export const ALIASES_VIEW_MORE_BTN = '[data-test-aliases-view-more]';
 export const ALIASES_FLYOUT = '[data-test-aliases-flyout]';
 export const ALIASES_ADD_BTN = '.target-sidebar-aliases .hds-button';
+export const ALIASES_ADD_ANOTHER_BTN = '[data-test-add-another-alias]';
 
 export const ENABLE_RECORDING_BTN = '.target-sidebar .hds-button';
 export const RECORDING_SETTINGS_LINK = '.target-sidebar .hds-link-standalone';
@@ -64,6 +65,8 @@ export const TABLE_ACTIVE_SESSIONS = (id) =>
   `tbody [data-test-targets-table-row="${id}"] .hds-table__td:nth-child(3) a`;
 export const TABLE_TARGETS_ROW = (id) =>
   `tbody [data-test-targets-table-row="${id}"]`;
+export const TABLE_ALIASES = (id) =>
+  `tbody [data-test-target-aliases="${id}"]`;
 export const TABLE_SESSIONS_ID = (id) =>
   `tbody [data-test-sessions-table-row="${id}"] .hds-table__td:first-child`;
 export const TABLE_SESSIONS_STATUS = (id) =>
