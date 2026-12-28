@@ -255,6 +255,17 @@ fork, which is independent of HashiCorp.
 * feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
 * access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
+* feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
+* feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
+* `hadd connect ssh` works when the temporary directory path has a space.
+* Fix a flaky controller test that could fail while shutting down its test server.
+* security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
+* Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
+* feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
+* The AI analyzer refuses a model response over 1 MiB.
+* Test helper: `WorkerRPCInterval` now applies to a test worker that is given its own config, so `TestIPv6Listener` no longer depends on which controller a 10 second report lands on (#1132).
+* A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
+* fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
 * test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
 
 ## 0.22.5 (2026/12/26)

@@ -63,6 +63,7 @@ project {
     "internal/notify/**",
     "internal/host/kubediscovery/**",
     "internal/host/awsrds/**",
+    "internal/host/kubecatalog/**",
     "plugins/boundary/mains/awsrds/**",
     "internal/host/ocicompute/**",
     "plugins/boundary/mains/oci/**",

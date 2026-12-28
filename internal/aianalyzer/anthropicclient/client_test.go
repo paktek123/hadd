@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/paktek123/hadd/internal/aianalyzer"
@@ -129,4 +130,31 @@ func TestNewRejectsBadConfig(t *testing.T) {
 	}
 	_, err := New(Config{APIKey: testKey})
 	assert.NoError(t, err)
+}
+
+// A valid answer padded past the limit is refused.
+func TestClassifyLimitsResponseSize(t *testing.T) {
+	ok := reply("end_turn", `{"risk":"low"}`)
+	for name, tc := range map[string]struct {
+		size    int
+		wantErr error
+	}{
+		"at the limit": {size: maxResponseBytes},
+		"over":         {size: maxResponseBytes + 1, wantErr: ErrRequest},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("content-type", "application/json")
+				_, _ = io.WriteString(w, ok+strings.Repeat(" ", tc.size-len(ok)))
+			})
+			l, err := c.Classify(context.Background(), "select 1")
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+				assert.Empty(t, l)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, aianalyzer.LevelLow, l)
+		})
+	}
 }
