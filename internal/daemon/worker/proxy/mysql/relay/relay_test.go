@@ -42,13 +42,29 @@ func errPacket(code uint16) []byte {
 
 func join(p ...[]byte) []byte { return bytes.Join(p, nil) }
 
-func run(t *testing.T, client, server []byte, fail bool) (*side, []string, error) {
+// failResults makes run use a sink that refuses only result records.
+type sinkState int
+
+const (
+	sinkUp sinkState = iota
+	sinkDown
+	sinkRefusesResults
+)
+
+func run(t *testing.T, client, server []byte, state sinkState) (*side, []string, error) {
 	t.Helper()
 	var got []string
+	fail, failResults := state == sinkDown, state == sinkRefusesResults
 	c := &side{Reader: bytes.NewReader(client)}
 	s := &session{
 		cfg: Config{SessionId: "s_1", ConnectionId: "sc_1", Audit: func(_ context.Context, r queryaudit.Record) error {
 			if fail {
+				return errors.New("sink is down")
+			}
+			if r.Outcome == queryaudit.OutcomeSent {
+				return nil
+			}
+			if failResults {
 				return errors.New("sink is down")
 			}
 			got = append(got, r.Command+" "+r.Verb+" "+r.Outcome+" "+r.ErrorCode)
@@ -84,7 +100,7 @@ func TestRun(t *testing.T) {
 		resultSet, eofPacket(5, statusMoreResults), resultSet, errPacket(3024),
 		ok(1),
 	)
-	c, got, err := run(t, client, server, false)
+	c, got, err := run(t, client, server, sinkUp)
 	require.NoError(t, err)
 	assert.Equal(t, server, c.out.Bytes(), "responses are passed on unchanged")
 	assert.Equal(t, []string{
@@ -97,24 +113,44 @@ func TestRun(t *testing.T) {
 	}, got)
 }
 
+// A connection opened while records cannot be written must not run anything.
+func TestRun_NothingRunsUnrecorded(t *testing.T) {
+	t.Parallel()
+	for name, command := range map[string][]byte{
+		"query":   cmd(0x03, "delete from t"),
+		"prepare": cmd(0x16, "delete from t"),
+		"execute": cmd(0x17, "\x07\x00\x00\x00\x00"),
+	} {
+		server := &side{Reader: bytes.NewReader(nil)}
+		s := &session{
+			cfg: Config{SessionId: "s_1", ConnectionId: "sc_1", Audit: func(context.Context, queryaudit.Record) error {
+				return errors.New("sink is down")
+			}},
+			client: &side{Reader: bytes.NewReader(command)}, server: server, statements: map[uint32]queryaudit.Record{},
+		}
+		assert.ErrorIs(t, s.run(context.Background()), ErrAudit, name)
+		assert.Empty(t, server.out.Bytes(), "the server received the %s", name)
+	}
+}
+
 func TestRun_FailsClosed(t *testing.T) {
 	t.Parallel()
-	c, _, err := run(t, cmd(0x03, "select 1"), ok(1), true)
+	c, _, err := run(t, cmd(0x03, "select 1"), ok(1), sinkRefusesResults)
 	assert.ErrorIs(t, err, ErrAudit)
 	assert.Empty(t, c.out.Bytes(), "no answer without a record")
 
-	_, got, err := run(t, cmd(0x03, "select 1"), pkt(1, 1), false)
+	_, got, err := run(t, cmd(0x03, "select 1"), pkt(1, 1), sinkUp)
 	assert.Error(t, err)
 	assert.Equal(t, []string{"query select error 2013"}, got)
 
-	c, got, err = run(t, cmd(0x03, "load data local infile 'x' into table t"), pkt(1, 0xfb, '/', 'x'), false)
+	c, got, err = run(t, cmd(0x03, "load data local infile 'x' into table t"), pkt(1, 0xfb, '/', 'x'), sinkUp)
 	assert.ErrorIs(t, err, ErrRefused)
 	assert.Empty(t, c.out.Bytes())
 	assert.Len(t, got, 1)
 
-	_, _, err = run(t, cmd(0x11, "root"), nil, false)
+	_, _, err = run(t, cmd(0x11, "root"), nil, sinkUp)
 	assert.Error(t, err, "change user")
-	_, _, err = run(t, pkt(1, 0x0e), nil, false)
+	_, _, err = run(t, pkt(1, 0x0e), nil, sinkUp)
 	assert.ErrorIs(t, err, ErrRefused)
 
 	assert.ErrorIs(t, Serve(context.Background(), nil, Config{}), ErrRefused)

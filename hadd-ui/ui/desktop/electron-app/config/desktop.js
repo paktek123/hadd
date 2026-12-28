@@ -19,12 +19,12 @@ const returnSemVerFromReleaseVersion = (releaseVersion) => {
 // Create config
 const createConfig = () => {
   const config = {
-    name: 'boundary',
-    productName: 'Boundary',
-    copyright: `Copyright © ${new Date().getFullYear()} HashiCorp, Inc.`,
+    name: 'hadd',
+    productName: 'hadd',
+    copyright: `Copyright © ${new Date().getFullYear()} HashiCorp, Inc., hadd contributors`,
     releaseVersion: process.env.RELEASE_VERSION,
     releaseCommit: process.env.RELEASE_COMMIT,
-    executableName: 'Boundary',
+    executableName: 'hadd',
     releaseVersionRaw: process.env.RELEASE_VERSION,
   };
 
@@ -38,7 +38,7 @@ const createConfig = () => {
     );
   }
 
-  if (isLinux()) config.executableName = 'boundary-desktop';
+  if (isLinux()) config.executableName = 'hadd-desktop';
   return config;
 };
 
