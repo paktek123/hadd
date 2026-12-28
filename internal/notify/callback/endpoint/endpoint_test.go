@@ -8,6 +8,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 	"github.com/paktek123/hadd/internal/notify/callback/decide"
 	"github.com/paktek123/hadd/internal/notify/callback/identity"
 	"github.com/paktek123/hadd/internal/notify/callback/slackcb"
+	"github.com/paktek123/hadd/internal/notify/callback/teamscb"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,6 +47,8 @@ type fixture struct {
 	records []decide.Record
 	shown   bool
 	now     time.Time
+	// unverified holds the reasons of requests that failed authentication.
+	unverified []string
 }
 
 func setup(t *testing.T) *fixture {
@@ -57,7 +61,8 @@ func setup(t *testing.T) *fixture {
 	require.NoError(t, err)
 	f.h, err = New(Config{
 		Name: "ops", Provider: identity.Slack, Verify: Slack(v), Users: users, PerSecond: 1, Burst: 100,
-		Shown: func(context.Context, string) bool { return f.shown },
+		Shown:   func(context.Context, string) bool { return f.shown },
+		Refused: func(_ context.Context, reason string) { f.unverified = append(f.unverified, reason) },
 		Decider: &decide.Decider{
 			Service: f.svc,
 			Actor: func(_ context.Context, u, _ string) (accessrequest.Actor, error) {
@@ -149,6 +154,8 @@ func TestRefusedBeforeAuthentication(t *testing.T) {
 	code, _ := f.serve(f.press("U0001", slackcb.ActionDeny, 7))
 	assert.Equal(t, http.StatusUnauthorized, code, "replay")
 	assert.Len(t, f.svc.denied, 1)
+	// Only requests that failed authentication are reported, by fixed reason.
+	assert.ElementsMatch(t, []string{UnverifiedSignature, UnverifiedReplay}, f.unverified)
 }
 
 func TestRateLimit(t *testing.T) {
@@ -166,4 +173,16 @@ func TestRateLimit(t *testing.T) {
 func TestNewRefusesMissingParts(t *testing.T) {
 	_, err := New(Config{}, nil)
 	require.ErrorIs(t, err, ErrConfig)
+}
+
+func TestUnverifiedReason(t *testing.T) {
+	for err, want := range map[error]string{
+		teamscb.ErrSignature:   UnverifiedSignature,
+		slackcb.ErrSignature:   UnverifiedSignature,
+		teamscb.ErrStale:       UnverifiedStale,
+		slackcb.ErrReplay:      UnverifiedReplay,
+		errors.New("anything"): UnverifiedOther,
+	} {
+		assert.Equal(t, want, unverifiedReason(err), err)
+	}
 }
