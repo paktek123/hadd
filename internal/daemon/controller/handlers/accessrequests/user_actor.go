@@ -33,11 +33,25 @@ type UserActorResolver struct {
 	Grants func(ctx context.Context, userId string, types []resource.Type, scopeId string) (perms.GrantTuples, error)
 }
 
-// Actor returns the user's authority over the request. It fails for an unknown
-// or inactive user, a reserved user id, an unknown request and any lookup or
-// grant parse failure.
-func (r *UserActorResolver) Actor(ctx context.Context, userId, requestId string) (accessrequest.Actor, error) {
-	none := accessrequest.Actor{}
+// userAuthority is what a user may do, for the scope of one request.
+type userAuthority struct {
+	scopeId, parentScopeId string
+	acl                    perms.ACL
+}
+
+// may reports whether the user holds the explicit grant for act on access
+// requests in the scope. Wildcard grants never cover access requests.
+func (a userAuthority) may(userId string, act action.Type) bool {
+	return a.acl.Allowed(perms.Resource{
+		ScopeId:       a.scopeId,
+		ParentScopeId: a.parentScopeId,
+		Id:            anyRequestId,
+		Type:          resource.AccessRequest,
+	}, act, userId).Authorized
+}
+
+func (r *UserActorResolver) authority(ctx context.Context, userId, requestId string) (userAuthority, error) {
+	none := userAuthority{}
 	if r == nil || r.Request == nil || r.ActiveUser == nil || r.ParentScope == nil || r.Grants == nil {
 		return none, errUnauthenticated
 	}
@@ -70,18 +84,34 @@ func (r *UserActorResolver) Actor(ctx context.Context, userId, requestId string)
 		}
 		grants = append(grants, g)
 	}
-	acl := perms.NewACL(grants...)
+	return userAuthority{scopeId: req.ScopeId, parentScopeId: parentScopeId, acl: perms.NewACL(grants...)}, nil
+}
+
+// Actor returns the user's authority over the request. It fails for an unknown
+// or inactive user, a reserved user id, an unknown request and any lookup or
+// grant parse failure.
+func (r *UserActorResolver) Actor(ctx context.Context, userId, requestId string) (accessrequest.Actor, error) {
+	a, err := r.authority(ctx, userId, requestId)
+	if err != nil {
+		return accessrequest.Actor{}, err
+	}
 	return accessrequest.Actor{
-		Id: userId,
-		CanApprove: acl.Allowed(perms.Resource{
-			ScopeId:       req.ScopeId,
-			ParentScopeId: parentScopeId,
-			Id:            anyRequestId,
-			Type:          resource.AccessRequest,
-		}, action.Approve, userId).Authorized,
-		Grants: heldGrantStrings(acl, req.ScopeId),
+		Id:         userId,
+		CanApprove: a.may(userId, action.Approve),
+		Grants:     heldGrantStrings(a.acl, a.scopeId),
 		Covers: func(grant string) bool {
-			return coversGrant(ctx, acl, userId, req.ScopeId, parentScopeId, grant)
+			return coversGrant(ctx, a.acl, userId, a.scopeId, a.parentScopeId, grant)
 		},
 	}, nil
+}
+
+// Allowed reports whether the user holds the explicit grant for act, which
+// must be approve or deny, on access requests at the request's scope. It reads
+// the grants again at the time of the call, and every failure returns false.
+func (r *UserActorResolver) Allowed(ctx context.Context, userId, requestId string, act action.Type) bool {
+	if act != action.Approve && act != action.Deny {
+		return false
+	}
+	a, err := r.authority(ctx, userId, requestId)
+	return err == nil && a.may(userId, act)
 }

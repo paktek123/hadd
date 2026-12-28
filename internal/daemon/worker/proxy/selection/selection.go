@@ -85,6 +85,11 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.KubernetesHandlerName, "kubernetes"
+	case pc.MessageIs(&services.HttpSessionInput{}):
+		if pc.UnmarshalTo(&services.HttpSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.HttpHandlerName, "http"
 	default:
 		return "", ErrUnknownInput
 	}

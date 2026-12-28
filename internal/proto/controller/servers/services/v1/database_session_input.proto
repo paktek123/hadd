@@ -1,0 +1,47 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// DatabaseSessionInput is the argument of the postgres and mysql worker
+// handlers, carried in the protocol_context of the session authorization
+// (docs/rfc/database-targets.md). Every field is non-secret except
+// injected_credential. Nothing sends this message yet.
+message DatabaseSessionInput {
+  // session_id is the id of the authorized session.
+  string session_id = 10;
+  // connection_id is the id of the authorized connection; the worker refuses
+  // the session when it does not match the connection being proxied.
+  string connection_id = 20;
+  // target_id is the id of the target.
+  string target_id = 30;
+  // protocol is "postgres" or "mysql". A handler refuses the other one.
+  string protocol = 40;
+  // upstream_address is the resolved host:port of the database server.
+  string upstream_address = 50;
+  // upstream_server_name is the name the server certificate must be valid for.
+  // It is required.
+  string upstream_server_name = 60;
+  // upstream_ca_pem is the PEM CA bundle that verifies the server. It is
+  // required: system roots are never used.
+  string upstream_ca_pem = 70;
+  // expiration is when the session authorization ends. It is required.
+  google.protobuf.Timestamp expiration = 80;
+  // injected_credential is a DatabaseInjectedCredential encrypted to the
+  // assigned worker. It is required, and never logged or echoed in errors.
+  bytes injected_credential = 90; // @gotags: `class:"secret"`
+}
+
+// DatabaseInjectedCredential is the plaintext of
+// DatabaseSessionInput.injected_credential. It is only decrypted inside the
+// worker and must never be logged.
+message DatabaseInjectedCredential {
+  string username = 10; // @gotags: `class:"secret"`
+  string password = 20; // @gotags: `class:"secret"`
+}
