@@ -89,9 +89,9 @@
             as |S|
           >
             <S.Options>
-              {{#each this.sortOptions as |option|}}
-                <option value={{option.value}} selected={{option.isSelected}}>
-                  {{option.name}}
+              {{#each this.sortOptions as |sort|}}
+                <option value={{sort.value}} selected={{sort.isSelected}}>
+                  {{sort.name}}
                 </option>
               {{/each}}
             </S.Options>
