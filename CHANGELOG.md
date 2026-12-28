@@ -185,6 +185,16 @@ fork, which is independent of HashiCorp.
 * runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
 * guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
 * fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
+* web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
+* feat: searching the target list of the desktop client for an alias finds the target. Refs #671.
+* web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
+* Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
+* web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
+* ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
+* ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
 * `hadd connect ssh` works when the temporary directory path has a space.
 
 ## 0.22.5 (2026/12/26)

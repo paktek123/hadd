@@ -65,6 +65,8 @@ export const TABLE_ACTIVE_SESSIONS = (id) =>
   `tbody [data-test-targets-table-row="${id}"] .hds-table__td:nth-child(3) a`;
 export const TABLE_TARGETS_ROW = (id) =>
   `tbody [data-test-targets-table-row="${id}"]`;
+export const TABLE_ALIASES = (id) =>
+  `tbody [data-test-target-aliases="${id}"]`;
 export const TABLE_SESSIONS_ID = (id) =>
   `tbody [data-test-sessions-table-row="${id}"] .hds-table__td:first-child`;
 export const TABLE_SESSIONS_STATUS = (id) =>
