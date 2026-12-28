@@ -266,6 +266,7 @@ fork, which is independent of HashiCorp.
 * Test helper: `WorkerRPCInterval` now applies to a test worker that is given its own config, so `TestIPv6Listener` no longer depends on which controller a 10 second report lands on (#1132).
 * A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
 * fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
+* Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
 
 ## 0.22.5 (2026/12/26)
 
