@@ -33,6 +33,7 @@ jobs:
   fuzz-grants-parse:
     name: Fuzz grants.Parse
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Determine Go version
@@ -47,7 +48,9 @@ jobs:
           go-version: "${{ steps.get-go-version.outputs.go-version }}"
           cache: false
       - shell: bash
-        run: go test ./internal/perms -fuzz=FuzzParse -fuzztime=30s
+        # A count, not a duration: with a duration, Go sometimes fails a clean
+        # run with "context deadline exceeded". This is about 30 seconds.
+        run: go test ./internal/perms -fuzz=FuzzParse -fuzztime=150000x
       - name: Upload fuzz failure seed corpus as run artifact
         if: failure()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

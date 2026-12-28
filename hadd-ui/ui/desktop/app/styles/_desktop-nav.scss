@@ -1,0 +1,44 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// The project navigation row (#670). Only theme tokens are used for color, so
+// both themes work.
+
+.hadd-desktop-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hadd-desktop-nav {
+  border-bottom: 1px solid var(--token-color-border-primary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem 3rem;
+
+  a {
+    align-items: center;
+    border-radius: var(--token-border-radius-medium);
+    color: var(--token-color-foreground-primary);
+    display: inline-flex;
+    gap: 0.375rem;
+    padding: 0.375rem 0.625rem;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--token-color-surface-interactive-hover);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--token-focus-ring-action-box-shadow);
+      outline: 3px solid transparent;
+    }
+
+    &.active {
+      background: var(--token-color-surface-action);
+      font-weight: var(--token-typography-font-weight-semibold);
+    }
+  }
+}

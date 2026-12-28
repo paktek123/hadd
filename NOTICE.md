@@ -27,14 +27,15 @@ files in:
 - `internal/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/dbinput`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
 - `internal/daemon/worker/proxy/httpproxy/handler`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
-- `internal/host/ocicompute`
-- `internal/host/alicloudecs`
+- `internal/host/ocicompute` and `plugins/boundary/mains/oci`
+- `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
