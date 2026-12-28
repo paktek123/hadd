@@ -23,7 +23,8 @@ var valueConstraints = []struct{ name, problem string }{
 	{"wt_target_alias_tld_not_only_numeric", "cannot end in a label made only of numbers"},
 	{"wt_target_alias_too_long", "is too long"},
 	{"wt_alias_too_short", "is too short"},
-	{"wt_alias_no_suround_spaces", "cannot start or end with a space"},
+	// The constraint name is spelled this way in the schema
+	{"wt_alias_no_suround_spaces", "cannot start or end with a space"}, //nolint:misspell
 }
 
 // invalidValueError returns the error to report when err shows that value broke
