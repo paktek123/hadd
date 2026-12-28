@@ -10,6 +10,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/accessrequest"
 	"github.com/paktek123/hadd/internal/perms"
+	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
 	"github.com/stretchr/testify/require"
 )
@@ -83,4 +84,28 @@ func TestUserActorResolverRefuses(t *testing.T) {
 		_, err := userResolver("ids=*;type=access-request;actions=approve").Actor(ctx, id, "ar_1")
 		require.ErrorIs(t, err, errUnauthenticated, id)
 	}
+}
+
+func TestUserActorResolverAllowed(t *testing.T) {
+	ctx := context.Background()
+	const uid, rid = "u_1234567890", "ar_1"
+	for grant, want := range map[string]map[action.Type]bool{
+		"ids=*;type=access-request;actions=approve":      {action.Approve: true},
+		"ids=*;type=access-request;actions=deny":         {action.Deny: true},
+		"ids=*;type=access-request;actions=approve,deny": {action.Approve: true, action.Deny: true},
+		"ids=*;type=*;actions=*":                         {},
+		"ids=ttcp_1234567890;actions=authorize-session":  {},
+	} {
+		r := userResolver(grant)
+		for _, act := range []action.Type{action.Approve, action.Deny} {
+			require.Equal(t, want[act], r.Allowed(ctx, uid, rid, act), "%s %s", grant, act)
+		}
+		require.False(t, r.Allowed(ctx, uid, rid, action.Read), grant)
+	}
+
+	r := userResolver("ids=*;type=access-request;actions=approve,deny")
+	require.False(t, r.Allowed(ctx, "u_recovery", rid, action.Deny))
+	r.ActiveUser = func(context.Context, string) (bool, error) { return false, nil }
+	require.False(t, r.Allowed(ctx, uid, rid, action.Deny))
+	require.False(t, (*UserActorResolver)(nil).Allowed(ctx, uid, rid, action.Deny))
 }
