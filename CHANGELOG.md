@@ -214,6 +214,7 @@ fork, which is independent of HashiCorp.
 * feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
 * ui: the navigation home link shows the hadd mark. Refs #670.
 * web UI: view and reinitialize the worker certificate authority (#1020).
+* access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
 
 ## 0.22.5 (2026/12/26)
 
