@@ -74,6 +74,14 @@ func TestHandler(t *testing.T) {
 	id, err := methods.CreateAuthMethod(ctx, org.PublicId, "corp", "https://hadd.example.com",
 		metadata.IdP{EntityId: issuer, SSOURL: issuer + "/sso", Certificates: []*x509.Certificate{cert}})
 	require.NoError(t, err)
+	setState := func(state string) {
+		_, err := rw.Exec(ctx, `update auth_saml_method set state = ? where public_id = ?`, []any{state, id})
+		require.NoError(t, err)
+	}
+	// A new method is inactive.
+	_, err = h.Begin(ctx, id, "192.0.2.7")
+	assert.ErrorIs(t, err, samllogin.ErrRefused)
+	setState("active-public")
 	m, err := methods.LookupAuthMethod(ctx, id)
 	require.NoError(t, err)
 	sp := samllogin.ServiceProvider(m)
@@ -171,7 +179,14 @@ func TestHandler(t *testing.T) {
 	_, err = h.Poll(ctx, id, beginValue)
 	assert.Error(t, err, "the value in the link cannot collect the token")
 
+	setState("inactive")
+	assert.Equal(t, http.StatusUnauthorized, post("confirm", browserOrigin, cookie, confirm).Code, "deactivated before confirming")
+	setState("active-public")
 	require.Equal(t, http.StatusOK, post("confirm", browserOrigin, cookie, confirm).Code)
+	setState("inactive")
+	_, err = h.Poll(ctx, id, started.PollToken)
+	assert.ErrorIs(t, err, samllogin.ErrRefused, "deactivated before the token was collected")
+	setState("active-public")
 	at, err = h.Poll(ctx, id, started.PollToken)
 	require.NoError(t, err)
 	require.NotNil(t, at)
