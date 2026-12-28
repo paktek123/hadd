@@ -229,6 +229,7 @@ fork, which is independent of HashiCorp.
 * web UI: create a controller-led worker and copy its activation token (#1044).
 * docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
 * access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
+* docs: the README says that the web UI in release binaries and signed checksums start with the next release.
 
 ## 0.22.5 (2026/12/26)
 
