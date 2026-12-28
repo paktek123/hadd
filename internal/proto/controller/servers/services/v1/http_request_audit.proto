@@ -1,0 +1,22 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// HttpRequestAudit is the details of the audit event of one request of an http
+// target session (docs/rfc/http-target.md). It holds no header, body, query
+// value, host or path segment after the first, so every field is public.
+message HttpRequestAudit {
+  string session_id = 10; // @gotags: `class:"public"`
+  string connection_id = 20; // @gotags: `class:"public"`
+  string method = 30; // @gotags: `class:"public"`
+  // path_prefix is "/" and the first segment of the path.
+  string path_prefix = 40; // @gotags: `class:"public"`
+  int32 status = 50; // @gotags: `class:"public"`
+  int64 request_bytes = 60; // @gotags: `class:"public"`
+  int64 response_bytes = 70; // @gotags: `class:"public"`
+}

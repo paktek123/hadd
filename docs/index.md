@@ -37,6 +37,7 @@ to contribute.
 | Runbooks | [Runbooks](runbooks.md) |
 | Kubernetes targets | [Kubernetes targets](kubernetes-targets.md) |
 | Target aliases | [Target aliases](target-aliases.md) |
+| OCI and Alibaba Cloud host catalogs | [OCI and Alibaba Cloud host catalogs](oci-and-alicloud-host-plugins.md) |
 | Connect to ClickHouse | [hadd connect clickhouse](connect-clickhouse.md) |
 | Connect to SQL Server | [hadd connect mssql](connect-mssql.md) |
 | Notifier configuration | [Notifier](notifier.md) |
