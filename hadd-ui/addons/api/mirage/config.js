@@ -525,6 +525,38 @@ function routes() {
   this.del('/targets/:id');
   this.post('/targets/:idMethod', targetHandler);
 
+  // access request
+
+  this.get(
+    '/access-requests',
+    ({ accessRequests }, { queryParams: { scope_id: scopeId } }) => {
+      return accessRequests.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/access-requests/:id');
+  this.post('/access-requests', function ({ accessRequests }) {
+    const attrs = this.normalizedRequestAttrs();
+    return accessRequests.create({
+      ...attrs,
+      scope: { id: attrs.scopeId, type: 'project' },
+      state: 'pending',
+      version: 1,
+    });
+  });
+  this.post(
+    '/access-requests/:idMethod',
+    function ({ accessRequests }, { params: { idMethod } }) {
+      const [id, method] = idMethod.split(':');
+      const state = {
+        approve: 'approved',
+        deny: 'denied',
+        cancel: 'cancelled',
+        revoke: 'revoked',
+      }[method];
+      return accessRequests.find(id).update({ state });
+    },
+  );
+
   // worker certificate authority
 
   this.get('/workers:read-certificate-authority', () => ({
@@ -602,6 +634,12 @@ function routes() {
 
   // auth-tokens
 
+  this.get(
+    '/auth-tokens',
+    ({ authTokens }, { queryParams: { scope_id: scopeId } }) => {
+      return authTokens.where((item) => item.scope?.id === scopeId);
+    },
+  );
   this.get('/auth-tokens/:id', function () {
     // Set to 401 or 404 to simulate token invalidation, which will
     // cause the session to fail restoration and logout the user.
