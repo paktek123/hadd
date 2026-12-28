@@ -213,6 +213,11 @@ fork, which is independent of HashiCorp.
 * Add the message that will carry a database session to the worker, and its checks. Nothing sends it yet.
 * feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
 * ui: the navigation home link shows the hadd mark. Refs #670.
+* web UI: view and reinitialize the worker certificate authority (#1020).
+* access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
+* web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
+* Add the writer of database query audit events, which refuses when audit events are disabled unless unaudited sessions are allowed. Nothing uses it yet.
+* The README has a sponsor button.
 * docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
 
 ## 0.22.5 (2026/12/26)

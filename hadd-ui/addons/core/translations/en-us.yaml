@@ -16,6 +16,7 @@ cluster-url:
   connected-to: Connected to
 titles:
   home: Home
+  main-navigation: Main navigation
   iam: IAM
   new: New
   details: Details
