@@ -1075,14 +1075,6 @@ billing:
     none: No data for these months
     forbidden: You cannot view monthly active users
 
-controller-led-worker:
-  title: New controller-led worker
-  description: The controller creates an activation token that you put in the worker's configuration file.
-  done: Back to workers
-  token:
-    title: Copy the activation token now
-    description: It is shown only once. Set it as controller_generated_activation_token in the worker stanza of the worker's configuration file, then start the worker.
-
 credential:
   title: Credential
   title_plural: Credentials
@@ -1432,3 +1424,11 @@ alias:
     alias:
       label: Aliases
       help: You can create aliases for this target that will make it easier to reach. Users must have access to this project to use aliases.
+
+controller-led-worker:
+  title: New controller-led worker
+  description: The controller creates an activation token that you put in the worker's configuration file.
+  done: Back to workers
+  token:
+    title: Copy the activation token now
+    description: It is shown only once. Set it as controller_generated_activation_token in the worker stanza of the worker's configuration file, then start the worker.
