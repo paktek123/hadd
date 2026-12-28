@@ -252,7 +252,10 @@ func TestClient(t *testing.T) {
 	for _, url := range []string{"http://iaas.eu-frankfurt-1.oraclecloud.com/", "https://example.com/", "https://oraclecloud.com.example.com/"} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
 		require.NoError(t, err)
-		_, err = newGuard().Do(req)
+		res, err := newGuard().Do(req)
+		if res != nil {
+			res.Body.Close()
+		}
 		assert.ErrorContains(t, err, "outside OCI", url)
 	}
 }

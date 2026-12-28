@@ -25,8 +25,7 @@ const stsEndpoint = "sts.aliyuncs.com"
 var transport = http.DefaultTransport
 
 // guard refuses any request that is not HTTPS to Alibaba Cloud, whatever the
-// SDK resolved, and ends requests with the plugin call. Redirects pass through
-// it too.
+// SDK resolved, refuses redirects and ends requests with the plugin call.
 type guard struct {
 	ctx  context.Context
 	next http.RoundTripper
@@ -34,10 +33,17 @@ type guard struct {
 
 func (g guard) RoundTrip(r *http.Request) (*http.Response, error) {
 	host := r.URL.Hostname()
-	if r.URL.Scheme != "https" || !(strings.HasSuffix(host, ".aliyuncs.com") || strings.HasSuffix(host, ".aliyuncs.com.cn")) {
+	inside := strings.HasSuffix(host, ".aliyuncs.com") || strings.HasSuffix(host, ".aliyuncs.com.cn")
+	if r.URL.Scheme != "https" || !inside {
 		return nil, errors.New("refused a request outside Alibaba Cloud")
 	}
-	return g.next.RoundTrip(r.WithContext(g.ctx))
+	res, err := g.next.RoundTrip(r.WithContext(g.ctx))
+	if err == nil && res.StatusCode >= 300 && res.StatusCode < 400 {
+		// The SDK's client would follow it.
+		res.Body.Close()
+		return nil, errors.New("refused a redirect")
+	}
+	return res, err
 }
 
 // config gives the SDK the guard. The SDK's own default is plain HTTP, and it

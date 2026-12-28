@@ -200,9 +200,25 @@ func TestClient(t *testing.T) {
 	for _, url := range []string{"http://ecs.aliyuncs.com/", "https://example.com/", "https://aliyuncs.com.example.com/"} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
 		require.NoError(t, err)
-		_, err = config(t.Context()).Transport.RoundTrip(req)
+		res, err := config(t.Context()).Transport.RoundTrip(req)
+		if res != nil {
+			res.Body.Close()
+		}
 		assert.ErrorContains(t, err, "outside Alibaba Cloud", url)
 	}
+
+	old := transport
+	t.Cleanup(func() { transport = old })
+	transport = roundTrip(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusFound, Body: http.NoBody}, nil
+	})
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://ecs.aliyuncs.com/", nil)
+	require.NoError(t, err)
+	res, err := config(t.Context()).Transport.RoundTrip(req)
+	if res != nil {
+		res.Body.Close()
+	}
+	assert.ErrorContains(t, err, "refused a redirect")
 
 	s.roleArn = ""
 	api, err := newClient(t.Context(), s)

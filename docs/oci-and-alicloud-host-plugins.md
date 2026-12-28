@@ -304,4 +304,7 @@ have no default.
   attachments fails as `too many ... to list`.
 * An instance with no address is left out. Hosts have no port: set the default
   port on the target.
+* The `oci` plugin sends requests only to `oraclecloud.com`,
+  `oraclegovcloud.com`, `oraclegovcloud.uk` and `oraclecloud.eu`. A region in
+  any other realm fails at the first sync.
 * Keys are not rotated by the plugins.
