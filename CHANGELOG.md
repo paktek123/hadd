@@ -207,6 +207,7 @@ fork, which is independent of HashiCorp.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
 * Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
 * docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
+* Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
 
 ## 0.22.5 (2026/12/26)
 
