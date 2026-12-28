@@ -208,6 +208,7 @@ fork, which is independent of HashiCorp.
 * Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
 * docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
 * Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
+* notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
 
 ## 0.22.5 (2026/12/26)
 
