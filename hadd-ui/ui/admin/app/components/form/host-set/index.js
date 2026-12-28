@@ -17,6 +17,7 @@ const modelCompositeTypeToComponent = {
   gcp: gcpFormComponent,
   oci: cloudFormComponent,
   alicloud: cloudFormComponent,
+  kubernetes: cloudFormComponent,
   static: staticFormComponent,
 };
 

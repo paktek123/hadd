@@ -81,6 +81,22 @@
     {{/each}}
   </Hds::Form::Fieldset>
 
+  {{#if (eq @model.compositeType 'kubernetes')}}
+    <Hds::Form::Fieldset class='container-inputs__margin-bottom' as |F|>
+      <F.Legend>{{t 'form.dns_names.label'}}</F.Legend>
+      <F.HelperText>{{t 'form.dns_names.help'}} </F.HelperText>
+      {{#each @model.dns_names as |dns_name|}}
+        <F.Control>
+          <Hds::Form::TextInput::Base
+            @value={{dns_name}}
+            disabled={{true}}
+            @width='unset'
+          />
+        </F.Control>
+      {{/each}}
+    </Hds::Form::Fieldset>
+  {{/if}}
+
   {{#if (can 'save model' @model)}}
     <form.actions
       @enableEditText={{t 'actions.edit-form'}}
