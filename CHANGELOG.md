@@ -201,6 +201,7 @@ fork, which is independent of HashiCorp.
 * web UI: a monthly active users page in the global scope (#1019).
 * ui: the desktop client is named hadd with its own icons, bundles a checksum-verified hadd CLI, and no longer downloads or offers upstream software. Refs #670.
 * web UI: list, rotate and destroy scope encryption keys (#1024).
+* host catalogs: groundwork for an Alibaba Cloud ECS host plugin (`internal/host/alicloudecs`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/alibabacloud-go/ecs-20140526/v7` dependency (Refs #871, #983).
 
 ## 0.22.5 (2026/12/26)
 
