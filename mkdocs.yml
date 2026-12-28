@@ -50,6 +50,7 @@ nav:
       - Access requests: access-requests.md
       - Runbooks: runbooks.md
       - Target aliases: target-aliases.md
+      - OCI and Alibaba Cloud host catalogs: oci-and-alicloud-host-plugins.md
       - Connect to ClickHouse: connect-clickhouse.md
       - Connect to SQL Server: connect-mssql.md
   - Controller configuration:

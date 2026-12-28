@@ -151,10 +151,8 @@ module('Acceptance | targets | read', function (hooks) {
 
     await visit(urls.projectScope);
 
-    assert.dom(commonSelectors.TABLE_RESOURCE_LINK(urls.tcpTarget)).isVisible();
-    assert
-      .dom(commonSelectors.TABLE_RESOURCE_LINK(urls.sshTarget))
-      .doesNotExist();
+    assert.dom(commonSelectors.HREF(urls.tcpTarget)).isVisible();
+    assert.dom(commonSelectors.HREF(urls.sshTarget)).doesNotExist();
   });
 
   test('cannot navigate to a tcp target form without proper authorization', async function (assert) {
@@ -173,10 +171,8 @@ module('Acceptance | targets | read', function (hooks) {
 
     await visit(urls.projectScope);
 
-    assert.dom(commonSelectors.TABLE_RESOURCE_LINK(urls.sshTarget)).isVisible();
-    assert
-      .dom(commonSelectors.TABLE_RESOURCE_LINK(urls.tcpTarget))
-      .doesNotExist();
+    assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
+    assert.dom(commonSelectors.HREF(urls.tcpTarget)).doesNotExist();
   });
 
   test('visiting an unknown target displays 404 message', async function (assert) {
@@ -380,10 +376,8 @@ module('Acceptance | targets | read', function (hooks) {
 
     await visit(urls.projectScope);
 
-    assert.dom(commonSelectors.TABLE_RESOURCE_LINK(urls.tcpTarget)).isVisible();
-    assert
-      .dom(commonSelectors.TABLE_RESOURCE_LINK(urls.rdpTarget))
-      .doesNotExist();
+    assert.dom(commonSelectors.HREF(urls.tcpTarget)).isVisible();
+    assert.dom(commonSelectors.HREF(urls.rdpTarget)).doesNotExist();
   });
 
   test('visiting rdp target', async function (assert) {
