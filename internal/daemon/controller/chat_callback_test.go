@@ -81,6 +81,18 @@ func TestChatCallbackDecides(t *testing.T) {
 		assert.Empty(t, chat.handlers, name)
 	}
 
+	// Without audit events a decision would leave no record.
+	off := event.TestEventerConfig(t, t.Name())
+	off.EventerConfig.AuditEnabled = false
+	offEventer, err := event.NewEventer(testLogger(t, lock), lock, t.Name(), off.EventerConfig)
+	require.NoError(t, err)
+	offCtx, err := event.NewEventerContext(ctx, offEventer)
+	require.NoError(t, err)
+	unaudited := &chatCallbacks{configs: []config.ChatCallback{cfg}, iamRepoFn: iamRepoFn}
+	refused, _ := buildAccessRequestServer(offCtx, rw, testKms, ar, notifiers, unaudited)
+	assert.Nil(t, refused)
+	assert.Empty(t, unaudited.handlers)
+
 	chat := &chatCallbacks{configs: []config.ChatCallback{cfg}, iamRepoFn: iamRepoFn}
 	srv, sweeper := buildAccessRequestServer(ctx, rw, testKms, ar, notifiers, chat)
 	require.NotNil(t, srv)

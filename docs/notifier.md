@@ -206,6 +206,10 @@ What to expect:
   CLI or API. Denying has no such limit.
 - A request for more than 20 targets, or one that cannot be listed by target id,
   cannot be approved from chat.
+- Audit events must be enabled (`events { audit_enabled = true ... }`). With
+  them off, a callback is refused: the access request API is not registered.
+- A request that fails authentication (bad signature, stale, replayed or
+  malformed) writes a system event with the callback name and a fixed reason.
 - A secret that cannot be read, or a token that is not valid, leaves the access
   request API unregistered and writes a fixed-reason system event.
 - Each callback accepts 5 requests a second (burst 20), counted before

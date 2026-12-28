@@ -4,8 +4,8 @@
 // Package sender selects a notify.Notifier (generic webhook, Slack or Teams)
 // from a plain typed configuration struct. It lives in a subpackage of
 // internal/notify because the slack and teams packages import notify, so
-// notify itself cannot import them. It is pure Go and is not wired to any
-// runtime path or configuration key.
+// notify itself cannot import them. The controller builds the notifier blocks
+// of its configuration with it.
 package sender
 
 import (

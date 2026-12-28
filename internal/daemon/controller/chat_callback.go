@@ -16,6 +16,7 @@ import (
 	accessrequestshandler "github.com/paktek123/hadd/internal/daemon/controller/handlers/accessrequests"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/notify/callback/decide"
 	"github.com/paktek123/hadd/internal/notify/callback/endpoint"
 	"github.com/paktek123/hadd/internal/notify/callback/identity"
@@ -66,6 +67,16 @@ func (s *shownRequests) has(_ context.Context, id string) bool {
 	return s.ids[id]
 }
 
+// auditEnabled reports whether an audit event written with ctx is kept. It
+// picks the eventer as event.WriteAudit does.
+func auditEnabled(ctx context.Context) bool {
+	e, ok := event.EventerFromContext(ctx)
+	if !ok {
+		e = event.SysEventer()
+	}
+	return e.AuditEnabled()
+}
+
 // chatCallbacks builds the handlers of the configured chat_callback blocks.
 type chatCallbacks struct {
 	configs   []config.ChatCallback
@@ -95,6 +106,12 @@ func (c *chatCallbacks) build(ctx context.Context, rw *db.Db, repo accessrequest
 		return errors.New(ctx, errors.InvalidParameter, op, "chat callback could not be built")
 	}
 	if c.iamRepoFn == nil || rw == nil || repo == nil || svc == nil || resolve == nil {
+		return fail()
+	}
+	// A chat decision must leave a record, and writing one succeeds silently
+	// while audit events are off.
+	if !auditEnabled(ctx) {
+		event.WriteSysEvent(ctx, op, "chat callback refused", "reason", "audit events are not enabled")
 		return fail()
 	}
 	resolver := &accessrequestshandler.UserActorResolver{
@@ -127,6 +144,9 @@ func (c *chatCallbacks) build(ctx context.Context, rw *db.Db, repo accessrequest
 		Actor:   resolver.Actor,
 		Allowed: resolver.Allowed,
 		Audit: func(ctx context.Context, r decide.Record) error {
+			if !auditEnabled(ctx) {
+				return errors.New(ctx, errors.InvalidParameter, op, "audit events are not enabled")
+			}
 			// Ids and fixed words only.
 			return writeFeatureAudit(ctx, op, fmt.Sprintf(
 				"access-request chat-callback callback=%s provider=%s request=%s user=%s decision=%s outcome=%s reason=%s",
@@ -155,6 +175,9 @@ func (c *chatCallbacks) build(ctx context.Context, rw *db.Db, repo accessrequest
 		h, err := endpoint.New(endpoint.Config{
 			Name: cfg.Name, Provider: cfg.Provider, Verify: endpoint.Teams(verifier), Users: users,
 			Decider: decider, Shown: shown.has,
+			Refused: func(ctx context.Context, reason string) {
+				event.WriteSysEvent(ctx, op, "chat callback request refused", "callback", cfg.Name, "reason", reason)
+			},
 			PerSecond: chatCallbackPerSecond, Burst: chatCallbackBurst,
 		}, nil)
 		if err != nil {

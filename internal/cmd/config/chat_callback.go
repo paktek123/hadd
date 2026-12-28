@@ -96,7 +96,7 @@ func parseChatCallbacks(root *ast.ObjectList, notifiers []sender.Destination) ([
 
 		c.SecretRef, _ = stringKey(obj, "secret")
 		path, isFile := strings.CutPrefix(c.SecretRef, "file://")
-		if !chatEnvName.MatchString(c.SecretRef) && !(isFile && filepath.IsAbs(path)) {
+		if !chatEnvName.MatchString(c.SecretRef) && (!isFile || !filepath.IsAbs(path)) {
 			return fail("secret must be an env:// or absolute file:// reference")
 		}
 

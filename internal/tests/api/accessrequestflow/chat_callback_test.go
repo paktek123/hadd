@@ -22,7 +22,7 @@ import (
 func TestChatCallbackIsServedOnlyWhenConfigured(t *testing.T) {
 	t.Setenv("CHAT_FLOW_TOKEN", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 	t.Setenv("CHAT_FLOW_WEBHOOK", "0123456789abcdef0123456789abcdef")
-	conf, err := config.DevController()
+	conf, err := config.DevController(config.WithAuditEventsEnabled(true))
 	require.NoError(t, err)
 	conf.AccessRequests = &config.AccessRequestsConfig{Enabled: true, MaxTTL: time.Hour}
 	conf.Notifiers = []sender.Destination{{Name: "reviewers", Type: sender.TypeTeams, URL: "https://teams.example.com/hook", SecretRef: "env://CHAT_FLOW_WEBHOOK"}}
