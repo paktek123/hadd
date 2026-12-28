@@ -262,6 +262,7 @@ fork, which is independent of HashiCorp.
 * security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
 * Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
 * feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
+* The AI analyzer refuses a model response over 1 MiB.
 
 ## 0.22.5 (2026/12/26)
 
