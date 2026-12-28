@@ -43,6 +43,13 @@
       @route='scopes.scope.scopes'
     />
 
+    {{! The server does not report this action, so it is always listed }}
+    <Nav.Link
+      @icon='certificate'
+      @text={{t 'resources.certificate-authority.title'}}
+      @route='scopes.scope.certificate-authority'
+    />
+
     {{#if (can 'navigate scope' @model collection='session-recordings')}}
       <Nav.Link
         @icon='film'
@@ -66,6 +73,13 @@
         @route='scopes.scope.policies'
       />
     {{/if}}
+
+    {{! The server does not report this collection, so it is always listed }}
+    <Nav.Link
+      @icon='bar-chart'
+      @text={{t 'resources.billing.title'}}
+      @route='scopes.scope.billing'
+    />
 
     {{#if (can 'navigate scope' @model collection='aliases')}}
       <Nav.Link
@@ -179,6 +193,17 @@
       }}</Nav.Title>
   {{/if}}
 
+  {{! Auth tokens are available only for org/global scopes }}
+  {{#unless @model.isProject}}
+    {{#if (can 'navigate model' @model collection='auth-tokens')}}
+      <Nav.Link
+        @icon='token'
+        @text={{t 'resources.auth-token.title_plural'}}
+        @route='scopes.scope.auth-tokens'
+      />
+    {{/if}}
+  {{/unless}}
+
   {{! Users are available only for org/global scopes }}
   {{#unless @model.isProject}}
     {{#if (can 'navigate model' @model collection='users')}}
@@ -189,6 +214,13 @@
       />
     {{/if}}
   {{/unless}}
+
+  {{! The server does not report this collection, so it is always listed }}
+  <Nav.Link
+    @icon='file-text'
+    @text={{t 'resources.runbook.title_plural'}}
+    @route='scopes.scope.runbooks'
+  />
 
   {{! Groups and roles are available for all scopes }}
   {{#if (can 'navigate model' @model collection='groups')}}
@@ -248,6 +280,14 @@
       @icon='settings'
       @text={{t 'resources.project.messages.settings.title'}}
       @route='scopes.scope.edit'
+    />
+  {{/if}}
+
+  {{#if (includes 'list-keys' @model.authorized_actions)}}
+    <Nav.Link
+      @icon='key'
+      @text={{t 'resources.scope-key.title_plural'}}
+      @route='scopes.scope.keys'
     />
   {{/if}}
 </Hds::SideNav::Portal>
