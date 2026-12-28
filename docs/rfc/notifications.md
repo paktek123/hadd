@@ -2,8 +2,9 @@
 
 Status: Draft, revised after an independent security review; the revision awaits review
 Tracking: epic #90, issue #935
-Implemented by: nothing yet. No endpoint, option or button exists or may be
-accepted until the enforcing code exists (see Rollout slicing).
+Implemented by: rollout steps 1 to 5 for Microsoft Teams (see
+[../notifier.md](../notifier.md)). Slack buttons do not exist yet, so a Slack
+callback is refused.
 
 ## Summary
 

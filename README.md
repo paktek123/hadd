@@ -36,7 +36,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
-  | Notifications for access requests (webhook, Slack, Teams, email) | [docs/notifier.md](docs/notifier.md) |
+  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
@@ -52,7 +52,7 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 - HTTP and database (PostgreSQL, MySQL) target types
 - Data masking, guardrails and the AI statement analyzer
 - Watching and moderating live sessions
-- Approving or denying access requests from Slack and Teams
+- Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication
 
 ## HashiCorp Vault compatibility

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -115,8 +116,11 @@ type Controller struct {
 	downstreamWorkers downstream.Graph
 	downstreamConns   downstreamReceiver
 
-	apiListeners    []*base.ServerListener
-	clusterListener *base.ServerListener
+	apiListeners []*base.ServerListener
+	// chatCallbackHandlers are the configured chat approval callbacks by path,
+	// built once so each keeps one replay memory.
+	chatCallbackHandlers map[string]http.Handler
+	clusterListener      *base.ServerListener
 
 	// Used for testing and tracking worker health
 	workerRoutingInfoUpdateTimes *sync.Map
