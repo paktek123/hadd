@@ -1,11 +1,11 @@
 {
-  "name": "boundary-desktop",
-  "productName": "Boundary",
+  "name": "hadd-desktop",
+  "productName": "hadd",
   "version": "0.0.0",
   "private": true,
-  "description": "Electron UI for client for Boundary.",
+  "description": "Electron UI for client for hadd.",
   "license": "BUSL-1.1",
-  "author": "HashiCorp",
+  "author": "hadd contributors",
   "main": "src/index.js",
   "scripts": {
     "build:cli": "node -e \"require('./config/cli.js').setup()\"",

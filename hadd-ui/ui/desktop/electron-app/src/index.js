@@ -30,7 +30,6 @@ const rdpClientManager = require('./services/rdp-client-manager');
 const store = require('./services/electron-store-manager');
 
 const menu = require('./config/menu.js');
-const appUpdater = require('./helpers/app-updater.js');
 const { isMac, isLinux, isWindows } = require('./helpers/platform.js');
 const fixPath = require('./utils/fixPath');
 const isLocalhost = require('./utils/isLocalhost');
@@ -72,11 +71,11 @@ log.transports.file.maxSize = 10485760;
 
 // Immediately log the version information
 log.info(
-  `Boundary Desktop Client Version: ${config.releaseVersion} | Commit: ${config.releaseCommit}`,
+  `hadd Desktop Client Version: ${config.releaseVersion} | Commit: ${config.releaseCommit}`,
 );
 const cliInfo = version();
 log.info(
-  `Boundary CLI Version: ${cliInfo.versionNumber} | Commit: ${cliInfo.gitRevision}`,
+  `hadd CLI Version: ${cliInfo.versionNumber} | Commit: ${cliInfo.gitRevision}`,
 );
 
 if (isWindows()) {
@@ -162,17 +161,15 @@ const createWindow = async (partition, closeWindowCB) => {
   });
 
   // Opens external links in the host default browser.
-  // We allow developer.hashicorp.com domain to open on an external window
-  // and releases.hashicorp.com domain to download the desktop app or
-  // link to the release page for the desktop app or
+  // We allow developer.hashicorp.com domain to open on an external window,
+  // the hadd repository for support, or
   // apps.apple.com domain to open the app store page to download the Windows App or
   // learn.microsoft.com domain to open the documentation for installing Remote Desktop Connection.
   browserWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (
       isLocalhost(url) ||
       url.startsWith('https://developer.hashicorp.com/') ||
-      url.startsWith('https://releases.hashicorp.com/boundary-desktop/') ||
-      url.startsWith('https://support.hashicorp.com/hc/en-us') ||
+      url.startsWith('https://github.com/paktek123/hadd/') ||
       url.startsWith('https://learn.microsoft.com/') ||
       url.startsWith('https://apps.apple.com/')
     ) {
@@ -271,12 +268,9 @@ app.on('ready', async () => {
 
   mainWindow = await createWindow(partition, closeWindowCB);
 
-  // Check for updates on launch
-  appUpdater.run({ suppressNoUpdatePrompt: true });
-
   /**
    * Need for Mac OS behavior of closing the window but not the app.
-   * This allows a user to reopen the window when clicking the Boundary icon in the dock,
+   * This allows a user to reopen the window when clicking the hadd icon in the dock,
    * only when the app has not been closed.
    * More info: https://www.electronjs.org/docs/latest/tutorial/quick-start#open-a-window-if-none-are-open-macos
    */
