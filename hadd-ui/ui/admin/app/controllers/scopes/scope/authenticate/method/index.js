@@ -7,6 +7,7 @@ import Controller from '@ember/controller';
 import { service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { loading } from 'ember-loading';
 import { notifyError } from 'core/decorators/notify';
 import {
@@ -22,7 +23,17 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
   @service windowManager;
   @service router;
 
+  // =attributes
+
+  // Set when the password of an account with a second factor was accepted
+  @tracked secondFactor = null;
+
   // =actions
+
+  @action
+  cancelSecondFactor() {
+    this.secondFactor = null;
+  }
 
   /**
    * Delegates authentication to an authenticator of type matching the current
@@ -41,12 +52,21 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
     switch (authMethod.type) {
       case TYPE_AUTH_METHOD_PASSWORD:
       case TYPE_AUTH_METHOD_LDAP:
-        await this.session.authenticate(
-          authenticatorName,
-          creds,
-          requestCookies,
-          { scope, authMethod },
-        );
+        try {
+          await this.session.authenticate(
+            authenticatorName,
+            creds,
+            requestCookies,
+            { scope, authMethod },
+          );
+          this.secondFactor = null;
+        } catch (error) {
+          if (!error?.mfaRequired) throw error;
+          this.secondFactor = {
+            authMethodId: authMethod.id,
+            challenge: error.challenge,
+          };
+        }
         break;
       case TYPE_AUTH_METHOD_OIDC:
         await this.startOIDCAuthentication(authenticatorName, {
