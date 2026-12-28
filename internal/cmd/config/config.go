@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"reflect"
 	"strconv"
@@ -32,6 +33,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/ratelimit"
@@ -319,6 +321,11 @@ type Controller struct {
 
 	// License is the license used by HCP builds
 	License string `hcl:"license"`
+
+	// KubernetesDiscoveryAllowedCIDRsRaw lists the private ranges that
+	// kubernetes host catalogs may reach. Empty refuses private API servers.
+	KubernetesDiscoveryAllowedCIDRsRaw []string       `hcl:"kubernetes_discovery_allowed_cidrs"`
+	KubernetesDiscoveryAllowedCIDRs    []netip.Prefix `hcl:"-"`
 
 	// MaxPageSize overrides the default and max page size.
 	// The default page size is what is used when the page size
@@ -854,6 +861,11 @@ func Parse(d string) (*Config, error) {
 		}
 		if result.Controller.GetDownstreamWorkersTimeoutDuration < 0 {
 			return nil, errors.New("get downstream workers timeout must be greater than 0")
+		}
+
+		result.Controller.KubernetesDiscoveryAllowedCIDRs, err = kubecatalog.ParseAllowedCIDRs(result.Controller.KubernetesDiscoveryAllowedCIDRsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing kubernetes_discovery_allowed_cidrs: %w", err)
 		}
 
 		if result.Controller.MaxPageSizeRaw != nil {

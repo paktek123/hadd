@@ -133,3 +133,46 @@ func boolean(raw json.RawMessage) (bool, bool) {
 	}
 	return false, false
 }
+
+// Deactivates reports whether a PATCH body asks to set active to false,
+// whatever else it holds. It is for a request ParseUser refuses: nothing in
+// such a request may hold up removing access.
+func Deactivates(body []byte) bool {
+	var r request
+	// An operation of the wrong type does not hide the others.
+	var typeErr *json.UnmarshalTypeError
+	if err := json.Unmarshal(body, &r); err != nil && !errors.As(err, &typeErr) {
+		return false
+	}
+	for _, op := range r.Operations {
+		if !strings.EqualFold(op.Op, "replace") && !strings.EqualFold(op.Op, "add") {
+			continue
+		}
+		if strings.EqualFold(op.Path, "active") && isFalse(op.Value) {
+			return true
+		}
+		if op.Path == "" && ResourceDeactivates(op.Value) {
+			return true
+		}
+	}
+	return false
+}
+
+// ResourceDeactivates is Deactivates for a User resource, as PUT sends.
+func ResourceDeactivates(body []byte) bool {
+	var attrs map[string]json.RawMessage
+	if err := json.Unmarshal(body, &attrs); err != nil {
+		return false
+	}
+	for k, v := range attrs {
+		if strings.EqualFold(k, "active") && isFalse(v) {
+			return true
+		}
+	}
+	return false
+}
+
+func isFalse(raw json.RawMessage) bool {
+	b, ok := boolean(raw)
+	return ok && !b
+}

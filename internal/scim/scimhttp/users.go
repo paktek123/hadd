@@ -9,6 +9,7 @@ import (
 	stderrors "errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/auth/ldap"
@@ -24,8 +25,22 @@ import (
 	"github.com/paktek123/hadd/internal/scim/scimuser"
 )
 
-// maxEmail is the longest email address an account can hold.
-const maxEmail = 320
+const (
+	// maxEmail is the longest email address an account can hold.
+	maxEmail = 320
+	// cleanupTimeout bounds removing what a failed create left behind.
+	cleanupTimeout = 30 * time.Second
+)
+
+// errStale is returned for an update that changed nothing because another
+// request changed the object first.
+var errStale = stderrors.New("scimhttp: changed by another request")
+
+// cleanupContext outlives the request: a client that disconnects must not
+// leave a partly created object behind, which would refuse later creates.
+func cleanupContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+}
 
 // Accounts are the repositories that create the accounts of provisioned users.
 type Accounts struct {
@@ -176,7 +191,7 @@ func (q *request) listUsers() {
 
 // createAccount creates the account of a new user. An existing account of the
 // same login name or subject is never adopted: this fails.
-func (q *request) createAccount(ctx context.Context, scopeId, authMethodId string, in scimuser.User, name string) (accountId string, remove func() error, err error) {
+func (q *request) createAccount(ctx context.Context, scopeId, authMethodId string, in scimuser.User, name string) (accountId string, remove func(context.Context) error, err error) {
 	switch {
 	case strings.HasPrefix(authMethodId, globals.LdapAuthMethodPrefix+"_"):
 		a, err := ldap.NewAccount(ctx, scopeId, authMethodId, strings.ToLower(strings.TrimSpace(in.UserName)),
@@ -187,7 +202,7 @@ func (q *request) createAccount(ctx context.Context, scopeId, authMethodId strin
 		if a, err = q.accounts.LDAP.CreateAccount(ctx, a); err != nil {
 			return "", nil, err
 		}
-		return a.PublicId, func() error {
+		return a.PublicId, func(ctx context.Context) error {
 			_, err := q.accounts.LDAP.DeleteAccount(ctx, a.PublicId)
 			return err
 		}, nil
@@ -199,7 +214,7 @@ func (q *request) createAccount(ctx context.Context, scopeId, authMethodId strin
 		if a, err = q.accounts.OIDC.CreateAccount(ctx, scopeId, a); err != nil {
 			return "", nil, err
 		}
-		return a.PublicId, func() error {
+		return a.PublicId, func(ctx context.Context) error {
 			_, err := q.accounts.OIDC.DeleteAccount(ctx, scopeId, a.PublicId)
 			return err
 		}, nil
@@ -251,12 +266,14 @@ func (q *request) createUser() {
 	var userId string
 	// The user and account exist only if every step succeeds.
 	undo := func() {
+		ctx, cancel := cleanupContext(ctx)
+		defer cancel()
 		if userId != "" {
 			if _, err := q.iam.DeleteUser(ctx, userId); err != nil {
 				event.WriteError(ctx, op, err, event.WithInfoMsg("could not remove a partly created user", "user_id", userId))
 			}
 		}
-		if err := removeAccount(); err != nil {
+		if err := removeAccount(ctx); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("could not remove a partly created account", "account_id", accountId))
 		}
 	}
@@ -283,6 +300,33 @@ func (q *request) createUser() {
 	q.writeUser(http.StatusCreated, userId)
 }
 
+// deactivate stops the user. It is repeated even for an inactive user: it
+// succeeds and changes nothing. It answers the request itself if it fails.
+func (q *request) deactivate(userId string) bool {
+	ctx := q.r.Context()
+	deactivated, err := q.store.Deactivated(ctx, userId)
+	if err == nil {
+		err = q.store.Deactivate(ctx, q.source, userId)
+	}
+	if err != nil {
+		q.fail(err)
+		return false
+	}
+	if !deactivated {
+		q.auditUser(userId, "active")
+	}
+	return true
+}
+
+// refuse answers for a request that cannot be applied. If it asks to
+// deactivate the user, that is still done first.
+func (q *request) refuse(userId string, deactivates bool, scimType, detail string) {
+	if deactivates && !q.deactivate(userId) {
+		return
+	}
+	scimresponse.WriteError(q.w, http.StatusBadRequest, scimType, detail)
+}
+
 // apply changes a user the source manages.
 //
 // Deactivation comes first and is kept even if the rest of the request is
@@ -297,15 +341,8 @@ func (q *request) apply(link scimstore.UserLink, c scimpatch.UserChanges) {
 		q.fail(err)
 		return
 	}
-	// Repeated even for an inactive user: it succeeds and changes nothing.
-	if c.Active != nil && !*c.Active {
-		if err := q.store.Deactivate(ctx, q.source, id); err != nil {
-			q.fail(err)
-			return
-		}
-		if !deactivated {
-			q.auditUser(id, "active")
-		}
+	if c.Active != nil && !*c.Active && !q.deactivate(id) {
+		return
 	}
 	// The account keeps the login name or subject it was created with.
 	if c.UserName != nil && !strings.EqualFold(*c.UserName, link.UserName) {
@@ -325,7 +362,11 @@ func (q *request) apply(link scimstore.UserLink, c scimpatch.UserChanges) {
 		return
 	case rename:
 		user.Name = *c.DisplayName
-		if _, _, _, err := q.iam.UpdateUser(ctx, user, user.Version, []string{"name"}); err != nil {
+		_, _, rows, err := q.iam.UpdateUser(ctx, user, user.Version, []string{"name"})
+		if err == nil && rows != 1 {
+			err = errStale
+		}
+		if err != nil {
 			q.failUser(err)
 			return
 		}
@@ -372,7 +413,7 @@ func (q *request) replaceUser() {
 		Active *bool `json:"active"`
 	}
 	if err != nil || json.Unmarshal(b, &sent) != nil {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid user")
+		q.refuse(link.UserId, scimpatch.ResourceDeactivates(b), "invalidValue", "invalid user")
 		return
 	}
 	q.apply(link, scimpatch.UserChanges{Active: sent.Active, UserName: &in.UserName, DisplayName: &in.DisplayName, ExternalId: &in.ExternalId})
@@ -385,7 +426,7 @@ func (q *request) patchUser() {
 	}
 	changes, err := scimpatch.ParseUser(b)
 	if err != nil {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "unsupported patch")
+		q.refuse(link.UserId, scimpatch.Deactivates(b), "invalidPath", "unsupported patch")
 		return
 	}
 	q.apply(link, changes)

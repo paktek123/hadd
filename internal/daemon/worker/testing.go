@@ -282,9 +282,13 @@ func NewTestWorker(t testing.TB, opts *TestWorkerOpts) *TestWorker {
 		if opts.Name != "" {
 			opts.Config.Worker.Name = opts.Name
 		}
-		if opts.WorkerRPCInterval > 0 {
-			opts.Config.Worker.TestWorkerRPCInterval = opts.WorkerRPCInterval
-		}
+	}
+
+	// The interval applies to a supplied config too. Otherwise the worker
+	// reports every common.RoutingInfoInterval, and with more than one
+	// controller a test can time out before each of them has had a report.
+	if opts.WorkerRPCInterval > 0 {
+		opts.Config.Worker.TestWorkerRPCInterval = opts.WorkerRPCInterval
 	}
 
 	if len(opts.InitialUpstreams) > 0 {
