@@ -28,6 +28,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
+  | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
 | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
 | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifier configuration | [docs/notifier.md](docs/notifier.md) |
