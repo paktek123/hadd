@@ -11,21 +11,6 @@ import { loading } from 'ember-loading';
 import { defaultValidator } from 'ember-a11y-refocus';
 import { paramValueFinder } from 'admin/utils/param-value-finder';
 
-const THEMES = [
-  {
-    label: 'system',
-    value: 'system-default-theme',
-  },
-  {
-    label: 'light',
-    value: 'light',
-  },
-  {
-    label: 'dark',
-    value: 'dark',
-  },
-];
-
 export default class ApplicationController extends Controller {
   // =services
 
@@ -35,14 +20,6 @@ export default class ApplicationController extends Controller {
   @service flashMessages;
   @service router;
   @service sqlite;
-
-  /**
-   * Returns available themes.
-   * @type {array}
-   */
-  get themes() {
-    return THEMES;
-  }
 
   /**
    * Shows side navigation only for routes nested under a scope
