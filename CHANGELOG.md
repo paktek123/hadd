@@ -199,6 +199,7 @@ fork, which is independent of HashiCorp.
 * web UI: list, view, create, edit and delete runbooks (#995, #996).
 * host catalogs: groundwork for an Oracle Cloud Infrastructure host plugin (`internal/host/ocicompute`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/oracle/oci-go-sdk/v65` dependency (Refs #871, #982).
 * web UI: a monthly active users page in the global scope (#1019).
+* ui: the desktop client is named hadd with its own icons, bundles a checksum-verified hadd CLI, and no longer downloads or offers upstream software. Refs #670.
 
 ## 0.22.5 (2026/12/26)
 
