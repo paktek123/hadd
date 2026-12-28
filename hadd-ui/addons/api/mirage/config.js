@@ -731,6 +731,15 @@ function routes() {
   this.patch('/managed-groups/:id');
   this.del('/managed-groups/:id');
 
+  // worker certificate authority
+
+  this.get('/workers:read-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'abc' }],
+  }));
+  this.post('/workers:reinitialize-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'def' }],
+  }));
+
   // workers
   this.get(
     '/workers',
@@ -741,6 +750,9 @@ function routes() {
   this.get('/workers/:id');
   this.del('/workers/:id');
   this.patch('/workers/:id');
+  this.post('/workers:create:controller-led', () => ({
+    controller_generated_activation_token: 'neslat_test',
+  }));
   this.post('/workers:create:worker-led', ({ workers, scopes }) => {
     const globalScope = scopes.find('global');
 

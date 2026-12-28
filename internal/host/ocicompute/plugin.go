@@ -4,9 +4,8 @@
 // Package ocicompute is a dynamic host catalog plugin that lists the running
 // Compute instances of one Oracle Cloud Infrastructure compartment.
 //
-// It is not registered yet: which credentials it may use is an open security
-// decision, so the client is injected and a catalog with any secret is
-// refused.
+// A catalog signs its requests with its own API signing key, kept as plugin
+// secrets. The identity of the machine that runs the plugin is never used.
 //
 // It fails closed: unknown attributes are refused, and a listing that cannot
 // be completed returns an error rather than a partial list. Errors never carry
@@ -16,6 +15,7 @@ package ocicompute
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
@@ -30,6 +30,12 @@ const (
 
 	attrFreeformTags = "freeform_tags"
 	attrDefinedTags  = "defined_tags"
+
+	secretTenancy     = "tenancy"
+	secretUser        = "user"
+	secretFingerprint = "fingerprint"
+	secretPrivateKey  = "private_key"
+	secretPassphrase  = "passphrase"
 )
 
 // The region becomes part of the host name of the OCI endpoint, so only the
@@ -37,70 +43,124 @@ const (
 var (
 	regionRe      = regexp.MustCompile(`^[a-z]{2}(-[a-z]+){1,3}-[0-9]{1,2}$`)
 	compartmentRe = regexp.MustCompile(`^ocid1\.(compartment|tenancy)\.oc[0-9]{1,3}\.\.[0-9a-z]{1,200}$`)
+	tenancyRe     = regexp.MustCompile(`^ocid1\.tenancy\.oc[0-9]{1,3}\.\.[0-9a-z]{1,200}$`)
+	userRe        = regexp.MustCompile(`^ocid1\.user\.oc[0-9]{1,3}\.\.[0-9a-z]{1,200}$`)
+	fingerprintRe = regexp.MustCompile(`^([0-9a-f]{2}:){15}[0-9a-f]{2}$`)
 )
 
-// Settings are the validated values of a catalog. ProjectId is the scope id
-// hadd sets on the catalog, never a value from its attributes.
-type Settings struct {
-	ProjectId, Region, CompartmentId string
-}
+// settings are the validated values of a catalog.
+type settings struct {
+	region, compartmentId string
 
-// ClientFunc makes the OCI client for one catalog.
-type ClientFunc func(context.Context, Settings) (API, error)
+	tenancy, user, fingerprint, privateKey, passphrase string
+}
 
 // Plugin implements the host plugin service.
 type Plugin struct {
 	plgpb.UnimplementedHostPluginServiceServer
 
-	client ClientFunc
+	client func(context.Context, settings) (API, error)
 }
 
-// New returns the plugin. client must not be nil.
-func New(client ClientFunc) *Plugin { return &Plugin{client: client} }
+// New returns the plugin.
+func New() *Plugin { return &Plugin{client: newClient} }
 
 var _ plgpb.HostPluginServiceServer = (*Plugin)(nil)
 
 func invalid(msg string) error { return status.Error(codes.InvalidArgument, msg) }
 
-func parseSettings(projectId string, attrs, secrets *structpb.Struct) (Settings, error) {
-	s := Settings{ProjectId: projectId}
-	for k, v := range attrs.GetFields() {
-		switch k {
-		case attrRegion:
-			s.Region = v.GetStringValue()
-		case attrCompartment:
-			s.CompartmentId = v.GetStringValue()
-		default:
-			return Settings{}, invalid("unknown attribute")
+// stringFields reads a struct that may only hold the named string values.
+func stringFields(s *structpb.Struct, what string, names ...string) (map[string]string, error) {
+	out := map[string]string{}
+	for k, v := range s.GetFields() {
+		if !slices.Contains(names, k) {
+			return nil, invalid("unknown " + what)
 		}
+		if v.GetStringValue() == "" {
+			return nil, invalid(what + " " + k + " must be a non-empty string")
+		}
+		out[k] = v.GetStringValue()
+	}
+	return out, nil
+}
+
+// parseSettings reads and checks a catalog's attributes and secrets.
+func parseSettings(attrs, secrets *structpb.Struct) (settings, error) {
+	a, err := stringFields(attrs, "attribute", attrRegion, attrCompartment)
+	if err != nil {
+		return settings{}, err
+	}
+	sec, err := stringFields(secrets, "secret", secretTenancy, secretUser, secretFingerprint, secretPrivateKey, secretPassphrase)
+	if err != nil {
+		return settings{}, err
+	}
+	s := settings{
+		region: a[attrRegion], compartmentId: a[attrCompartment],
+		tenancy: sec[secretTenancy], user: sec[secretUser], fingerprint: sec[secretFingerprint],
+		privateKey: sec[secretPrivateKey], passphrase: sec[secretPassphrase],
 	}
 	switch {
-	case len(secrets.GetFields()) > 0:
-		return Settings{}, invalid("secrets are not yet supported")
-	case !regionRe.MatchString(s.Region):
-		return Settings{}, invalid("a valid region is required")
-	case !compartmentRe.MatchString(s.CompartmentId):
-		return Settings{}, invalid("compartment_id must be the OCID of a compartment or tenancy")
+	case !regionRe.MatchString(s.region):
+		return settings{}, invalid("a valid region is required")
+	case !compartmentRe.MatchString(s.compartmentId):
+		return settings{}, invalid("compartment_id must be the OCID of a compartment or tenancy")
+	case !tenancyRe.MatchString(s.tenancy):
+		return settings{}, invalid("the tenancy secret must be a tenancy OCID")
+	case !userRe.MatchString(s.user):
+		return settings{}, invalid("the user secret must be a user OCID")
+	case !fingerprintRe.MatchString(s.fingerprint):
+		return settings{}, invalid("the fingerprint secret must be an API key fingerprint")
+	case !validKey(s.privateKey, s.passphrase):
+		return settings{}, invalid("the private_key secret must be a PEM private key that the passphrase opens")
 	}
 	return s, nil
 }
 
-// OnCreateCatalog validates a new catalog.
-func (p *Plugin) OnCreateCatalog(_ context.Context, req *plgpb.OnCreateCatalogRequest) (*plgpb.OnCreateCatalogResponse, error) {
-	c := req.GetCatalog()
-	if _, err := parseSettings(c.GetScopeId(), c.GetAttributes(), c.GetSecrets()); err != nil {
-		return nil, err
+// persisted holds the secrets to store.
+func persisted(s settings) (*plgpb.HostCatalogPersisted, error) {
+	m := map[string]any{
+		secretTenancy: s.tenancy, secretUser: s.user,
+		secretFingerprint: s.fingerprint, secretPrivateKey: s.privateKey,
 	}
-	return &plgpb.OnCreateCatalogResponse{}, nil
+	if s.passphrase != "" {
+		m[secretPassphrase] = s.passphrase
+	}
+	st, err := structpb.NewStruct(m)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "cannot store the secrets")
+	}
+	return &plgpb.HostCatalogPersisted{Secrets: st}, nil
 }
 
-// OnUpdateCatalog validates an updated catalog.
-func (p *Plugin) OnUpdateCatalog(_ context.Context, req *plgpb.OnUpdateCatalogRequest) (*plgpb.OnUpdateCatalogResponse, error) {
-	c := req.GetNewCatalog()
-	if _, err := parseSettings(c.GetScopeId(), c.GetAttributes(), c.GetSecrets()); err != nil {
+// OnCreateCatalog validates a new catalog and returns the secrets to store.
+func (p *Plugin) OnCreateCatalog(_ context.Context, req *plgpb.OnCreateCatalogRequest) (*plgpb.OnCreateCatalogResponse, error) {
+	s, err := parseSettings(req.GetCatalog().GetAttributes(), req.GetCatalog().GetSecrets())
+	if err != nil {
 		return nil, err
 	}
-	return &plgpb.OnUpdateCatalogResponse{}, nil
+	per, err := persisted(s)
+	if err != nil {
+		return nil, err
+	}
+	return &plgpb.OnCreateCatalogResponse{Persisted: per}, nil
+}
+
+// OnUpdateCatalog validates an updated catalog. Secrets that are not part of
+// the update stay as they are.
+func (p *Plugin) OnUpdateCatalog(_ context.Context, req *plgpb.OnUpdateCatalogRequest) (*plgpb.OnUpdateCatalogResponse, error) {
+	secrets := req.GetNewCatalog().GetSecrets()
+	if secrets == nil {
+		secrets = req.GetPersisted().GetSecrets()
+	}
+	s, err := parseSettings(req.GetNewCatalog().GetAttributes(), secrets)
+	if err != nil {
+		return nil, err
+	}
+	per, err := persisted(s)
+	if err != nil {
+		return nil, err
+	}
+	return &plgpb.OnUpdateCatalogResponse{Persisted: per}, nil
 }
 
 // OnDeleteCatalog has nothing to clean up.

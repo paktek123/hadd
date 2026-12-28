@@ -111,8 +111,7 @@ func addresses(ctx context.Context, api API, vnicIds []string) ([]string, error)
 
 // ListHosts returns the running instances that match at least one set.
 func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*plgpb.ListHostsResponse, error) {
-	c := req.GetCatalog()
-	s, err := parseSettings(c.GetScopeId(), c.GetAttributes(), req.GetPersisted().GetSecrets())
+	s, err := parseSettings(req.GetCatalog().GetAttributes(), req.GetPersisted().GetSecrets())
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +131,7 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 
 	instances, err := pages(func(page *string) ([]core.Instance, *string, error) {
 		res, err := api.ListInstances(ctx, core.ListInstancesRequest{
-			CompartmentId:  &s.CompartmentId,
+			CompartmentId:  &s.compartmentId,
 			LifecycleState: core.InstanceLifecycleStateRunning,
 			Page:           page,
 		})
@@ -143,7 +142,7 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 	}
 	attachments, err := pages(func(page *string) ([]core.VnicAttachment, *string, error) {
 		res, err := api.ListVnicAttachments(ctx, core.ListVnicAttachmentsRequest{
-			CompartmentId: &s.CompartmentId,
+			CompartmentId: &s.compartmentId,
 			Page:          page,
 		})
 		return res.Items, res.OpcNextPage, err

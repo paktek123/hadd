@@ -65,7 +65,8 @@ The next version is computed from the highest of the latest `v*` release tag,
 5. The `release` workflow (`.github/workflows/release.yml`) runs because `version/VERSION`
    changed on `main`. It checks that the version is valid, that the changelog has a section
    for it and that the release does not exist yet, builds binaries for
-   linux/amd64, linux/arm64, darwin/amd64, darwin/arm64 and windows/amd64, writes
+   linux/amd64, linux/arm64, darwin/amd64, darwin/arm64 and windows/amd64, each with the web
+   UI built from `hadd-ui/`, writes
    `SHA256SUMS`, signs it, and creates the GitHub release and tag `vX.Y.Z` with the
    changelog section as the release notes. The publish job waits for the owner to approve
    it (see [Signing](#signing)).

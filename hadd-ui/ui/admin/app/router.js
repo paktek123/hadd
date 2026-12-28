@@ -173,11 +173,14 @@ Router.map(function () {
       });
       this.route('workers', function () {
         this.route('new');
+        this.route('new-controller-led');
         this.route('worker', { path: ':worker_id' }, function () {
           this.route('tags');
           this.route('create-tags');
         });
       });
+      this.route('certificate-authority', function () {});
+
       this.route('session-recordings', function () {
         this.route(
           'session-recording',
