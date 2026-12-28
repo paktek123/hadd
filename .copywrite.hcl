@@ -64,6 +64,7 @@ project {
     "internal/host/kubediscovery/**",
     "internal/host/awsrds/**",
     "plugins/boundary/mains/awsrds/**",
+    "internal/host/ocicompute/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
