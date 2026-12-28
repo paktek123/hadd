@@ -15,7 +15,7 @@
       <PH.Description>
         {{t 'resources.certificate-authority.description'}}
       </PH.Description>
-      {{#if @model.certs}}
+      {{#if (and @model.certs @model.canReinitialize)}}
         <PH.Actions>
           <Hds::Button
             data-test-reinitialize

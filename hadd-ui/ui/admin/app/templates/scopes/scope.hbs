@@ -46,11 +46,17 @@
         {{t 'resources.org.title_plural'}}
       </LinkTo>
 
-      {{! The server does not report this action, so it is always listed }}
-      <LinkTo @route='scopes.scope.certificate-authority'>
-        <Hds::Icon @name='certificate' />
-        {{t 'resources.certificate-authority.title'}}
-      </LinkTo>
+      {{#if
+        (includes
+          'read-certificate-authority'
+          @model.authorized_collection_actions.workers
+        )
+      }}
+        <LinkTo @route='scopes.scope.certificate-authority'>
+          <Hds::Icon @name='certificate' />
+          {{t 'resources.certificate-authority.title'}}
+        </LinkTo>
+      {{/if}}
 
       {{#if (can 'navigate scope' @model collection='session-recordings')}}
         <LinkTo @route='scopes.scope.session-recordings'>
