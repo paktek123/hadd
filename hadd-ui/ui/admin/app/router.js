@@ -31,6 +31,8 @@ Router.map(function () {
         this.route('create');
       });
 
+      this.route('auth-tokens', function () {});
+
       this.route('users', function () {
         this.route('user', { path: ':user_id' }, function () {
           this.route('accounts');
@@ -84,6 +86,11 @@ Router.map(function () {
       });
 
       this.route('sessions', function () {});
+
+      this.route('access-requests', function () {
+        this.route('new');
+        this.route('access-request', { path: ':access_request_id' });
+      });
 
       this.route('targets', function () {
         this.route('target', { path: ':target_id' }, function () {
