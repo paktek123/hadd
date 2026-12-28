@@ -72,8 +72,15 @@ func Escape(s string) string {
 func md(s string) text { return text{Type: "mrkdwn", Text: s} }
 
 // Format validates ev and returns a Slack incoming-webhook JSON payload. It
-// adds no buttons or callback URLs.
-func Format(ev notify.Event) ([]byte, error) {
+// adds no buttons or callback URLs and ignores ev.Approval.
+func Format(ev notify.Event) ([]byte, error) { return format(ev, false) }
+
+// FormatForApprover is Format for a destination that has a configured
+// callback: it also shows ev.Approval, or says that the request cannot be
+// approved from chat. It adds no buttons.
+func FormatForApprover(ev notify.Event) ([]byte, error) { return format(ev, true) }
+
+func format(ev notify.Event, approver bool) ([]byte, error) {
 	if err := ev.Validate(); err != nil {
 		return nil, err
 	}
@@ -108,6 +115,13 @@ func Format(ev notify.Event) ([]byte, error) {
 			{Type: "context", Elements: []text{md(ev.Timestamp.UTC().Format(time.RFC3339))}},
 		},
 	}
+	if approver && ev.Type == "access_request."+string(notify.KindRequested) {
+		extra, err := approvalBlock(ev.Approval)
+		if err != nil {
+			return nil, err
+		}
+		p.Blocks = append(p.Blocks, extra)
+	}
 	out, err := json.Marshal(p)
 	if err != nil {
 		return nil, fmt.Errorf("slack: encode")
@@ -116,4 +130,21 @@ func Format(ev notify.Event) ([]byte, error) {
 		return nil, ErrTooLong
 	}
 	return out, nil
+}
+
+func approvalBlock(d *notify.ApprovalDetails) (block, error) {
+	if !d.Valid() {
+		return block{Type: "section", Text: &text{Type: "mrkdwn", Text: "This request cannot be approved from chat. Review it with the hadd API or CLI."}}, nil
+	}
+	fields := []text{
+		md("*Requester*\n" + Escape(d.RequesterID)),
+		md("*Targets*\n" + Escape(d.Targets())),
+		md("*Duration*\n" + d.Duration.String()),
+	}
+	for _, f := range fields {
+		if len(f.Text) > 2000 {
+			return block{}, ErrTooLong
+		}
+	}
+	return block{Type: "section", Fields: fields}, nil
 }

@@ -206,6 +206,11 @@ fork, which is independent of HashiCorp.
 * The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
 * Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
+* docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
+* Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
+* notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
+* web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
+* Add the message that will carry a database session to the worker, and its checks. Nothing sends it yet.
 * feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
 
 ## 0.22.5 (2026/12/26)
