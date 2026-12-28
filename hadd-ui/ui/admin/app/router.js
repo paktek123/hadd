@@ -92,6 +92,13 @@ Router.map(function () {
         this.route('access-request', { path: ':access_request_id' });
       });
 
+      this.route('runbooks', function () {
+        this.route('new');
+        this.route('runbook', { path: ':runbook_id' }, function () {
+          this.route('edit');
+        });
+      });
+
       this.route('targets', function () {
         this.route('target', { path: ':target_id' }, function () {
           this.route('host-sources', function () {});

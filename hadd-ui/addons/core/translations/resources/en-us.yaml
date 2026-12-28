@@ -1121,6 +1121,67 @@ credential:
     json:
       label: JSON
       help: This is the JSON blob that provides credentials to the host. After this data is saved, you will not be able to edit it again without replacing it.
+runbook:
+  title: Runbook
+  title_plural: Runbooks
+  description: A runbook is a parameterised script pinned to a Git commit. Running a runbook is not yet supported.
+  titles:
+    new: New Runbook
+  actions:
+    delete: Delete Runbook
+    add-parameter: Add parameter
+    remove-parameter: Remove parameter
+  states:
+    verified: Verified
+    unverified: Unverified
+  form:
+    commit_sha:
+      label: Commit
+      help: The full 40 character commit SHA.
+    script_path:
+      label: Script path
+      help: The path of the script in the repository. It is run with sh.
+    verification:
+      label: Script hash
+    selector:
+      label: Targets
+    all_targets:
+      label: All targets
+    target_ids:
+      label: Target IDs
+      help: One ID per line.
+    scope_ids:
+      label: Scope IDs
+    parameters:
+      label: Parameters
+    required:
+      label: Required
+    regex:
+      label: Pattern (RE2)
+    allowed_values:
+      label: Allowed values
+      help: Separate values with commas.
+    min:
+      label: Minimum
+    max:
+      label: Maximum
+    max_length:
+      label: Maximum length in bytes
+    has_default:
+      label: Has a default value
+    default:
+      label: Default value
+  messages:
+    none:
+      title: No Runbooks
+      description: There are no runbooks in this scope.
+    unavailable:
+      title: Runbooks are not available
+      description: This controller does not serve the runbook API.
+    forbidden:
+      title: You cannot list runbooks
+      description: Ask an administrator for a grant on runbooks in this scope.
+
 scope:
   title: Scope
   title_plural: Scopes

@@ -557,14 +557,21 @@ function routes() {
     },
   );
 
-  // worker certificate authority
+  // runbook
 
-  this.get('/workers:read-certificate-authority', () => ({
-    certs: [{ id: 'current', public_key_sha256: 'abc' }],
-  }));
-  this.post('/workers:reinitialize-certificate-authority', () => ({
-    certs: [{ id: 'current', public_key_sha256: 'def' }],
-  }));
+  this.get(
+    '/runbooks',
+    ({ runbooks }, { queryParams: { scope_id: scopeId } }) => {
+      return runbooks.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/runbooks/:id');
+  this.patch('/runbooks/:id');
+  this.del('/runbooks/:id');
+  this.post('/runbooks', function ({ runbooks }) {
+    const attrs = this.normalizedRequestAttrs();
+    return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
 
   // session
 
@@ -717,6 +724,15 @@ function routes() {
   this.get('/managed-groups/:id');
   this.patch('/managed-groups/:id');
   this.del('/managed-groups/:id');
+
+  // worker certificate authority
+
+  this.get('/workers:read-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'abc' }],
+  }));
+  this.post('/workers:reinitialize-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'def' }],
+  }));
 
   // workers
   this.get(
