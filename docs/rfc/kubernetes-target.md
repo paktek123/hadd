@@ -1,6 +1,6 @@
 # RFC: `kubernetes` target type
 
-Status: Draft  
+Status: Approved for building (owner decision, 2026-12-27, on epic #22); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #22, issue #23  
 Implemented by: #24, #25, #26, #27 (partly merged, see Implementation status)
 
@@ -47,7 +47,7 @@ package under `internal/target/<type>/` (`register.go`, `target.go`,
 
 Same as other host-based targets: either an `address` on the target or one or
 more host sources (static host catalogs, dynamic plugins). Default port
-**6443** when `default_port` is not set. An alias works as for ssh/rdp.
+**443** when `default_port` is not set. An alias works as for ssh/rdp.
 
 ## Proxy flow
 

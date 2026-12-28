@@ -166,11 +166,29 @@
       />
     {{/if}}
 
+    {{! The server does not report this collection, so it is always listed }}
+    <Nav.Link
+      @icon='user-check'
+      @text={{t 'resources.access-request.title_plural'}}
+      @route='scopes.scope.access-requests'
+    />
+
     <Nav.Title>{{t
         'titles.scope-iam'
         scope=(t 'resources.project.title')
       }}</Nav.Title>
   {{/if}}
+
+  {{! Auth tokens are available only for org/global scopes }}
+  {{#unless @model.isProject}}
+    {{#if (can 'navigate model' @model collection='auth-tokens')}}
+      <Nav.Link
+        @icon='token'
+        @text={{t 'resources.auth-token.title_plural'}}
+        @route='scopes.scope.auth-tokens'
+      />
+    {{/if}}
+  {{/unless}}
 
   {{! Users are available only for org/global scopes }}
   {{#unless @model.isProject}}
