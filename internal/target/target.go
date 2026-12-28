@@ -93,6 +93,17 @@ type storedTLSTrustSetter interface {
 	SetStoredTLSTrust(caCertificate, serverName string)
 }
 
+// upstreamSchemeHolder is implemented by subtypes with a stored upstream scheme
+// (the http subtype).
+type upstreamSchemeHolder interface {
+	GetUpstreamScheme() string
+}
+
+// storedUpstreamSchemeSetter sets the scheme as read from the database.
+type storedUpstreamSchemeSetter interface {
+	SetStoredUpstreamScheme(scheme string)
+}
+
 const (
 	targetsViewDefaultTable = "target_all_subtypes"
 )
@@ -223,10 +234,13 @@ func (t *targetView) targetSubtype(ctx context.Context, address string) (Target,
 	if p, ok := tt.(storedHostKeyPolicySetter); ok {
 		p.SetStoredHostKeyPolicy(t.HostKeyPolicyKeys, t.HostKeyPolicyCas)
 	}
-	// Only the kubernetes subtype carries TLS trust material. Without this a
+	// The kubernetes and http subtypes carry TLS trust material. Without this a
 	// stored value would read back empty.
 	if p, ok := tt.(storedTLSTrustSetter); ok {
 		p.SetStoredTLSTrust(t.CaCertificate, t.TlsServerName)
+	}
+	if p, ok := tt.(storedUpstreamSchemeSetter); ok {
+		p.SetStoredUpstreamScheme(t.UpstreamScheme)
 	}
 	return tt, nil
 }

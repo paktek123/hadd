@@ -35,6 +35,7 @@ files in:
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
+- `internal/host/kubecatalog`
 - `internal/host/ocicompute` and `plugins/boundary/mains/oci`
 - `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
 - `internal/notify` (including `slack` and `teams`)
@@ -47,6 +48,7 @@ files in:
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/session/observation`
+- `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`

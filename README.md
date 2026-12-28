@@ -35,13 +35,14 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
+  | Kubernetes host catalogs (the operator allows private API server ranges) | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email) | [docs/notifier.md](docs/notifier.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority and controller-led workers, and shows and searches target aliases.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
