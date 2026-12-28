@@ -203,6 +203,7 @@ fork, which is independent of HashiCorp.
 * web UI: list, rotate and destroy scope encryption keys (#1024).
 * host catalogs: groundwork for an Alibaba Cloud ECS host plugin (`internal/host/alicloudecs`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/alibabacloud-go/ecs-20140526/v7` dependency (Refs #871, #983).
 * The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
+* ci: the kubernetes end to end test waits for the dev worker to report before it authorizes a session, which failed at random.
 
 ## 0.22.5 (2026/12/26)
 
