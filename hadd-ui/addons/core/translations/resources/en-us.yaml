@@ -917,6 +917,27 @@ target:
     accordion-label:
       egress-workers: Egress workers
       ingress-workers: Ingress workers
+auth-token:
+  title: Auth Token
+  title_plural: Auth Tokens
+  description: Each sign-in has an auth token. Revoking one ends that sign-in.
+  current: This session
+  actions:
+    revoke: Revoke
+  form:
+    created:
+      label: Created
+    last_used:
+      label: Last used
+    expires:
+      label: Expires
+  questions:
+    revoke: Revoke this auth token? Whoever uses it is signed out.
+  messages:
+    none:
+      title: No Auth Tokens
+      description: There are no auth tokens that you can see in this scope.
+
 credential-store:
   title: Credential Store
   title_plural: Credential Stores
