@@ -47,6 +47,10 @@ header. It lists which packages are fork code.
 - **Test fixtures.** Fake credentials are fine in `*_test.go`, `testdata`,
   `testing`, `test`, `tests`, `fixtures`, `sqltest` and `mocks`. They are not
   fine anywhere else.
+- **README.** When a change makes a feature that differs from Boundary CE
+  usable, or changes how a listed one behaves, update the README section
+  "What is different from Boundary CE" in the same pull request. List only
+  what a user can actually use.
 
 ## Git and pull requests
 

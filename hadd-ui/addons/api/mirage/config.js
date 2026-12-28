@@ -750,6 +750,9 @@ function routes() {
   this.get('/workers/:id');
   this.del('/workers/:id');
   this.patch('/workers/:id');
+  this.post('/workers:create:controller-led', () => ({
+    controller_generated_activation_token: 'neslat_test',
+  }));
   this.post('/workers:create:worker-led', ({ workers, scopes }) => {
     const globalScope = scopes.find('global');
 
