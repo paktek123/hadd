@@ -12,21 +12,28 @@ import {
   TYPE_HOST_CATALOG_PLUGIN_AWS,
   TYPE_HOST_CATALOG_PLUGIN_AZURE,
   TYPE_HOST_CATALOG_PLUGIN_GCP,
+  TYPE_HOST_CATALOG_PLUGIN_OCI,
+  TYPE_HOST_CATALOG_PLUGIN_ALICLOUD,
   TYPE_HOST_CATALOG_STATIC,
 } from 'api/models/host-catalog';
 import awsHostCatalogFormComponent from './aws';
 import azureHostCatalogFormComponent from './azure';
 import gcpHostCatalogFormComponent from './gcp';
+import ociHostCatalogFormComponent from './oci';
+import alicloudHostCatalogFormComponent from './alicloud';
 import staticHostCatalogFormComponent from './static';
 
 const modelCompositeTypeToComponent = {
   [TYPE_HOST_CATALOG_PLUGIN_AWS]: awsHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_AZURE]: azureHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_GCP]: gcpHostCatalogFormComponent,
+  [TYPE_HOST_CATALOG_PLUGIN_OCI]: ociHostCatalogFormComponent,
+  [TYPE_HOST_CATALOG_PLUGIN_ALICLOUD]: alicloudHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_STATIC]: staticHostCatalogFormComponent,
 };
 
-const icons = ['aws-color', 'azure-color', 'gcp-color'];
+// OCI and Alibaba Cloud show a generic icon.
+const icons = ['aws-color', 'azure-color', 'gcp-color', 'server', 'server'];
 
 export default class FormHostCatalogIndexComponent extends Component {
   // =properties
