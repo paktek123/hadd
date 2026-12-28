@@ -228,6 +228,25 @@ fork, which is independent of HashiCorp.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 * web UI: create a controller-led worker and copy its activation token (#1044).
 * ci: `build.yml` builds the web UI in its own read-only job without stored credentials, and the Go builds use that output (#1113).
+* docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
+* access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
+* feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
+* docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
+* Add the worker handlers of database sessions. They refuse a session when audit events are disabled unless unaudited sessions are allowed, and end it when a query cannot be recorded. Nothing uses them yet.
+* web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
+* Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
+* docs: the README says that the web UI in release binaries and signed checksums start with the next release.
+* notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
+* feat: `hadd authenticate password` prompts for the second factor. Refs #52.
+* web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
+* web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
+* AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
+* fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
+* The http proxy sends the target's port in `Host` when it is not the default for the scheme.
+* notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
+* feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
+* web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
+* Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
 
 ## 0.22.5 (2026/12/26)
 

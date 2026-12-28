@@ -24,6 +24,7 @@ func TestRuleSetStanzasAreRefused(t *testing.T) {
 	for _, tc := range []struct{ name, block string }{
 		{"masking_rules", `masking_rules { rule "r" { pattern = "x" } }`},
 		{"guardrail_rules", `guardrail_rules { rule "r" { pattern = "x" } }`},
+		{"analyzer_rules", `analyzer_rules "r" { all_targets = true }`},
 	} {
 		_, err := Parse(minimalControllerHCL + tc.block)
 		require.Error(t, err, tc.name)
