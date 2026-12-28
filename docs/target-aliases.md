@@ -137,6 +137,7 @@ target name in that scope, not as an alias.
 | `hadd targets add-host-sources`, `set-host-sources`, `remove-host-sources` | yes | first argument, in place of `-id` |
 | `hadd targets add-credential-sources`, `set-credential-sources`, `remove-credential-sources` | yes | first argument, in place of `-id` |
 | `hadd targets authorize-session` | yes | first argument, in place of `-id` |
+| `hadd access-requests create -target` | yes | the CLI resolves it to the target id and sends only the id, see [access requests](access-requests.md) |
 | `hadd aliases create target`, `hadd aliases update target` | no | `-destination-id` takes a target id |
 | Grant strings, in `hadd roles add-grants` and `hadd access-requests create -grant` | no | `ids=` takes ids only |
 
@@ -150,6 +151,9 @@ $ hadd targets read prod-db
 Both act on the same target and need the same grants. Grant strings never take
 an alias, because a grant must keep naming the same target after an alias is
 pointed somewhere else.
+
+A runbook's target selector holds target ids too. An alias written there is not
+resolved, so give the target id.
 
 ## In the admin UI and desktop client
 
