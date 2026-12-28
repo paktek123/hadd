@@ -252,6 +252,7 @@ fork, which is independent of HashiCorp.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
 * ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
+* feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
 * The Vault release watch now limits only the versions that have no issue yet, so filed but untested releases no longer stop it from reporting newer ones.
 
 ## 0.22.5 (2026/12/26)
