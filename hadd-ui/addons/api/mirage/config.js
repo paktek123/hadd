@@ -731,6 +731,15 @@ function routes() {
   this.patch('/managed-groups/:id');
   this.del('/managed-groups/:id');
 
+  // worker certificate authority
+
+  this.get('/workers:read-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'abc' }],
+  }));
+  this.post('/workers:reinitialize-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'def' }],
+  }));
+
   // workers
   this.get(
     '/workers',
