@@ -6,7 +6,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const https = require('https');
+const crypto = require('crypto');
 const unzipper = require('unzipper');
 const { isMac, isWindows, isLinux } = require('../src/helpers/platform.js');
 
@@ -39,25 +39,41 @@ const downloadArtifact = (version) => {
     `Download cli for platform: ${archivePlatform.name} arch: ${archivePlatform.arch}`,
   );
 
-  const archiveName = `boundary_${version}_${archivePlatform.name}_${archivePlatform.arch}.zip`;
-  const url = `https://releases.hashicorp.com/boundary/${version}/${archiveName}`;
-  return new Promise((resolve, reject) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'boundary-artifact-'));
-    console.log('Create tmp artifact directory: ', tmpDir);
+  const archiveName = `hadd_${version}_${archivePlatform.name}_${archivePlatform.arch}.zip`;
+  return fetchVerified(version, archiveName);
+};
 
-    const artifactFileName = url.split('/').pop();
-    if (!artifactFileName)
-      reject(`Could not find artifact filename in: ${url}.`);
+const releaseUrl = 'https://github.com/paktek123/hadd/releases/download';
 
-    const artifactPath = path.resolve(tmpDir, artifactFileName);
-    console.log('Download artifact url: ', url);
-    https.get(url, (response) => {
-      if (response.statusCode >= 400) reject('Could not access artifact url.');
-      const stream = response.pipe(fs.createWriteStream(artifactPath));
-      stream.on('close', () => resolve(artifactPath));
-      stream.on('error', reject);
-    });
-  });
+const download = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not access artifact url: ${url}.`);
+  return Buffer.from(await response.arrayBuffer());
+};
+
+// Downloads a hadd release archive and fails unless it matches the checksum
+// published with the release.
+const fetchVerified = async (version, archiveName) => {
+  const base = `${releaseUrl}/v${version}`;
+  console.log('Download artifact url: ', `${base}/${archiveName}`);
+
+  const checksums = (await download(`${base}/SHA256SUMS`)).toString('utf8');
+  const expected = checksums
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .find(([, name]) => name === archiveName)?.[0];
+  if (!expected) throw new Error(`No checksum published for ${archiveName}.`);
+
+  const archive = await download(`${base}/${archiveName}`);
+  const actual = crypto.createHash('sha256').update(archive).digest('hex');
+  if (actual !== expected)
+    throw new Error(`Checksum mismatch for ${archiveName}.`);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hadd-artifact-'));
+  console.log('Create tmp artifact directory: ', tmpDir);
+  const artifactPath = path.join(tmpDir, archiveName);
+  await fs.promises.writeFile(artifactPath, archive);
+  return artifactPath;
 };
 
 const extract = async (artifactPath, destination) => {

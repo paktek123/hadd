@@ -1,0 +1,23 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{@model.displayName}}</PH.Title>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <Form::Runbook
+      @model={{@model}}
+      @submit={{fn this.save @model}}
+      @cancel={{this.cancel}}
+    />
+  </page.body>
+</Rose::Layout::Page>
