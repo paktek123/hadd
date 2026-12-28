@@ -227,6 +227,7 @@ fork, which is independent of HashiCorp.
 * The README has a sponsor button.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 * web UI: create a controller-led worker and copy its activation token (#1044).
+* ci: `build.yml` builds the web UI in its own read-only job without stored credentials, and the Go builds use that output (#1113).
 * docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
 * access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
 * feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
