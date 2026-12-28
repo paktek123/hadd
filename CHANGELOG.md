@@ -262,6 +262,7 @@ fork, which is independent of HashiCorp.
 * security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
 * Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
 * feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
+* fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
 
 ## 0.22.5 (2026/12/26)
 

@@ -37,6 +37,8 @@ A provisioned group gets no grants by itself. An administrator adds it to roles.
 
 ## Deactivation
 
+`DELETE` of a user also removes it from the groups the source manages.
+
 `active: false` and `DELETE` take effect in one transaction:
 
 - the user's auth tokens are revoked;
@@ -74,7 +76,9 @@ and the filters `userName eq`, `externalId eq` and, for groups,
 | Unsupported patch operation or path | 400 `invalidPath`, nothing applied |
 | Deactivating an inactive user, or removing an absent member | success, no change |
 
-A patch is applied completely or not at all.
+A patch is applied completely or not at all, with one exception: a request that
+sets `active` to `false` deactivates the user even if the rest of it is
+refused. Nothing in a request may hold up removing access.
 
 ## Audit
 
