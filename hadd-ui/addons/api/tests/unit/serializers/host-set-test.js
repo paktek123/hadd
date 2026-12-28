@@ -96,6 +96,38 @@ module('Unit | Serializer | host set', function (hooks) {
     });
   });
 
+  test('it serializes host sets as expected for OCI plugin', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      name: 'Host Set 1',
+      compositeType: 'oci',
+      host_catalog_id: '123',
+      version: 1,
+      freeform_tags: [{ value: ' env=prod ' }],
+      defined_tags: [],
+      filters: [{ value: 'ignored' }],
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      freeform_tags: ['env=prod'],
+      defined_tags: null,
+    });
+  });
+
+  test('it serializes host sets as expected for Alibaba Cloud plugin', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      name: 'Host Set 1',
+      compositeType: 'alicloud',
+      host_catalog_id: '123',
+      version: 1,
+      tags: [{ value: 'env=prod' }],
+      freeform_tags: [{ value: 'ignored' }],
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, { tags: ['env=prod'] });
+  });
+
   test('it normalizes records with array fields', function (assert) {
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('host-set');
