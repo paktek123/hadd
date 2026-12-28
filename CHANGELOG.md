@@ -251,6 +251,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
+* ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
 * CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
 
 ## 0.22.5 (2026/12/26)
