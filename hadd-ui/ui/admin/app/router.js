@@ -27,6 +27,7 @@ Router.map(function () {
         this.route('new');
       });
       this.route('edit');
+      this.route('keys', function () {});
       this.route('add-storage-policy', function () {
         this.route('create');
       });
@@ -198,6 +199,8 @@ Router.map(function () {
           function () {},
         );
       });
+
+      this.route('billing', function () {});
 
       this.route('policies', function () {
         this.route('new');
