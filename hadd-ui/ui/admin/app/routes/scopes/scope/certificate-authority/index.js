@@ -29,13 +29,18 @@ export default class ScopesScopeCertificateAuthorityIndexRoute extends Route {
    */
   async model() {
     const adapter = this.store.adapterFor('application');
+    const { authorized_collection_actions: actions } =
+      this.modelFor('scopes.scope');
+    const canReinitialize = Boolean(
+      actions?.workers?.includes('reinitialize-certificate-authority'),
+    );
     try {
       const response = await adapter.ajax(
         `${adapter.buildURL()}/workers:read-certificate-authority`,
         'GET',
         { data: { scope_id: 'global' } },
       );
-      return { certs: response?.certs ?? [] };
+      return { certs: response?.certs ?? [], canReinitialize };
     } catch (error) {
       if (Number(error?.errors?.[0]?.status) === 403) {
         return { isForbidden: true };
