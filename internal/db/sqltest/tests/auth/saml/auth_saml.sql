@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(10);
+  select plan(11);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth');
 
@@ -12,7 +12,11 @@ begin;
 
   prepare activate as
   update auth_saml_method set state = 'active-public' where public_id = 'amsaml_widgt';
-  select throws_ok('activate', '23514', null, 'saml method made active');
+  select lives_ok('activate', 'saml method not made active');
+
+  prepare unknown_state as
+  update auth_saml_method set state = 'active' where public_id = 'amsaml_widgt';
+  select throws_ok('unknown_state', '23514', null, 'unknown state accepted');
 
   prepare http_sso as
   insert into auth_saml_method (public_id, scope_id, idp_issuer, idp_sso_url, api_url)
