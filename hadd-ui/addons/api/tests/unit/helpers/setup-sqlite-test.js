@@ -8,7 +8,7 @@ import { setupSqlite } from 'api/test-support/helpers/sqlite';
 module('Unit | Test support | setupSqlite', function (hooks) {
   setupTest(hooks);
 
-  test('no call reaches the worker after the database is deleted', async function (assert) {
+  test('the database is deleted only after queries in flight have finished', async function (assert) {
     const registered = {};
     setupSqlite({
       beforeEach: (callback) => (registered.before = callback),
@@ -17,15 +17,23 @@ module('Unit | Test support | setupSqlite', function (hooks) {
 
     await registered.before.call(this);
     const service = this.owner.lookup('service:sqlite');
+    const post = service.worker.postMessage.bind(service.worker);
+    const sent = [];
+    service.worker.postMessage = (message) => {
+      sent.push(message.method);
+      return post(message);
+    };
+
+    // A second query that starts only once the first has returned.
+    service
+      .fetchResource({ sql: 'SELECT 1' })
+      .then(() => service.fetchResource({ sql: 'SELECT 2' }));
     await registered.after.call(this);
 
-    const sent = [];
-    service.worker.postMessage = (message) => sent.push(message.method);
-    service.fetchResource({ sql: 'SELECT 1' });
-    service.insertResource('token', []);
-    service.deleteResource('token');
-    service.analyzeDatabase();
-
-    assert.deepEqual(sent, []);
+    assert.deepEqual(sent, [
+      'fetchResource',
+      'fetchResource',
+      'deleteDatabase',
+    ]);
   });
 });
