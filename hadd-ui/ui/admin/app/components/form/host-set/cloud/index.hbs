@@ -92,95 +92,91 @@
   </Form::Field::ListWrapper>
 
   {{#if (eq @model.compositeType 'oci')}}
-  <Form::Field::ListWrapper
-    @layout='horizontal'
-    @isOptional={{true}}
-    @disabled={{form.disabled}}
-  >
-    <:fieldset as |F|>
-      <F.Legend>
-        {{t 'resources.host-set.form.freeform_tags.label'}}
-      </F.Legend>
-      <F.HelperText>
-        {{t 'resources.host-set.form.freeform_tags.help'}}
-      </F.HelperText>
+    <Form::Field::ListWrapper
+      @layout='horizontal'
+      @isOptional={{true}}
+      @disabled={{form.disabled}}
+    >
+      <:fieldset as |F|>
+        <F.Legend>
+          {{t 'resources.host-set.form.freeform_tags.label'}}
+        </F.Legend>
+        <F.HelperText>
+          {{t 'resources.host-set.form.freeform_tags.help'}}
+        </F.HelperText>
 
-      {{#if @model.errors.freeform_tags}}
-        <F.Error as |E|>
-          {{#each @model.errors.freeform_tags as |error|}}
-            <E.Message>{{error.message}}</E.Message>
-          {{/each}}
-        </F.Error>
-      {{/if}}
-    </:fieldset>
-    <:field as |F|>
-      <F.TextInput
-        @name='freeform_tags'
-        @options={{@model.freeform_tags}}
-        @model={{@model}}
-      />
-    </:field>
-  </Form::Field::ListWrapper>
+        {{#if @model.errors.freeform_tags}}
+          <F.Error as |E|>
+            {{#each @model.errors.freeform_tags as |error|}}
+              <E.Message>{{error.message}}</E.Message>
+            {{/each}}
+          </F.Error>
+        {{/if}}
+      </:fieldset>
+      <:field as |F|>
+        <F.TextInput
+          @name='freeform_tags'
+          @options={{@model.freeform_tags}}
+          @model={{@model}}
+        />
+      </:field>
+    </Form::Field::ListWrapper>
 
-  <Form::Field::ListWrapper
-    @layout='horizontal'
-    @isOptional={{true}}
-    @disabled={{form.disabled}}
-  >
-    <:fieldset as |F|>
-      <F.Legend>
-        {{t 'resources.host-set.form.defined_tags.label'}}
-      </F.Legend>
-      <F.HelperText>
-        {{t 'resources.host-set.form.defined_tags.help'}}
-      </F.HelperText>
+    <Form::Field::ListWrapper
+      @layout='horizontal'
+      @isOptional={{true}}
+      @disabled={{form.disabled}}
+    >
+      <:fieldset as |F|>
+        <F.Legend>
+          {{t 'resources.host-set.form.defined_tags.label'}}
+        </F.Legend>
+        <F.HelperText>
+          {{t 'resources.host-set.form.defined_tags.help'}}
+        </F.HelperText>
 
-      {{#if @model.errors.defined_tags}}
-        <F.Error as |E|>
-          {{#each @model.errors.defined_tags as |error|}}
-            <E.Message>{{error.message}}</E.Message>
-          {{/each}}
-        </F.Error>
-      {{/if}}
-    </:fieldset>
-    <:field as |F|>
-      <F.TextInput
-        @name='defined_tags'
-        @options={{@model.defined_tags}}
-        @model={{@model}}
-      />
-    </:field>
-  </Form::Field::ListWrapper>
+        {{#if @model.errors.defined_tags}}
+          <F.Error as |E|>
+            {{#each @model.errors.defined_tags as |error|}}
+              <E.Message>{{error.message}}</E.Message>
+            {{/each}}
+          </F.Error>
+        {{/if}}
+      </:fieldset>
+      <:field as |F|>
+        <F.TextInput
+          @name='defined_tags'
+          @options={{@model.defined_tags}}
+          @model={{@model}}
+        />
+      </:field>
+    </Form::Field::ListWrapper>
   {{else}}
-  <Form::Field::ListWrapper
-    @layout='horizontal'
-    @isOptional={{true}}
-    @disabled={{form.disabled}}
-  >
-    <:fieldset as |F|>
-      <F.Legend>
-        {{t 'resources.host-set.form.tags.label'}}
-      </F.Legend>
-      <F.HelperText>
-        {{t 'resources.host-set.form.tags.help'}}
-      </F.HelperText>
+    <Form::Field::ListWrapper
+      @layout='horizontal'
+      @isOptional={{true}}
+      @disabled={{form.disabled}}
+    >
+      <:fieldset as |F|>
+        <F.Legend>
+          {{t 'resources.host-set.form.tags.label'}}
+        </F.Legend>
+        <F.HelperText>
+          {{t 'resources.host-set.form.tags.help'}}
+        </F.HelperText>
 
-      {{#if @model.errors.tags}}
-        <F.Error as |E|>
-          {{#each @model.errors.tags as |error|}}
-            <E.Message>{{error.message}}</E.Message>
-          {{/each}}
-        </F.Error>
-      {{/if}}
-    </:fieldset>
-    <:field as |F|>
-      <F.TextInput
-        @name='tags'
-        @options={{@model.tags}}
-        @model={{@model}}
-      />
-    </:field>
-  </Form::Field::ListWrapper>
+        {{#if @model.errors.tags}}
+          <F.Error as |E|>
+            {{#each @model.errors.tags as |error|}}
+              <E.Message>{{error.message}}</E.Message>
+            {{/each}}
+          </F.Error>
+        {{/if}}
+      </:fieldset>
+      <:field as |F|>
+        <F.TextInput @name='tags' @options={{@model.tags}} @model={{@model}} />
+      </:field>
+    </Form::Field::ListWrapper>
   {{/if}}
 
   <Hds::Form::TextInput::Field
