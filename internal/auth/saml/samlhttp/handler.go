@@ -99,6 +99,9 @@ func (h *Handler) Begin(ctx context.Context, authMethodId, clientIp string) (*St
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
+	if !m.Active {
+		return nil, samllogin.ErrRefused
+	}
 	id, err := authtoken.NewAuthTokenId(ctx)
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
@@ -130,6 +133,10 @@ func (h *Handler) Poll(ctx context.Context, authMethodId, pollToken string) (*au
 	m, err := h.methods.LookupAuthMethod(ctx, authMethodId)
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
+	}
+	// A method deactivated after the user confirmed gives no token.
+	if !m.Active {
+		return nil, samllogin.ErrRefused
 	}
 	p, err := h.open(ctx, m, purposePoll, pollToken)
 	if err != nil {
@@ -257,6 +264,9 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request, m samlstore.A
 func (h *Handler) confirm(w http.ResponseWriter, r *http.Request, m samlstore.AuthMethod) error {
 	const op = "samlhttp.(Handler).confirm"
 	ctx := r.Context()
+	if !m.Active {
+		return samllogin.ErrRefused
+	}
 	if origin := r.Header.Get("Origin"); origin != "" && origin != originOf(m.APIURL) {
 		return samllogin.ErrRefused
 	}

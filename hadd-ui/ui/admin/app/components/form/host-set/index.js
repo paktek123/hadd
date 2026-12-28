@@ -8,12 +8,15 @@ import { assert } from '@ember/debug';
 import awsFormComponent from './aws';
 import azureFormComponent from './azure';
 import gcpFormComponent from './gcp';
+import cloudFormComponent from './cloud';
 import staticFormComponent from './static';
 
 const modelCompositeTypeToComponent = {
   aws: awsFormComponent,
   azure: azureFormComponent,
   gcp: gcpFormComponent,
+  oci: cloudFormComponent,
+  alicloud: cloudFormComponent,
   static: staticFormComponent,
 };
 

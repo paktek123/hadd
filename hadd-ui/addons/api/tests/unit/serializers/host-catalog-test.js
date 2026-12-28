@@ -252,6 +252,58 @@ module('Unit | Serializer | host catalog', function (hooks) {
     assert.deepEqual(record.serialize(), expectedResult);
   });
 
+  test('it serializes a new oci plugin as expected', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-catalog', {
+      compositeType: 'oci',
+      name: 'OCI',
+      region: 'region',
+      compartment_id: 'compartment',
+      tenancy: 'tenancy',
+      user: 'user',
+      fingerprint: 'fingerprint',
+      private_key: 'key',
+      role_arn: 'ignored',
+      access_key_id: 'ignored',
+      zone: 'ignored',
+      disable_credential_rotation: true,
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      region: 'region',
+      compartment_id: 'compartment',
+    });
+    assert.deepEqual(result.secrets, {
+      tenancy: 'tenancy',
+      user: 'user',
+      fingerprint: 'fingerprint',
+      private_key: 'key',
+    });
+  });
+
+  test('it serializes a new alicloud plugin with a role and keys', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-catalog', {
+      compositeType: 'alicloud',
+      name: 'Alibaba Cloud',
+      region: 'region',
+      role_arn: 'role',
+      role_external_id: 'ignored',
+      access_key_id: 'id',
+      access_key_secret: 'secret',
+      secret_access_key: 'ignored',
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      region: 'region',
+      role_arn: 'role',
+    });
+    assert.deepEqual(result.secrets, {
+      access_key_id: 'id',
+      access_key_secret: 'secret',
+    });
+  });
+
   test('it serializes an existing aws record correctly', function (assert) {
     const store = this.owner.lookup('service:store');
     store.push({
@@ -354,6 +406,11 @@ module('Unit | Serializer | host catalog', function (hooks) {
           secret_value: null,
           private_key_id: null,
           private_key: null,
+          tenancy: null,
+          user: null,
+          fingerprint: null,
+          passphrase: null,
+          access_key_secret: null,
         },
         relationships: {},
       },
@@ -414,6 +471,11 @@ module('Unit | Serializer | host catalog', function (hooks) {
           secret_value: null,
           private_key_id: null,
           private_key: null,
+          tenancy: null,
+          user: null,
+          fingerprint: null,
+          passphrase: null,
+          access_key_secret: null,
         },
         relationships: {},
       },
@@ -476,6 +538,11 @@ module('Unit | Serializer | host catalog', function (hooks) {
           secret_access_key: null,
           private_key_id: null,
           private_key: null,
+          tenancy: null,
+          user: null,
+          fingerprint: null,
+          passphrase: null,
+          access_key_secret: null,
         },
         relationships: {},
       },
@@ -538,6 +605,11 @@ module('Unit | Serializer | host catalog', function (hooks) {
           secret_access_key: null,
           secret_id: null,
           secret_value: null,
+          tenancy: null,
+          user: null,
+          fingerprint: null,
+          passphrase: null,
+          access_key_secret: null,
         },
         relationships: {},
       },

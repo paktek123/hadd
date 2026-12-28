@@ -174,7 +174,8 @@ func forwardGlobal(reqs <-chan *ssh.Request, up UpstreamConn, p Policy) {
 }
 
 // bridgeChannel copies one channel both ways. When tee is not nil it is given
-// the output of the target after the client has it; its Write must not block.
+// the output of a shell, or of a command with a pty, after the client has it;
+// its Write must not block.
 func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) {
 	upCh, upReqs, err := up.OpenChannel(nc.ChannelType(), nc.ExtraData())
 	if err != nil {
@@ -200,8 +201,10 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) 
 	var replying sync.Mutex
 	output.Add(2)
 	toClient, toClientErr := io.Writer(ch), io.Writer(ch.Stderr())
+	var gate *terminalGate
 	if tee != nil {
-		toClient, toClientErr = io.MultiWriter(toClient, tee), io.MultiWriter(toClientErr, tee)
+		gate = &terminalGate{tee: tee}
+		toClient, toClientErr = io.MultiWriter(toClient, gate), io.MultiWriter(toClientErr, gate)
 	}
 	go func() { defer output.Done(); _, _ = io.Copy(toClient, upCh) }()
 	go func() { defer output.Done(); _, _ = io.Copy(toClientErr, upCh.Stderr()) }()
@@ -217,7 +220,11 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) 
 		defer fromClient.Done()
 		for r := range reqs {
 			replying.Lock()
-			proxyRequest(r, upCh, p.allowChannelRequest)
+			if gate != nil && p.allowChannelRequest(r.Type) {
+				gate.forward(r, upCh)
+			} else {
+				proxyRequest(r, upCh, p.allowChannelRequest)
+			}
 			replying.Unlock()
 		}
 		// The client closed the channel.

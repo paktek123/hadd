@@ -9,17 +9,22 @@ import {
   TYPE_HOST_CATALOG_PLUGIN_AWS,
   TYPE_HOST_CATALOG_PLUGIN_AZURE,
   TYPE_HOST_CATALOG_PLUGIN_GCP,
+  TYPE_HOST_CATALOG_PLUGIN_OCI,
+  TYPE_HOST_CATALOG_PLUGIN_ALICLOUD,
   TYPE_HOST_CATALOG_STATIC,
 } from 'api/models/host-catalog';
 import awsHostFormComponent from './aws';
 import azureHostFormComponent from './azure';
 import gcpHostFormComponent from './gcp';
+import cloudHostFormComponent from './cloud';
 import staticHostFormComponent from './static';
 
 const modelCompositeTypeToComponent = {
   [TYPE_HOST_CATALOG_PLUGIN_AWS]: awsHostFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_AZURE]: azureHostFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_GCP]: gcpHostFormComponent,
+  [TYPE_HOST_CATALOG_PLUGIN_OCI]: cloudHostFormComponent,
+  [TYPE_HOST_CATALOG_PLUGIN_ALICLOUD]: cloudHostFormComponent,
   [TYPE_HOST_CATALOG_STATIC]: staticHostFormComponent,
 };
 

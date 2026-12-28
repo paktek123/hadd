@@ -15,7 +15,9 @@ import (
 type pinnedHostKeys struct {
 	alias string
 	path  string
-	mu    sync.Mutex
+	// option is the ssh option naming path.
+	option string
+	mu     sync.Mutex
 }
 
 // newPinnedHostKeys creates the empty file (mode 0600) for alias.
@@ -31,7 +33,12 @@ func newPinnedHostKeys(alias string) (*pinnedHostKeys, error) {
 		_ = os.Remove(f.Name())
 		return nil, fmt.Errorf("closing known_hosts file: %w", err)
 	}
-	return &pinnedHostKeys{alias: alias, path: f.Name()}, nil
+	option, err := userKnownHostsOption(f.Name())
+	if err != nil {
+		_ = os.Remove(f.Name())
+		return nil, err
+	}
+	return &pinnedHostKeys{alias: alias, path: f.Name(), option: option}, nil
 }
 
 // Add pins the host key of one connection.
@@ -62,7 +69,7 @@ func (p *pinnedHostKeys) Remove() error { return os.Remove(p.path) }
 func (p *pinnedHostKeys) sshArgs() []string {
 	var args []string
 	for _, o := range []string{
-		"UserKnownHostsFile=" + p.path,
+		p.option,
 		"GlobalKnownHostsFile=" + os.DevNull,
 		"HostKeyAlias=" + p.alias,
 		"StrictHostKeyChecking=yes",
