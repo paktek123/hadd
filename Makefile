@@ -198,6 +198,7 @@ protobuild:
 	@protoc-go-inject-tag -input=./internal/server/store/root_certificate.pb.go
 	@protoc-go-inject-tag -input=./internal/server/store/worker_auth.pb.go
 	@protoc-go-inject-tag -input=./internal/target/store/target.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/http_request_audit.pb.go
 	@protoc-go-inject-tag -input=./internal/target/targettest/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/target/tcp/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/target/ssh/store/target.pb.go

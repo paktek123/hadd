@@ -1,0 +1,77 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.controller-led-worker.title')}}
+<Breadcrumbs::Item
+  @text={{t 'resources.controller-led-worker.title'}}
+  @route='scopes.scope.workers.new-controller-led'
+/>
+
+<Rose::Layout::Page as |page|>
+
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.controller-led-worker.title'}}
+        <DocLink @doc='worker' />
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.controller-led-worker.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if this.token}}
+      <Hds::Alert @type='inline' @color='warning' as |A|>
+        <A.Title>{{t 'resources.controller-led-worker.token.title'}}</A.Title>
+        <A.Description>
+          {{t 'resources.controller-led-worker.token.description'}}
+        </A.Description>
+      </Hds::Alert>
+      <div data-test-activation-token>
+        <Hds::Copy::Snippet @textToCopy={{this.token}} @color='secondary' />
+      </div>
+      <Hds::Link::Standalone
+        @icon='arrow-left'
+        @text={{t 'resources.controller-led-worker.done'}}
+        @route='scopes.scope.workers'
+      />
+    {{else}}
+      <form {{on 'submit' this.create}}>
+        <Hds::Form::TextInput::Field
+          @isOptional={{true}}
+          @value={{this.name}}
+          name='name'
+          {{on 'input' (fn this.setValue 'name')}}
+          as |F|
+        >
+          <F.Label>{{t 'form.name.label'}}</F.Label>
+        </Hds::Form::TextInput::Field>
+        <Hds::Form::Textarea::Field
+          @isOptional={{true}}
+          @value={{this.description}}
+          name='description'
+          {{on 'input' (fn this.setValue 'description')}}
+          as |F|
+        >
+          <F.Label>{{t 'form.description.label'}}</F.Label>
+        </Hds::Form::Textarea::Field>
+        <Hds::ButtonSet>
+          <Hds::Button type='submit' @text={{t 'actions.save'}} />
+          <Hds::Button
+            @color='secondary'
+            @text={{t 'actions.cancel'}}
+            @route='scopes.scope.workers'
+          />
+        </Hds::ButtonSet>
+      </form>
+    {{/if}}
+  </page.body>
+
+</Rose::Layout::Page>

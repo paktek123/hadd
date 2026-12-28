@@ -4,9 +4,10 @@
 // Package alicloudecs is a dynamic host catalog plugin that lists the running
 // Alibaba Cloud ECS instances of one region.
 //
-// It is not registered yet: which credentials it may use is an open security
-// decision, so the client is injected and a catalog with any secret is
-// refused.
+// A catalog signs its requests with its own access key, kept as plugin
+// secrets. With role_arn the key is used to assume that role, with an external
+// id made from the id of the catalog's project, which the caller cannot
+// choose. The identity of the machine that runs the plugin is never used.
 //
 // It fails closed: unknown attributes are refused, and a listing that cannot
 // be completed returns an error rather than a partial list. Errors never carry
@@ -16,6 +17,7 @@ package alicloudecs
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strings"
 
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
@@ -27,70 +29,132 @@ import (
 const (
 	attrRegion = "region"
 	attrTags   = "tags"
+
+	attrRoleArn = "role_arn"
+
+	secretKeyId  = "access_key_id"
+	secretAccess = "access_key_secret"
+
+	// externalIdPrefix and the project id make up the external id.
+	externalIdPrefix = "hadd:"
 )
 
 // The region becomes part of the host name of the ECS endpoint, so only the
 // shape of a region name is accepted.
 var regionRe = regexp.MustCompile(`^[a-z]{2}(-[a-z]+){1,3}(-[0-9]{1,2})?$`)
 
-// Settings are the validated values of a catalog. ProjectId is the scope id
-// hadd sets on the catalog, never a value from its attributes.
-type Settings struct {
-	ProjectId, Region string
-}
+var (
+	roleRe    = regexp.MustCompile(`^acs:ram::[0-9]{1,32}:role/[\w.-]{1,64}$`)
+	projectRe = regexp.MustCompile(`^p_[0-9A-Za-z]{1,58}$`)
+	keyRe     = regexp.MustCompile(`^[0-9A-Za-z._-]{1,128}$`)
+)
 
-// ClientFunc makes the ECS client for one catalog.
-type ClientFunc func(context.Context, Settings) (API, error)
+// settings are the validated values of a catalog.
+type settings struct {
+	region, roleArn, projectId, externalId string
+	keyId, secret                          string
+}
 
 // Plugin implements the host plugin service.
 type Plugin struct {
 	plgpb.UnimplementedHostPluginServiceServer
 
-	client ClientFunc
+	client func(context.Context, settings) (API, error)
 }
 
-// New returns the plugin. client must not be nil.
-func New(client ClientFunc) *Plugin { return &Plugin{client: client} }
+// New returns the plugin.
+func New() *Plugin { return &Plugin{client: newClient} }
 
 var _ plgpb.HostPluginServiceServer = (*Plugin)(nil)
 
 func invalid(msg string) error { return status.Error(codes.InvalidArgument, msg) }
 
-func parseSettings(projectId string, attrs, secrets *structpb.Struct) (Settings, error) {
-	s := Settings{ProjectId: projectId}
-	for k, v := range attrs.GetFields() {
-		switch k {
-		case attrRegion:
-			s.Region = v.GetStringValue()
-		default:
-			return Settings{}, invalid("unknown attribute")
+// stringFields reads a struct that may only hold the named string values.
+func stringFields(s *structpb.Struct, what string, names ...string) (map[string]string, error) {
+	out := map[string]string{}
+	for k, v := range s.GetFields() {
+		if !slices.Contains(names, k) {
+			return nil, invalid("unknown " + what)
 		}
+		if v.GetStringValue() == "" {
+			return nil, invalid(what + " " + k + " must be a non-empty string")
+		}
+		out[k] = v.GetStringValue()
+	}
+	return out, nil
+}
+
+// parseSettings reads a catalog's values. projectId is the scope id hadd sets
+// on the catalog, never a value from its attributes.
+func parseSettings(projectId string, attrs, secrets *structpb.Struct) (settings, error) {
+	a, err := stringFields(attrs, "attribute", attrRegion, attrRoleArn)
+	if err != nil {
+		return settings{}, err
+	}
+	sec, err := stringFields(secrets, "secret", secretKeyId, secretAccess)
+	if err != nil {
+		return settings{}, err
+	}
+	s := settings{
+		region: a[attrRegion], roleArn: a[attrRoleArn],
+		keyId: sec[secretKeyId], secret: sec[secretAccess],
 	}
 	switch {
-	case len(secrets.GetFields()) > 0:
-		return Settings{}, invalid("secrets are not yet supported")
-	case !regionRe.MatchString(s.Region):
-		return Settings{}, invalid("a valid region is required")
+	case !regionRe.MatchString(s.region):
+		return settings{}, invalid("a valid region is required")
+	case !keyRe.MatchString(s.keyId) || s.secret == "":
+		return settings{}, invalid("the access_key_id and access_key_secret secrets are required")
+	case s.roleArn != "" && !roleRe.MatchString(s.roleArn):
+		return settings{}, invalid("role_arn is not a RAM role ARN")
+	case s.roleArn != "" && !projectRe.MatchString(projectId):
+		return settings{}, invalid("a role can only be assumed for a catalog in a project")
+	}
+	if s.roleArn != "" {
+		s.projectId, s.externalId = projectId, externalIdPrefix+projectId
 	}
 	return s, nil
 }
 
-// OnCreateCatalog validates a new catalog.
-func (p *Plugin) OnCreateCatalog(_ context.Context, req *plgpb.OnCreateCatalogRequest) (*plgpb.OnCreateCatalogResponse, error) {
-	c := req.GetCatalog()
-	if _, err := parseSettings(c.GetScopeId(), c.GetAttributes(), c.GetSecrets()); err != nil {
-		return nil, err
+// persisted holds the secrets to store.
+func persisted(s settings) (*plgpb.HostCatalogPersisted, error) {
+	st, err := structpb.NewStruct(map[string]any{secretKeyId: s.keyId, secretAccess: s.secret})
+	if err != nil {
+		return nil, status.Error(codes.Internal, "cannot store the secrets")
 	}
-	return &plgpb.OnCreateCatalogResponse{}, nil
+	return &plgpb.HostCatalogPersisted{Secrets: st}, nil
 }
 
-// OnUpdateCatalog validates an updated catalog.
-func (p *Plugin) OnUpdateCatalog(_ context.Context, req *plgpb.OnUpdateCatalogRequest) (*plgpb.OnUpdateCatalogResponse, error) {
-	c := req.GetNewCatalog()
-	if _, err := parseSettings(c.GetScopeId(), c.GetAttributes(), c.GetSecrets()); err != nil {
+// OnCreateCatalog validates a new catalog and returns the secrets to store.
+func (p *Plugin) OnCreateCatalog(_ context.Context, req *plgpb.OnCreateCatalogRequest) (*plgpb.OnCreateCatalogResponse, error) {
+	c := req.GetCatalog()
+	s, err := parseSettings(c.GetScopeId(), c.GetAttributes(), c.GetSecrets())
+	if err != nil {
 		return nil, err
 	}
-	return &plgpb.OnUpdateCatalogResponse{}, nil
+	per, err := persisted(s)
+	if err != nil {
+		return nil, err
+	}
+	return &plgpb.OnCreateCatalogResponse{Persisted: per}, nil
+}
+
+// OnUpdateCatalog validates an updated catalog. Secrets that are not part of
+// the update stay as they are.
+func (p *Plugin) OnUpdateCatalog(_ context.Context, req *plgpb.OnUpdateCatalogRequest) (*plgpb.OnUpdateCatalogResponse, error) {
+	c := req.GetNewCatalog()
+	secrets := c.GetSecrets()
+	if secrets == nil {
+		secrets = req.GetPersisted().GetSecrets()
+	}
+	s, err := parseSettings(c.GetScopeId(), c.GetAttributes(), secrets)
+	if err != nil {
+		return nil, err
+	}
+	per, err := persisted(s)
+	if err != nil {
+		return nil, err
+	}
+	return &plgpb.OnUpdateCatalogResponse{Persisted: per}, nil
 }
 
 // OnDeleteCatalog has nothing to clean up.
