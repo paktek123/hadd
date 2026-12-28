@@ -215,6 +215,7 @@ fork, which is independent of HashiCorp.
 * ui: the navigation home link shows the hadd mark. Refs #670.
 * web UI: view and reinitialize the worker certificate authority (#1020).
 * access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
+* web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
 
 ## 0.22.5 (2026/12/26)
 
