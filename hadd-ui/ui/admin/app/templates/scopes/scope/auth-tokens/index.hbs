@@ -1,0 +1,91 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.auth-token.title_plural'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.auth-token.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if @model}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.user.title'}}</H.Th>
+            <H.Th>{{t 'resources.auth-token.form.created.label'}}</H.Th>
+            <H.Th>{{t 'resources.auth-token.form.last_used.label'}}</H.Th>
+            <H.Th>{{t 'resources.auth-token.form.expires.label'}}</H.Th>
+            <H.Th>{{t 'titles.actions'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model as |data|}}
+            <B.Tr data-test-auth-token={{data.id}}>
+              <B.Td>
+                <Hds::Copy::Snippet
+                  @textToCopy={{data.id}}
+                  @color='secondary'
+                />
+              </B.Td>
+              <B.Td>{{data.user_id}}</B.Td>
+              <B.Td>
+                <time datetime={{format-date-iso data.created_time}}>
+                  {{format-date-iso-human data.created_time}}
+                </time>
+              </B.Td>
+              <B.Td>
+                <time
+                  datetime={{format-date-iso data.approximate_last_used_time}}
+                >
+                  {{format-date-iso-human data.approximate_last_used_time}}
+                </time>
+              </B.Td>
+              <B.Td>
+                <time datetime={{format-date-iso data.expiration_time}}>
+                  {{format-date-iso-human data.expiration_time}}
+                </time>
+              </B.Td>
+              <B.Td>
+                {{#if (eq data.id this.currentTokenId)}}
+                  <Hds::Badge
+                    @text={{t 'resources.auth-token.current'}}
+                    @type='outlined'
+                  />
+                {{else if (can 'delete model' data)}}
+                  <Hds::Button
+                    data-test-revoke={{data.id}}
+                    @color='critical'
+                    @text={{t 'resources.auth-token.actions.revoke'}}
+                    {{on 'click' (fn this.revoke data)}}
+                  />
+                {{/if}}
+              </B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Rose::Layout::Centered>
+        <Hds::ApplicationState as |A|>
+          <A.Header @title={{t 'resources.auth-token.messages.none.title'}} />
+          <A.Body
+            @text={{t 'resources.auth-token.messages.none.description'}}
+          />
+        </Hds::ApplicationState>
+      </Rose::Layout::Centered>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

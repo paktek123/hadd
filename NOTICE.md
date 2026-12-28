@@ -28,9 +28,11 @@ files in:
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
+- `internal/daemon/worker/proxy/httpproxy/handler`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
+- `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
 - `internal/host/ocicompute`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
@@ -41,6 +43,7 @@ files in:
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
+- `internal/session/observation`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`

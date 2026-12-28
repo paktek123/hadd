@@ -58,3 +58,23 @@ func requireSshHostKeyPolicy(ctx context.Context, t target.Target, sources []tar
 	}
 	return nil
 }
+
+// sshWorkerTerminates reports whether the worker terminates the ssh connection
+// of a session of t, and so presents a host key the client must pin. It is the
+// case when the target has injection, recording or a host key policy.
+func sshWorkerTerminates(ctx context.Context, t target.Target, sources []target.CredentialSource) bool {
+	if t.GetType() != sshSubtype {
+		return false
+	}
+	if sshFeaturesEnabled(t, sources) {
+		return true
+	}
+	r, ok := t.(hostKeyPolicyReader)
+	if !ok {
+		return false
+	}
+	// An unreadable policy counts as one: the client then refuses a relay
+	// that sends no key.
+	keys, cas, err := r.HostKeyPolicy(ctx)
+	return err != nil || len(keys)+len(cas) > 0
+}
