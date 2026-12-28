@@ -256,6 +256,7 @@ fork, which is independent of HashiCorp.
 * access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 * feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
+* fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
 
 ## 0.22.5 (2026/12/26)
 
