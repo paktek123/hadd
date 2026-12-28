@@ -41,7 +41,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
 - **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases.
-- **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Releases after 0.22.5 include the web UI and sign the checksums; see [docs/release-process.md](docs/release-process.md).
+- **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
 

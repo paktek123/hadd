@@ -229,6 +229,13 @@ fork, which is independent of HashiCorp.
 * web UI: create a controller-led worker and copy its activation token (#1044).
 * docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
 * access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
+* feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
+* docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
+* Add the worker handlers of database sessions. They refuse a session when audit events are disabled unless unaudited sessions are allowed, and end it when a query cannot be recorded. Nothing uses them yet.
+* web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
+* Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
+* docs: the README says that the web UI in release binaries and signed checksums start with the next release.
+* notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 
 ## 0.22.5 (2026/12/26)
