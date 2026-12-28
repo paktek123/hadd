@@ -193,9 +193,49 @@ func (c *PasswordCommand) Run(args []string) int {
 	}
 
 	if result.Attributes["mfa_required"] == true {
-		c.PrintCliError(errors.New("This account needs a second factor, which the CLI does not support yet"))
-		return base.CommandCliError
+		// The code is only ever typed, never a flag or an environment variable,
+		// so that it cannot end up in a shell history or a process list.
+		fmt.Print("Please enter the code from your authenticator app, or a recovery code (it will be hidden): ")
+		value, err := password.Read(os.Stdin)
+		fmt.Print("\n")
+		if err != nil {
+			c.PrintCliError(errors.New("This account needs a second factor, which can only be typed in a terminal"))
+			return base.CommandUserError
+		}
+		attrs, err := secondFactorAttributes(result.Attributes, value)
+		if err != nil {
+			c.PrintCliError(err)
+			return base.CommandUserError
+		}
+		result, err = aClient.Authenticate(c.Context, c.FlagAuthMethodId, "mfa", attrs)
+		if err != nil {
+			if apiErr := api.AsServerError(err); apiErr != nil {
+				c.PrintApiError(apiErr, "Error from controller when performing authentication")
+				return base.CommandApiError
+			}
+			c.PrintCliError(fmt.Errorf("Error trying to perform authentication: %w", err))
+			return base.CommandCliError
+		}
 	}
 
 	return saveAndOrPrintToken(c.Command, result, c.Opts...)
+}
+
+// secondFactorAttributes builds the request that answers a second factor
+// challenge: six digits are an authenticator code, anything else a recovery
+// code.
+func secondFactorAttributes(login map[string]any, input string) (map[string]any, error) {
+	challenge, _ := login["challenge"].(string)
+	if challenge == "" {
+		return nil, errors.New("The controller asked for a second factor but sent no challenge")
+	}
+	input = strings.TrimSpace(input)
+	if input == "" {
+		return nil, errors.New("No code was entered")
+	}
+	name := "recovery_code"
+	if len(input) == 6 && strings.Trim(input, "0123456789") == "" {
+		name = "code"
+	}
+	return map[string]any{"challenge": challenge, name: input}, nil
 }

@@ -7,11 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"unicode"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/runbook/source"
 )
 
@@ -62,6 +64,10 @@ func NewStoredDefinition(id, scopeID string, def Definition, sha, scriptPath str
 	}
 	if err := source.ValidatePath(scriptPath); err != nil {
 		return StoredDefinition{}, fmt.Errorf("%w: script path: %s", ErrInvalidInput, err.Error())
+	}
+	// Checked here too so a caller does not audit a write the repository refuses.
+	if err := validateSelector(def.Selector); err != nil {
+		return StoredDefinition{}, err
 	}
 	pin, err := source.NewPin(sha, def.Script)
 	if err != nil {
@@ -180,6 +186,12 @@ func (s StoredDefinition) validate() error {
 // MaxSelectorEntries bounds each selector list.
 const MaxSelectorEntries = 256
 
+// targetIdRE is the shape of a generated target id. A selector holds ids only,
+// never a name or an alias (security decision on #671).
+var targetIdRE = regexp.MustCompile(`^(` + strings.Join([]string{
+	globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix,
+}, "|") + `)_[A-Za-z0-9]{10}$`)
+
 func validateSelector(sel TargetSelector) error {
 	for _, ids := range [][]string{sel.TargetIDs, sel.ScopeIDs} {
 		if len(ids) > MaxSelectorEntries {
@@ -194,6 +206,11 @@ func validateSelector(sel TargetSelector) error {
 				return fmt.Errorf("%w: duplicate selector id", ErrInvalidInput)
 			}
 			seen[id] = struct{}{}
+		}
+	}
+	for _, id := range sel.TargetIDs {
+		if !targetIdRE.MatchString(id) {
+			return fmt.Errorf("%w: a selector target must be a target id", ErrInvalidInput)
 		}
 	}
 	if sel.AllTargets && (len(sel.TargetIDs) > 0 || len(sel.ScopeIDs) > 0) {
