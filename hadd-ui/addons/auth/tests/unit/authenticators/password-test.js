@@ -78,4 +78,33 @@ module('Unit | Authenticator | password', function (hooks) {
       assert.ok(true, 'authentication failed');
     });
   });
+
+  test('it rejects with the challenge when a second factor is required', async function (assert) {
+    assert.expect(1);
+    const authenticator = this.owner.lookup('authenticator:password');
+    server.post(authenticator.buildAuthEndpointURL(), () => {
+      const attributes = { mfa_required: true, challenge: 'abc' };
+      return [200, {}, JSON.stringify({ attributes })];
+    });
+    await authenticator.authenticate({}).catch((error) => {
+      assert.deepEqual(error, { mfaRequired: true, challenge: 'abc' });
+    });
+  });
+
+  test('it sends the challenge and code with the mfa command', async function (assert) {
+    assert.expect(1);
+    const authenticator = this.owner.lookup('authenticator:password');
+    server.post(authenticator.buildAuthEndpointURL(), (request) => {
+      assert.deepEqual(JSON.parse(request.requestBody), {
+        command: 'mfa',
+        type: null,
+        attributes: { challenge: 'abc', code: '123456' },
+      });
+      return [200, {}, '{}'];
+    });
+    await authenticator.authenticate(
+      { challenge: 'abc', code: '123456' },
+      false,
+    );
+  });
 });

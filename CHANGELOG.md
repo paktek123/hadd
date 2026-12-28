@@ -232,6 +232,7 @@ fork, which is independent of HashiCorp.
 * feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
 * docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
 * Add the worker handlers of database sessions. They refuse a session when audit events are disabled unless unaudited sessions are allowed, and end it when a query cannot be recorded. Nothing uses them yet.
+* web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
 
 ## 0.22.5 (2026/12/26)
 
