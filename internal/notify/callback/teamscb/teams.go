@@ -6,8 +6,7 @@
 // (docs/rfc/notifications.md). It fails closed, and no error contains the
 // request body, the signature or the security token.
 //
-// It is a library: nothing outside tests imports it, so no endpoint accepts a
-// callback. A valid signature authenticates Teams, not permission: the caller
+// The controller uses it for chat_callback blocks. A valid signature authenticates Teams, not permission: the caller
 // must still map the user and authorize the decision.
 package teamscb
 
