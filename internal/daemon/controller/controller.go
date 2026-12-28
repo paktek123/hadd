@@ -43,6 +43,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/host"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	pluginhost "github.com/paktek123/hadd/internal/host/plugin"
 	"github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -326,6 +327,14 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 				return nil, fmt.Errorf("error creating %s host plugin: %w", pluginType, err)
 			}
 			conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
+			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
+		case enabledPlugin == base.EnabledPluginKubernetes && !c.conf.SkipPlugins:
+			// It runs in this process, so that it takes the operator's allowed
+			// ranges straight from the configuration.
+			pluginType := strings.ToLower(enabledPlugin.String())
+			client := loopback.NewWrappingPluginHostClient(kubecatalog.New(conf.RawConfig.Controller.KubernetesDiscoveryAllowedCIDRs))
 			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
 			}
