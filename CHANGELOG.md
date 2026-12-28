@@ -182,6 +182,19 @@ fork, which is independent of HashiCorp.
 * feat: the SSH worker proxy can copy the masked terminal output of a session to observers without ever delaying the session. The worker does not enable it yet: nothing can observe a session. Refs #72.
 * feat: the rules for who may observe or moderate a live session, and the audit record of it. Nothing calls them yet. Refs #73.
 * runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
+* runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
+* guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
+* fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
+* web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
+* feat: searching the target list of the desktop client for an alias finds the target. Refs #671.
+* web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
+* Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
+* web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
+* ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
+* ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
 * notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
 
 ## 0.22.5 (2026/12/26)
