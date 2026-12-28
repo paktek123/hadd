@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"reflect"
 	"strconv"
@@ -32,6 +33,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/ratelimit"
@@ -315,6 +317,11 @@ type Controller struct {
 
 	// License is the license used by HCP builds
 	License string `hcl:"license"`
+
+	// KubernetesDiscoveryAllowedCIDRsRaw lists the private ranges that
+	// kubernetes host catalogs may reach. Empty refuses private API servers.
+	KubernetesDiscoveryAllowedCIDRsRaw []string       `hcl:"kubernetes_discovery_allowed_cidrs"`
+	KubernetesDiscoveryAllowedCIDRs    []netip.Prefix `hcl:"-"`
 
 	// MaxPageSize overrides the default and max page size.
 	// The default page size is what is used when the page size
@@ -688,8 +695,8 @@ func Load(ctx context.Context, paths []string, wrapperPath string) (*Config, err
 }
 
 // unsupportedRuleStanzas are top-level blocks that parse but are refused until
-// the code that enforces them exists (#411).
-var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules"}
+// the code that enforces them exists (#411, and #1029 for analyzer_rules).
+var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules", "analyzer_rules"}
 
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
@@ -711,7 +718,7 @@ func refuseNestedBlocks(list *ast.ObjectList) error {
 			}
 			for _, key := range unsupportedRuleStanzas {
 				if len(obj.List.Filter(key).Items) > 0 {
-					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
+					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411 and #1029); remove the block", key)
 				}
 			}
 		}
@@ -736,7 +743,7 @@ func Parse(d string) (*Config, error) {
 	if list, ok := obj.Node.(*ast.ObjectList); ok {
 		for _, key := range unsupportedRuleStanzas {
 			if len(list.Filter(key).Items) > 0 {
-				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
+				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411 and #1029); remove the block", key)
 			}
 		}
 		// These blocks are read only at the top level. Written inside another
@@ -850,6 +857,11 @@ func Parse(d string) (*Config, error) {
 		}
 		if result.Controller.GetDownstreamWorkersTimeoutDuration < 0 {
 			return nil, errors.New("get downstream workers timeout must be greater than 0")
+		}
+
+		result.Controller.KubernetesDiscoveryAllowedCIDRs, err = kubecatalog.ParseAllowedCIDRs(result.Controller.KubernetesDiscoveryAllowedCIDRsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing kubernetes_discovery_allowed_cidrs: %w", err)
 		}
 
 		if result.Controller.MaxPageSizeRaw != nil {

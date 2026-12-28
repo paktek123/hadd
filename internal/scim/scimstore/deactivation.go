@@ -21,13 +21,27 @@ func (r *Repository) Deactivate(ctx context.Context, sourceId, userId string) er
 	})
 }
 
-// DeleteUser is Deactivate that also removes the source's link to the user.
-// The user is kept, and stays deactivated.
+// DeleteUser is Deactivate that also removes the user from the groups the
+// source manages and then the source's link to the user. The user is kept, and
+// stays deactivated. Its other memberships are not changed.
 func (r *Repository) DeleteUser(ctx context.Context, sourceId, userId string) error {
 	const op = "scimstore.(Repository).DeleteUser"
 	return r.manage(ctx, op, sourceId, userId, func(w db.Writer) error {
 		if err := deactivate(ctx, w, userId); err != nil {
 			return err
+		}
+		// Left in place, the source could neither remove the member nor delete
+		// the group. The new version makes a member change that read the group
+		// before this fail instead of adding the user back.
+		for _, q := range []string{
+			`update iam_group set version = version + 1 where public_id in (
+select l.group_id from scim_group_link l join iam_group_member_user m on m.group_id = l.group_id
+ where l.source_id = ? and m.member_id = ?)`,
+			`delete from iam_group_member_user where group_id in (select group_id from scim_group_link where source_id = ?) and member_id = ?`,
+		} {
+			if _, err := w.Exec(ctx, q, []any{sourceId, userId}); err != nil {
+				return err
+			}
 		}
 		_, err := w.Exec(ctx, `delete from scim_user_link where source_id = ? and user_id = ?`, []any{sourceId, userId})
 		return err

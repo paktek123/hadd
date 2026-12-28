@@ -59,6 +59,7 @@ type options struct {
 	WithEnableSessionRecording bool
 	WithCaCertificate          string
 	WithTlsServerName          string
+	WithUpstreamScheme         string
 	WithNetResolver            intglobals.NetIpResolver
 	WithStartPageAfterItem     pagination.Item
 	WithAlias                  *talias.Alias
@@ -338,5 +339,13 @@ func WithCaCertificate(pem string) Option {
 func WithTlsServerName(name string) Option {
 	return func(o *options) {
 		o.WithTlsServerName = name
+	}
+}
+
+// WithUpstreamScheme provides an option to set how the worker reaches the
+// application of an http target: "https" or "http".
+func WithUpstreamScheme(scheme string) Option {
+	return func(o *options) {
+		o.WithUpstreamScheme = scheme
 	}
 }

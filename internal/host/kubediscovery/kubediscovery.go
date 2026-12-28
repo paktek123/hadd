@@ -3,7 +3,7 @@
 
 // Package kubediscovery lists the Services or Pods of a Kubernetes cluster that
 // match a label selector and turns them into host addresses, for a host catalog
-// that follows the cluster. Nothing calls it yet.
+// that follows the cluster. Package kubecatalog is the plugin that calls it.
 //
 // It fails closed. The API server is reached only over HTTPS with the CA the
 // caller supplies, through the netguard dialer, without redirects or proxies.
@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -90,6 +91,29 @@ func failf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrDiscovery}, args...)...)
 }
 
+// ValidateRequest checks everything but the CA, without reaching the server.
+func (c Config) ValidateRequest() error {
+	_, err := c.listURL()
+	return err
+}
+
+// Validate checks a configuration without reaching the server.
+func (c Config) Validate() error {
+	if _, err := c.listURL(); err != nil {
+		return err
+	}
+	_, err := c.roots()
+	return err
+}
+
+func (c Config) roots() (*x509.CertPool, error) {
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(c.CA) {
+		return nil, failf("a PEM encoded CA certificate is required")
+	}
+	return roots, nil
+}
+
 func (c Config) listURL() (*url.URL, error) {
 	u, err := url.Parse(c.APIServer)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
@@ -120,11 +144,11 @@ func List(ctx context.Context, cfg Config) ([]Host, error) {
 	if err != nil {
 		return nil, err
 	}
-	roots := x509.NewCertPool()
-	if !roots.AppendCertsFromPEM(cfg.CA) {
-		return nil, failf("a PEM encoded CA certificate is required")
+	roots, err := cfg.roots()
+	if err != nil {
+		return nil, err
 	}
-	dialer := &netguard.Dialer{Allow: cfg.AllowCIDRs, Timeout: requestTimeout}
+	dialer := &netguard.Dialer{Resolver: net.DefaultResolver, Allow: cfg.AllowCIDRs, Timeout: requestTimeout}
 	transport := &http.Transport{
 		Proxy:           nil,
 		DialContext:     dialer.DialContext,

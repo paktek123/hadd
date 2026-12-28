@@ -22,6 +22,9 @@ const (
 	CommandPrepare = "prepare"
 	CommandExecute = "execute"
 
+	// OutcomeSent marks the record written before a statement is passed to the
+	// database. A second record with the result follows.
+	OutcomeSent  = "sent"
 	OutcomeOK    = "ok"
 	OutcomeError = "error"
 

@@ -791,6 +791,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	if hasHostKeyPolicy {
 		hostKeys, hostCas = policy.GetHostKeyPolicyKeys(), policy.GetHostKeyPolicyCas()
 	}
+	upstream, hasUpstreamScheme := target.(upstreamSchemeHolder)
+	var upstreamScheme string
+	if hasUpstreamScheme {
+		upstreamScheme = upstream.GetUpstreamScheme()
+	}
 
 	for _, f := range fieldMaskPaths {
 		switch {
@@ -810,6 +815,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("enablesessionrecording", f):
 		case strings.EqualFold("cacertificate", f) && hasTLSTrust:
 		case strings.EqualFold("tlsservername", f) && hasTLSTrust:
+		case strings.EqualFold("upstreamscheme", f) && hasUpstreamScheme:
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -834,6 +840,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"TlsServerName":          tlsServerName,
 			"HostKeyPolicyKeys":      hostKeys,
 			"HostKeyPolicyCas":       hostCas,
+			"UpstreamScheme":         upstreamScheme,
 		},
 		fieldMaskPaths,
 		// The policy columns are not null: clearing one stores the empty string.
