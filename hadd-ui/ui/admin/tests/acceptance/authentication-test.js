@@ -310,6 +310,48 @@ module('Acceptance | authentication', function (hooks) {
     assert.notOk(currentSession().isAuthenticated);
   });
 
+  test('a second factor is asked for before the session starts', async function (assert) {
+    await visit(authMethodAuthenticateURL);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+
+    assert.notOk(currentSession().isAuthenticated);
+
+    await fillIn('[name="code"]', '000000');
+    await click('[type="submit"]');
+
+    assert.notOk(currentSession().isAuthenticated);
+
+    await fillIn('[name="code"]', '123456');
+    await click('[type="submit"]');
+
+    assert.ok(currentSession().isAuthenticated);
+  });
+
+  test('a recovery code finishes the second step', async function (assert) {
+    await visit(authMethodAuthenticateURL);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+    await click('[data-test-toggle-recovery-code]');
+    await fillIn('[name="code"]', 'recovery');
+    await click('[type="submit"]');
+
+    assert.ok(currentSession().isAuthenticated);
+  });
+
+  test('going back from the second step asks for the password again', async function (assert) {
+    await visit(authMethodAuthenticateURL);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+    await click('[data-test-second-factor-back]');
+
+    assert.dom('[name="password"]').exists();
+    assert.dom('[name="code"]').doesNotExist();
+  });
+
   test('successful authentication with the global scope redirects to orgs', async function (assert) {
     await visit(authMethodGlobalAuthenticateURL);
 
@@ -378,8 +420,8 @@ module('Acceptance | authentication', function (hooks) {
     assert.ok(getRootElement().classList.contains('rose-theme-light'));
     assert.notOk(getRootElement().classList.contains('rose-theme-dark'));
 
-    // open dropdown
-    await click(commonSelectors.SIDEBAR_USER_DROPDOWN);
+    // open the theme switcher
+    await click(commonSelectors.THEME_SWITCHER);
 
     // toggle system default
     await click(commonSelectors.TOGGLE_THEME_DEFAULT);
@@ -407,6 +449,17 @@ module('Acceptance | authentication', function (hooks) {
     );
     assert.notOk(getRootElement().classList.contains('rose-theme-light'));
     assert.notOk(getRootElement().classList.contains('rose-theme-dark'));
+  });
+
+  test('the theme switcher is offered before signing in', async function (assert) {
+    await visit(authenticateURL);
+
+    await click(commonSelectors.THEME_SWITCHER);
+    await click(commonSelectors.TOGGLE_THEME_DARK);
+
+    assert.strictEqual(currentSession().get('data.theme'), 'dark');
+    assert.ok(getRootElement().classList.contains('rose-theme-dark'));
+    assert.dom('[data-test-side-nav-user-dropdown]').doesNotExist();
   });
 
   // TODO:  figure out a sustainable test strategy for polling routes

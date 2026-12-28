@@ -180,6 +180,29 @@ module('Acceptance | projects | settings | index', function (hooks) {
     assert.notOk(getRootElement().classList.contains('rose-theme-dark'));
   });
 
+  test('the header theme switcher changes and stores the theme', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+
+        'heading-order': {
+          enabled: false,
+        },
+      },
+    });
+
+    await visit(urls.projects);
+
+    await click('[data-test-theme-switcher] button');
+    await click('[data-test-theme-switcher] [value=dark]');
+
+    assert.strictEqual(currentSession().get('data.theme'), 'dark');
+    assert.ok(getRootElement().classList.contains('rose-theme-dark'));
+    assert.notOk(getRootElement().classList.contains('rose-theme-light'));
+  });
+
   test('clicking signout button logs out the user', async function (assert) {
     setRunOptions({
       rules: {
@@ -234,7 +257,7 @@ module('Acceptance | projects | settings | index', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await click(MODAL_CONFIRM_BTN);
 
