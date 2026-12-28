@@ -2,6 +2,10 @@
 
 Canonical reference for changes, improvements, and bugfixes for Boundary.
 
+## 0.0.0 (dry run)
+
+* Not a release. Used to run the release workflow as a dry run.
+
 ## Unreleased (hadd)
 
 This section covers changes made in the community-maintained hadd
