@@ -4,7 +4,7 @@
  */
 
 import { module, test } from 'qunit';
-import { visit, click, settled } from '@ember/test-helpers';
+import { visit, click } from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setRunOptions } from 'ember-a11y-testing/test-support';
 
@@ -61,20 +61,19 @@ module('Acceptance | certificate-authority', function (hooks) {
     assert.dom('[data-test-reinitialize]').doesNotExist();
   });
 
-  test('lists the page in the navigation only with the permission', async function (assert) {
-    const link = 'a[href="/scopes/global/certificate-authority"]';
+  const LINK = 'a[href="/scopes/global/certificate-authority"]';
 
-    await visit('/scopes/global/certificate-authority');
-
-    assert.dom(link).exists();
-
-    allow(this.server, ['list']);
+  test('lists the page in the navigation with the permission', async function (assert) {
     await visit('/scopes/global/scopes');
-    await this.owner.lookup('service:store').findRecord('scope', 'global', {
-      reload: true,
-    });
-    await settled();
 
-    assert.dom(link).doesNotExist();
+    assert.dom(LINK).exists();
+  });
+
+  test('leaves the page out of the navigation without the permission', async function (assert) {
+    allow(this.server, ['list']);
+
+    await visit('/scopes/global/scopes');
+
+    assert.dom(LINK).doesNotExist();
   });
 });
