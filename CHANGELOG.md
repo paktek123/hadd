@@ -207,6 +207,7 @@ fork, which is independent of HashiCorp.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
 * Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
 * docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
+* test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 
 ## 0.22.5 (2026/12/26)
 

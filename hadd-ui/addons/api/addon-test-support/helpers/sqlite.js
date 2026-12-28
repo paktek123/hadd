@@ -30,7 +30,22 @@ export function setupSqlite(hooks) {
   hooks.afterEach(async function () {
     const sqliteDb = this.owner.lookup('service:sqlite');
 
-    await sqliteDb.deleteDatabase();
+    const deleted = sqliteDb.deleteDatabase();
+
+    // The application is still running at this point and may have work in
+    // flight that queries again, such as loading filter options. Leave those
+    // calls pending, so that none reaches the closed database. They are
+    // dropped when the application is destroyed.
+    for (const method of [
+      'fetchResource',
+      'insertResource',
+      'deleteResource',
+      'analyzeDatabase',
+    ]) {
+      sqliteDb[method] = () => new Promise(() => {});
+    }
+
+    await deleted;
   });
 }
 
