@@ -41,6 +41,8 @@ type AuthMethod struct {
 	SSOURL       string
 	APIURL       string
 	Certificates []*x509.Certificate
+	// Active is false unless the method may log users in.
+	Active bool
 }
 
 // Repository stores SAML auth methods and accounts.
@@ -120,7 +122,7 @@ func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, apiURL
 func (r *Repository) LookupAuthMethod(ctx context.Context, id string) (AuthMethod, error) {
 	const op = "samlstore.(Repository).LookupAuthMethod"
 	rows, err := r.reader.Query(ctx, `
-select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_url, m.api_url, c.certificate
+select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', c.certificate
   from auth_saml_method m
   join auth_saml_certificate c on c.auth_method_id = m.public_id
  where m.public_id = ?`, []any{id})
@@ -131,7 +133,7 @@ select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_ur
 	var m AuthMethod
 	for rows.Next() {
 		var der []byte
-		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Issuer, &m.SSOURL, &m.APIURL, &der); err != nil {
+		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &der); err != nil {
 			return AuthMethod{}, errors.Wrap(ctx, err, op)
 		}
 		cert, err := x509.ParseCertificate(der)

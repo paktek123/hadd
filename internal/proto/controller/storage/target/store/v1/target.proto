@@ -99,6 +99,11 @@ message TargetView {
   // must be valid for; empty for other target types.
   // @inject_tag: `gorm:"default:null"`
   string tls_server_name = 200;
+
+  // upstream_scheme is how the worker reaches the application of an http
+  // target; empty for other target types.
+  // @inject_tag: `gorm:"default:null"`
+  string upstream_scheme = 210;
 }
 
 message TargetHostSet {
