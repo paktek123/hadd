@@ -205,6 +205,7 @@ fork, which is independent of HashiCorp.
 * The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
+* Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
 * host catalogs: new `oci` and `alicloud` host plugins list running OCI Compute and Alibaba Cloud ECS instances, filtered by tags. Each catalog uses its own API signing key or access key, stored as plugin secrets; Alibaba Cloud can also assume a role with an external id derived from the project. Controllers and workers run them with the other host plugins, so builds contain two more plugin binaries. Alibaba Cloud uses `github.com/aliyun/alibaba-cloud-sdk-go`, replacing the SDK added earlier. See `docs/oci-and-alicloud-host-plugins.md`. Refs #871, #985.
 
 ## 0.22.5 (2026/12/26)
