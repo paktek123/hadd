@@ -55,6 +55,14 @@ func TestService(t *testing.T) {
 	id, err := methods.CreateAuthMethod(ctx, org.PublicId, "corp", "https://hadd.example.com",
 		metadata.IdP{EntityId: issuer, SSOURL: issuer + "/sso", Certificates: []*x509.Certificate{cert}})
 	require.NoError(t, err)
+	setState := func(state string) {
+		_, err := rw.Exec(ctx, `update auth_saml_method set state = ? where public_id = ?`, []any{state, id})
+		require.NoError(t, err)
+	}
+	// A new method is inactive.
+	_, err = s.Start(ctx, id, strings.Repeat("s", 32), "")
+	assert.ErrorIs(t, err, ErrRefused)
+	setState("active-private")
 	m, err := methods.LookupAuthMethod(ctx, id)
 	require.NoError(t, err)
 	sp := ServiceProvider(m)
@@ -101,6 +109,9 @@ func TestService(t *testing.T) {
 	refusedLogin("another audience", secret, answer(req, "_a0", "https://other.example.com"))
 	refusedLogin("unsolicited", secret, answer("_never", "_a0", sp.EntityId))
 	refusedLogin("another browser", strings.Repeat("x", 32), good)
+	setState("inactive")
+	refusedLogin("deactivated", secret, good)
+	setState("active-public")
 	first, err := s.Finish(ctx, id, secret, good)
 	require.NoError(t, err, "refusals did not use up the request")
 	assert.NotEmpty(t, first)

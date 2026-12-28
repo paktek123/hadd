@@ -43,7 +43,7 @@ func TestPinnedHostKeys(t *testing.T) {
 
 	args := p.sshArgs()
 	assert.Contains(t, args, "StrictHostKeyChecking=yes")
-	assert.Contains(t, args, "UserKnownHostsFile="+p.path)
+	assert.Contains(t, args, `UserKnownHostsFile="`+p.path+`"`)
 	assert.NotContains(t, args, "NoHostAuthenticationForLocalhost=yes")
 
 	require.NoError(t, p.Remove())

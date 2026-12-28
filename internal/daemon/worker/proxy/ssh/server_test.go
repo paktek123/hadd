@@ -38,6 +38,9 @@ type fakeTarget struct {
 	dials    atomic.Int32
 	closed   chan struct{}
 	failDial bool
+	// acceptPrograms accepts pty-req, shell, exec and every subsystem except
+	// "refused".
+	acceptPrograms bool
 
 	mu         sync.Mutex
 	chanTypes  []string
@@ -125,7 +128,11 @@ func (f *fakeTarget) serve(c net.Conn) {
 			for r := range creqs {
 				f.record(&f.reqTypes, r.Type)
 				if r.WantReply {
-					_ = r.Reply(r.Type == "exec", nil)
+					ok := r.Type == "exec"
+					if f.acceptPrograms {
+						ok = r.Type != "subsystem" || !bytes.HasSuffix(r.Payload, []byte("refused"))
+					}
+					_ = r.Reply(ok, nil)
 				}
 				if r.Type == "exec" && string(r.Payload) == "report" {
 					_, _ = ch.Stderr().Write([]byte("oops"))
