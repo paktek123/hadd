@@ -242,6 +242,7 @@ fork, which is independent of HashiCorp.
 * AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
 * fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
 * The http proxy sends the target's port in `Host` when it is not the default for the scheme.
+* notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
 
 ## 0.22.5 (2026/12/26)
 
