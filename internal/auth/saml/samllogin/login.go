@@ -62,6 +62,9 @@ func (s *Service) Start(ctx context.Context, authMethodId, browserSecret, relayS
 	if err != nil {
 		return "", errors.Wrap(ctx, err, op)
 	}
+	if !m.Active {
+		return "", refused("inactive auth method")
+	}
 	sp := ServiceProvider(m)
 	redirect, id, err := authnrequest.RedirectURL(authnrequest.Params{Issuer: sp.EntityId, ACSURL: sp.ACS, Destination: m.SSOURL}, relayState, s.clock())
 	if err != nil {
@@ -88,6 +91,9 @@ func (s *Service) Finish(ctx context.Context, authMethodId, browserSecret string
 		return "", refused("unknown auth method")
 	case err != nil:
 		return "", errors.Wrap(ctx, err, op)
+	}
+	if !m.Active {
+		return "", refused("inactive auth method")
 	}
 	sp := ServiceProvider(m)
 	// Not yet trusted: it only has to agree with the signed value below.
