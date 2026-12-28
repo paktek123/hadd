@@ -34,6 +34,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
+  | Kubernetes host catalogs | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email) | [docs/notifier.md](docs/notifier.md) |

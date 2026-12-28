@@ -311,7 +311,8 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			}
 		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins,
 			enabledPlugin == base.EnabledPluginOci && !c.conf.SkipPlugins,
-			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins:
+			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginKubernetes && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
 			client, cleanup, err := external_plugins.CreateHostPlugin(
 				ctx,
