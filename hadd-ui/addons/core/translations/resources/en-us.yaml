@@ -281,7 +281,7 @@ host-catalog:
     delete: Delete Host Catalog
   help:
     static: Provide a list of hosts and host sets with static addresses
-    plugin: Automate discovery of target hosts and services on Azure, AWS, or GCP
+    plugin: Automate discovery of target hosts and services on Azure, AWS, GCP, OCI, or Alibaba Cloud
     role_arn: The ARN (Amazon Resource Name) used by this instance.
     disable_credential_rotation: Credential rotation is automatically disabled when you use dynamic credentials.
   types:
@@ -291,6 +291,8 @@ host-catalog:
     azure: Azure
     plugin: Dynamic
     gcp: GCP
+    oci: OCI
+    alicloud: Alibaba Cloud
     credential:
       label: Credential type
       help: Select the credential type that you want to use.
@@ -317,6 +319,36 @@ host-catalog:
     zone:
       label: Zone
       help: Zone of the instances you want to add to this GCP Host Catalog.
+    cloud_region:
+      label: Region
+      help: 'Region to discover instances in, for example eu-frankfurt-1 (OCI) or cn-hangzhou (Alibaba Cloud).'
+    compartment_id:
+      label: Compartment ID
+      help: 'OCID of the compartment or tenancy to list. Subcompartments are not included.'
+    tenancy:
+      label: Tenancy OCID
+      help: 'Tenancy of the API signing key. To change any secret, enter all of them again.'
+    user:
+      label: User OCID
+      help: 'User the API signing key belongs to.'
+    fingerprint:
+      label: Key fingerprint
+      help: 'Fingerprint of the API signing key.'
+    oci_private_key:
+      label: Private key
+      help: 'PEM private key of the API signing key.'
+    passphrase:
+      label: Passphrase
+      help: 'Only for an encrypted private key.'
+    alicloud_role_arn:
+      label: Role ARN
+      help: 'RAM role to assume with the access key. Its trust policy must require the external id hadd: followed by the project ID.'
+    alicloud_access_key_id:
+      label: Access key ID
+      help: 'Required. To change a secret, enter both again.'
+    access_key_secret:
+      label: Access key secret
+      help: 'Required together with the access key ID.'
     client_email:
       label: Client Email
       help: The email address used to uniquely identify the service account.
@@ -350,6 +382,15 @@ host-set:
         help: Create a filter to select resources using values such as tag name or tag value. The Azure filter format is:tagName eq ‘<tag-name>’ and tagValue eq ‘<tag-value>'. For example:tagName eq 'application' and tagValue eq 'production'
       gcp:
         help: 'Create a filter to select resources using values such as label name or label value. The GCP filter format is labels.<label-name>=<label-value>. For example: labels.application=production'
+    freeform_tags:
+      label: Freeform tags
+      help: 'Only instances with all of these freeform tags, each written as key=value.'
+    defined_tags:
+      label: Defined tags
+      help: 'Only instances with all of these defined tags, each written as namespace.key=value.'
+    tags:
+      label: Tags
+      help: 'Only instances with all of these tags, each written as key=value.'
     preferred_endpoints:
       label: Preferred Endpoints
       help: Preferred address at which the host should be accessed when multiple options are present, in cidr:<valid IPv4/6 CIDR> or dns:<globbed name> format.
