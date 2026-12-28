@@ -151,6 +151,27 @@ Both act on the same target and need the same grants. Grant strings never take
 an alias, because a grant must keep naming the same target after an alias is
 pointed somewhere else.
 
+## In the admin UI and desktop client
+
+### Admin UI
+
+* The target list of a project has an **Aliases** column, and its search box
+  also matches alias values: type `prod-db` to find the target it points to.
+  The column and the alias matches need permission to list aliases in the
+  `global` scope.
+* A target's page lists its aliases. **Add an alias** creates another one for
+  that target, and choosing an alias opens it so you can edit it, **Clear** its
+  destination or delete it. Each action needs the matching grant on the alias.
+* The **Aliases** page of the `global` scope lists every alias with the target it
+  points to, and creates, edits and deletes them.
+
+### Desktop client
+
+* The target list has an **Aliases** column, and a target's page lists its
+  aliases with a button to copy each one.
+* The search box of the target list also matches alias values. The box is shown
+  only while the client's cache daemon is running.
+
 ## Configuration reference
 
 | Field | CLI flag | Default | Limits | Example |
