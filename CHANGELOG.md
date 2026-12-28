@@ -196,6 +196,7 @@ fork, which is independent of HashiCorp.
 * ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
 * Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
 * web UI: list and revoke auth tokens (#1016).
+* CI runs the full Go test suite on every push to `main`.
 * CI bounds the grants fuzz run by executions, so it no longer fails at the time limit.
 * web UI: list, view, create, edit and delete runbooks (#995, #996).
 * host catalogs: groundwork for an Oracle Cloud Infrastructure host plugin (`internal/host/ocicompute`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/oracle/oci-go-sdk/v65` dependency (Refs #871, #982).
