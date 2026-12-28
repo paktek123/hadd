@@ -195,6 +195,8 @@ fork, which is independent of HashiCorp.
 * fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
 * ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
 * Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
+* web UI: list and revoke auth tokens (#1016).
+* web UI: list, view, create, edit and delete runbooks (#995, #996).
 * web UI: list, rotate and destroy scope encryption keys (#1024).
 
 ## 0.22.5 (2026/12/26)
