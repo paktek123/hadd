@@ -220,6 +220,7 @@ fork, which is independent of HashiCorp.
 * access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
 * web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
 * Add the writer of database query audit events, which refuses when audit events are disabled unless unaudited sessions are allowed. Nothing uses it yet.
+* Keep the audit classification of the database protocol messages when the code is regenerated.
 * feat: workers can serve the sessions of an `http` target: each request is an audit event, and a session is refused when audit events are disabled. The controller does not create such sessions yet. Refs #68, #69.
 * The README has a sponsor button.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
