@@ -36,7 +36,7 @@ func TestInstrumentWebsocketWrapper_KeepsBytesBufferedBeforeHijack(t *testing.T)
 			got <- result{err: err}
 			return
 		}
-		defer conn.CloseNow()
+		defer func() { _ = conn.CloseNow() }()
 		_, msg, err := conn.Read(ctx)
 		got <- result{msg: msg, err: err}
 	})))
@@ -59,6 +59,7 @@ func TestInstrumentWebsocketWrapper_KeepsBytesBufferedBeforeHijack(t *testing.T)
 
 	resp, err := http.ReadResponse(bufio.NewReader(client), nil)
 	require.NoError(t, err)
+	defer resp.Body.Close()
 	require.Equal(t, http.StatusSwitchingProtocols, resp.StatusCode)
 
 	select {

@@ -165,7 +165,7 @@ func (hw *hijackerWrapper) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	// library keeps only what Buffered reports and resets the reader onto the
 	// net.Conn, which would drop anything still held by the reader above.
 	if _, err := rw.Reader.Peek(len(buffered)); err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, nil, fmt.Errorf("error keeping the buffered bytes of a hijacked connection: %w", err)
 	}
 	rw = bufio.NewReadWriter(rw.Reader, bufio.NewWriter(c))
