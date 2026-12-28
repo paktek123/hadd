@@ -241,6 +241,7 @@ fork, which is independent of HashiCorp.
 * web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
 * AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
 * fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
+* The http proxy sends the target's port in `Host` when it is not the default for the scheme.
 
 ## 0.22.5 (2026/12/26)
 
