@@ -190,6 +190,12 @@ fork, which is independent of HashiCorp.
 * web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
 * Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
 * web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
+* ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
+* ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
+* web UI: list and revoke auth tokens (#1016).
 * CI runs the full Go test suite on every push to `main`.
 
 ## 0.22.5 (2026/12/26)
