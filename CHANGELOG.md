@@ -212,6 +212,7 @@ fork, which is independent of HashiCorp.
 * web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
 * Add the message that will carry a database session to the worker, and its checks. Nothing sends it yet.
 * feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
+* ui: the navigation home link shows the hadd mark. Refs #670.
 
 ## 0.22.5 (2026/12/26)
 
