@@ -48,6 +48,7 @@ files in:
 - `internal/auth/mfa`
 - `internal/scim`
 - `internal/session/observation`
+- `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`

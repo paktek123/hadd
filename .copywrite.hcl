@@ -77,6 +77,7 @@ project {
     "internal/auth/mfa/**",
     "internal/scim/**",
     "internal/session/observation/**",
+    "internal/target/tlstrust/**",
     "internal/aianalyzer/**",
     "internal/auth/saml/**",
     "internal/daemon/worker/proxy/postgres/upstreamauth/**",
