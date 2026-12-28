@@ -127,6 +127,34 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     }));
   }
 
+  get targetTypeChips() {
+    return this.targetTypeOptions.map((option) => ({
+      ...option,
+      isSelected: this.types.includes(option.id),
+    }));
+  }
+
+  /**
+   * The cards have no column headers, so sorting is chosen from a list. No
+   * attribute means the default order, newest first.
+   */
+  get sortOptions() {
+    return [
+      ['', 'resources.target.list.newest'],
+      ['name', 'form.name.label'],
+      ['type', 'form.type.label'],
+      ['id', 'form.id.label'],
+    ].map(([value, key]) => ({
+      value,
+      name: this.intl.t(key),
+      isSelected: value === (this.sortAttribute ?? ''),
+    }));
+  }
+
+  get isSortDescending() {
+    return this.sortDirection === 'desc';
+  }
+
   /**
    * Returns filtered targets based on enabled features.
    */
@@ -410,5 +438,36 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     this.sortAttribute = sortBy;
     this.sortDirection = sortOrder;
     this.page = 1;
+  }
+
+  /**
+   * Sorts ascending by the chosen attribute, or restores the default order.
+   * @param {object} event
+   */
+  @action
+  changeSortAttribute({ target: { value } }) {
+    this.onSort(value || undefined, value ? 'asc' : undefined);
+  }
+
+  @action
+  toggleSortDirection() {
+    this.onSort(this.sortAttribute, this.isSortDescending ? 'asc' : 'desc');
+  }
+
+  /**
+   * Adds the type to the type filter, or removes it if it is there.
+   * @param {string} type
+   */
+  @action
+  toggleType(type) {
+    const types = this.types.includes(type)
+      ? this.types.filter((selected) => selected !== type)
+      : [...this.types, type];
+    this.applyFilter('types', types);
+  }
+
+  @action
+  clearTypes() {
+    this.applyFilter('types', []);
   }
 }
