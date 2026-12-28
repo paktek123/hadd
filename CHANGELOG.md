@@ -206,6 +206,7 @@ fork, which is independent of HashiCorp.
 * The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
 * Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
+* docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
 
 ## 0.22.5 (2026/12/26)
 
