@@ -6,6 +6,7 @@ package metric
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -158,7 +159,15 @@ func (hw *hijackerWrapper) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	// our Conn implementation would never be called if we didn't replace the
 	// `Reader` and `Writer`.
 	buffered, _ := rw.Reader.Peek(rw.Reader.Buffered())
+	buffered = bytes.Clone(buffered)
 	rw.Reader.Reset(io.MultiReader(bytes.NewReader(buffered), c))
+	// The bytes must be back in the buffer before returning. The websocket
+	// library keeps only what Buffered reports and resets the reader onto the
+	// net.Conn, which would drop anything still held by the reader above.
+	if _, err := rw.Reader.Peek(len(buffered)); err != nil {
+		c.Close()
+		return nil, nil, fmt.Errorf("error keeping the buffered bytes of a hijacked connection: %w", err)
+	}
 	rw = bufio.NewReadWriter(rw.Reader, bufio.NewWriter(c))
 
 	hw.inc.Do(func() { activeConnCount.Inc() })
