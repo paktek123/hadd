@@ -154,10 +154,7 @@
                     'star-fill'
                     'star'
                   }}
-                  @text={{t
-                    'resources.target.list.pin'
-                    name=data.displayName
-                  }}
+                  @text={{t 'resources.target.list.pin' name=data.displayName}}
                   aria-pressed={{if
                     (get this.pinnedLookup data.id)
                     'true'
