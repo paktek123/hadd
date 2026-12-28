@@ -64,6 +64,7 @@ func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repositor
 		"GET /scim/v2/{source}/Groups":                (*request).listGroups,
 		"POST /scim/v2/{source}/Groups":               (*request).createGroup,
 		"GET /scim/v2/{source}/Groups/{id}":           (*request).getGroup,
+		"PUT /scim/v2/{source}/Groups/{id}":           (*request).replaceGroup,
 		"PATCH /scim/v2/{source}/Groups/{id}":         (*request).patchGroup,
 		"DELETE /scim/v2/{source}/Groups/{id}":        (*request).deleteGroup,
 	} {
@@ -310,13 +311,7 @@ func (q *request) patchGroup() {
 		}
 		q.audit(id, "members")
 	case len(changes) == 1:
-		group, _, err := q.iam.LookupGroup(ctx, id)
-		if err != nil || group == nil {
-			q.fail(stderrors.Join(err, scimstore.ErrNotFound))
-			return
-		}
-		group.Name = changes[0].Name
-		if _, _, _, err := q.iam.UpdateGroup(ctx, group, group.Version, []string{"name"}); err != nil {
+		if err := q.rename(ctx, id, changes[0].Name); err != nil {
 			q.fail(err)
 			return
 		}
@@ -327,6 +322,102 @@ func (q *request) patchGroup() {
 		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "rename a group in a request of its own")
 		return
 	}
+	q.writeGroup(http.StatusOK, id)
+}
+
+func (q *request) rename(ctx context.Context, groupId, name string) error {
+	group, _, err := q.iam.LookupGroup(ctx, groupId)
+	if err != nil {
+		return err
+	}
+	if group == nil {
+		return scimstore.ErrNotFound
+	}
+	group.Name = name
+	_, _, _, err = q.iam.UpdateGroup(ctx, group, group.Version, []string{"name"})
+	return err
+}
+
+// replaceGroup replaces the displayName, externalId or members of a group.
+// The three are stored separately, so a request that changes more than one of
+// them is refused: a replace is applied completely or not at all. An omitted
+// externalId is kept. Members the source does not manage are never removed.
+func (q *request) replaceGroup() {
+	ctx := q.r.Context()
+	id := q.r.PathValue("id")
+	link, err := q.store.LookupGroup(ctx, q.source, id)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	b, ok := q.body()
+	if !ok {
+		return
+	}
+	in, err := scimgroup.Parse(b)
+	if err != nil {
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid group")
+		return
+	}
+	members, err := q.members(ctx, id)
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	// The members the request would add to, or remove from, the group.
+	current := map[string]bool{}
+	managed := map[string]bool{}
+	for _, m := range members {
+		current[m.MemberId] = true
+		switch _, err := q.store.LookupUser(ctx, q.source, m.MemberId); {
+		case err == nil:
+			managed[m.MemberId] = true
+		case !stderrors.Is(err, scimstore.ErrNotFound):
+			q.fail(err)
+			return
+		}
+	}
+	membersChanged := false
+	for _, userId := range in.MemberIds {
+		if !current[userId] {
+			membersChanged = true
+		}
+		delete(managed, userId)
+	}
+	membersChanged = membersChanged || len(managed) > 0
+
+	var changed []string
+	if in.DisplayName != link.DisplayName {
+		changed = append(changed, "displayName")
+	}
+	if in.ExternalId != "" && in.ExternalId != link.ExternalId {
+		changed = append(changed, "externalId")
+	}
+	if membersChanged {
+		changed = append(changed, "members")
+	}
+	switch {
+	case len(changed) == 0:
+		q.writeGroup(http.StatusOK, id)
+		return
+	case len(changed) > 1:
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "change one of displayName, externalId and members per request")
+		return
+	}
+	switch changed[0] {
+	case "displayName":
+		err = q.rename(ctx, id, in.DisplayName)
+	case "externalId":
+		err = q.store.UpdateGroupLink(ctx, q.source, id, in.ExternalId)
+	case "members":
+		err = scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id,
+			[]scimgrouppatch.Change{{Kind: scimgrouppatch.ReplaceMembers, MemberIds: in.MemberIds}})
+	}
+	if err != nil {
+		q.fail(err)
+		return
+	}
+	q.audit(id, changed...)
 	q.writeGroup(http.StatusOK, id)
 }
 
