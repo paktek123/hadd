@@ -4,6 +4,7 @@
 package worker
 
 import (
+	_ "github.com/paktek123/hadd/internal/daemon/worker/proxy/httpproxy/handler"
 	_ "github.com/paktek123/hadd/internal/daemon/worker/proxy/kube"
 	_ "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	_ "github.com/paktek123/hadd/internal/daemon/worker/proxy/tcp"
