@@ -2,6 +2,8 @@
 
 # hadd (حَدّ)
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?logo=githubsponsors)](https://github.com/sponsors/paktek123)
+
 hadd is a community-maintained fork of Boundary Community Edition (CE). HashiCorp is no longer updating Boundary CE, and the upstream repository has been archived. For now, this fork is maintained by [@paktek123](https://github.com/paktek123) with the help of Claude.
 
 The project, the command line program and the Go module (`github.com/paktek123/hadd`) are all called hadd.
