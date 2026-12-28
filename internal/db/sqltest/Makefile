@@ -25,6 +25,7 @@ DEFAULT_TESTS = tests/setup/*.sql \
 		 tests/controller/*.sql \
 		 tests/credential/*/*.sql \
 		 tests/domain/*.sql \
+		 tests/guardrails/*.sql \
 		 tests/hcp/*/*.sql \
 		 tests/history/*.sql \
 		 tests/host/*.sql \

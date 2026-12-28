@@ -130,8 +130,11 @@ type HandshakeResult struct {
 	Expiration      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=expiration,proto3" json:"expiration,omitempty"`
 	ConnectionLimit int32                  `protobuf:"varint,20,opt,name=connection_limit,json=connectionLimit,proto3" json:"connection_limit,omitempty"`
 	ConnectionsLeft int32                  `protobuf:"varint,30,opt,name=connections_left,json=connectionsLeft,proto3" json:"connections_left,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// For ssh sessions the worker terminates, the public half of the host key it
+	// presents on this connection, in authorized_keys format.
+	SshHostPublicKey string `protobuf:"bytes,40,opt,name=ssh_host_public_key,json=sshHostPublicKey,proto3" json:"ssh_host_public_key,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *HandshakeResult) Reset() {
@@ -185,6 +188,13 @@ func (x *HandshakeResult) GetConnectionsLeft() int32 {
 	return 0
 }
 
+func (x *HandshakeResult) GetSshHostPublicKey() string {
+	if x != nil {
+		return x.SshHostPublicKey
+	}
+	return ""
+}
+
 var File_worker_proxy_v1_proxy_proto protoreflect.FileDescriptor
 
 const file_worker_proxy_v1_proxy_proto_rawDesc = "" +
@@ -194,14 +204,15 @@ const file_worker_proxy_v1_proxy_proto_rawDesc = "" +
 	"\n" +
 	"tofu_token\x18\n" +
 	" \x01(\tR\ttofuToken\x12;\n" +
-	"\acommand\x18\x14 \x01(\x0e2!.worker.proxy.v1.HANDSHAKECOMMANDR\acommand\"\xa3\x01\n" +
+	"\acommand\x18\x14 \x01(\x0e2!.worker.proxy.v1.HANDSHAKECOMMANDR\acommand\"\xd2\x01\n" +
 	"\x0fHandshakeResult\x12:\n" +
 	"\n" +
 	"expiration\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expiration\x12)\n" +
 	"\x10connection_limit\x18\x14 \x01(\x05R\x0fconnectionLimit\x12)\n" +
-	"\x10connections_left\x18\x1e \x01(\x05R\x0fconnectionsLeft*Y\n" +
+	"\x10connections_left\x18\x1e \x01(\x05R\x0fconnectionsLeft\x12-\n" +
+	"\x13ssh_host_public_key\x18( \x01(\tR\x10sshHostPublicKey*Y\n" +
 	"\x10HANDSHAKECOMMAND\x12 \n" +
 	"\x1cHANDSHAKECOMMAND_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fHANDSHAKECOMMAND_SESSION_CANCEL\x10\x01B3Z1github.com/hashicorp/boundary/sdk/pbs/proxy;proxyb\x06proto3"

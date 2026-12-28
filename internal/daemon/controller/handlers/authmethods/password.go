@@ -92,16 +92,58 @@ func (s Service) updatePwInRepo(ctx context.Context, scopeId, id string, mask []
 }
 
 func (s Service) authenticatePassword(ctx context.Context, req *pbs.AuthenticateRequest, authResults *auth.VerifyResults) (*pbs.AuthenticateResponse, error) {
+	const op = "authmethods.(Service).authenticatePassword"
+	if req.GetCommand() == mfaCommand {
+		return s.authenticateMfa(ctx, req, authResults)
+	}
 	reqAttrs := req.GetPasswordLoginAttributes()
-	tok, err := s.authenticateWithPwRepo(ctx, authResults.Scope.GetId(), req.GetAuthMethodId(), reqAttrs.LoginName, reqAttrs.Password)
+	accountId, err := s.verifyPassword(ctx, authResults.Scope.GetId(), req.GetAuthMethodId(), reqAttrs.LoginName, reqAttrs.Password)
+	if err != nil {
+		return nil, err
+	}
+	pwRepo, err := s.pwRepoFn()
+	if err != nil {
+		return nil, err
+	}
+	factors, err := secondFactors(ctx, pwRepo)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	// An error here refuses the login: it never means "no second factor".
+	enrolled, err := factors.Enrolled(ctx, accountId)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if enrolled {
+		return s.mfaChallenge(ctx, req, authResults.Scope.GetId(), accountId)
+	}
+	tok, err := s.issuePwToken(ctx, accountId)
 	if err != nil {
 		return nil, err
 	}
 	return s.convertToAuthenticateResponse(ctx, req, authResults, tok)
 }
 
-func (s Service) authenticateWithPwRepo(ctx context.Context, scopeId, authMethodId, loginName, pw string) (*pba.AuthToken, error) {
-	const op = "authmethods.(Service).authenticateWithPwRepo"
+// verifyPassword returns the id of the account the password belongs to.
+func (s Service) verifyPassword(ctx context.Context, scopeId, authMethodId, loginName, pw string) (string, error) {
+	pwRepo, err := s.pwRepoFn()
+	if err != nil {
+		return "", err
+	}
+	acct, err := pwRepo.Authenticate(ctx, scopeId, authMethodId, loginName, pw)
+	if err != nil {
+		return "", err
+	}
+	if acct == nil {
+		return "", errUnauthenticated()
+	}
+	return acct.GetPublicId(), nil
+}
+
+// issuePwToken creates the auth token of a finished password login. A caller
+// must have checked every factor of the account.
+func (s Service) issuePwToken(ctx context.Context, accountId string) (*pba.AuthToken, error) {
+	const op = "authmethods.(Service).issuePwToken"
 	iamRepo, err := s.iamRepoFn()
 	if err != nil {
 		return nil, err
@@ -110,24 +152,12 @@ func (s Service) authenticateWithPwRepo(ctx context.Context, scopeId, authMethod
 	if err != nil {
 		return nil, err
 	}
-	pwRepo, err := s.pwRepoFn()
-	if err != nil {
-		return nil, err
-	}
 
-	acct, err := pwRepo.Authenticate(ctx, scopeId, authMethodId, loginName, pw)
+	u, err := iamRepo.LookupUserWithLogin(ctx, accountId)
 	if err != nil {
 		return nil, err
 	}
-	if acct == nil {
-		return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unauthenticated, "Unable to authenticate.")
-	}
-
-	u, err := iamRepo.LookupUserWithLogin(ctx, acct.GetPublicId())
-	if err != nil {
-		return nil, err
-	}
-	tok, err := atRepo.CreateAuthToken(ctx, u, acct.GetPublicId())
+	tok, err := atRepo.CreateAuthToken(ctx, u, accountId)
 	if err != nil {
 		return nil, err
 	}
@@ -164,17 +194,27 @@ func validateAuthenticatePasswordRequest(ctx context.Context, req *pbs.Authentic
 	case attrs == nil:
 		badFields["attributes"] = "This is a required field."
 	default:
-		if attrs.LoginName == "" {
-			badFields["attributes.login_name"] = "This is a required field."
-		}
-		if attrs.Password == "" {
-			badFields["attributes.password"] = "This is a required field."
+		switch req.GetCommand() {
+		case mfaCommand:
+			if attrs.Challenge == "" {
+				badFields["attributes.challenge"] = "This is a required field."
+			}
+			if (attrs.Code == "") == (attrs.RecoveryCode == "") {
+				badFields["attributes.code"] = "Exactly one of code and recovery_code is required."
+			}
+		default:
+			if attrs.LoginName == "" {
+				badFields["attributes.login_name"] = "This is a required field."
+			}
+			if attrs.Password == "" {
+				badFields["attributes.password"] = "This is a required field."
+			}
 		}
 		if req.GetCommand() == "" {
 			// TODO: Eventually, require a command. For now, fall back to "login" for backwards compat.
 			req.Command = loginCommand
 		}
-		if req.Command != loginCommand {
+		if req.Command != loginCommand && req.Command != mfaCommand {
 			badFields[commandField] = "Invalid command for this auth method type."
 		}
 		tokenType := req.GetType()

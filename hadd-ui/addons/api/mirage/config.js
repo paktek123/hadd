@@ -525,6 +525,60 @@ function routes() {
   this.del('/targets/:id');
   this.post('/targets/:idMethod', targetHandler);
 
+  // access request
+
+  this.get(
+    '/access-requests',
+    ({ accessRequests }, { queryParams: { scope_id: scopeId } }) => {
+      return accessRequests.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/access-requests/:id');
+  this.post('/access-requests', function ({ accessRequests }) {
+    const attrs = this.normalizedRequestAttrs();
+    return accessRequests.create({
+      ...attrs,
+      scope: { id: attrs.scopeId, type: 'project' },
+      state: 'pending',
+      version: 1,
+    });
+  });
+  this.post(
+    '/access-requests/:idMethod',
+    function ({ accessRequests }, { params: { idMethod } }) {
+      const [id, method] = idMethod.split(':');
+      const state = {
+        approve: 'approved',
+        deny: 'denied',
+        cancel: 'cancelled',
+        revoke: 'revoked',
+      }[method];
+      return accessRequests.find(id).update({ state });
+    },
+  );
+
+  // runbook
+
+  this.get(
+    '/runbooks',
+    ({ runbooks }, { queryParams: { scope_id: scopeId } }) => {
+      return runbooks.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/runbooks/:id');
+  this.patch('/runbooks/:id');
+  this.del('/runbooks/:id');
+  this.post('/runbooks', function ({ runbooks }) {
+    const attrs = this.normalizedRequestAttrs();
+    return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
+  // billing
+
+  this.get('/billing:monthly-active-users', () => ({
+    items: [{ start_time: '2026-11-01T00:00:00Z', count: 3 }],
+  }));
+
   // session
 
   this.get(
@@ -593,6 +647,12 @@ function routes() {
 
   // auth-tokens
 
+  this.get(
+    '/auth-tokens',
+    ({ authTokens }, { queryParams: { scope_id: scopeId } }) => {
+      return authTokens.where((item) => item.scope?.id === scopeId);
+    },
+  );
   this.get('/auth-tokens/:id', function () {
     // Set to 401 or 404 to simulate token invalidation, which will
     // cause the session to fail restoration and logout the user.
@@ -670,6 +730,15 @@ function routes() {
   this.get('/managed-groups/:id');
   this.patch('/managed-groups/:id');
   this.del('/managed-groups/:id');
+
+  // worker certificate authority
+
+  this.get('/workers:read-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'abc' }],
+  }));
+  this.post('/workers:reinitialize-certificate-authority', () => ({
+    certs: [{ id: 'current', public_key_sha256: 'def' }],
+  }));
 
   // workers
   this.get(

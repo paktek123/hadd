@@ -46,6 +46,12 @@
         {{t 'resources.org.title_plural'}}
       </LinkTo>
 
+      {{! The server does not report this action, so it is always listed }}
+      <LinkTo @route='scopes.scope.certificate-authority'>
+        <Hds::Icon @name='certificate' />
+        {{t 'resources.certificate-authority.title'}}
+      </LinkTo>
+
       {{#if (can 'navigate scope' @model collection='session-recordings')}}
         <LinkTo @route='scopes.scope.session-recordings'>
           <Hds::Icon @name='film' />
@@ -66,6 +72,12 @@
           {{t 'resources.policy.title_plural'}}
         </LinkTo>
       {{/if}}
+
+      {{! The server does not report this collection, so it is always listed }}
+      <LinkTo @route='scopes.scope.billing'>
+        <Hds::Icon @name='bar-chart' />
+        {{t 'resources.billing.title'}}
+      </LinkTo>
 
       {{#if (can 'navigate scope' @model collection='aliases')}}
         <LinkTo @route='scopes.scope.aliases'>
@@ -167,11 +179,27 @@
         </LinkTo>
       {{/if}}
 
+      {{! The server does not report this collection, so it is always listed }}
+      <LinkTo @route='scopes.scope.access-requests'>
+        <Hds::Icon @name='user-check' />
+        {{t 'resources.access-request.title_plural'}}
+      </LinkTo>
+
       <span class='hadd-scope-nav-title'>{{t
           'titles.scope-iam'
           scope=(t 'resources.project.title')
         }}</span>
     {{/if}}
+
+    {{! Auth tokens are available only for org/global scopes }}
+    {{#unless @model.isProject}}
+      {{#if (can 'navigate model' @model collection='auth-tokens')}}
+        <LinkTo @route='scopes.scope.auth-tokens'>
+          <Hds::Icon @name='token' />
+          {{t 'resources.auth-token.title_plural'}}
+        </LinkTo>
+      {{/if}}
+    {{/unless}}
 
     {{! Users are available only for org/global scopes }}
     {{#unless @model.isProject}}
@@ -182,6 +210,12 @@
         </LinkTo>
       {{/if}}
     {{/unless}}
+
+    {{! The server does not report this collection, so it is always listed }}
+    <LinkTo @route='scopes.scope.runbooks'>
+      <Hds::Icon @name='file-text' />
+      {{t 'resources.runbook.title_plural'}}
+    </LinkTo>
 
     {{! Groups and roles are available for all scopes }}
     {{#if (can 'navigate model' @model collection='groups')}}
@@ -235,6 +269,13 @@
       <LinkTo @route='scopes.scope.edit'>
         <Hds::Icon @name='settings' />
         {{t 'resources.project.messages.settings.title'}}
+      </LinkTo>
+    {{/if}}
+
+    {{#if (includes 'list-keys' @model.authorized_actions)}}
+      <LinkTo @route='scopes.scope.keys'>
+        <Hds::Icon @name='key' />
+        {{t 'resources.scope-key.title_plural'}}
       </LinkTo>
     {{/if}}
   </nav>
