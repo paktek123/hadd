@@ -204,6 +204,9 @@ protobuild:
 	@protoc-go-inject-tag -input=./internal/target/ssh/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/target/rdp/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/target/kubernetes/store/target.pb.go
+	@protoc-go-inject-tag -input=./internal/target/http/store/target.pb.go
+	@protoc-go-inject-tag -input=./internal/target/postgres/store/target.pb.go
+	@protoc-go-inject-tag -input=./internal/target/mysql/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/auth/oidc/store/oidc.pb.go
 	@protoc-go-inject-tag -input=./internal/scheduler/job/store/job.pb.go
 	@protoc-go-inject-tag -input=./internal/credential/store/credential.pb.go

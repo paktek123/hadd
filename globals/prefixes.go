@@ -125,6 +125,10 @@ const (
 	KubernetesTargetPrefix = "tkube"
 	// HttpTargetPrefix is the prefix for HTTP targets
 	HttpTargetPrefix = "thttp"
+	// PostgresTargetPrefix is the prefix for PostgreSQL targets
+	PostgresTargetPrefix = "tpg"
+	// MysqlTargetPrefix is the prefix for MySQL targets
+	MysqlTargetPrefix = "tmy"
 
 	// WorkerPrefix is the prefix for workers
 	WorkerPrefix = "w"
@@ -346,6 +350,14 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	HttpTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	PostgresTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	MysqlTargetPrefix: {
 		Type:    resource.Target,
 		Subtype: UnknownSubtype,
 	},
