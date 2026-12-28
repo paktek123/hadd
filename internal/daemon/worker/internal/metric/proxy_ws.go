@@ -164,7 +164,7 @@ func (hw *hijackerWrapper) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	// The bytes must be back in the buffer before returning. The websocket
 	// library keeps only what Buffered reports and resets the reader onto the
 	// net.Conn, which would drop anything still held by the reader above.
-	if _, err := rw.Reader.Peek(len(buffered)); err != nil {
+	if _, err := rw.Peek(len(buffered)); err != nil {
 		_ = c.Close()
 		return nil, nil, fmt.Errorf("error keeping the buffered bytes of a hijacked connection: %w", err)
 	}
