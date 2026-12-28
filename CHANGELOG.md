@@ -204,6 +204,7 @@ fork, which is independent of HashiCorp.
 * host catalogs: groundwork for an Alibaba Cloud ECS host plugin (`internal/host/alicloudecs`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/alibabacloud-go/ecs-20140526/v7` dependency (Refs #871, #983).
 * The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
+* security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
 * host catalogs: new `oci` and `alicloud` host plugins list running OCI Compute and Alibaba Cloud ECS instances, filtered by tags. Each catalog uses its own API signing key or access key, stored as plugin secrets; Alibaba Cloud can also assume a role with an external id derived from the project. Controllers and workers run them with the other host plugins, so builds contain two more plugin binaries. Alibaba Cloud uses `github.com/aliyun/alibaba-cloud-sdk-go`, replacing the SDK added earlier. See `docs/oci-and-alicloud-host-plugins.md`. Refs #871, #985.
 
 ## 0.22.5 (2026/12/26)
