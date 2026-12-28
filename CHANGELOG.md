@@ -211,6 +211,13 @@ fork, which is independent of HashiCorp.
 * notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
 * web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
 * Add the message that will carry a database session to the worker, and its checks. Nothing sends it yet.
+* feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
+* ui: the navigation home link shows the hadd mark. Refs #670.
+* web UI: view and reinitialize the worker certificate authority (#1020).
+* access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
+* web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
+* Add the writer of database query audit events, which refuses when audit events are disabled unless unaudited sessions are allowed. Nothing uses it yet.
+* The README has a sponsor button.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 
 ## 0.22.5 (2026/12/26)

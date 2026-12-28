@@ -43,6 +43,13 @@
       @route='scopes.scope.scopes'
     />
 
+    {{! The server does not report this action, so it is always listed }}
+    <Nav.Link
+      @icon='certificate'
+      @text={{t 'resources.certificate-authority.title'}}
+      @route='scopes.scope.certificate-authority'
+    />
+
     {{#if (can 'navigate scope' @model collection='session-recordings')}}
       <Nav.Link
         @icon='film'
