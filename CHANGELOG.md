@@ -240,6 +240,7 @@ fork, which is independent of HashiCorp.
 * web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
 * web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
 * AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
+* fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
 
 ## 0.22.5 (2026/12/26)
 
