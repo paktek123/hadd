@@ -393,7 +393,13 @@ func (c *Command) Run(args []string) (retCode int) {
 		}
 	}
 
-	if c.flagExec == "" {
+	switch {
+	case c.httpInBrowser():
+		if err := c.checkHttpBrowserFlags(passthroughArgs); err != nil {
+			c.PrintCliError(err)
+			return base.CommandUserError
+		}
+	case c.flagExec == "":
 		switch c.Func {
 		case "http":
 			c.flagExec = c.httpFlags.defaultExec()
@@ -632,7 +638,7 @@ func (c *Command) Run(args []string) (retCode int) {
 		}
 	}()
 
-	if c.Func == "connect" {
+	if c.Func == "connect" || c.httpInBrowser() {
 		// "connect" indicates there is no subcommand to the connect function.
 		// The only way a user will be able to connect to the session is by
 		// connecting directly to the port and address we report to them here.
@@ -671,6 +677,9 @@ func (c *Command) Run(args []string) (retCode int) {
 				return base.CommandCliError
 			}
 			c.UI.Output(string(out))
+		}
+		if c.httpInBrowser() {
+			c.openBrowser(proxyAddr)
 		}
 	}
 

@@ -23,9 +23,9 @@ func httpOptions(c *Command, set *base.FlagSets) {
 		Name:       "style",
 		Target:     &c.flagHttpStyle,
 		EnvVar:     "HADD_CONNECT_HTTP_STYLE",
-		Completion: complete.PredictSet("curl"),
+		Completion: complete.PredictSet("curl", httpBrowserStyle),
 		Default:    "curl",
-		Usage:      `Specifies how the CLI will attempt to invoke an HTTP client. This will also set a suitable default for -exec if a value was not specified. Currently-understood values are "curl".`,
+		Usage:      `Specifies how the CLI will attempt to invoke an HTTP client. This will also set a suitable default for -exec if a value was not specified. Currently-understood values are "curl" and "browser". "browser" opens the local listener in the default browser and keeps the proxy running; it can not be used with -exec, -host or -method. With the https scheme the browser warns about the certificate, since it connects to a loopback address.`,
 	})
 
 	f.StringVar(&base.StringVar{

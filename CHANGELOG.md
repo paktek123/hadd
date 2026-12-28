@@ -248,6 +248,7 @@ fork, which is independent of HashiCorp.
 * feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
 * web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
 * Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
+* `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
 
 ## 0.22.5 (2026/12/26)
 
