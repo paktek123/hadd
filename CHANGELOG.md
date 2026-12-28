@@ -257,6 +257,7 @@ fork, which is independent of HashiCorp.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 * feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
 * feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
+* docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
 
 ## 0.22.5 (2026/12/26)
 
