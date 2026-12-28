@@ -20,6 +20,7 @@ type sshRecordingDeps struct {
 	Specs     sshproxy.SpecProvider
 	Reporter  sshproxy.FinalizeReporter
 	Bucket    sshproxy.BucketChecker
+	Registrar sshproxy.RecordingRegistrar
 }
 
 // sshRecordingDepsFor returns the recording dependencies the worker can build
@@ -68,6 +69,9 @@ func installSSHRecording(ctx context.Context, d sshRecordingDeps, write sysEvent
 	if isNilIface(d.Bucket) {
 		missing = append(missing, "bucket_check")
 	}
+	if isNilIface(d.Registrar) {
+		missing = append(missing, "registrar")
+	}
 	if len(missing) > 0 {
 		sshproxy.InstallRecordingFactory(nil)
 		if write != nil {
@@ -78,7 +82,7 @@ func installSSHRecording(ctx context.Context, d sshRecordingDeps, write sysEvent
 		return false, nil
 	}
 	f, err := sshproxy.NewRecordingFactory(sshproxy.RecordingFactoryDeps{
-		Scratch: d.Scratch, Finalizer: d.Finalizer, Specs: d.Specs, Reporter: d.Reporter, Bucket: d.Bucket,
+		Scratch: d.Scratch, Finalizer: d.Finalizer, Specs: d.Specs, Reporter: d.Reporter, Bucket: d.Bucket, Registrar: d.Registrar,
 	})
 	if err != nil {
 		sshproxy.InstallRecordingFactory(nil)
