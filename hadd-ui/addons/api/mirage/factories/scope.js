@@ -46,6 +46,7 @@ export default factory.extend({
       collectionActions['storage-buckets'] = ['create', 'list'];
       collectionActions['session-recordings'] = ['list'];
       collectionActions.users = ['create', 'list'];
+      collectionActions['auth-tokens'] = ['list'];
       collectionActions['auth-methods'] = ['create', 'list'];
       collectionActions['policies'] = ['create', 'list'];
     }

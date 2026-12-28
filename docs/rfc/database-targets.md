@@ -100,12 +100,16 @@ One event per statement or protocol command, emitted by the worker:
 | command | protocol message kind, such as `query` or `execute` |
 | statement verb | first keyword, from a fixed list, otherwise `other` |
 | statement bytes | length only |
-| outcome | `ok` or `error` with the database error code |
+| outcome | `sent`, then `ok` or `error` with the database error code |
 
 Statement text, parameter values, result rows and database error messages are
 not included, because they routinely contain personal data and secrets.
 Capturing full statements belongs to session recording, which encrypts them and
 gates playback.
+
+A statement does not reach the database before a `sent` record of it has been
+written; if that write fails, the session ends and the statement is not
+forwarded. The result is recorded in a second event.
 
 ## Delivery order
 
