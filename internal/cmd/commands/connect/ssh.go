@@ -65,6 +65,15 @@ func (s *sshFlags) buildArgs(c *Command, port, ip, _ string, creds apiproxy.Cred
 		tryConsume = true
 	}
 
+	if c.sessInfo.SshWorkerHostKey {
+		if !strings.EqualFold(s.flagSshStyle, "ssh") {
+			return nil, nil, apiproxy.Credentials{}, errors.New(`This session needs the worker's host key verified, which only the "ssh" style supports`)
+		}
+		if c.pinned == nil {
+			return nil, nil, apiproxy.Credentials{}, errors.New("No known_hosts file to verify the worker's host key with")
+		}
+	}
+
 	switch strings.ToLower(s.flagSshStyle) {
 	case "ssh":
 		// Might want -t for ssh or -tt but seems fine without it for now...
@@ -87,6 +96,12 @@ func (s *sshFlags) buildArgs(c *Command, port, ip, _ string, creds apiproxy.Cred
 				args = append(args, "-o", fmt.Sprintf("HostKeyAlias=%s", c.sessInfo.TargetId))
 			}
 		case "ssh":
+			if c.sessInfo.SshWorkerHostKey {
+				args = append(args, c.pinned.sshArgs()...)
+				break
+			}
+			// The worker relays the bytes, so the host key ssh sees is the
+			// target's, under a localhost address that changes.
 			args = append(args, "-o", "NoHostAuthenticationForLocalhost=yes")
 		}
 
