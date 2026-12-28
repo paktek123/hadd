@@ -77,8 +77,15 @@ type message struct {
 }
 
 // Format validates ev and returns a Teams webhook message carrying an Adaptive
-// Card. It adds no actions or URLs.
-func Format(ev notify.Event) ([]byte, error) {
+// Card. It adds no actions or URLs and ignores ev.Approval.
+func Format(ev notify.Event) ([]byte, error) { return format(ev, false) }
+
+// FormatForApprover is Format for a destination that has a configured
+// callback: it also shows ev.Approval, or says that the request cannot be
+// approved from chat.
+func FormatForApprover(ev notify.Event) ([]byte, error) { return format(ev, true) }
+
+func format(ev notify.Event, approver bool) ([]byte, error) {
 	if err := ev.Validate(); err != nil {
 		return nil, err
 	}
@@ -101,6 +108,10 @@ func Format(ev notify.Event) ([]byte, error) {
 			},
 		},
 	}}}
+	if approver && ev.Type == "access_request."+string(notify.KindRequested) {
+		c := &m.Attachments[0].Content
+		c.Body = append(c.Body, approvalElement(ev.Approval))
+	}
 	out, err := json.Marshal(m)
 	if err != nil {
 		return nil, errors.New("teams: encode")
@@ -109,4 +120,15 @@ func Format(ev notify.Event) ([]byte, error) {
 		return nil, ErrTooLong
 	}
 	return out, nil
+}
+
+func approvalElement(d *notify.ApprovalDetails) element {
+	if !d.Valid() {
+		return element{Type: "TextBlock", Wrap: true, Text: "This request cannot be approved from chat. Review it with the hadd API or CLI."}
+	}
+	return element{Type: "FactSet", Facts: []fact{
+		{Title: "Requester", Value: Escape(d.RequesterID)},
+		{Title: "Targets", Value: Escape(d.Targets())},
+		{Title: "Duration", Value: d.Duration.String()},
+	}}
 }
