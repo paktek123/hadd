@@ -1,0 +1,72 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.billing.title'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.billing.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <Hds::Form::TextInput::Field
+      @isOptional={{true}}
+      @type='month'
+      @value={{this.start}}
+      name='start'
+      {{on 'change' (fn this.setMonth 'start')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.billing.form.start.label'}}</F.Label>
+    </Hds::Form::TextInput::Field>
+    <Hds::Form::TextInput::Field
+      @isOptional={{true}}
+      @type='month'
+      @value={{this.end}}
+      name='end'
+      {{on 'change' (fn this.setMonth 'end')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.billing.form.end.label'}}</F.Label>
+    </Hds::Form::TextInput::Field>
+
+    {{#if @model.months}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'resources.billing.form.month.label'}}</H.Th>
+            <H.Th>{{t 'resources.billing.form.count.label'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.months as |data|}}
+            <B.Tr data-test-month={{data.month}}>
+              <B.Td>{{data.month}}</B.Td>
+              <B.Td>{{data.count}}</B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Hds::ApplicationState data-test-no-months as |A|>
+        {{#if @model.isForbidden}}
+          <A.Header @title={{t 'resources.billing.messages.forbidden'}} />
+        {{else if @model.error}}
+          <A.Header @title={{@model.error}} />
+        {{else}}
+          <A.Header @title={{t 'resources.billing.messages.none'}} />
+        {{/if}}
+      </Hds::ApplicationState>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

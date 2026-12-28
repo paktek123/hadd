@@ -103,6 +103,13 @@ func TestMemRepositoryRejectsHandBuiltDefinitions(t *testing.T) {
 		{"bad interpreter", func(s *StoredDefinition) { s.Interpreter = "python" }},
 		{"empty selector id", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{""}} }},
 		{"wildcard selector id", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{"*"}} }},
+		{"alias selector id", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{"prod-db"}} }},
+		{"name= selector id", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{"name=prod"}} }},
+		{"short target id", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{"ttcp_1"}} }},
+		{"not a target prefix", func(s *StoredDefinition) { s.Selector = TargetSelector{TargetIDs: []string{"hst_1234567890"}} }},
+		{"one bad id among good", func(s *StoredDefinition) {
+			s.Selector = TargetSelector{TargetIDs: []string{"ttcp_1234567890", "prod"}}
+		}},
 		{"dup selector id", func(s *StoredDefinition) { s.Selector = TargetSelector{ScopeIDs: []string{"p_1", "p_1"}} }},
 		{"too many selector ids", func(s *StoredDefinition) {
 			ids := make([]string, MaxSelectorEntries+1)
@@ -112,7 +119,7 @@ func TestMemRepositoryRejectsHandBuiltDefinitions(t *testing.T) {
 			s.Selector = TargetSelector{TargetIDs: ids}
 		}},
 		{"all targets plus ids", func(s *StoredDefinition) {
-			s.Selector = TargetSelector{AllTargets: true, TargetIDs: []string{"ttcp_1"}}
+			s.Selector = TargetSelector{AllTargets: true, TargetIDs: []string{"ttcp_1234567890"}}
 		}},
 		{"nonzero version", func(s *StoredDefinition) { s.Version = 3 }},
 	}
@@ -198,5 +205,12 @@ func TestMemRepositoryCRUD(t *testing.T) {
 	cancel()
 	if _, err := m.Get(cctx, "x"); err == nil {
 		t.Fatal("cancelled context accepted")
+	}
+}
+
+func TestSelectorAcceptsEveryTargetKind(t *testing.T) {
+	ids := []string{"ttcp_1234567890", "tssh_abcdefghij", "trdp_ABCDEFGHIJ", "tkube_123abcXYZ0"}
+	if err := validateSelector(TargetSelector{TargetIDs: ids}); err != nil {
+		t.Fatal(err)
 	}
 }

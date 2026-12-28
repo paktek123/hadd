@@ -27,9 +27,12 @@ Router.map(function () {
         this.route('new');
       });
       this.route('edit');
+      this.route('keys', function () {});
       this.route('add-storage-policy', function () {
         this.route('create');
       });
+
+      this.route('auth-tokens', function () {});
 
       this.route('users', function () {
         this.route('user', { path: ':user_id' }, function () {
@@ -88,6 +91,13 @@ Router.map(function () {
       this.route('access-requests', function () {
         this.route('new');
         this.route('access-request', { path: ':access_request_id' });
+      });
+
+      this.route('runbooks', function () {
+        this.route('new');
+        this.route('runbook', { path: ':runbook_id' }, function () {
+          this.route('edit');
+        });
       });
 
       this.route('targets', function () {
@@ -168,6 +178,8 @@ Router.map(function () {
           this.route('create-tags');
         });
       });
+      this.route('certificate-authority', function () {});
+
       this.route('session-recordings', function () {
         this.route(
           'session-recording',
@@ -187,6 +199,8 @@ Router.map(function () {
           function () {},
         );
       });
+
+      this.route('billing', function () {});
 
       this.route('policies', function () {
         this.route('new');
