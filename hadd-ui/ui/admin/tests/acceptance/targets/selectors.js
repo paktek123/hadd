@@ -62,11 +62,16 @@ export const STORAGE_BUCKET_DROPDOWN = '[name=storage_bucket_id]';
 
 export const NO_RESULTS_MSG = '[data-test-no-target-results]';
 export const TABLE_ACTIVE_SESSIONS = (id) =>
-  `tbody [data-test-targets-table-row="${id}"] .hds-table__td:nth-child(3) a`;
+  `[data-test-target-active-sessions="${id}"] a`;
 export const TABLE_TARGETS_ROW = (id) =>
-  `tbody [data-test-targets-table-row="${id}"]`;
-export const TABLE_ALIASES = (id) =>
-  `tbody [data-test-target-aliases="${id}"]`;
+  `[data-test-targets-table-row="${id}"]`;
+export const TABLE_ALIASES = (id) => `[data-test-target-aliases="${id}"]`;
+export const TARGET_CARDS = '.hadd-target-card';
+export const TARGET_CARD = (index) => `.hadd-target-card:nth-child(${index})`;
+export const TARGET_TYPE_CHIP = (type) =>
+  `[data-test-target-type-chip="${type}"]`;
+export const TARGET_SORT = '[data-test-target-sort]';
+export const TARGET_SORT_DIRECTION = '[data-test-target-sort-direction]';
 export const TABLE_SESSIONS_ID = (id) =>
   `tbody [data-test-sessions-table-row="${id}"] .hds-table__td:first-child`;
 export const TABLE_SESSIONS_STATUS = (id) =>

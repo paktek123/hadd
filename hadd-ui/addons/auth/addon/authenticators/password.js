@@ -48,22 +48,35 @@ export default class PasswordAuthenticator extends BaseAuthenticator {
    * If requesting cookies, be sure to use the cookie session store.  Otherwise
    * use the local storage session store.
    *
+   * An account with a second factor gets no token for its password. The
+   * promise then rejects with `{ mfaRequired, challenge }`, and a second call
+   * with that `challenge` and a `code` or `recoveryCode` finishes the login.
+   *
    * @override
    * @param {object} creds
    * @param {string} creds.identification is sent to server as `login_name`
    * @param {string} creds.password
+   * @param {string} creds.challenge
+   * @param {string} creds.code
+   * @param {string} creds.recoveryCode
    * @param {boolean} requestCookies request cookie tokens (default `true`)
    * @return {Promise}
    */
   async authenticate(
-    { identification: login_name, password },
+    { identification: login_name, password, challenge, code, recoveryCode },
     requestCookies = true,
     options,
   ) {
+    let command = 'login';
+    let attributes = { login_name, password };
+    if (challenge) {
+      command = 'mfa';
+      attributes = { challenge, code, recovery_code: recoveryCode };
+    }
     const body = JSON.stringify({
-      command: 'login',
+      command,
       type: requestCookies ? 'cookie' : null,
-      attributes: { login_name, password },
+      attributes,
     });
     const authEndpointURL = this.buildAuthEndpointURL(options);
     // Note: waitForPromise is needed to provide the necessary integration with @ember/test-helpers
@@ -72,6 +85,14 @@ export default class PasswordAuthenticator extends BaseAuthenticator {
       fetch(authEndpointURL, { method: 'post', body }),
     );
     const json = await response.json();
-    return response.status < 400 ? resolve(this.normalizeData(json)) : reject();
+    if (response.status >= 400) return reject();
+    // Never treat a challenge as a session
+    if (json.attributes?.mfa_required) {
+      return reject({
+        mfaRequired: true,
+        challenge: json.attributes.challenge,
+      });
+    }
+    return resolve(this.normalizeData(json));
   }
 }
