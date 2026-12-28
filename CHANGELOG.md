@@ -195,6 +195,13 @@ fork, which is independent of HashiCorp.
 * fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
 * ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
 * Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
+* web UI: list and revoke auth tokens (#1016).
+* web UI: list, view, create, edit and delete runbooks (#995, #996).
+* host catalogs: groundwork for an Oracle Cloud Infrastructure host plugin (`internal/host/ocicompute`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/oracle/oci-go-sdk/v65` dependency (Refs #871, #982).
+* web UI: a monthly active users page in the global scope (#1019).
+* ui: the desktop client is named hadd with its own icons, bundles a checksum-verified hadd CLI, and no longer downloads or offers upstream software. Refs #670.
+* web UI: list, rotate and destroy scope encryption keys (#1024).
+* host catalogs: groundwork for an Alibaba Cloud ECS host plugin (`internal/host/alicloudecs`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/alibabacloud-go/ecs-20140526/v7` dependency (Refs #871, #983).
 * feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
 
 ## 0.22.5 (2026/12/26)

@@ -33,6 +33,8 @@ files in:
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
+- `internal/host/ocicompute`
+- `internal/host/alicloudecs`
 - `internal/notify` (including `slack` and `teams`)
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
