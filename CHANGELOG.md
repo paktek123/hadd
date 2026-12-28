@@ -243,6 +243,7 @@ fork, which is independent of HashiCorp.
 * fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
 * The http proxy sends the target's port in `Host` when it is not the default for the scheme.
 * notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
+* feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
