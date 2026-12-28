@@ -5,4 +5,12 @@
 
 import Route from '@ember/routing/route';
 
-export default class ScopesScopeAuthenticateMethodIndexRoute extends Route {}
+export default class ScopesScopeAuthenticateMethodIndexRoute extends Route {
+  /**
+   * Leaving the page starts the sign-in over.
+   * @param {Controller} controller
+   */
+  resetController(controller) {
+    controller.secondFactor = null;
+  }
+}
