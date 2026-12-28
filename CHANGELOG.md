@@ -255,6 +255,7 @@ fork, which is independent of HashiCorp.
 * feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
 * access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
+* feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
 * feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
 
 ## 0.22.5 (2026/12/26)
