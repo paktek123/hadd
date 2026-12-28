@@ -256,6 +256,7 @@ fork, which is independent of HashiCorp.
 * access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 * feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
+* feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
