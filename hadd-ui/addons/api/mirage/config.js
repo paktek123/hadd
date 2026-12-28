@@ -557,6 +557,28 @@ function routes() {
     },
   );
 
+  // runbook
+
+  this.get(
+    '/runbooks',
+    ({ runbooks }, { queryParams: { scope_id: scopeId } }) => {
+      return runbooks.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/runbooks/:id');
+  this.patch('/runbooks/:id');
+  this.del('/runbooks/:id');
+  this.post('/runbooks', function ({ runbooks }) {
+    const attrs = this.normalizedRequestAttrs();
+    return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
+  // billing
+
+  this.get('/billing:monthly-active-users', () => ({
+    items: [{ start_time: '2026-11-01T00:00:00Z', count: 3 }],
+  }));
+
   // session
 
   this.get(
