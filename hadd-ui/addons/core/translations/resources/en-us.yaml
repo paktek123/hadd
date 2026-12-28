@@ -1059,6 +1059,22 @@ credential-library:
     vault-generic: Authorize sessions using credentials brokered by Vault
     vault-ssh-certificate: Authorize sessions using the SSH Secrets Engine in Vault
     vault-ldap: Authorize sessions using the LDAP Secrets Engine in Vault
+billing:
+  title: Monthly Active Users
+  description: The number of users who signed in during each month.
+  form:
+    start:
+      label: From month
+    end:
+      label: To month
+    month:
+      label: Month
+    count:
+      label: Active users
+  messages:
+    none: No data for these months
+    forbidden: You cannot view monthly active users
+
 credential:
   title: Credential
   title_plural: Credentials

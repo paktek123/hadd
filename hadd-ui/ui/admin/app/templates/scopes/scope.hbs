@@ -67,6 +67,13 @@
       />
     {{/if}}
 
+    {{! The server does not report this collection, so it is always listed }}
+    <Nav.Link
+      @icon='bar-chart'
+      @text={{t 'resources.billing.title'}}
+      @route='scopes.scope.billing'
+    />
+
     {{#if (can 'navigate scope' @model collection='aliases')}}
       <Nav.Link
         @icon='at-sign'
