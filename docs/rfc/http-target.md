@@ -106,6 +106,10 @@ the path, status and byte counts. No headers, bodies, query values or later path
 segments, since some applications put tokens in paths. A segment longer than
 2048 bytes is cut.
 
+These are audit events. A session is refused when audit events are disabled, and
+a connection is closed when one can not be written. There is no setting to run
+unaudited.
+
 ## Order of work
 
 1. #67 domain, migration and store. The API refuses to create an `http` target

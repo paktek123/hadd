@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package requestaudit is the record of one request of an http target session,
-// as set out in docs/rfc/http-target.md. Nothing calls it yet.
+// as set out in docs/rfc/http-target.md, and writes it as an audit event.
 //
 // Applications put tokens in paths, so a record carries only the first segment
 // of the path. It never carries headers, bodies, query values or the host.

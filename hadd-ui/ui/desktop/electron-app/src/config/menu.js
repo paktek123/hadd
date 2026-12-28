@@ -1,8 +1,7 @@
 const { shell, dialog } = require('electron');
-const appUpdater = require('../helpers/app-updater.js');
 const { isMac, isWindows } = require('../helpers/platform.js');
 const config = require('../../config/config.js');
-const { isBuiltInCli, version } = require('../cli/index.js');
+const { version } = require('../cli/index.js');
 
 const generateMenuTemplate = () => {
   const aboutDialog = () => {
@@ -23,22 +22,13 @@ const generateMenuTemplate = () => {
     ...(isMac()
       ? [
           {
-            label: 'Boundary',
+            label: config.productName,
             submenu: [
               // { role: 'about' },
               {
                 label: `About ${config.productName}`,
                 click: aboutDialog,
               },
-              ...(isBuiltInCli
-                ? [
-                    {
-                      id: 'update',
-                      label: 'Check for Updates',
-                      click: async () => appUpdater.run(),
-                    },
-                  ]
-                : []),
               { type: 'separator' },
               { role: 'services' },
               { type: 'separator' },
@@ -115,7 +105,7 @@ const generateMenuTemplate = () => {
       submenu: [
         {
           label: 'Documentation',
-          click: () => shell.openExternal('https://www.boundaryproject.io'),
+          click: () => shell.openExternal('https://paktek123.github.io/hadd/'),
         },
         ...(isWindows()
           ? [

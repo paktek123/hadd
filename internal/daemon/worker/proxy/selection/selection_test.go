@@ -25,6 +25,7 @@ func pack(t *testing.T, m proto.Message) *anypb.Any {
 func TestHandlerName(t *testing.T) {
 	ssh := pack(t, &services.SshSessionInput{})
 	kube := pack(t, &services.KubernetesSessionInput{})
+	web := pack(t, &services.HttpSessionInput{})
 	other := pack(t, &emptypb.Empty{})
 	garbled := &anypb.Any{TypeUrl: ssh.TypeUrl, Value: []byte{0xff}}
 	rules := &services.SessionRuleSets{}
@@ -42,6 +43,8 @@ func TestHandlerName(t *testing.T) {
 		{"ssh input", ssh, "ssh://h:22", nil, proxy.SshHandlerName, nil},
 		{"ssh input with rules", ssh, "ssh://h:22", rules, proxy.SshHandlerName, nil},
 		{"kubernetes input", kube, "kubernetes://h:6443", nil, proxy.KubernetesHandlerName, nil},
+		{"http input", web, "http://h:443", nil, proxy.HttpHandlerName, nil},
+		{"http input for another endpoint", web, "ssh://h:22", nil, "", ErrMismatch},
 		{"unknown input", other, "tcp://h:1", nil, "", ErrUnknownInput},
 		{"garbled input", garbled, "ssh://h:22", nil, "", ErrUnknownInput},
 		{"empty input", &anypb.Any{}, "tcp://h:1", nil, "", ErrUnknownInput},
