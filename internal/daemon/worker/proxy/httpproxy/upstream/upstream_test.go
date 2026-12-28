@@ -73,7 +73,9 @@ func TestInjects(t *testing.T) {
 				// The client's own header was named in Connection.
 				tc.want = `[]`
 			}
-			assert.Equal(t, `example.com|/p?q=1|`+tc.want+`|""`, body)
+			_, port, err := net.SplitHostPort(app.Listener.Addr().String())
+			require.NoError(t, err)
+			assert.Equal(t, `example.com:`+port+`|/p?q=1|`+tc.want+`|""`, body)
 		})
 	}
 }
@@ -95,6 +97,27 @@ func TestVerifiesTheApplication(t *testing.T) {
 		})
 	}
 	assert.Zero(t, *calls)
+}
+
+func TestHostCarriesANonDefaultPort(t *testing.T) {
+	for _, tc := range []struct {
+		scheme, address, serverName, want string
+	}{
+		{"", "a.test:443", "", "a.test"},
+		{"", "a.test:8443", "", "a.test:8443"},
+		{"", "a.test:80", "", "a.test:80"},
+		{"http", "a.test:80", "", "a.test"},
+		{"http", "a.test:443", "", "a.test:443"},
+		{"", "10.0.0.1:8443", "a.test", "a.test:8443"},
+		{"", "[2001:db8::1]:443", "", "[2001:db8::1]"},
+		{"", "[2001:db8::1]:8443", "", "[2001:db8::1]:8443"},
+	} {
+		u, err := New(Config{Scheme: tc.scheme, Address: tc.address, ServerName: tc.serverName, DialContext: dial})
+		require.NoError(t, err)
+		pr := &httputil.ProxyRequest{In: httptest.NewRequest("GET", "/", nil), Out: httptest.NewRequest("GET", "/", nil)}
+		u.Rewrite(pr)
+		assert.Equal(t, tc.want, pr.Out.Host, "%s %s %s", tc.scheme, tc.address, tc.serverName)
+	}
 }
 
 func TestNewRefuses(t *testing.T) {
