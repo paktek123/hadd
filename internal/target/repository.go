@@ -779,6 +779,12 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		caCertificate, tlsServerName = trust.GetCaCertificate(), trust.GetTlsServerName()
 	}
 
+	upstream, hasUpstreamScheme := target.(upstreamSchemeHolder)
+	var upstreamScheme string
+	if hasUpstreamScheme {
+		upstreamScheme = upstream.GetUpstreamScheme()
+	}
+
 	for _, f := range fieldMaskPaths {
 		switch {
 		case strings.EqualFold("name", f):
@@ -795,6 +801,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("enablesessionrecording", f):
 		case strings.EqualFold("cacertificate", f) && hasTLSTrust:
 		case strings.EqualFold("tlsservername", f) && hasTLSTrust:
+		case strings.EqualFold("upstreamscheme", f) && hasUpstreamScheme:
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -817,6 +824,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"EnableSessionRecording": target.GetEnableSessionRecording(),
 			"CaCertificate":          caCertificate,
 			"TlsServerName":          tlsServerName,
+			"UpstreamScheme":         upstreamScheme,
 		},
 		fieldMaskPaths,
 		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording"},

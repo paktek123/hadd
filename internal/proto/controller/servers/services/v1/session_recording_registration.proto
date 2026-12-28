@@ -1,0 +1,34 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// RegisterSessionRecordingRequest is sent as an encrypted upstream message
+// (MSG_TYPE_REGISTER_SESSION_RECORDING). It has no worker, user, target or
+// bucket field: the controller takes the worker from the key that encrypted
+// the message and reads the rest from its database.
+//
+// The request and the response are encrypted with the same key, and a relaying
+// worker sees both. They share no field number, so a request reflected back
+// does not read as a response, and the response repeats the session id and the
+// nonce, so a response to another request is not accepted.
+message RegisterSessionRecordingRequest {
+  string session_id = 10; // @gotags: `class:"public"`
+
+  // 32 random bytes, new for every request.
+  bytes nonce = 20; // @gotags: `class:"secret"`
+}
+
+message RegisterSessionRecordingResponse {
+  string recording_id = 30; // @gotags: `class:"public"`
+
+  // The session_id of the request.
+  string session_id = 40; // @gotags: `class:"public"`
+
+  // The nonce of the request.
+  bytes nonce = 50; // @gotags: `class:"secret"`
+}

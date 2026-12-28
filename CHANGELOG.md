@@ -250,6 +250,10 @@ fork, which is independent of HashiCorp.
 * Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
 * `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
+* web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
+* ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
+* feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
+* access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
 * web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
 
 ## 0.22.5 (2026/12/26)
