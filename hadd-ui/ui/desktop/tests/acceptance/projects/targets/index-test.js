@@ -9,6 +9,7 @@ import {
   currentURL,
   currentRouteName,
   click,
+  fillIn,
 } from '@ember/test-helpers';
 import { setupApplicationTest } from 'desktop/tests/helpers';
 import WindowMockIPC from '../../../helpers/window-mock-ipc';
@@ -628,6 +629,42 @@ module('Acceptance | projects | targets | index', function (hooks) {
     assert.dom('.hds-segmented-group').doesNotExist();
     assert.strictEqual(currentURL(), urls.targets);
     assert.dom('tbody tr').exists({ count: targetsCount });
+  });
+
+  test('searching targets also looks for matching aliases', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    this.stubCacheDaemonSearch(
+      'sessions',
+      'targets',
+      'aliases',
+      'sessions',
+
+      'sessions',
+      'aliases',
+      'targets',
+      'aliases',
+      'sessions',
+    );
+
+    await visit(urls.projects);
+    await click(`[href="${urls.targets}"]`);
+    await fillIn('input[type="search"]', 'prod');
+
+    const queries = this.ipcStub
+      .withArgs('searchCacheDaemon')
+      .getCalls()
+      .map((call) => call.args[1]);
+    const aliasSearch = queries[5];
+    const targetSearch = queries[6];
+    assert.true(aliasSearch.query.includes('value % "prod"'));
+    assert.true(targetSearch.query.includes('name % "prod"'));
+    assert.true(targetSearch.query.includes(`id = "${instances.target.id}"`));
   });
 
   test('target includes aliases', async function (assert) {
