@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package scimhttp serves the SCIM Groups and discovery requests of
+// Package scimhttp serves the SCIM Users, Groups and discovery requests of
 // provisioning sources. It is not mounted on any listener: SCIM provisioning is
 // not available.
 //
@@ -34,9 +34,10 @@ import (
 const maxBody = 1 << 20
 
 type handler struct {
-	store  *scimstore.Repository
-	iam    *iam.Repository
-	apiURL string
+	store    *scimstore.Repository
+	iam      *iam.Repository
+	apiURL   string
+	accounts Accounts
 }
 
 // request is one authenticated request.
@@ -50,13 +51,17 @@ type request struct {
 // New returns the handler of /scim/v2/{source id}/. apiURL is the configured
 // public https address of the API, without a trailing slash; resource
 // locations are never built from the request.
-func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, apiURL string) (http.Handler, error) {
+func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, apiURL string, opts ...Option) (http.Handler, error) {
 	const op = "scimhttp.New"
 	if store == nil || groups == nil || !strings.HasPrefix(apiURL, "https://") || strings.HasSuffix(apiURL, "/") {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "repositories and an https api URL are required")
 	}
 	h := &handler{store: store, iam: groups, apiURL: apiURL}
+	for _, o := range opts {
+		o(h)
+	}
 	mux := http.NewServeMux()
+	h.registerUsers(mux)
 	for pattern, f := range map[string]func(*request){
 		"GET /scim/v2/{source}/ServiceProviderConfig": func(q *request) { scimconfig.ServeHTTP(q.w, q.r) },
 		"GET /scim/v2/{source}/ResourceTypes":         func(q *request) { scimschema.ResourceTypes(q.w, q.r) },
