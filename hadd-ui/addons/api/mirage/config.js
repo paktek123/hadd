@@ -573,6 +573,12 @@ function routes() {
     return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
   });
 
+  // billing
+
+  this.get('/billing:monthly-active-users', () => ({
+    items: [{ start_time: '2026-11-01T00:00:00Z', count: 3 }],
+  }));
+
   // session
 
   this.get(
