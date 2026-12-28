@@ -32,6 +32,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks (a catalogue of pinned scripts; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
+  | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
