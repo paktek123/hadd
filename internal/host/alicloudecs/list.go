@@ -7,8 +7,8 @@ import (
 	"context"
 	"slices"
 
-	ecs "github.com/alibabacloud-go/ecs-20140526/v7/client"
-	"github.com/alibabacloud-go/tea/dara"
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -30,41 +30,40 @@ var (
 
 // API is the part of the ECS client the plugin uses.
 type API interface {
-	DescribeInstancesWithContext(context.Context, *ecs.DescribeInstancesRequest, *dara.RuntimeOptions) (*ecs.DescribeInstancesResponse, error)
+	DescribeInstances(*ecs.DescribeInstancesRequest) (*ecs.DescribeInstancesResponse, error)
 }
 
-type instance = ecs.DescribeInstancesResponseBodyInstancesInstance
-
-func instances(ctx context.Context, api API, region string) ([]*instance, error) {
-	var out []*instance
-	var token *string
+func instances(api API, region string) ([]ecs.Instance, error) {
+	var out []ecs.Instance
+	token := ""
 	for seen := 0; ; {
-		res, err := api.DescribeInstancesWithContext(ctx, &ecs.DescribeInstancesRequest{
-			RegionId:   dara.String(region),
-			Status:     dara.String(statusRunning),
-			MaxResults: dara.Int32(pageSize),
-			NextToken:  token,
-		}, &dara.RuntimeOptions{})
-		// A response without a list is not an empty region.
-		if err != nil || res == nil || res.Body == nil || res.Body.Instances == nil {
+		req := ecs.CreateDescribeInstancesRequest()
+		req.Scheme = requests.HTTPS
+		req.RegionId = region
+		req.Status = statusRunning
+		req.MaxResults = requests.NewInteger(pageSize)
+		req.NextToken = token
+		res, err := api.DescribeInstances(req)
+		// A response without a request id is not an empty region.
+		if err != nil || res == nil || res.RequestId == "" {
 			return nil, errListing
 		}
-		items := res.Body.Instances.Instance
+		items := res.Instances.Instance
 		if seen += max(len(items), 1); seen > maxResources {
 			return nil, errTooMany
 		}
 		out = append(out, items...)
-		if dara.StringValue(res.Body.NextToken) == "" {
+		if res.NextToken == "" {
 			return out, nil
 		}
-		token = res.Body.NextToken
+		token = res.NextToken
 	}
 }
 
-func (f filter) match(i *instance) bool {
+func (f filter) match(i ecs.Instance) bool {
 	for key, value := range f.tags {
-		if i.Tags == nil || !slices.ContainsFunc(i.Tags.Tag, func(t *ecs.DescribeInstancesResponseBodyInstancesInstanceTagsTag) bool {
-			return t != nil && dara.StringValue(t.TagKey) == key && dara.StringValue(t.TagValue) == value
+		if !slices.ContainsFunc(i.Tags.Tag, func(t ecs.Tag) bool {
+			return t.TagKey == key && t.TagValue == value
 		}) {
 			return false
 		}
@@ -74,35 +73,17 @@ func (f filter) match(i *instance) bool {
 
 // addresses returns the private addresses of an instance, then its public
 // ones.
-func addresses(i *instance) []string {
-	var found []*string
-	if v := i.VpcAttributes; v != nil && v.PrivateIpAddress != nil {
-		found = append(found, v.PrivateIpAddress.IpAddress...)
-	}
-	if v := i.InnerIpAddress; v != nil {
-		found = append(found, v.IpAddress...)
-	}
-	if v := i.EipAddress; v != nil {
-		found = append(found, v.IpAddress)
-	}
-	if v := i.PublicIpAddress; v != nil {
-		found = append(found, v.IpAddress...)
-	}
-	if v := i.NetworkInterfaces; v != nil {
-		for _, n := range v.NetworkInterface {
-			if n == nil || n.Ipv6Sets == nil {
-				continue
-			}
-			for _, a := range n.Ipv6Sets.Ipv6Set {
-				if a != nil {
-					found = append(found, a.Ipv6Address)
-				}
-			}
+func addresses(i ecs.Instance) []string {
+	found := slices.Concat(i.VpcAttributes.PrivateIpAddress.IpAddress, i.InnerIpAddress.IpAddress,
+		[]string{i.EipAddress.IpAddress}, i.PublicIpAddress.IpAddress)
+	for _, n := range i.NetworkInterfaces.NetworkInterface {
+		for _, a := range n.Ipv6Sets.Ipv6Set {
+			found = append(found, a.Ipv6Address)
 		}
 	}
 	var out []string
-	for _, p := range found {
-		if a := dara.StringValue(p); a != "" && !slices.Contains(out, a) {
+	for _, a := range found {
+		if a != "" && !slices.Contains(out, a) {
 			out = append(out, a)
 		}
 	}
@@ -129,14 +110,14 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 	if err != nil {
 		return nil, status.Error(codes.FailedPrecondition, "cannot create the ECS client")
 	}
-	found, err := instances(ctx, api, s.Region)
+	found, err := instances(api, s.region)
 	if err != nil {
 		return nil, err
 	}
 
 	res := &plgpb.ListHostsResponse{}
 	for _, i := range found {
-		if i == nil || dara.StringValue(i.InstanceId) == "" || dara.StringValue(i.Status) != statusRunning {
+		if i.InstanceId == "" || i.Status != statusRunning {
 			continue
 		}
 		var setIds []string
@@ -150,9 +131,9 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 			continue
 		}
 		res.Hosts = append(res.Hosts, &plgpb.ListHostsResponseHost{
-			ExternalId:   dara.StringValue(i.InstanceId),
-			ExternalName: dara.StringValue(i.InstanceName),
-			Description:  "Alibaba Cloud ECS instance, type " + dara.StringValue(i.InstanceType),
+			ExternalId:   i.InstanceId,
+			ExternalName: i.InstanceName,
+			Description:  "Alibaba Cloud ECS instance, type " + i.InstanceType,
 			IpAddresses:  ips,
 			SetIds:       setIds,
 		})

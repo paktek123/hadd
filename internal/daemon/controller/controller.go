@@ -309,7 +309,9 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			if _, err = conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...); err != nil {
 				return nil, err
 			}
-		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins:
+		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginOci && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
 			client, cleanup, err := external_plugins.CreateHostPlugin(
 				ctx,

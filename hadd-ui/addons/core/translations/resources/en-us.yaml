@@ -1,6 +1,17 @@
 # Copyright (c) HashiCorp, Inc.
 # SPDX-License-Identifier: BUSL-1.1
 
+second-factor:
+  code:
+    label: Authentication code
+    help: The 6-digit code from your authenticator app.
+  recovery-code:
+    label: Recovery code
+    help: Each recovery code works once.
+  actions:
+    use-code: Use an authentication code
+    use-recovery-code: Use a recovery code
+
 access-request:
   title: Access Request
   title_plural: Access Requests
@@ -1442,3 +1453,11 @@ alias:
     alias:
       label: Aliases
       help: You can create aliases for this target that will make it easier to reach. Users must have access to this project to use aliases.
+
+controller-led-worker:
+  title: New controller-led worker
+  description: The controller creates an activation token that you put in the worker's configuration file.
+  done: Back to workers
+  token:
+    title: Copy the activation token now
+    description: It is shown only once. Set it as controller_generated_activation_token in the worker stanza of the worker's configuration file, then start the worker.
