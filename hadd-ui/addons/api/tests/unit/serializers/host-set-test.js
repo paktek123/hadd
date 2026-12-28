@@ -267,4 +267,31 @@ module('Unit | Serializer | host set', function (hooks) {
       filter_string: ['This field is required.'],
     });
   });
+
+  test('it serializes awsrds filters and clears empty lists', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      compositeType: 'awsrds',
+      engines: [{ value: 'postgres' }],
+      resource_types: [],
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes.engines, ['postgres']);
+    assert.strictEqual(result.attributes.resource_types, null);
+    assert.notOk('label_selector' in result.attributes);
+  });
+
+  test('it serializes kubernetes filters', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      compositeType: 'kubernetes',
+      label_selector: ' app=web ',
+      resource: 'pods',
+      engines: [{ value: 'ignored' }],
+    });
+    const result = record.serialize();
+    assert.strictEqual(result.attributes.label_selector, 'app=web');
+    assert.strictEqual(result.attributes.resource, 'pods');
+    assert.notOk('engines' in result.attributes);
+  });
 });

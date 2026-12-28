@@ -27,7 +27,7 @@ assumed using the credentials of the controller or worker that runs the plugin.
 Keys are not rotated by the plugin.
 
 ```sh
-boundary host-catalogs create plugin -scope-id p_1234567890 -plugin-name awsrds \
+hadd host-catalogs create plugin -scope-id p_1234567890 -plugin-name awsrds \
   -attr region=eu-west-1 -attr role_arn=arn:aws:iam::123456789012:role/rds-list
 ```
 
@@ -86,3 +86,10 @@ set the target's default port. The port is shown in the host description.
 
 A listing that fails part way returns an error, and the hosts found before are
 kept.
+
+## Web UI
+
+In a project, create a host catalog, choose **Dynamic** and then **AWS RDS**.
+The form asks for the region and a role ARN or access keys. Its host sets have
+the resource types, engines and tags fields.
+

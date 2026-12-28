@@ -157,4 +157,9 @@ to remove them. The controller log records the failed sync.
 
 - A listing is at most 10,000 objects in pages of 8 MiB.
 - kubeconfig files and client certificates are not accepted.
-- The web UI has no form for this plugin; use the CLI or API.
+
+## Web UI
+
+In a project, create a host catalog, choose **Dynamic** and then
+**Kubernetes**. The form asks for the API server, the CA certificate and the
+token. Its host sets have the label selector, resource and namespace fields.
