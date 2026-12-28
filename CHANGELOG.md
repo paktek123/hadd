@@ -230,6 +230,7 @@ fork, which is independent of HashiCorp.
 * docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
 * access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
 * feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
+* docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
 
 ## 0.22.5 (2026/12/26)
 
