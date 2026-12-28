@@ -195,6 +195,7 @@ fork, which is independent of HashiCorp.
 * fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
 * ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
 * Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
+* Fix the host certificate test that stopped building its input with `golang.org/x/crypto` 0.60.0.
 * web UI: list and revoke auth tokens (#1016).
 * CI runs the full Go test suite on every push to `main`.
 * CI bounds the grants fuzz run by executions, so it no longer fails at the time limit.
