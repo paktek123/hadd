@@ -32,7 +32,7 @@ func TestPinnedHostKeyArgs(t *testing.T) {
 		}
 		assert.Equal(t, "-o", args[i-1], "every option is passed as -o <opt>")
 		if strings.HasPrefix(a, "UserKnownHostsFile=") {
-			file = strings.TrimPrefix(a, "UserKnownHostsFile=")
+			file = strings.Trim(strings.TrimPrefix(a, "UserKnownHostsFile="), `"`)
 		}
 	}
 	require.NotEmpty(t, file)
@@ -58,7 +58,7 @@ func TestPinnedHostKeyArgs_Port(t *testing.T) {
 		var file string
 		for _, a := range args {
 			if strings.HasPrefix(a, "UserKnownHostsFile=") {
-				file = strings.TrimPrefix(a, "UserKnownHostsFile=")
+				file = strings.Trim(strings.TrimPrefix(a, "UserKnownHostsFile="), `"`)
 			}
 		}
 		b, err := os.ReadFile(file)

@@ -245,6 +245,17 @@ query parameter `plugin_name`, and `attributes` and `secrets` objects, and to
 `POST /v1/host-sets` with `host_catalog_id` and `attributes`. Add
 `-output-curl-string` to any command to see the request.
 
+### Admin UI
+
+To create a catalog, open a project, choose **Host Catalogs**, then **New**,
+select **Dynamic** and pick **OCI** or **Alibaba Cloud**. The form has the same
+attributes and secrets as the CLI. To change a secret later, enter all of them
+again; empty secret fields keep the stored ones.
+
+A host set form takes **Freeform tags** and **Defined tags** (OCI) or **Tags**
+(Alibaba Cloud), one `key=value` per row, with preferred endpoints and the sync
+interval. Removing every row removes the filter. Discovered hosts are read-only.
+
 ### Refusals
 
 | Cause | Error text |

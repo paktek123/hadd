@@ -11,9 +11,11 @@ export default class HostCatalogTypeComponent extends Component {
    * @type {string}
    */
   get icon() {
-    return (
-      TYPES_HOST_CATALOG_PLUGIN.includes(this.args.model.compositeType) &&
-      `${this.args.model.compositeType}-color`
-    );
+    const { compositeType } = this.args.model;
+    if (!TYPES_HOST_CATALOG_PLUGIN.includes(compositeType)) return false;
+    // OCI and Alibaba Cloud show a generic icon.
+    return ['oci', 'alicloud'].includes(compositeType)
+      ? 'server'
+      : `${compositeType}-color`;
   }
 }

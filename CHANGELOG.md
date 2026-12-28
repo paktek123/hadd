@@ -252,6 +252,15 @@ fork, which is independent of HashiCorp.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
 * ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
+* feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
+* access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
+* web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
+* feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
+* feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
+* `hadd connect ssh` works when the temporary directory path has a space.
+* Fix a flaky controller test that could fail while shutting down its test server.
+* security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
+* Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
 * feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
 
 ## 0.22.5 (2026/12/26)
