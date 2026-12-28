@@ -72,6 +72,15 @@ type BucketChecker interface {
 	CheckBucket(ctx context.Context, sessionId string) error
 }
 
+// RecordingRegistrar has the controller create the session's recording record,
+// so a recording that is never uploaded shows as incomplete.
+type RecordingRegistrar interface {
+	RegisterRecording(ctx context.Context, sessionId string) error
+}
+
+// registerTimeout bounds RegisterRecording at session start.
+const registerTimeout = 15 * time.Second
+
 // bucketCheckTimeout bounds CheckBucket at session start.
 const bucketCheckTimeout = 15 * time.Second
 
@@ -83,6 +92,7 @@ type RecordingFactoryDeps struct {
 	Specs     SpecProvider
 	Reporter  FinalizeReporter
 	Bucket    BucketChecker
+	Registrar RecordingRegistrar
 }
 
 type recordingFactory struct {
@@ -118,6 +128,8 @@ func NewRecordingFactory(deps RecordingFactoryDeps) (RecordingFactory, error) {
 		return nil, errNew(ctx, op, "missing reporter")
 	case deps.Bucket == nil:
 		return nil, errNew(ctx, op, "missing bucket checker")
+	case deps.Registrar == nil:
+		return nil, errNew(ctx, op, "missing recording registrar")
 	}
 	return &recordingFactory{deps: deps}, nil
 }
@@ -200,6 +212,13 @@ func (f *recordingFactory) Wrap(ctx context.Context, auth Authorization, inner U
 	})
 	if err != nil {
 		return fail(err, "creating recording upstream")
+	}
+	// Last, so that a session refused above leaves no record. Without the
+	// record the session is refused before the target is dialled.
+	rctx, cancel := context.WithTimeout(ctx, registerTimeout)
+	defer cancel()
+	if err := f.deps.Registrar.RegisterRecording(rctx, sid); err != nil {
+		return fail(err, "registering the recording")
 	}
 	return &finalizingUpstream{inner: ru, f: f, sessionId: sid, bsr: sess, start: time.Now(), ctx: context.WithoutCancel(ctx)}, nil
 }
