@@ -21,9 +21,9 @@ func TestRepository(t *testing.T) {
 	wrapper := db.TestWrapper(t)
 	org, proj := iam.TestScopes(t, iam.TestRepo(t, conn, wrapper))
 
-	_, err := New(nil, rw)
+	_, err := New(ctx, nil, rw)
 	require.ErrorIs(t, err, ErrStore)
-	repo, err := New(rw, rw)
+	repo, err := New(ctx, rw, rw)
 	require.NoError(t, err)
 
 	full := guardrails.Rule{
