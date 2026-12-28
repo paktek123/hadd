@@ -64,8 +64,11 @@ func workerConn(t *testing.T) (net.Conn, net.Conn) {
 	}))
 	t.Cleanup(s.Close)
 	t.Cleanup(func() { close(done) })
-	c, _, err := websocket.Dial(context.Background(), s.URL, nil)
+	c, resp, err := websocket.Dial(context.Background(), s.URL, nil)
 	require.NoError(t, err)
+	if resp.Body != nil {
+		require.NoError(t, resp.Body.Close())
+	}
 	client := websocket.NetConn(context.Background(), c, websocket.MessageBinary)
 	t.Cleanup(func() { _ = client.Close() })
 	return client, <-conns
