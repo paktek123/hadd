@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 // Command releasewatch reads Vault release tags, one per line, and prints the
-// versions that are newer than every tested one. The scheduled workflow
+// versions to test: every one newer than all tested versions, and the newest
+// patch of an older tested release line (major.minor). The scheduled workflow
 // .github/workflows/vault-release-watch.yml opens an issue for each.
 //
 // The tags come from outside the project. Only an exact vX.Y.Z is read, and
@@ -34,6 +35,10 @@ type version [3]int
 
 func (v version) String() string { return fmt.Sprintf("%d.%d.%d", v[0], v[1], v[2]) }
 
+type line [2]int
+
+func (v version) line() line { return line{v[0], v[1]} }
+
 func compare(a, b version) int { return slices.Compare(a[:], b[:]) }
 
 func parse(s string) (version, bool) {
@@ -53,9 +58,11 @@ func parse(s string) (version, bool) {
 }
 
 // newer returns the releases in tags that are later than the latest tested
-// version, oldest first. Older lines that still get patches are not reported.
+// version, and for each older tested release line its newest release if that is
+// later than the tested patch of the line. They are ordered oldest first.
 func newer(tags io.Reader, tested []string) ([]string, error) {
 	var latest version
+	lines := map[line]version{}
 	for _, t := range tested {
 		v, ok := parse(t)
 		if !ok {
@@ -64,11 +71,15 @@ func newer(tags io.Reader, tested []string) ([]string, error) {
 		if compare(v, latest) > 0 {
 			latest = v
 		}
+		if compare(v, lines[v.line()]) > 0 {
+			lines[v.line()] = v
+		}
 	}
 	if latest == (version{}) {
 		return nil, errors.New("the tested version list is empty")
 	}
 	var found []version
+	patches := map[line]version{}
 	read := 0
 	s := bufio.NewScanner(tags)
 	for s.Scan() {
@@ -83,6 +94,10 @@ func newer(tags io.Reader, tested []string) ([]string, error) {
 		read++
 		if compare(v, latest) > 0 {
 			found = append(found, v)
+			continue
+		}
+		if t, ok := lines[v.line()]; ok && compare(v, t) > 0 && compare(v, patches[v.line()]) > 0 {
+			patches[v.line()] = v
 		}
 	}
 	if err := s.Err(); err != nil {
@@ -91,6 +106,9 @@ func newer(tags io.Reader, tested []string) ([]string, error) {
 	// No release at all means the source changed, not that nothing is new.
 	if read == 0 {
 		return nil, errors.New("no release tags were read")
+	}
+	for _, v := range patches {
+		found = append(found, v)
 	}
 	slices.SortFunc(found, compare)
 	found = slices.Compact(found)

@@ -4,14 +4,22 @@
  */
 
 import ApplicationSerializer from './application';
-import { TYPE_CREDENTIAL_DYNAMIC } from '../models/host-catalog';
+import {
+  TYPE_CREDENTIAL_DYNAMIC,
+  TYPE_HOST_CATALOG_PLUGIN_AWS,
+} from '../models/host-catalog';
 
 export default class HostCatalogSerializer extends ApplicationSerializer {
   serialize(snapshot) {
-    const { credentialType } = snapshot.record;
+    const { compositeType, credentialType } = snapshot.record;
     const serialized = super.serialize(...arguments);
     // By default, disable credential rotation for dynamic credentials
-    if (credentialType === TYPE_CREDENTIAL_DYNAMIC) {
+    // Only AWS has a choice of credential types: an Alibaba Cloud role is used
+    // together with the keys, and its plugin refuses unknown attributes.
+    if (
+      compositeType === TYPE_HOST_CATALOG_PLUGIN_AWS &&
+      credentialType === TYPE_CREDENTIAL_DYNAMIC
+    ) {
       serialized.attributes.disable_credential_rotation = true;
     }
     return serialized;
@@ -28,6 +36,7 @@ export default class HostCatalogSerializer extends ApplicationSerializer {
     // API expects the fields to be 'null' for the fields that are not from the current credential type (that's why we are not using the application serializer for this, where we delete attrs)
     // Empty secrets should be removed from the JSON
     if (
+      compositeType === TYPE_HOST_CATALOG_PLUGIN_AWS &&
       isSamePluginName &&
       options.for.credentialType &&
       options.for.credentialType !== credentialType
