@@ -227,6 +227,7 @@ fork, which is independent of HashiCorp.
 * The README has a sponsor button.
 * test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 * web UI: create a controller-led worker and copy its activation token (#1044).
+* ci: `build.yml` builds the web UI in its own read-only job without stored credentials, and the Go builds use that output (#1113).
 * docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
 * access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
 * feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
@@ -234,6 +235,7 @@ fork, which is independent of HashiCorp.
 * Add the worker handlers of database sessions. They refuse a session when audit events are disabled unless unaudited sessions are allowed, and end it when a query cannot be recorded. Nothing uses them yet.
 * web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
 * Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
+* ci: the kubernetes end to end test waits for the dev worker to report before it authorizes a session, which failed at random.
 * docs: the README says that the web UI in release binaries and signed checksums start with the next release.
 * notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
 * feat: `hadd authenticate password` prompts for the second factor. Refs #52.
@@ -245,6 +247,9 @@ fork, which is independent of HashiCorp.
 * notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
 * feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
 * web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
+* Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
+* `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
+* runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
 
 ## 0.22.5 (2026/12/26)
