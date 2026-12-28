@@ -125,6 +125,15 @@ func (t *tracker) write(ctx context.Context, r queryaudit.Record, code string) e
 	return nil
 }
 
+// sent writes the record that must exist before a statement reaches the server,
+// so that nothing runs while records cannot be written.
+func (t *tracker) sent(ctx context.Context, r queryaudit.Record) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	r.Outcome = queryaudit.OutcomeSent
+	return t.write(ctx, r, "")
+}
+
 func audited(k opKind) bool { return k == opQuery || k == opParse || k == opExecute }
 
 // answer handles one server message. It returns an error when the message must
@@ -376,7 +385,7 @@ func name(b []byte) (string, []byte, bool) {
 
 // fromClient forwards client messages, noting each one before the server can
 // answer it. It returns nil when the client terminates.
-func fromClient(client io.Reader, server io.Writer, t *tracker) error {
+func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *tracker) error {
 	malformed := fmt.Errorf("%w: malformed message", ErrRefused)
 	for {
 		h, size, err := header(client)
@@ -465,6 +474,11 @@ func fromClient(client io.Reader, server io.Writer, t *tracker) error {
 			o = &op{kind: opCopyEnd}
 		}
 		if o != nil {
+			if audited(o.kind) {
+				if err := t.sent(ctx, o.record); err != nil {
+					return err
+				}
+			}
 			if err := t.add(*o); err != nil {
 				return err
 			}
@@ -519,7 +533,7 @@ func relay(ctx context.Context, client, server net.Conn, cfg Config) error {
 		err    error
 	}
 	done := make(chan result, 2)
-	go func() { done <- result{true, fromClient(client, server, t)} }()
+	go func() { done <- result{true, fromClient(ctx, client, server, t)} }()
 	go func() { done <- result{false, fromServer(ctx, server, client, t)} }()
 	first := <-done
 	if first.client && first.err == nil {
