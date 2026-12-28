@@ -335,3 +335,25 @@ func TestPinnedRefusesInvalidDefault(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalid)
 	assert.Len(t, em.events, 1, "only the create was recorded")
 }
+
+func TestSelectorTakesTargetIdsOnly(t *testing.T) {
+	ctx := context.Background()
+	s, em, repo := newSvc(t)
+	for _, v := range []string{"prod-db", "name=prod"} {
+		r := req("echo hi\n")
+		r.Definition.Selector = runbook.TargetSelector{TargetIDs: []string{v}}
+		_, err := s.Create(ctx, admin(t), r)
+		require.ErrorIs(t, err, ErrInvalid, v)
+		assert.NotContains(t, err.Error(), v)
+
+		_, err = s.CreatePinned(ctx, admin(t), PinnedRequest{
+			ScopeId: scopeA, Name: "restart", Interpreter: runbook.InterpreterPosixSh,
+			CommitSHA: sha40, ScriptPath: "ops/run.sh", Selector: r.Definition.Selector,
+		})
+		require.ErrorIs(t, err, ErrInvalid, v)
+	}
+	l, err := repo.List(ctx, scopeA)
+	require.NoError(t, err)
+	assert.Empty(t, l)
+	assert.Empty(t, em.events)
+}
