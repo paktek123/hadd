@@ -35,7 +35,7 @@ files in:
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
-- `internal/host/kubecatalog` and `plugins/boundary/mains/kubernetes`
+- `internal/host/kubecatalog`
 - `internal/host/ocicompute` and `plugins/boundary/mains/oci`
 - `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
 - `internal/notify` (including `slack` and `teams`)

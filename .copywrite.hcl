@@ -65,7 +65,6 @@ project {
     "internal/host/awsrds/**",
     "internal/host/kubecatalog/**",
     "plugins/boundary/mains/awsrds/**",
-    "plugins/boundary/mains/kubernetes/**",
     "internal/host/ocicompute/**",
     "plugins/boundary/mains/oci/**",
     "internal/host/alicloudecs/**",

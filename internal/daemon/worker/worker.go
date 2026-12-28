@@ -322,7 +322,6 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 				enabledPlugin == base.EnabledPluginAwsRds && !w.conf.SkipPlugins,
 				enabledPlugin == base.EnabledPluginOci && !w.conf.SkipPlugins,
 				enabledPlugin == base.EnabledPluginAliCloud && !w.conf.SkipPlugins,
-				enabledPlugin == base.EnabledPluginKubernetes && !w.conf.SkipPlugins,
 				enabledPlugin == base.EnabledPluginAws && !w.conf.SkipPlugins:
 				pluginType := strings.ToLower(enabledPlugin.String())
 				client, cleanup, err := external_plugins.CreateHostPlugin(

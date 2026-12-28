@@ -84,19 +84,34 @@ hadd host-catalogs create plugin -scope-id p_1234567890 -plugin-name kubernetes 
 |---|---|---|
 | `api_server` | attribute, required | `https` URL of the API server. |
 | `ca_certificate` | attribute, required | PEM certificate that signed the API server certificate. System roots are not used. |
-| `allowed_cidrs` | attribute | Private range or list of ranges the API server is in. |
 | `token` | secret, required | Service account token. Stored encrypted and never shown. |
 
-Loopback, private and link-local destinations are refused by default. If the API
-server has a private address, name its range:
+### Private API servers
 
-```sh
-  -string-attr allowed_cidrs=10.20.0.0/16
+Private addresses are refused by default. Only the operator can allow them, by
+naming the ranges in the controller configuration and restarting the
+controller:
+
+```hcl
+controller {
+  name = "controller-1"
+  # ...
+  kubernetes_discovery_allowed_cidrs = ["10.20.0.0/16"]
+}
 ```
 
+The ranges apply to the `kubernetes` catalogs of every project, so keep them as
+narrow as the API servers need. Set the same value on every controller: any of
+them can run a sync.
+
 Only ranges inside `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and
-`fc00::/7` are accepted, and none that holds a cloud metadata address. An API
-server on a loopback address cannot be used.
+`fc00::/7` are accepted, and none that holds a cloud metadata address. The
+controller does not start with any other value. Loopback and link-local
+addresses can never be allowed. The address is checked each time the controller
+connects, so a host name that starts to resolve elsewhere is refused.
+
+A catalog has no setting for this: `allowed_cidrs` as a catalog attribute is
+rejected.
 
 Rotate the token with:
 

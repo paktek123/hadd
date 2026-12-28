@@ -8,7 +8,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"net/http/httptest"
+	"net/netip"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/hostcatalogs"
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/hostsets"
@@ -63,11 +65,9 @@ func TestCatalogValidation(t *testing.T) {
 		return m
 	}
 	token := map[string]any{"token": "tkn\n"}
-	p := New()
+	p := New(nil)
 
-	res, err := p.OnCreateCatalog(ctx, &plgpb.OnCreateCatalogRequest{Catalog: catalog(t, attrs(map[string]any{
-		"allowed_cidrs": []any{"10.1.0.0/16", "192.168.1.10/32", "fd12::/64"},
-	}), token)})
+	res, err := p.OnCreateCatalog(ctx, &plgpb.OnCreateCatalogRequest{Catalog: catalog(t, attrs(nil), token)})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"token": "tkn"}, res.GetPersisted().GetSecrets().AsMap())
 
@@ -79,12 +79,7 @@ func TestCatalogValidation(t *testing.T) {
 		"http":              {map[string]any{"api_server": "http://k8s.example.com", "ca_certificate": ca}, token},
 		"no CA":             {map[string]any{"api_server": "https://k8s.example.com"}, token},
 		"bad CA":            {attrs(map[string]any{"ca_certificate": "nope"}), token},
-		"loopback":          {attrs(map[string]any{"allowed_cidrs": "127.0.0.0/8"}), token},
-		"link local":        {attrs(map[string]any{"allowed_cidrs": "169.254.169.254/32"}), token},
-		"everything":        {attrs(map[string]any{"allowed_cidrs": "0.0.0.0/0"}), token},
-		"wider than range":  {attrs(map[string]any{"allowed_cidrs": "10.0.0.0/7"}), token},
-		"IPv6 metadata":     {attrs(map[string]any{"allowed_cidrs": "fd00:ec2::254/128"}), token},
-		"holds metadata":    {attrs(map[string]any{"allowed_cidrs": "fc00::/7"}), token},
+		"allowed_cidrs":     {attrs(map[string]any{"allowed_cidrs": "10.0.0.0/16"}), token},
 		"empty CIDR list":   {attrs(map[string]any{"allowed_cidrs": []any{}}), token},
 	} {
 		_, err := p.OnCreateCatalog(ctx, &plgpb.OnCreateCatalogRequest{Catalog: catalog(t, tc.attrs, tc.secrets)})
@@ -92,12 +87,59 @@ func TestCatalogValidation(t *testing.T) {
 	}
 }
 
+func TestParseAllowedCIDRs(t *testing.T) {
+	got, err := ParseAllowedCIDRs([]string{"10.1.2.3/16", "172.16.0.0/12", "192.168.1.10/32", "fd12::/64"})
+	require.NoError(t, err)
+	assert.Equal(t, "10.1.0.0/16", got[0].String())
+	assert.Len(t, got, 4)
+
+	got, err = ParseAllowedCIDRs(nil)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+
+	for _, v := range []string{
+		"127.0.0.0/8", "127.0.0.1/32", "::1/128", "169.254.169.254/32", "169.254.0.0/16", "fe80::/10",
+		"0.0.0.0/0", "::/0", "10.0.0.0/7", "100.100.100.200/32", "fd00:ec2::254/128", "fd20:ce::254/128",
+		"fc00::/7", "::ffff:10.0.0.0/104", "8.8.8.8/32", "10.0.0.1", "",
+	} {
+		_, err := ParseAllowedCIDRs([]string{"10.0.0.0/8", v})
+		assert.Error(t, err, v)
+	}
+}
+
+// The operator's ranges reach every listing, and a private server is refused at
+// connect time without them.
+func TestAllowedRangesAreTheOperators(t *testing.T) {
+	ctx := context.Background()
+	allow, err := ParseAllowedCIDRs([]string{"10.1.0.0/16"})
+	require.NoError(t, err)
+	req := &plgpb.ListHostsRequest{
+		Catalog:   catalog(t, map[string]any{"api_server": "https://10.255.255.1:6443", "ca_certificate": testCA(t)}, nil),
+		Persisted: &plgpb.HostCatalogPersisted{Secrets: st(t, map[string]any{"token": "tkn"})},
+		Sets:      []*hostsets.HostSet{set(t, "s1", map[string]any{"label_selector": "app=web"})},
+	}
+	var got []netip.Prefix
+	p := New(allow)
+	p.list = func(_ context.Context, c kubediscovery.Config) ([]kubediscovery.Host, error) {
+		got = c.AllowCIDRs
+		return nil, nil
+	}
+	_, err = p.ListHosts(ctx, req)
+	require.NoError(t, err)
+	assert.Equal(t, allow, got)
+
+	start := time.Now()
+	_, err = New(nil).ListHosts(ctx, req)
+	assert.Equal(t, codes.Unavailable, status.Code(err))
+	assert.Less(t, time.Since(start), 5*time.Second, "refused without waiting for a connection")
+}
+
 func TestUpdateKeepsTokenOnlyForTheSameServer(t *testing.T) {
 	ctx := context.Background()
 	ca := testCA(t)
 	current := map[string]any{"api_server": "https://a.example.com", "ca_certificate": ca}
 	update := func(attrs, secrets map[string]any) (*plgpb.OnUpdateCatalogResponse, error) {
-		return New().OnUpdateCatalog(ctx, &plgpb.OnUpdateCatalogRequest{
+		return New(nil).OnUpdateCatalog(ctx, &plgpb.OnUpdateCatalogRequest{
 			CurrentCatalog: catalog(t, current, nil),
 			NewCatalog:     catalog(t, attrs, secrets),
 			Persisted:      &plgpb.HostCatalogPersisted{Secrets: st(t, map[string]any{"token": "old"})},
@@ -124,7 +166,7 @@ func TestUpdateKeepsTokenOnlyForTheSameServer(t *testing.T) {
 func TestSetValidation(t *testing.T) {
 	ctx := context.Background()
 	create := func(attrs map[string]any) error {
-		_, err := New().OnCreateSet(ctx, &plgpb.OnCreateSetRequest{Set: set(t, "hsplg_1", attrs)})
+		_, err := New(nil).OnCreateSet(ctx, &plgpb.OnCreateSetRequest{Set: set(t, "hsplg_1", attrs)})
 		return err
 	}
 	assert.NoError(t, create(map[string]any{"label_selector": "app=web"}))

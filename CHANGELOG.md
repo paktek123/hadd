@@ -251,7 +251,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
-* A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. See docs/kubernetes-host-plugin.md.
+* A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
 
 ## 0.22.5 (2026/12/26)
 

@@ -10,6 +10,10 @@
 // API server or its CA changes, so that a stored token is never sent to a
 // destination it was not entered for.
 //
+// Private API server addresses are refused unless the operator names their
+// range in the controller configuration. A catalog cannot open a range, and the
+// address is checked each time a connection is made.
+//
 // It fails closed: unknown attributes are refused and a listing that cannot be
 // completed returns an error rather than a partial list. Errors never carry the
 // token or text sent by the API server.
@@ -17,6 +21,7 @@ package kubecatalog
 
 import (
 	"context"
+	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -29,8 +34,9 @@ import (
 )
 
 const (
-	attrApiServer    = "api_server"
-	attrCA           = "ca_certificate"
+	attrApiServer = "api_server"
+	attrCA        = "ca_certificate"
+	// attrAllowedCIDRs is refused: only the operator opens private ranges.
 	attrAllowedCIDRs = "allowed_cidrs"
 
 	attrResource  = "resource"
@@ -41,7 +47,7 @@ const (
 )
 
 var (
-	// privatePrefixes are the only ranges allowed_cidrs may open. Loopback,
+	// privatePrefixes are the only ranges an operator may open. Loopback,
 	// link-local and the other special ranges stay blocked.
 	privatePrefixes = []netip.Prefix{
 		netip.MustParsePrefix("10.0.0.0/8"),
@@ -62,12 +68,15 @@ var (
 type Plugin struct {
 	plgpb.UnimplementedHostPluginServiceServer
 
-	list func(context.Context, kubediscovery.Config) ([]kubediscovery.Host, error)
+	// allow holds the private ranges the operator opened.
+	allow []netip.Prefix
+	list  func(context.Context, kubediscovery.Config) ([]kubediscovery.Host, error)
 }
 
-// New returns the plugin.
-func New() *Plugin {
-	return &Plugin{list: kubediscovery.List}
+// New returns the plugin. allow holds the private ranges the operator lets
+// catalogs reach, as read by ParseAllowedCIDRs.
+func New(allow []netip.Prefix) *Plugin {
+	return &Plugin{allow: slices.Clone(allow), list: kubediscovery.List}
 }
 
 var _ plgpb.HostPluginServiceServer = (*Plugin)(nil)
@@ -83,28 +92,17 @@ func stringValue(v *structpb.Value, name string) (string, error) {
 	return s.StringValue, nil
 }
 
-func parseCIDRs(v *structpb.Value) ([]netip.Prefix, error) {
-	var values []*structpb.Value
-	switch k := v.GetKind().(type) {
-	case *structpb.Value_StringValue:
-		values = []*structpb.Value{v}
-	case *structpb.Value_ListValue:
-		values = k.ListValue.GetValues()
-	}
-	if len(values) == 0 {
-		return nil, invalid(attrAllowedCIDRs + " must be a prefix or a non-empty list of prefixes")
-	}
+// ParseAllowedCIDRs reads the private ranges the operator lets catalogs reach.
+// Only prefixes inside the private ranges, without cloud metadata addresses, are
+// accepted. An empty list opens nothing.
+func ParseAllowedCIDRs(values []string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
-	for _, e := range values {
-		s, err := stringValue(e, attrAllowedCIDRs)
-		if err != nil {
-			return nil, err
-		}
-		p, err := netip.ParsePrefix(s)
+	for _, v := range values {
+		p, err := netip.ParsePrefix(v)
 		if err != nil || !private(p) {
-			return nil, invalid(attrAllowedCIDRs + " accepts only prefixes inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and fc00::/7, without cloud metadata addresses")
+			return nil, fmt.Errorf("%q is not a prefix inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or fc00::/7 without cloud metadata addresses", v)
 		}
-		out = append(out, p)
+		out = append(out, p.Masked())
 	}
 	return out, nil
 }
@@ -132,7 +130,7 @@ func parseCatalog(attrs, secrets *structpb.Struct) (kubediscovery.Config, error)
 			ca, err = stringValue(v, k)
 			c.CA = []byte(ca)
 		case attrAllowedCIDRs:
-			c.AllowCIDRs, err = parseCIDRs(v)
+			return c, invalid("allowed_cidrs is not supported; the operator sets kubernetes_discovery_allowed_cidrs in the controller configuration")
 		default:
 			return c, invalid("unknown attribute")
 		}
@@ -295,7 +293,9 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 		f := filters[i]
 		hosts, ok := listed[f]
 		if !ok {
-			if hosts, err = p.list(ctx, f.config(cluster)); err != nil {
+			c := f.config(cluster)
+			c.AllowCIDRs = p.allow
+			if hosts, err = p.list(ctx, c); err != nil {
 				return nil, errListing
 			}
 			listed[f] = hosts
