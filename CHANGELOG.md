@@ -218,6 +218,7 @@ fork, which is independent of HashiCorp.
 * web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
 * Add the writer of database query audit events, which refuses when audit events are disabled unless unaudited sessions are allowed. Nothing uses it yet.
 * The README has a sponsor button.
+* test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
 
 ## 0.22.5 (2026/12/26)
 
