@@ -90,6 +90,19 @@ done
 export HADD_TOKEN
 
 hadd() { "$HADD_BIN" "$@" -token=env://HADD_TOKEN -keyring-type=none; }
+
+# Logging in does not mean that the worker has reported yet, and no session can
+# be authorized until it has.
+worker_ready() {
+  hadd workers list -format=json 2>/dev/null |
+    jq -e 'any(.items[]?; .last_status_time != null)' >/dev/null
+}
+for _ in $(seq 1 90); do
+  kill -0 "$dev_pid" 2>/dev/null || fail "hadd dev stopped"
+  if worker_ready; then break; fi
+  sleep 1
+done
+worker_ready || fail "no worker reported to the controller"
 id_of() { jq -re .item.id; }
 
 store=$(hadd credential-stores create static -scope-id=p_1234567890 -format=json | id_of)
