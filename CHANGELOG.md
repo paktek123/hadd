@@ -263,6 +263,7 @@ fork, which is independent of HashiCorp.
 * Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
 * feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
 * The AI analyzer refuses a model response over 1 MiB.
+* Test helper: `WorkerRPCInterval` now applies to a test worker that is given its own config, so `TestIPv6Listener` no longer depends on which controller a 10 second report lands on (#1132).
 
 ## 0.22.5 (2026/12/26)
 
