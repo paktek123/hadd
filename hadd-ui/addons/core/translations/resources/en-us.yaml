@@ -1180,6 +1180,30 @@ runbook:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
 
+scope-key:
+  title_plural: Keys
+  description: The keys that encrypt the data of this scope.
+  progress: '{completed} of {total} rows re-encrypted'
+  jobs: Pending key version destruction
+  actions:
+    rotate: Rotate keys
+    destroy: Destroy
+  form:
+    purpose:
+      label: Purpose
+    version:
+      label: Version
+    created:
+      label: Created
+    rewrap:
+      label: Rewrap old versions
+      help: Also re-encrypt the older key versions with the new root key version.
+  questions:
+    rotate: Create a new version of every key in this scope?
+    destroy: Destroy this key version? Data encrypted with it is re-encrypted first. This cannot be undone.
+  messages:
+    none: No keys that you can see
+
 scope:
   title: Scope
   title_plural: Scopes
