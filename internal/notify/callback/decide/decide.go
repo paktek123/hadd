@@ -8,8 +8,7 @@
 // API requires, records the callback before anything changes, and leaves every
 // other approval rule to the access request service.
 //
-// It is a library: nothing outside tests imports it, so no chat message can
-// decide a request.
+// The controller uses it for the configured chat_callback blocks.
 package decide
 
 import (
