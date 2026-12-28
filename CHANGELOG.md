@@ -249,6 +249,7 @@ fork, which is independent of HashiCorp.
 * web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
 * Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
 * `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
+* runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 
 ## 0.22.5 (2026/12/26)
 
