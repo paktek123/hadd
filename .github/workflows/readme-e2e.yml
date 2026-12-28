@@ -1,0 +1,53 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs internal/tests/readme/e2e.sh: the features README.md lists as different
+# from Boundary CE, through the CLI, against a hadd controller and worker built
+# with the README's own command. Everything is local to the runner. It uses no
+# secrets.
+
+name: readme-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/readme-e2e.yml"
+      - "README.md"
+      - "docs/**"
+      - "internal/tests/readme/**"
+      - "internal/cmd/**"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cli:
+    name: README features through the CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Build hadd as the README says
+        run: make build-no-ui
+      - name: Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          export PG_BIN
+          HADD_BIN="$PWD/bin/hadd" internal/tests/readme/e2e.sh

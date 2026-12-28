@@ -251,6 +251,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
 * runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
 * web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
+* test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
 
 ## 0.22.5 (2026/12/26)
 
