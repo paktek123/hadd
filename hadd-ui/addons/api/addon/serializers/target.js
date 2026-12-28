@@ -4,7 +4,7 @@
  */
 
 import ApplicationSerializer from './application';
-import { TYPE_TARGET_SSH } from '../models/target';
+import { TYPE_TARGET_SSH, TYPE_TARGET_KUBERNETES } from '../models/target';
 
 export default class TargetSerializer extends ApplicationSerializer {
   // =methods
@@ -60,6 +60,11 @@ export default class TargetSerializer extends ApplicationSerializer {
     if (type !== TYPE_TARGET_SSH) {
       delete serialized?.attributes?.storage_bucket_id;
       delete serialized?.attributes?.enable_session_recording;
+    }
+    // The API accepts TLS trust fields on Kubernetes targets only
+    if (type !== TYPE_TARGET_KUBERNETES) {
+      delete serialized?.attributes?.ca_certificate;
+      delete serialized?.attributes?.tls_server_name;
     }
     return serialized;
   }

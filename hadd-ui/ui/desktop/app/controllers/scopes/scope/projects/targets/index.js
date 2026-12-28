@@ -186,7 +186,7 @@ export default class ScopesScopeProjectsTargetsIndexController extends Controlle
   async connect(target, host) {
     // Check for CLI
     const cliExists = await this.ipc.invoke('cliExists');
-    if (!cliExists) throw new Error('Cannot find Boundary CLI.');
+    if (!cliExists) throw new Error('Cannot find hadd CLI.');
 
     const options = {
       target_id: target.id,

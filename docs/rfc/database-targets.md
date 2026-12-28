@@ -1,6 +1,6 @@
 # RFC: Database protocol targets (`postgres`, `mysql`)
 
-Status: Draft. The security questions at the end are open.
+Status: Approved for building by the owner on 2026-12-27 (#28).
 Tracking: epic #28, issue #29.
 Implemented by: #30, #31, #32, #33 (none started).
 
@@ -100,12 +100,16 @@ One event per statement or protocol command, emitted by the worker:
 | command | protocol message kind, such as `query` or `execute` |
 | statement verb | first keyword, from a fixed list, otherwise `other` |
 | statement bytes | length only |
-| outcome | `ok` or `error` with the database error code |
+| outcome | `sent`, then `ok` or `error` with the database error code |
 
 Statement text, parameter values, result rows and database error messages are
 not included, because they routinely contain personal data and secrets.
 Capturing full statements belongs to session recording, which encrypts them and
 gates playback.
+
+A statement does not reach the database before a `sent` record of it has been
+written; if that write fails, the session ends and the statement is not
+forwarded. The result is recorded in a second event.
 
 ## Delivery order
 
@@ -123,10 +127,17 @@ credential or statement text in any log: no handler for the subtype, missing or
 invalid trust settings, TLS verification failure, upstream authentication
 failure, an unsupported authentication method, a malformed message.
 
-## Open security questions
+## Security decisions
 
-1. Is plain text on the client's loopback leg acceptable, or must the CLI
-   listener and worker support TLS there as well?
-2. Should a target be able to restrict which databases a session may open?
-3. Must a failure to write a query audit event end the session (fail closed),
-   and may an operator choose otherwise?
+Answered by the owner on 2026-12-27 (#28).
+
+1. Plain text on the client's loopback leg is acceptable.
+2. Restricting which databases a session may open is deferred.
+3. A failed query audit write ends the session, and an operator cannot turn
+   that off. A statement must therefore not reach the database before a record
+   of it has been written, including on a connection opened while the audit
+   sink is unavailable.
+
+The query audit record is not proof against the user being audited: SQL inside
+a function can redefine a prepared statement, so the verb of a later execution
+can be wrong, and only the first verb of a multi-statement query is kept.
