@@ -205,7 +205,7 @@ fork, which is independent of HashiCorp.
 * The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
 * security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
-- AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
+* AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
 
 ## 0.22.5 (2026/12/26)
 
