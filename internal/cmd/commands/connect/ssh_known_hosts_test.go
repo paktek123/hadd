@@ -43,7 +43,7 @@ func TestWriteKnownHosts(t *testing.T) {
 
 	require.Len(t, opts, 3)
 	assert.Contains(t, opts, "HostKeyAlias=boundary-session-1")
-	file := strings.TrimPrefix(opts[0], "UserKnownHostsFile=")
+	file := strings.Trim(strings.TrimPrefix(opts[0], "UserKnownHostsFile="), `"`)
 	assert.NotEqual(t, opts[0], file)
 	assert.Contains(t, opts, "StrictHostKeyChecking=yes")
 
