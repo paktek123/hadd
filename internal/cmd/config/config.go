@@ -245,6 +245,10 @@ type Config struct {
 	// neither is present).
 	RuleSets *RuleSetsConfig `hcl:"-"`
 
+	// AnalyzerModel is the analyzer_model block of a worker (nil when absent).
+	// It is not marshalled: it holds an API key.
+	AnalyzerModel *AnalyzerModel `hcl:"-" json:"-"`
+
 	// Plugin-related options
 	Plugins Plugins `hcl:"plugins"`
 
@@ -706,13 +710,9 @@ func Load(ctx context.Context, paths []string, wrapperPath string) (*Config, err
 	return cfg, err
 }
 
-// unsupportedRuleStanzas are top-level blocks that parse but are refused until
-// the code that enforces them exists (#1029).
-var unsupportedRuleStanzas = []string{"analyzer_rules"}
-
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
-var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback", "masking_rules", "guardrail_rules"}
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback", "masking_rules", "guardrail_rules", "analyzer_rules", "analyzer_model"}
 
 // refuseNestedBlocks refuses a top-level-only block written inside the
 // controller, worker or events block.
@@ -726,11 +726,6 @@ func refuseNestedBlocks(list *ast.ObjectList) error {
 			for _, key := range topLevelOnlyBlocks {
 				if len(obj.List.Filter(key).Items) > 0 {
 					return fmt.Errorf("%s: must be a top-level block, not inside %q", key, parent)
-				}
-			}
-			for _, key := range unsupportedRuleStanzas {
-				if len(obj.List.Filter(key).Items) > 0 {
-					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #1029); remove the block", key)
 				}
 			}
 		}
@@ -749,15 +744,7 @@ func Parse(d string) (*Config, error) {
 		return nil, err
 	}
 
-	// Enforcement-first: some rule stanzas are not enforced yet (#1029). An
-	// unknown block is otherwise ignored, which would look configured while
-	// nothing masks or guards, so refuse them explicitly.
 	if list, ok := obj.Node.(*ast.ObjectList); ok {
-		for _, key := range unsupportedRuleStanzas {
-			if len(list.Filter(key).Items) > 0 {
-				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #1029); remove the block", key)
-			}
-		}
 		// These blocks are read only at the top level. Written inside another
 		// block they would be ignored and nothing would enforce them.
 		if err := refuseNestedBlocks(list); err != nil {
@@ -1275,7 +1262,14 @@ func Parse(d string) (*Config, error) {
 	}
 	// Only a controller delivers rule sets.
 	if result.RuleSets != nil && result.Controller == nil {
-		return nil, errors.New("masking_rules and guardrail_rules require a controller block")
+		return nil, errors.New("masking_rules, guardrail_rules and analyzer_rules require a controller block")
+	}
+
+	if result.AnalyzerModel, err = parseAnalyzerModel(list); err != nil {
+		return nil, err
+	}
+	if result.AnalyzerModel != nil && result.Worker == nil {
+		return nil, errors.New("analyzer_model requires a worker block")
 	}
 
 	if result.PolicyEngine, err = parsePolicyEngine(list); err != nil {

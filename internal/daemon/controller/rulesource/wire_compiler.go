@@ -6,6 +6,7 @@ package rulesource
 import (
 	"errors"
 
+	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/masking"
@@ -51,6 +52,18 @@ func WireCompiler(kind services.SessionRuleSet_Kind, source []byte) ([]byte, str
 			return nil, "", ErrInvalidSource
 		}
 		return b, guardrails.HashRules(rules), nil
+	case services.SessionRuleSet_KIND_ANALYZER:
+		// DecodePolicy accepts the canonical form only. The cap is the one
+		// the worker applies to a delivered set.
+		policy, err := aianalyzer.DecodePolicy(source)
+		if err != nil || len(source) > maxAnalyzerSetBytes {
+			return nil, "", ErrInvalidSource
+		}
+		hash, err := policy.Hash()
+		if err != nil {
+			return nil, "", ErrInvalidSource
+		}
+		return append([]byte(nil), source...), hash, nil
 	}
 	return nil, "", ErrInvalidSource
 }

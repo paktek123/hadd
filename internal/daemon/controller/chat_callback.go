@@ -20,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/internal/notify/callback/decide"
 	"github.com/paktek123/hadd/internal/notify/callback/endpoint"
 	"github.com/paktek123/hadd/internal/notify/callback/identity"
+	"github.com/paktek123/hadd/internal/notify/callback/slackcb"
 	"github.com/paktek123/hadd/internal/notify/callback/teamscb"
 	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/perms"
@@ -75,6 +76,26 @@ func auditEnabled(ctx context.Context) bool {
 		e = event.SysEventer()
 	}
 	return e.AuditEnabled()
+}
+
+// chatVerifier authenticates the calls of one provider with its secret: a
+// Slack signing secret or a Teams outgoing webhook security token.
+func chatVerifier(p identity.Provider, secret []byte) (endpoint.Verify, error) {
+	switch p {
+	case identity.Slack:
+		v, err := slackcb.NewVerifier(secret, nil)
+		if err != nil {
+			return nil, err
+		}
+		return endpoint.Slack(v), nil
+	case identity.Teams:
+		v, err := teamscb.NewVerifier(string(secret), nil)
+		if err != nil {
+			return nil, err
+		}
+		return endpoint.Teams(v), nil
+	}
+	return nil, endpoint.ErrConfig
 }
 
 // chatCallbacks builds the handlers of the configured chat_callback blocks.
@@ -157,14 +178,14 @@ func (c *chatCallbacks) build(ctx context.Context, rw *db.Db, repo accessrequest
 	handlers := make(map[string]http.Handler, len(c.configs))
 	for _, cfg := range c.configs {
 		shown := c.shown[cfg.Name]
-		if shown == nil || cfg.Provider != identity.Teams {
+		if shown == nil {
 			return fail()
 		}
 		secret, err := resolve(cfg.SecretRef)
 		if err != nil {
 			return fail()
 		}
-		verifier, err := teamscb.NewVerifier(string(secret), nil)
+		verify, err := chatVerifier(cfg.Provider, secret)
 		if err != nil {
 			return fail()
 		}
@@ -173,7 +194,7 @@ func (c *chatCallbacks) build(ctx context.Context, rw *db.Db, repo accessrequest
 			return fail()
 		}
 		h, err := endpoint.New(endpoint.Config{
-			Name: cfg.Name, Provider: cfg.Provider, Verify: endpoint.Teams(verifier), Users: users,
+			Name: cfg.Name, Provider: cfg.Provider, Verify: verify, Users: users,
 			Decider: decider, Shown: shown.has,
 			Refused: func(ctx context.Context, reason string) {
 				event.WriteSysEvent(ctx, op, "chat callback request refused", "callback", cfg.Name, "reason", reason)

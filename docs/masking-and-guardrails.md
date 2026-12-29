@@ -83,6 +83,10 @@ or subsystem (such as SFTP) cannot be checked, so sessions with guardrails
 refuse both. They read the command text only: they do not stop a script that the
 command runs from doing what a rule forbids.
 
+**Input that is piped or typed into an allowed command is not inspected.**
+`ssh -t host bash` is an interactive shell, and
+`echo "drop table x" | ssh host psql` runs a statement no rule sees.
+
 ## Reload and audit
 
 `SIGHUP` reloads the rules. If the new rules are refused, the controller keeps

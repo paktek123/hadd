@@ -896,7 +896,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		return nil, status.Errorf(codes.Internal, "Invalid session info in lookup session response")
 	}
 
-	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported()); err != nil {
+	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported()); err != nil {
 		return nil, err
 	}
 
