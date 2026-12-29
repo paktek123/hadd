@@ -43,6 +43,8 @@ fork, which is independent of HashiCorp.
   tokens of an OIDC or LDAP auth method. The grant must name the action;
   `actions=*` does not include them. SCIM requests are limited per client
   address and in total. See `docs/scim.md`.
+* test: the check of what anonymous users can be granted covers the SCIM token
+  actions.
 
 ## 0.23.0 (2026/12/29)
 
