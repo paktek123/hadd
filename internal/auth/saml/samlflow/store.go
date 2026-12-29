@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package samlflow keeps outstanding SAML requests and used assertions in the
-// database, so that every controller sees them. No login flow calls it: SAML
-// login is not available.
+// database, so that every controller sees them.
 package samlflow
 
 import (

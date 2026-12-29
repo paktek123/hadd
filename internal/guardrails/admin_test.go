@@ -152,3 +152,27 @@ func TestAdminRefusals(t *testing.T) {
 	_, err = (&Admin{}).Create(ctx, "u_admin", adminRule())
 	require.ErrorIs(t, err, ErrAdminConfig)
 }
+
+func TestAdminUpdateThatChangesNothing(t *testing.T) {
+	ctx := context.Background()
+	f := newAdmin()
+	rec, err := f.admin.Create(ctx, "u_admin", adminRule())
+	require.NoError(t, err)
+
+	// An empty list is stored like a missing one. With a session the rule
+	// covers, this still needs no second administrator: nothing weakens.
+	same := rec.Rule
+	same.Selectors.TargetIDs = []string{}
+	f.covered = true
+	got, err := f.admin.Update(ctx, "u_admin", same, rec.Version)
+	require.NoError(t, err)
+	require.Equal(t, rec, got)
+	require.Len(t, f.changes, 1, "nothing changed, so nothing is audited")
+	require.Equal(t, rec, f.repo[rec.Rule.ID])
+
+	// The caller must still be permitted and current.
+	_, err = f.admin.Update(ctx, "u_other", same, rec.Version)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = f.admin.Update(ctx, "u_admin", same, rec.Version+1)
+	require.ErrorIs(t, err, ErrInvalidRule)
+}

@@ -27,11 +27,12 @@ func extraSshActionsFlagsMapFuncImpl() map[string][]string {
 			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter", "enable-session-recording",
 			"storage-bucket-id", "with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
+			"host-key-policy-key", "host-key-policy-ca",
 		},
 		"update": {
 			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
 			"worker-filter", "egress-worker-filter", "ingress-worker-filter", "enable-session-recording",
-			"storage-bucket-id",
+			"storage-bucket-id", "host-key-policy-key", "host-key-policy-ca",
 		},
 	}
 }
@@ -50,6 +51,8 @@ type extraSshCmdVars struct {
 	flagWithAliasValue         string
 	flagWithAliasScopeId       string
 	flagWithAliasHostId        string
+	flagHostKeyPolicyKeys      []string
+	flagHostKeyPolicyCas       []string
 }
 
 func (c *SshCommand) extraSshHelpFunc(helpMap map[string]func() string) string {
@@ -85,6 +88,18 @@ func extraSshFlagsFuncImpl(c *SshCommand, set *base.FlagSets, f *base.FlagSet) {
 
 	for _, name := range flagsSshMap[c.Func] {
 		switch name {
+		case "host-key-policy-key":
+			fs.StringSliceVar(&base.StringSliceVar{
+				Name:   "host-key-policy-key",
+				Target: &c.flagHostKeyPolicyKeys,
+				Usage:  `A pinned host key of the SSH server in authorized_keys format, or a "file://" or "env://" reference holding one key per line. Can be repeated; the values replace the list. "null" clears it. A credential can only be injected on a target with a host key policy.`,
+			})
+		case "host-key-policy-ca":
+			fs.StringSliceVar(&base.StringSliceVar{
+				Name:   "host-key-policy-ca",
+				Target: &c.flagHostKeyPolicyCas,
+				Usage:  `The public key of a CA that signs host certificates of the SSH server, in authorized_keys format, or a "file://" or "env://" reference holding one key per line. Can be repeated; the values replace the list. "null" clears it.`,
+			})
 		case "address":
 			fs.StringVar(&base.StringVar{
 				Name:   "address",
@@ -293,6 +308,30 @@ func extraSshFlagsHandlingFuncImpl(c *SshCommand, _ *base.FlagSets, opts *[]targ
 	default:
 		c.UI.Error(fmt.Sprintf("Invalid bool value for enable-session-recording %v", c.flagEnableSessionRecording))
 		return false
+	}
+
+	keys, clearKeys, err := hostKeyFlagValues(c.flagHostKeyPolicyKeys)
+	if err != nil {
+		c.UI.Error(fmt.Sprintf("Error parsing host-key-policy-key: %s", err))
+		return false
+	}
+	switch {
+	case clearKeys:
+		*opts = append(*opts, targets.DefaultSshTargetHostKeyPolicyKeys())
+	case len(keys) > 0:
+		*opts = append(*opts, targets.WithSshTargetHostKeyPolicyKeys(keys))
+	}
+
+	cas, clearCas, err := hostKeyFlagValues(c.flagHostKeyPolicyCas)
+	if err != nil {
+		c.UI.Error(fmt.Sprintf("Error parsing host-key-policy-ca: %s", err))
+		return false
+	}
+	switch {
+	case clearCas:
+		*opts = append(*opts, targets.DefaultSshTargetHostKeyPolicyCas())
+	case len(cas) > 0:
+		*opts = append(*opts, targets.WithSshTargetHostKeyPolicyCas(cas))
 	}
 
 	var aliasValue string
