@@ -22,13 +22,6 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
-type oneConnListener struct {
-	net.Listener
-	conn net.Conn
-}
-
-func (l *oneConnListener) Accept() (net.Conn, error) { return l.conn, nil }
-
 // A connection is tracked by its key, whatever worker id the worker states.
 func TestTrackingListenerTracksByKey(t *testing.T) {
 	ctx := context.Background()
