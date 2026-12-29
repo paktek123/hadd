@@ -1,0 +1,216 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<form {{on 'submit' this.submit}}>
+  <Hds::Form::TextInput::Field
+    @isRequired={{true}}
+    @value={{this.name}}
+    name='name'
+    {{on 'input' (fn this.setValue this 'name')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.name.label'}}</F.Label>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Textarea::Field
+    @isOptional={{true}}
+    @value={{this.description}}
+    name='description'
+    {{on 'input' (fn this.setValue this 'description')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.description.label'}}</F.Label>
+  </Hds::Form::Textarea::Field>
+  <Hds::Form::TextInput::Field
+    @isRequired={{true}}
+    @value={{this.commitSha}}
+    name='commit_sha'
+    {{on 'input' (fn this.setValue this 'commitSha')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.runbook.form.commit_sha.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.runbook.form.commit_sha.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::TextInput::Field
+    @isRequired={{true}}
+    @value={{this.scriptPath}}
+    name='script_path'
+    {{on 'input' (fn this.setValue this 'scriptPath')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.runbook.form.script_path.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.runbook.form.script_path.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
+
+  <Hds::Form::Checkbox::Field
+    name='all_targets'
+    checked={{this.allTargets}}
+    {{on 'change' (fn this.setValue this 'allTargets')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.runbook.form.all_targets.label'}}</F.Label>
+  </Hds::Form::Checkbox::Field>
+  {{#unless this.allTargets}}
+    <Hds::Form::Textarea::Field
+      @isOptional={{true}}
+      @value={{this.targetIds}}
+      name='target_ids'
+      {{on 'input' (fn this.setValue this 'targetIds')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.runbook.form.target_ids.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.runbook.form.target_ids.help'}}
+      </F.HelperText>
+    </Hds::Form::Textarea::Field>
+    <Hds::Form::Textarea::Field
+      @isOptional={{true}}
+      @value={{this.scopeIds}}
+      name='scope_ids'
+      {{on 'input' (fn this.setValue this 'scopeIds')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.runbook.form.scope_ids.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.runbook.form.target_ids.help'}}
+      </F.HelperText>
+    </Hds::Form::Textarea::Field>
+  {{/unless}}
+
+  <Hds::Text::Display @tag='h2' @size='200'>
+    {{t 'resources.runbook.form.parameters.label'}}
+  </Hds::Text::Display>
+  {{#each this.parameters as |parameter|}}
+    <Hds::Card::Container @level='mid' @hasBorder={{true}} data-test-parameter>
+      <Hds::Form::TextInput::Field
+        @isRequired={{true}}
+        @value={{parameter.name}}
+        name='parameter_name'
+        {{on 'input' (fn this.setValue parameter 'name')}}
+        as |F|
+      >
+        <F.Label>{{t 'form.name.label'}}</F.Label>
+      </Hds::Form::TextInput::Field>
+      <Hds::Form::Select::Field
+        name='parameter_type'
+        {{on 'change' (fn this.setValue parameter 'type')}}
+        as |F|
+      >
+        <F.Label>{{t 'form.type.label'}}</F.Label>
+        <F.Options>
+          {{#each this.types as |type|}}
+            <option value={{type}} selected={{eq type parameter.type}}>
+              {{type}}
+            </option>
+          {{/each}}
+        </F.Options>
+      </Hds::Form::Select::Field>
+      <Hds::Form::Checkbox::Field
+        name='parameter_required'
+        checked={{parameter.required}}
+        {{on 'change' (fn this.setValue parameter 'required')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.runbook.form.required.label'}}</F.Label>
+      </Hds::Form::Checkbox::Field>
+      {{#if parameter.isString}}
+        <Hds::Form::TextInput::Field
+          @isRequired={{true}}
+          @value={{parameter.regex}}
+          name='parameter_regex'
+          {{on 'input' (fn this.setValue parameter 'regex')}}
+          as |F|
+        >
+          <F.Label>{{t 'resources.runbook.form.regex.label'}}</F.Label>
+        </Hds::Form::TextInput::Field>
+      {{/if}}
+      {{#if parameter.isEnum}}
+        <Hds::Form::TextInput::Field
+          @isRequired={{true}}
+          @value={{parameter.allowedValues}}
+          name='parameter_allowed_values'
+          {{on 'input' (fn this.setValue parameter 'allowedValues')}}
+          as |F|
+        >
+          <F.Label>{{t 'resources.runbook.form.allowed_values.label'}}</F.Label>
+          <F.HelperText>
+            {{t 'resources.runbook.form.allowed_values.help'}}
+          </F.HelperText>
+        </Hds::Form::TextInput::Field>
+      {{/if}}
+      {{#if parameter.isInt}}
+        <Hds::Form::TextInput::Field
+          @isRequired={{true}}
+          @value={{parameter.min}}
+          name='parameter_min'
+          {{on 'input' (fn this.setValue parameter 'min')}}
+          as |F|
+        >
+          <F.Label>{{t 'resources.runbook.form.min.label'}}</F.Label>
+        </Hds::Form::TextInput::Field>
+        <Hds::Form::TextInput::Field
+          @isRequired={{true}}
+          @value={{parameter.max}}
+          name='parameter_max'
+          {{on 'input' (fn this.setValue parameter 'max')}}
+          as |F|
+        >
+          <F.Label>{{t 'resources.runbook.form.max.label'}}</F.Label>
+        </Hds::Form::TextInput::Field>
+      {{/if}}
+      <Hds::Form::TextInput::Field
+        @isOptional={{true}}
+        @value={{parameter.maxLength}}
+        name='parameter_max_length'
+        {{on 'input' (fn this.setValue parameter 'maxLength')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.runbook.form.max_length.label'}}</F.Label>
+      </Hds::Form::TextInput::Field>
+      <Hds::Form::Checkbox::Field
+        name='parameter_has_default'
+        checked={{parameter.hasDefault}}
+        {{on 'change' (fn this.setValue parameter 'hasDefault')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.runbook.form.has_default.label'}}</F.Label>
+      </Hds::Form::Checkbox::Field>
+      {{#if parameter.hasDefault}}
+        <Hds::Form::TextInput::Field
+          @value={{parameter.defaultValue}}
+          name='parameter_default'
+          {{on 'input' (fn this.setValue parameter 'defaultValue')}}
+          as |F|
+        >
+          <F.Label>{{t 'resources.runbook.form.default.label'}}</F.Label>
+        </Hds::Form::TextInput::Field>
+      {{/if}}
+      <Hds::Button
+        @color='critical'
+        @text={{t 'resources.runbook.actions.remove-parameter'}}
+        {{on 'click' (fn this.removeParameter parameter)}}
+      />
+    </Hds::Card::Container>
+  {{/each}}
+  <Hds::Button
+    data-test-add-parameter
+    @color='secondary'
+    @icon='plus'
+    @text={{t 'resources.runbook.actions.add-parameter'}}
+    {{on 'click' this.addParameter}}
+  />
+
+  <Hds::ButtonSet>
+    <Hds::Button @text={{t 'actions.save'}} type='submit' />
+    <Hds::Button
+      @text={{t 'actions.cancel'}}
+      @color='secondary'
+      {{on 'click' @cancel}}
+    />
+  </Hds::ButtonSet>
+</form>

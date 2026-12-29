@@ -1,0 +1,191 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// Package database holds the worker handlers of the postgres and mysql target
+// types (docs/rfc/database-targets.md). They are not registered as protocol
+// handlers, so nothing calls them yet: registration lands with the target
+// types.
+//
+// A session is refused when its input is missing or invalid, and when audit
+// events are disabled unless the operator allows unaudited sessions. A query
+// audit record that cannot be written ends the session: its open connections
+// are closed and new ones are refused.
+package database
+
+import (
+	"context"
+	"errors"
+	"net"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/dbinput"
+	myrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/mysql/relay"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/cancel"
+	pgrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/relay"
+	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
+	"github.com/paktek123/hadd/internal/dbaudit/queryevent"
+	"github.com/paktek123/hadd/internal/event"
+	"google.golang.org/protobuf/types/known/anypb"
+)
+
+var (
+	errRefused     = errors.New("database session refused")
+	errSessionOver = errors.New("database session ended after a failed query audit write")
+	errConnection  = errors.New("database connection ended with an error")
+)
+
+// Config is what the operator decides about the handlers.
+type Config struct {
+	// AllowUnaudited lets sessions run while audit events are disabled. Their
+	// statements are then not recorded. It does not cover a failed write.
+	AllowUnaudited bool
+}
+
+// serveFunc serves one client connection with the relay of a protocol.
+type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error
+
+// session is what the connections of one session share.
+type session struct {
+	ctx     context.Context
+	end     context.CancelCauseFunc
+	expires time.Time
+}
+
+// Handlers are the handlers of one worker.
+type Handlers struct {
+	cfg     Config
+	cancels cancel.Registry
+
+	mu       sync.Mutex
+	sessions map[string]*session
+
+	postgres, mysql serveFunc
+}
+
+// New returns the handlers.
+func New(cfg Config) *Handlers {
+	h := &Handlers{cfg: cfg, sessions: map[string]*session{}}
+	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		return pgrelay.Serve(ctx, client, pgrelay.Config{
+			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
+			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
+			Dial: dial, Audit: audit, Cancels: &h.cancels,
+		})
+	}
+	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		return myrelay.Serve(ctx, client, myrelay.Config{
+			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
+			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
+			Dial: dial, Audit: audit,
+		})
+	}
+	return h
+}
+
+// Postgres is the handler of postgres sessions.
+func (h *Handlers) Postgres() proxy.Handler { return h.handler(queryaudit.Postgres, h.postgres) }
+
+// MySQL is the handler of mysql sessions.
+func (h *Handlers) MySQL() proxy.Handler { return h.handler(queryaudit.MySQL, h.mysql) }
+
+// session returns the shared state of id, dropping that of expired sessions.
+func (h *Handlers) session(id string, expires time.Time) *session {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	now := time.Now()
+	for k, s := range h.sessions {
+		if now.After(s.expires) {
+			s.end(context.Canceled)
+			delete(h.sessions, k)
+		}
+	}
+	s := h.sessions[id]
+	if s == nil {
+		s = &session{}
+		s.ctx, s.end = context.WithCancelCause(context.Background())
+		h.sessions[id] = s
+	}
+	if expires.After(s.expires) {
+		s.expires = expires
+	}
+	return s
+}
+
+func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
+	return func(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, _ ...proxy.Option) (proxy.ProxyConnFn, error) {
+		const op = "database.handler"
+		if conn == nil {
+			return nil, errRefused
+		}
+		refuse := func(err error) (proxy.ProxyConnFn, error) {
+			_ = conn.Close()
+			return nil, err
+		}
+		if pd == nil || connId == "" {
+			return refuse(errRefused)
+		}
+		in, err := dbinput.Decode(controlCtx, df, pb, protocol, connId)
+		if err != nil {
+			return refuse(err)
+		}
+		if err := queryevent.Check(controlCtx, h.cfg.AllowUnaudited); err != nil {
+			return refuse(err)
+		}
+		s := h.session(in.SessionId, in.Expiration)
+		if s.ctx.Err() != nil {
+			return refuse(errSessionOver)
+		}
+		// The worker expects the server to have been reached when the handler
+		// returns.
+		first, err := pd.Dial(controlCtx)
+		if err != nil {
+			return refuse(errors.New("cannot reach the database server"))
+		}
+		var used atomic.Bool
+		dial := func(ctx context.Context) (net.Conn, error) {
+			if used.CompareAndSwap(false, true) {
+				return first, nil
+			}
+			return pd.Dial(ctx)
+		}
+		write := queryevent.Auditor(h.cfg.AllowUnaudited)
+		audit := func(ctx context.Context, r queryaudit.Record) error {
+			if err := write(ctx, r); err != nil {
+				s.end(errSessionOver)
+				return err
+			}
+			return nil
+		}
+		closeUnused := func() {
+			if used.CompareAndSwap(false, true) {
+				_ = first.Close()
+			}
+		}
+		// In case the returned function is never called.
+		unused := context.AfterFunc(dataCtx, closeUnused)
+		return func() {
+			defer unused()
+			ctx, stop := context.WithDeadline(dataCtx, in.Expiration)
+			defer stop()
+			unhook := context.AfterFunc(s.ctx, stop)
+			defer unhook()
+			defer closeUnused()
+			// The session may have ended since the handler was called.
+			if s.ctx.Err() != nil {
+				_ = conn.Close()
+				return
+			}
+			err := serve(ctx, conn, in, dial, audit)
+			if errors.Is(err, pgrelay.ErrAudit) || errors.Is(err, myrelay.ErrAudit) {
+				s.end(errSessionOver)
+			}
+			if err != nil && ctx.Err() == nil {
+				// The error of a relay is not logged, as it may quote the server.
+				event.WriteError(dataCtx, op, errConnection, event.WithInfo("session_id", in.SessionId, "connection_id", in.ConnectionId))
+			}
+		}, nil
+	}
+}
