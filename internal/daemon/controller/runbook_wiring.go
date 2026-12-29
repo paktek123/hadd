@@ -185,7 +185,7 @@ func runbookVerifier(repositories []config.RunbookRepository) (runbooks.ScriptVe
 	repos := make(map[string]gitfetch.Repository, len(repositories))
 	scopes := make(map[string][]string, len(repositories))
 	for _, r := range repositories {
-		repos[r.Name] = gitfetch.Repository{URL: r.URL, Username: r.Username, PasswordRef: r.PasswordRef, AllowCIDRs: r.AllowCIDRs}
+		repos[r.Name] = gitfetch.Repository{URL: r.URL, Ref: r.Ref, Username: r.Username, PasswordRef: r.PasswordRef, AllowCIDRs: r.AllowCIDRs}
 		scopes[r.Name] = r.Scopes
 	}
 	f, err := gitfetch.New(repos)

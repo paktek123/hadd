@@ -64,6 +64,10 @@ fork, which is independent of HashiCorp.
 * ui: `rdp` targets can be created in the web UI. Injected application
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
+* A `runbook_repository` block now needs a `ref`, a branch or tag, and a
+  runbook is only verified when its pinned commit is in the history of that
+  ref, so commits that were never merged are refused. The server has to allow
+  partial clone filters.
 
 ## 0.23.0 (2026/12/29)
 
