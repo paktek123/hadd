@@ -460,6 +460,16 @@ var resources = map[resource.Type]info{
 			action.Execute: "Execute a runbook (reserved: never authorized until the runbook executor exists)",
 		},
 	},
+	resource.GuardrailRule: {
+		scopes: []string{"Global", "Org", "Project"},
+		actionDescOverrides: map[action.Type]string{
+			action.Create: "Create a stored guardrail rule",
+			action.List:   "List stored guardrail rules",
+			action.Read:   "Read a stored guardrail rule",
+			action.Update: "Update a stored guardrail rule",
+			action.Delete: "Delete a stored guardrail rule",
+		},
+	},
 	resource.AccessRequest: {
 		scopes: []string{"Global", "Org", "Project"},
 		actionDescOverrides: map[action.Type]string{

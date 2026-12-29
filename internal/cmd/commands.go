@@ -21,6 +21,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/commands/dev"
 	"github.com/paktek123/hadd/internal/cmd/commands/genericcmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/groupscmd"
+	"github.com/paktek123/hadd/internal/cmd/commands/guardrailrulescmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/hostcatalogscmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/hostscmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/hostsetscmd"
@@ -1344,6 +1345,41 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 			return &runbookscmd.PinCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "update",
+			}
+		}),
+		"guardrail-rules": func() (cli.Command, error) {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+			}, nil
+		},
+		"guardrail-rules create": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
+		"guardrail-rules read": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "read",
+			}
+		}),
+		"guardrail-rules list": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list",
+			}
+		}),
+		"guardrail-rules update": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"guardrail-rules delete": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "delete",
 			}
 		}),
 		"access-requests": func() (cli.Command, error) {
