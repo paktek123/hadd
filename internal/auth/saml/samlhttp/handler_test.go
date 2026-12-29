@@ -72,7 +72,7 @@ func TestHandler(t *testing.T) {
 	cert, err := x509.ParseCertificate(der)
 	require.NoError(t, err)
 	const issuer = "https://idp.example.com"
-	id, err := methods.CreateAuthMethod(ctx, org.PublicId, "corp", "https://hadd.example.com",
+	id, err := methods.CreateAuthMethod(ctx, org.PublicId, "corp", "", "https://hadd.example.com",
 		metadata.IdP{EntityId: issuer, SSOURL: issuer + "/sso", Certificates: []*x509.Certificate{cert}})
 	require.NoError(t, err)
 	setState := func(state string) {

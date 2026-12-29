@@ -35,6 +35,7 @@
 
   a {
     align-items: center;
+    border-bottom: 2px solid transparent;
     border-radius: var(--token-border-radius-medium);
     color: var(--token-color-foreground-primary);
     display: inline-flex;
@@ -51,8 +52,11 @@
       outline: 3px solid transparent;
     }
 
+    // A bar in the accent color, so that the current page does not depend on a
+    // faint background.
     &.active {
       background: var(--token-color-surface-action);
+      border-bottom-color: var(--token-color-foreground-action);
       font-weight: var(--token-typography-font-weight-semibold);
     }
   }
