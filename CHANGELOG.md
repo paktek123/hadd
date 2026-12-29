@@ -287,6 +287,7 @@ fork, which is independent of HashiCorp.
 * The `kubernetes` host plugin now ends a catalog sync after one minute, stops at 10,000 objects however the API server pages them, and does not let the operator ranges include the Oracle Cloud IPv6 metadata address.
 * ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
 * feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
+* feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
 
 ## 0.22.5 (2026/12/26)
 
