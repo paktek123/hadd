@@ -117,6 +117,7 @@ auth-method:
     pending:
       title: Authentication Pending
       description: Complete authentication in the newly-opened window.
+      code: 'Type this code on the confirmation page: {code}'
   titles:
     new: New Auth Method
     new-signing-algorithm: New Signing Algorithm
@@ -137,6 +138,7 @@ auth-method:
     password: Password
     oidc: OIDC
     ldap: LDAP
+    saml: SAML
   actions:
     create: Create Auth Method
     delete: Delete Auth Method

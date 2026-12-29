@@ -86,6 +86,7 @@ fork, which is independent of HashiCorp.
   could connect to a covered target cannot weaken it. `require_review` and
   other selectors are refused. Adds migration 145.
   See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. SAML accounts are not shown. Refs #1272.
 
 ## 0.23.0 (2026/12/29)
 

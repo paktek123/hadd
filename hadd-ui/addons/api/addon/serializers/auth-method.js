@@ -46,7 +46,7 @@ export default class AuthMethodSerializer extends ApplicationSerializer {
     if (state) {
       serialized = this.serializeWithState(snapshot, state);
     } else {
-      delete serialized.attributes.state;
+      delete serialized.attributes?.state;
     }
     return serialized;
   }

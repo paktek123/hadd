@@ -132,6 +132,10 @@ function routes() {
     if (attrs.type === 'oidc') {
       attrs.attributes.state = 'active-public';
     }
+    if (attrs.type === 'saml') {
+      attrs.attributes.state = 'inactive';
+      delete attrs.attributes.idp_metadata;
+    }
     return authMethods.create(attrs);
   });
   this.get('/auth-methods/:id');

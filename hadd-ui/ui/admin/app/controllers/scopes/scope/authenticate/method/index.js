@@ -14,6 +14,7 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 export default class ScopesScopeAuthenticateMethodIndexController extends Controller {
@@ -69,7 +70,9 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
         }
         break;
       case TYPE_AUTH_METHOD_OIDC:
-        await this.startOIDCAuthentication(authenticatorName, {
+      case TYPE_AUTH_METHOD_SAML:
+        // SAML is started and polled exactly as OIDC is.
+        await this.startOIDCAuthentication('authenticator:oidc', {
           scope,
           authMethod,
         });
