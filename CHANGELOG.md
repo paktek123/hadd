@@ -51,6 +51,11 @@ fork, which is independent of HashiCorp.
 * web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
 * test: the check of what anonymous users can be granted covers the SCIM token
   actions.
+* Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
+  its own TLS protocol name and no client certificate. It stays off until the
+  controller can issue observer tokens, so nobody can watch a session yet. The
+  session proxy now refuses connections without a client certificate itself.
+  Part of #72.
 * ui: `rdp` targets can be created in the web UI. Injected application
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
