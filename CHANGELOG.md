@@ -296,6 +296,11 @@ fork, which is independent of HashiCorp.
 * RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
 * targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
 * security: a CA certificate value that contains a private key is refused by `-upstream-ca-certificate` and `-kube-ca-certificate` before it is sent, and the controller redacts it from the request in audit and observation events.
+* cli: `hadd auth-methods update ldap` no longer resets settings you did not
+  pass. Before, any update turned off `start-tls`, `discover-dn`,
+  `anon-group-search`, `enable-groups`, `use-token-groups` and `insecure-tls`,
+  and reset `max-page-size`. Check your LDAP auth methods if you have updated
+  them with the CLI, especially `start_tls` on `ldap://` URLs.
 
 ## 0.22.5 (2026/12/26)
 
