@@ -198,40 +198,41 @@ func (r *Repository) DeleteAuthMethod(ctx context.Context, scopeId, id string) e
 // needed and refreshing its email and name. An account is identified by auth
 // method, issuer and subject only, never by email. The issuer must be the
 // method's, and the values must come from a verified assertion.
-func (r *Repository) UpsertAccount(ctx context.Context, authMethodId, issuer, subject, email, fullName string) (string, error) {
+// created reports whether this call added the account.
+func (r *Repository) UpsertAccount(ctx context.Context, authMethodId, issuer, subject, email, fullName string) (accountId string, created bool, retErr error) {
 	const op = "samlstore.(Repository).UpsertAccount"
 	if authMethodId == "" || issuer == "" || subject == "" {
-		return "", errors.New(ctx, errors.InvalidParameter, op, "auth method, issuer and subject are required")
+		return "", false, errors.New(ctx, errors.InvalidParameter, op, "auth method, issuer and subject are required")
 	}
 	m, err := r.LookupAuthMethod(ctx, authMethodId)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if m.Issuer != issuer {
-		return "", errors.New(ctx, errors.InvalidParameter, op, "the issuer is not the one of the auth method")
+		return "", false, errors.New(ctx, errors.InvalidParameter, op, "the issuer is not the one of the auth method")
 	}
 	id, err := db.NewPublicId(ctx, accountPrefix, db.WithPrngValues([]string{authMethodId, issuer, subject}))
 	if err != nil {
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	// The id is derived from the key, so it is the same for every login and an
 	// update never changes it. The base account row is only inserted once.
 	n, err := r.writer.Exec(ctx, `update auth_saml_account set email = ?, full_name = ? where auth_method_id = ? and issuer = ? and subject = ?`,
 		[]any{nullable(email), nullable(fullName), authMethodId, issuer, subject})
 	if err != nil {
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	if n == 1 {
-		return id, nil
+		return id, false, nil
 	}
 	_, err = r.writer.Exec(ctx, `insert into auth_saml_account (public_id, auth_method_id, issuer, subject, email, full_name) values (?, ?, ?, ?, ?, ?)`,
 		[]any{id, authMethodId, issuer, subject, nullable(email), nullable(fullName)})
 	switch {
 	case errors.IsUniqueError(err):
 		// A concurrent first login of the same subject created it.
-		return id, nil
+		return id, false, nil
 	case err != nil:
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
-	return id, nil
+	return id, true, nil
 }

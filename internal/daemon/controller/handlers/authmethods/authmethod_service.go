@@ -36,6 +36,7 @@ import (
 	"github.com/paktek123/hadd/internal/pagination"
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
+	"github.com/paktek123/hadd/internal/scim/scimstore"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
 	"github.com/paktek123/hadd/internal/types/scope"
@@ -100,6 +101,10 @@ type Service struct {
 	amRepoFn    common.AuthMethodRepoFactory
 	maxPageSize uint
 	samlLogin   *samlhttp.Handler
+	// scimStore holds SCIM sources and tokens. scimURL is empty when this
+	// controller does not serve SCIM.
+	scimStore *scimstore.Repository
+	scimURL   string
 }
 
 var _ pbs.AuthMethodServiceServer = (*Service)(nil)

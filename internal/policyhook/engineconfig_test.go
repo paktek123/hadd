@@ -6,6 +6,7 @@ package policyhook
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"sync"
@@ -123,4 +124,52 @@ func TestAuditEmitter(t *testing.T) {
 	b, err := os.ReadFile(c.AllEvents.Name())
 	require.NoError(t, err)
 	assert.Contains(t, string(b), "authorize-session/deny/timeout")
+}
+
+// The authorizer is dialled on loopback only when the operator listed it.
+func TestBuild_AllowPrivateCIDRs(t *testing.T) {
+	for name, tc := range map[string]struct {
+		allow  []string
+		dialed bool
+	}{
+		"default":     {},
+		"other range": {allow: []string{"10.0.0.0/8"}},
+		"listed":      {allow: []string{"127.0.0.1/32"}, dialed: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l, err := net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
+			defer l.Close()
+			accepted := make(chan struct{}, 1)
+			go func() {
+				conn, err := l.Accept()
+				if err != nil {
+					return
+				}
+				conn.Close()
+				accepted <- struct{}{}
+			}()
+
+			c := goodCfg()
+			c.URL = "https://" + l.Addr().String() + "/x"
+			c.AllowPrivateCIDRs = tc.allow
+			h, err := Build(c, BuildDeps{Emitter: nopEmitter{}, Resolve: func(string) ([]byte, error) { return []byte(cfgSecret), nil }})
+			require.NoError(t, err)
+			d, _ := h.Authorize(context.Background(), "req", true, Input{PrincipalID: "u_1", TargetID: "tssh_1"})
+			assert.Equal(t, Deny, d)
+			select {
+			case <-accepted:
+				assert.True(t, tc.dialed, "dialled an address that is not allowed")
+			case <-time.After(500 * time.Millisecond):
+				assert.False(t, tc.dialed, "did not dial the listed address")
+			}
+		})
+	}
+}
+
+func TestBuild_RejectsBadAllowPrivateCIDRs(t *testing.T) {
+	c := goodCfg()
+	c.AllowPrivateCIDRs = []string{"0.0.0.0/0"}
+	_, err := Build(c, BuildDeps{Emitter: nopEmitter{}, Resolve: func(string) ([]byte, error) { return []byte(cfgSecret), nil }})
+	require.ErrorIs(t, err, ErrInvalidConfig)
 }

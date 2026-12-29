@@ -62,6 +62,7 @@ nav:
       - Masking and guardrails: masking-and-guardrails.md
       - AI statement analyzer: ai-analyzer.md
   - Controller configuration:
+      - SCIM provisioning: scim.md
       - Notifier: notifier.md
       - Policy engine: policy-engine.md
       - Event sinks: event-sinks.md

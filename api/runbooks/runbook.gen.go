@@ -26,6 +26,7 @@ type Runbook struct {
 	Parameters   []*RunbookParameter    `json:"parameters,omitempty"`
 	Selector     *RunbookTargetSelector `json:"selector,omitempty"`
 	Version      uint32                 `json:"version,omitempty"`
+	Repository   string                 `json:"repository,omitempty"`
 }
 
 type RunbookReadResult struct {

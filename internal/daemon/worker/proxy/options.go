@@ -9,6 +9,7 @@ import (
 	"net"
 
 	"github.com/hashicorp/go-hclog"
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	serverpb "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"golang.org/x/crypto/ssh"
 )
@@ -38,6 +39,7 @@ type Options struct {
 	WithSessionRuleSets                *serverpb.SessionRuleSets
 	WithSessionPrincipalId             string
 	WithSshClientHostKey               ssh.Signer
+	WithObservers                      *observe.Registry
 }
 
 func getDefaultOptions() Options {
@@ -137,5 +139,13 @@ func WithSessionPrincipalId(id string) Option {
 func WithSshClientHostKey(key ssh.Signer) Option {
 	return func(o *Options) {
 		o.WithSshClientHostKey = key
+	}
+}
+
+// WithObservers provides the registry a handler joins so that the output of a
+// session can be copied to observers.
+func WithObservers(r *observe.Registry) Option {
+	return func(o *Options) {
+		o.WithObservers = r
 	}
 }

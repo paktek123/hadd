@@ -16,6 +16,7 @@ import {
   TYPE_TARGET_SSH,
   TYPE_TARGET_TCP,
   TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexRoute extends Route {
@@ -140,6 +141,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
         [TYPE_TARGET_KUBERNETES]: this.intl.t(
           'resources.target.types.kubernetes',
         ),
+        [TYPE_TARGET_HTTP]: this.intl.t('resources.target.types.http'),
       };
 
       const sort =
