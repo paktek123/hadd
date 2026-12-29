@@ -5,18 +5,20 @@ package sender
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/paktek123/hadd/internal/notify"
+	"github.com/paktek123/hadd/internal/notify/slack"
 	"github.com/paktek123/hadd/internal/notify/teams"
 )
 
-// approversMatch reports whether every approver entry names a Teams
+// approversMatch reports whether every approver entry names a Teams or Slack
 // destination that receives "requested" events.
 func approversMatch(dests []Destination, approvers map[string]func(string)) bool {
 	for name, shown := range approvers {
 		if shown == nil || !slices.ContainsFunc(dests, func(d Destination) bool {
-			return d.Name == name && d.Type == TypeTeams &&
+			return d.Name == name && (d.Type == TypeTeams || d.Type == TypeSlack) &&
 				(len(d.Kinds) == 0 || slices.Contains(d.Kinds, string(notify.KindRequested)))
 		}) {
 			return false
@@ -33,12 +35,22 @@ type shownNotifier struct {
 }
 
 func newApproverNotifier(cfg SenderConfig, deps Deps, shown func(string)) (notify.Notifier, error) {
-	n, err := teams.NewApproverSender(notify.WebhookConfig{
+	wc := notify.WebhookConfig{
 		URL:          cfg.URL,
 		Secret:       cfg.Secret,
 		Resolver:     deps.Resolver,
 		AllowedCIDRs: deps.AllowedCIDRs,
-	})
+	}
+	var n notify.Notifier
+	var err error
+	switch cfg.Type {
+	case TypeTeams:
+		n, err = teams.NewApproverSender(wc)
+	case TypeSlack:
+		n, err = slack.NewApproverSender(wc)
+	default:
+		err = fmt.Errorf("%w: sender type takes no chat callback", notify.ErrInvalidConfig)
+	}
 	if err != nil {
 		return nil, err
 	}
