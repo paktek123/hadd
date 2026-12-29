@@ -273,6 +273,7 @@ fork, which is independent of HashiCorp.
 * web UI: pin targets and show only the pinned ones. Pins are kept in the browser. Refs #670. Closes #1156.
 * fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
 * Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
+* fix: the web UI tells screen readers which section of the navigation is current. Refs #1169.
 
 ## 0.22.5 (2026/12/26)
 

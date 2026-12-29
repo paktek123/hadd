@@ -39,4 +39,19 @@ module('Acceptance | top navigation', function (hooks) {
     assert.dom('.hadd-top-bar [data-test-side-nav-user-dropdown]').exists();
     assert.dom('.hds-side-nav').doesNotExist();
   });
+
+  test('only the link of the current section is marked as current', async function (assert) {
+    const targets = `.hadd-scope-nav a[href="/scopes/${projectScope.id}/targets"]`;
+    const sessions = `.hadd-scope-nav a[href="/scopes/${projectScope.id}/sessions"]`;
+
+    await visit(`/scopes/${projectScope.id}/targets`);
+
+    assert.dom(targets).hasAttribute('aria-current', 'true');
+    assert.dom('.hadd-scope-nav [aria-current]').exists({ count: 1 });
+
+    await visit(`/scopes/${projectScope.id}/sessions`);
+
+    assert.dom(sessions).hasAttribute('aria-current', 'true');
+    assert.dom(targets).doesNotHaveAttribute('aria-current');
+  });
 });
