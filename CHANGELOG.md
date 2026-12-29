@@ -137,6 +137,7 @@ fork, which is independent of HashiCorp.
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
 * The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
+* CI connects `psql` and `mysql` to real PostgreSQL and MySQL containers through sessions with an injected password ([#31](https://github.com/paktek123/hadd/issues/31), [#33](https://github.com/paktek123/hadd/issues/33)).
 
 ## 0.23.0 (2026/12/29)
 
