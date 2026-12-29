@@ -170,6 +170,7 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 
 			GenerateServerCertificatesFunc: cluster.GenerateServerCertificates,
 			Options: []nodee.Option{
+				cluster.ClientCertificatesOnly(),
 				nodee.WithLogger(eventLogger),
 				nodee.WithRegistrationWrapper(wrapperToUse),
 			},

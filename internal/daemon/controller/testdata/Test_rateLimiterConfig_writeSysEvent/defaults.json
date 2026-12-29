@@ -557,6 +557,32 @@
               "unlimited": false
             }
           ],
+          "update-scim-source": [
+            {
+              "action": "update-scim-source",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "update-scim-source",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "update-scim-source",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
           "authenticate": [
             {
               "action": "authenticate",
@@ -4493,7 +4519,7 @@
           ]
         }
       },
-      "max_size": 392196,
+      "max_size": 394197,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",

@@ -113,61 +113,23 @@ func (r *Runner) Run(ctx context.Context, req Request) (res Result, err error) {
 		return Result{}, err
 	}
 
-	script, pin, err := source.Get(ctx, r.Fetcher, req.RepoURL, req.SHA, req.Path, req.Limits)
-	if err != nil {
-		switch {
-		case errors.Is(err, source.ErrInvalidRef), errors.Is(err, source.ErrInvalidPath):
-		default:
-			err = ErrFetch // fetcher errors can carry URLs or tokens; never propagated
-		}
-		return reject(err)
-	}
-	// Re-verify the fetched bytes against the approved script hash.
-	if err := source.Verify(source.Pin{SHA: req.SHA, ScriptSHA256: req.Approved.ScriptHash}, script); err != nil {
-		return reject(err)
-	}
-	def := req.Def
-	def.Script = script
-	var opts []runbook.Option
-	if req.LintPassMarker {
-		opts = append(opts, runbook.WithLintPassMarker())
-	}
-	compiled, err := runbook.Compile(def, opts...)
+	prep, err := Prepare(ctx, r.Fetcher, req)
 	if err != nil {
 		return reject(err)
 	}
-	vals, err := compiled.Validate(req.Params)
-	if err != nil {
-		return reject(err)
-	}
-	if !selected(compiled.Selector(), req.TargetID, req.TargetScopeID) {
-		return reject(ErrNotPermitted)
-	}
-	current, err := approval.Bind(def, pin, approval.Subject{
-		RequesterID: req.PrincipalID, TargetID: req.TargetID, SessionID: req.SessionID, Params: vals,
-	})
-	if err != nil {
-		return reject(err)
-	}
-	if err := approval.Verify(req.Approved, current); err != nil {
-		return reject(err)
-	}
-	inv, err := runbook.Render(compiled, vals)
-	if err != nil {
-		return reject(err)
-	}
+	pin, vals := prep.Pin, prep.Params
 
 	in := runbook.EventInput{
 		Type: runbook.EventRunStarted, RunbookId: req.RunbookID, CommitSHA: pin.SHA, ScriptSHA256: pin.ScriptSHA256,
 		Params: vals, PrincipalId: req.PrincipalID, TargetId: req.TargetID,
 		SessionId: req.SessionID,
-		Timestamp: r.now(), LintPassMarker: compiled.LintMarkerUsed(),
+		Timestamp: r.now(), LintPassMarker: prep.LintMarkerUsed,
 	}
 	if err := r.emit(ctx, in); err != nil { // start event precedes the Executor call
 		return Result{}, err
 	}
 
-	res, execErr := r.execute(ctx, RenderedBinding{Invocation: inv, Binding: current, TargetID: req.TargetID, PrincipalID: req.PrincipalID})
+	res, execErr := r.execute(ctx, prep.Rendered)
 	in.Type, in.Timestamp, in.Outcome, in.SessionId = runbook.EventRunFinished, r.now(), runbook.OutcomeSuccess, req.SessionID
 	if execErr != nil || res.ExitCode != 0 {
 		in.Outcome = runbook.OutcomeFailure
@@ -182,6 +144,77 @@ func (r *Runner) Run(ctx context.Context, req Request) (res Result, err error) {
 		return res, ErrExecute // the Executor's error text is not propagated
 	}
 	return res, nil
+}
+
+// Prepared is a run that passed every check and has not started.
+type Prepared struct {
+	Rendered RenderedBinding
+	// Pin and Params are what the audit events of the run name.
+	Pin            source.Pin
+	Params         runbook.Validated
+	LintMarkerUsed bool
+}
+
+// Prepare fetches the pinned script, checks it against the approval and renders
+// the invocation. It runs nothing, uses up no approval and emits no event: the
+// caller must do both for a run it starts. Errors never carry a parameter
+// value, script text or a fetcher's message.
+func Prepare(ctx context.Context, fetcher source.Fetcher, req Request) (prep Prepared, err error) {
+	defer func() {
+		if recover() != nil {
+			prep, err = Prepared{}, ErrInternal
+		}
+	}()
+	if fetcher == nil {
+		return Prepared{}, fmt.Errorf("%w: no fetcher", ErrInvalidRequest)
+	}
+	script, pin, err := source.Get(ctx, fetcher, req.RepoURL, req.SHA, req.Path, req.Limits)
+	if err != nil {
+		switch {
+		case errors.Is(err, source.ErrInvalidRef), errors.Is(err, source.ErrInvalidPath):
+		default:
+			err = ErrFetch // fetcher errors can carry URLs or tokens; never propagated
+		}
+		return Prepared{}, err
+	}
+	// Re-verify the fetched bytes against the approved script hash.
+	if err := source.Verify(source.Pin{SHA: req.SHA, ScriptSHA256: req.Approved.ScriptHash}, script); err != nil {
+		return Prepared{}, err
+	}
+	def := req.Def
+	def.Script = script
+	var opts []runbook.Option
+	if req.LintPassMarker {
+		opts = append(opts, runbook.WithLintPassMarker())
+	}
+	compiled, err := runbook.Compile(def, opts...)
+	if err != nil {
+		return Prepared{}, err
+	}
+	vals, err := compiled.Validate(req.Params)
+	if err != nil {
+		return Prepared{}, err
+	}
+	if !selected(compiled.Selector(), req.TargetID, req.TargetScopeID) {
+		return Prepared{}, ErrNotPermitted
+	}
+	current, err := approval.Bind(def, pin, approval.Subject{
+		RequesterID: req.PrincipalID, TargetID: req.TargetID, SessionID: req.SessionID, Params: vals,
+	})
+	if err != nil {
+		return Prepared{}, err
+	}
+	if err := approval.Verify(req.Approved, current); err != nil {
+		return Prepared{}, err
+	}
+	inv, err := runbook.Render(compiled, vals)
+	if err != nil {
+		return Prepared{}, err
+	}
+	return Prepared{
+		Rendered: RenderedBinding{Invocation: inv, Binding: current, TargetID: req.TargetID, PrincipalID: req.PrincipalID},
+		Pin:      pin, Params: vals, LintMarkerUsed: compiled.LintMarkerUsed(),
+	}, nil
 }
 
 // finishEmitTimeout bounds the finish event emission.

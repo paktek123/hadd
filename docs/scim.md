@@ -28,7 +28,7 @@ token actions. A grant must name them:
 
 ```bash
 hadd roles add-grants -id r_1234567890 \
-  -grant 'ids=amoidc_1234567890;actions=create-scim-token,list-scim-tokens,revoke-scim-token'
+  -grant 'ids=amoidc_1234567890;actions=create-scim-token,list-scim-tokens,revoke-scim-token,update-scim-source'
 ```
 
 The role's grant scopes must include the scope of the auth method.
@@ -50,11 +50,31 @@ working at once.
 There is no command that removes a provisioning source. Revoke its tokens to
 stop provisioning. Deleting the auth method removes the source.
 
+## Only provisioned users can sign in
+
+Once an auth method has a SCIM source, which the first token creates, **only
+the users SCIM provisioned can sign in with it**. Everyone else is refused,
+including people who signed in before and administrators. Auth tokens that
+already exist keep working until they expire. Before you create the first token
+on the auth method you sign in with yourself, make sure you have another way in
+or turn the refusal off:
+
+```bash
+hadd auth-methods update-scim-source -id amoidc_1234567890 -require-provisioned-users=false
+```
+
+`list-scim-tokens` shows whether it is on. It stays on when you revoke every
+token. While it is off, a sign-in that does not match the provisioned account
+creates a second one, and **deactivating the SCIM user does not stop that
+person**. Turning it on refuses such an account at its next sign-in. It does not
+delete it or revoke its auth tokens, so look for such accounts and delete them.
+
 ## Match SCIM users to the accounts people sign in with
 
 hadd creates an account for each provisioned user from `userName`. Get this
-wrong and a sign-in uses a different account, so **deactivating the SCIM user
-does not stop that person**.
+wrong and the sign-in does not match that account. It is refused, or, with the
+refusal above turned off, it uses a different account that deactivation does
+not reach.
 
 - **LDAP:** `userName` must be the login name. hadd stores it in lower case.
 - **OIDC:** `userName` must be the value of the `sub` claim the identity
@@ -63,8 +83,8 @@ does not stop that person**.
 The hadd user is named after `userName`. It cannot be changed later, and a name
 another user of the scope already has is refused.
 
-After you provision a test user, sign in as that person and check that the auth
-token belongs to the provisioned user and no second account appeared.
+After you provision a test user, sign in as that person and check that it works
+and that the auth token belongs to the provisioned user.
 
 ## What to send
 

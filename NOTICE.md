@@ -54,7 +54,7 @@ files in:
 - `internal/session/repository_moderation.go`, its migration
   `internal/db/schema/migrations/oss/postgres/151`, its sqltest
   `internal/db/sqltest/tests/session/session_moderation.sql` and
-  `internal/tests/api/observe`
+  `internal/tests/api/observe`, and `internal/daemon/worker/moderation.go`
 - `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
