@@ -237,6 +237,10 @@ type Config struct {
 	// stanza is present). The controller builds the fan-out from them at startup.
 	Notifiers []sender.Destination `hcl:"-"`
 
+	// ChatCallbacks let approvers decide access requests from a chat service
+	// (nil when no chat_callback block is configured).
+	ChatCallbacks []ChatCallback `hcl:"-"`
+
 	// Plugin-related options
 	Plugins Plugins `hcl:"plugins"`
 
@@ -260,6 +264,10 @@ type Controller struct {
 	Database          *Database `hcl:"database"`
 	PublicClusterAddr string    `hcl:"public_cluster_addr"`
 	Scheduler         Scheduler `hcl:"scheduler"`
+
+	// ScimPublicUrl is the https address at which identity providers reach the
+	// API listener. SCIM is served only when it is set.
+	ScimPublicUrl string `hcl:"scim_public_url"`
 
 	// AuthTokenTimeToLive is the total valid lifetime of a token denoted by time.Duration
 	AuthTokenTimeToLive         any           `hcl:"auth_token_time_to_live"`
@@ -700,7 +708,7 @@ var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules", "analy
 
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
-var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier"}
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback"}
 
 // refuseNestedBlocks refuses a top-level-only block written inside the
 // controller, worker or events block.
@@ -1279,6 +1287,12 @@ func Parse(d string) (*Config, error) {
 			return nil, errors.New(`notifier: requires an enabled access_requests stanza`)
 		}
 		result.Notifiers = dests
+	}
+
+	// A chat_callback names a notifier, so it inherits the access_requests
+	// requirement above.
+	if result.ChatCallbacks, err = parseChatCallbacks(list, result.Notifiers); err != nil {
+		return nil, fmt.Errorf(`error parsing "chat_callback": %w`, err)
 	}
 
 	if result.Plugins.ExecutionDir != "" {

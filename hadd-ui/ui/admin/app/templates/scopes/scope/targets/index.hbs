@@ -63,11 +63,24 @@
           <button
             type='button'
             class='hadd-chip'
-            aria-pressed={{if this.types.length 'false' 'true'}}
+            aria-pressed={{if
+              (or this.types.length this.pinned)
+              'false'
+              'true'
+            }}
             data-test-target-type-chip='all'
-            {{on 'click' this.clearTypes}}
+            {{on 'click' this.showAll}}
           >
             {{t 'resources.target.list.all-types'}}
+          </button>
+          <button
+            type='button'
+            class='hadd-chip'
+            aria-pressed={{if this.pinned 'true' 'false'}}
+            data-test-target-pinned-chip
+            {{on 'click' this.togglePinnedFilter}}
+          >
+            {{t 'resources.target.list.pinned'}}
           </button>
           {{#each this.targetTypeChips as |chip|}}
             <button
@@ -124,12 +137,32 @@
               class='hadd-target-card'
               data-test-targets-table-row={{data.id}}
             >
-              <div>
-                {{#if data.type}}
-                  <Hds::Badge
-                    @text={{t (concat 'resources.target.types.' data.type)}}
-                  />
-                {{/if}}
+              <div class='hadd-target-card-header'>
+                <div>
+                  {{#if data.type}}
+                    <Hds::Badge
+                      @text={{t (concat 'resources.target.types.' data.type)}}
+                    />
+                  {{/if}}
+                </div>
+                <Hds::Button
+                  @color='tertiary'
+                  @size='small'
+                  @isIconOnly={{true}}
+                  @icon={{if
+                    (get this.pinnedLookup data.id)
+                    'star-fill'
+                    'star'
+                  }}
+                  @text={{t 'resources.target.list.pin' name=data.displayName}}
+                  aria-pressed={{if
+                    (get this.pinnedLookup data.id)
+                    'true'
+                    'false'
+                  }}
+                  data-test-target-pin={{data.id}}
+                  {{on 'click' (fn this.togglePin data.id)}}
+                />
               </div>
               {{#let (get @model.aliasesByTarget data.id) as |aliases|}}
                 <h2>

@@ -1,9 +1,8 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package samlstore keeps SAML auth methods and accounts. No API, CLI or login
-// flow calls it: the SAML auth method is not available. The type is not
-// registered with internal/auth for the same reason.
+// Package samlstore keeps SAML auth methods and accounts. The controller reads them to
+// serve logins. No API or CLI creates an auth method yet.
 //
 // The repository does not authorise its caller and writes no audit events.
 package samlstore
