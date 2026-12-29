@@ -641,6 +641,7 @@ func (ws *workerServiceServer) RoutingInfo(ctx context.Context, req *pbs.Routing
 		AuthorizedDownstreamWorkers: &pbs.AuthorizedDownstreamWorkerList{
 			WorkerPublicIds:              authorizedDownstreams.WorkerPublicIds,
 			UnmappedWorkerKeyIdentifiers: authorizedDownstreams.UnmappedWorkerKeyIds,
+			WorkerIdsByKeyIdentifier:     authorizedDownstreams.WorkerIdsByKeyId,
 		},
 	}
 	return ret, nil

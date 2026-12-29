@@ -143,6 +143,11 @@ fork, which is independent of HashiCorp.
   the last one leaves. No API sets this requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
 * controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
+* `masking_rules` now apply to `postgres` and `mysql` targets. A masked
+  connection takes text results only: binary results, prepared statements on
+  `mysql`, `COPY ... TO STDOUT` and function calls are refused
+  ([#1260](https://github.com/paktek123/hadd/issues/1260)).
 * Masking: the controller adds stored masking rules to the rule sets of a
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database

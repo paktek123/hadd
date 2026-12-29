@@ -182,6 +182,10 @@ message AuthorizedDownstreamWorkerList {
   // the public id of workers that were reported as being connected and which
   // are known by the controller.
   repeated string worker_public_ids = 2; // @gotags: class:"public" eventstream:"observation"
+  // the worker id of each authorized key id in unmapped_worker_key_identifiers,
+  // as the controller knows it. The requester tracks the connections of those
+  // keys by worker id from then on.
+  map<string, string> worker_ids_by_key_identifier = 3; // @gotags: class:"public" eventstream:"observation"
 }
 
 // This message is deprecated and is safe to remove after the release of Boundary v0.20.0.

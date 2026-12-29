@@ -58,8 +58,8 @@ func maskingOnly(sets *services.SessionRuleSets) bool {
 
 // HandlerName returns the name of the registered handler that must run the
 // session. The ssh handler enforces rule sets, host key policy and
-// recording; the last two travel inside the ssh session input. The http
-// handler enforces masking rule sets and no other kind.
+// recording; the last two travel inside the ssh session input. The http,
+// postgres and mysql handlers enforce masking rule sets and no other kind.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Host == "" {
@@ -131,7 +131,8 @@ func HandlerName(in Input) (string, error) {
 	if u.Scheme != scheme {
 		return "", ErrMismatch
 	}
-	enforceable := name == proxy.SshHandlerName || (name == proxy.HttpHandlerName && maskingOnly(in.RuleSets))
+	masks := name == proxy.HttpHandlerName || name == proxy.PostgresHandlerName || name == proxy.MysqlHandlerName
+	enforceable := name == proxy.SshHandlerName || (masks && maskingOnly(in.RuleSets))
 	if in.RuleSets != nil && !enforceable {
 		return "", ErrUnenforced
 	}

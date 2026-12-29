@@ -11,6 +11,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/httpproxy/requestaudit"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -55,7 +56,7 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))
 	}
 	if opts := proxy.GetOpts(popts...); len(opts.WithSessionRuleSets.GetRuleSets()) > 0 {
-		cfg.Masking, err = maskingFromRuleSets(controlCtx, opts.WithSessionRuleSets, cfg.TargetId, opts.WithSessionPrincipalId)
+		cfg.Masking, err = sessionmask.FromRuleSets(controlCtx, opts.WithSessionRuleSets, cfg.TargetId, opts.WithSessionPrincipalId)
 		if err != nil {
 			return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))
 		}
