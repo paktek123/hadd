@@ -838,7 +838,7 @@ func (c *Command) Run(args []string) int {
 	}
 
 	{
-		c.EnabledPlugins = append(c.EnabledPlugins, base.EnabledPluginAws, base.EnabledPluginHostAzure, base.EnabledPluginGCP, base.EnabledPluginAwsRds, base.EnabledPluginOci, base.EnabledPluginAliCloud)
+		c.EnabledPlugins = append(c.EnabledPlugins, base.EnabledPluginAws, base.EnabledPluginHostAzure, base.EnabledPluginGCP, base.EnabledPluginAwsRds, base.EnabledPluginOci, base.EnabledPluginAliCloud, base.EnabledPluginKubernetes)
 		if base.MinioEnabled {
 			c.EnabledPlugins = append(c.EnabledPlugins, base.EnabledPluginMinio)
 		}

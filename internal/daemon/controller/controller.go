@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/host"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	pluginhost "github.com/paktek123/hadd/internal/host/plugin"
 	"github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -115,8 +117,11 @@ type Controller struct {
 	downstreamWorkers downstream.Graph
 	downstreamConns   downstreamReceiver
 
-	apiListeners    []*base.ServerListener
-	clusterListener *base.ServerListener
+	apiListeners []*base.ServerListener
+	// chatCallbackHandlers are the configured chat approval callbacks by path,
+	// built once so each keeps one replay memory.
+	chatCallbackHandlers map[string]http.Handler
+	clusterListener      *base.ServerListener
 
 	// Used for testing and tracking worker health
 	workerRoutingInfoUpdateTimes *sync.Map
@@ -326,6 +331,14 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 				return nil, fmt.Errorf("error creating %s host plugin: %w", pluginType, err)
 			}
 			conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
+			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
+		case enabledPlugin == base.EnabledPluginKubernetes && !c.conf.SkipPlugins:
+			// It runs in this process, so that it takes the operator's allowed
+			// ranges straight from the configuration.
+			pluginType := strings.ToLower(enabledPlugin.String())
+			client := loopback.NewWrappingPluginHostClient(kubecatalog.New(conf.RawConfig.Controller.KubernetesDiscoveryAllowedCIDRs))
 			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
 			}

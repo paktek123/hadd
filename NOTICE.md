@@ -35,9 +35,10 @@ files in:
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
 - `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
+- `internal/host/kubecatalog`
 - `internal/host/ocicompute` and `plugins/boundary/mains/oci`
 - `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
-- `internal/notify` (including `slack` and `teams`)
+- `internal/notify` (including `slack` and `teams`), and `chat_callback*.go` in `internal/cmd/config` and `internal/daemon/controller`
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
