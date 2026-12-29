@@ -5,10 +5,10 @@ package ssh
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"strings"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/credential"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/target"
@@ -91,20 +91,62 @@ func (h targetHooks) VetForUpdate(ctx context.Context, t target.Target, paths []
 	return nil
 }
 
-// VetCredentialSources checks that all the provided credential sources have a CredentialPurpose
-// of BrokeredPurpose. Any other CredentialPurpose will result in an error.
+// VetCredentialSources accepts brokered credential sources, and at most one
+// injected application credential source of a kind the worker can inject: a
+// username with a password, an ssh private key, or an ssh certificate. Any
+// other purpose or kind is an error. The host key policy an injected source
+// needs is checked by the caller and again when a session is authorized.
 func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.CredentialLibrary, creds []*target.StaticCredential) error {
 	const op = "ssh.VetCredentialSources"
+	injected := 0
 
 	for _, c := range libs {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("ssh.Target only supports credential purpose: %q", credential.BrokeredPurpose))
+		switch c.GetCredentialPurpose() {
+		case string(credential.BrokeredPurpose):
+		case string(credential.InjectedApplicationPurpose):
+			if !injectableLibraryType(c.CredentialType) {
+				return errors.New(ctx, errors.InvalidParameter, op, "ssh.Target cannot inject this credential library type")
+			}
+			injected++
+		default:
+			return errors.New(ctx, errors.InvalidParameter, op, "ssh.Target does not support this credential purpose")
 		}
 	}
 	for _, c := range creds {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("ssh.Target only supports credential purpose: %q", credential.BrokeredPurpose))
+		switch c.GetCredentialPurpose() {
+		case string(credential.BrokeredPurpose):
+		case string(credential.InjectedApplicationPurpose):
+			if !injectableStaticCredential(c.GetCredentialId()) {
+				return errors.New(ctx, errors.InvalidParameter, op, "ssh.Target cannot inject this credential type")
+			}
+			injected++
+		default:
+			return errors.New(ctx, errors.InvalidParameter, op, "ssh.Target does not support this credential purpose")
 		}
 	}
+	if injected > 1 {
+		return errors.New(ctx, errors.InvalidParameter, op, "ssh.Target supports one injected application credential source")
+	}
 	return nil
+}
+
+func injectableLibraryType(t string) bool {
+	switch globals.CredentialType(t) {
+	case globals.UsernamePasswordCredentialType, globals.SshPrivateKeyCredentialType, globals.SshCertificateCredentialType:
+		return true
+	}
+	return false
+}
+
+func injectableStaticCredential(id string) bool {
+	for _, prefix := range []string{
+		globals.UsernamePasswordCredentialPrefix,
+		globals.UsernamePasswordCredentialPreviousPrefix,
+		globals.SshPrivateKeyCredentialPrefix,
+	} {
+		if strings.HasPrefix(id, prefix+"_") {
+			return true
+		}
+	}
+	return false
 }

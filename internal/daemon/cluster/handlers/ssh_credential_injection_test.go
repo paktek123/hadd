@@ -50,7 +50,7 @@ func TestSshProtocolContextInjection(t *testing.T) {
 	noKey := &pbs.Credential{Credential: &pbs.Credential_SshCertificate{
 		SshCertificate: &pbs.SshCertificate{Username: "u", Certificate: "c"},
 	}}
-	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1", WorkerId: "w_1"}
+	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1", WorkerId: "w_1", SshCredentialInjectionSupported: true}
 	encrypt := func(_ context.Context, workerId string, _ []byte) ([]byte, error) {
 		return []byte("sealed-for-" + workerId), nil
 	}
@@ -109,6 +109,11 @@ func TestSshProtocolContextInjection(t *testing.T) {
 		require.Error(t, err, name)
 		assert.NotContains(t, err.Error(), canary, name)
 	}
+
+	// An older worker does not set the field and gets no credential.
+	req.SshCredentialInjectionSupported = false
+	_, err = call(info, sshInjection{credentials: creds(password), encrypt: encrypt})
+	require.Error(t, err)
 }
 
 // encryptForNode produces what a worker's node credentials decrypt.

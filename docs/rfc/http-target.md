@@ -64,6 +64,9 @@ target's CA bundle, or the system roots when none is set, and against the
 target's server name. There is no option to skip verification. `http` upstreams
 are allowed only for a target with no injected credential.
 
+The `Host` sent upstream is the server name, with the port of the target when it
+is not the default for the scheme.
+
 ### Credential injection
 
 Credential libraries of type `username_password` (Basic) or a single token
@@ -103,6 +106,10 @@ the path, status and byte counts. No headers, bodies, query values or later path
 segments, since some applications put tokens in paths. A segment longer than
 2048 bytes is cut.
 
+These are audit events. A session is refused when audit events are disabled, and
+a connection is closed when one can not be written. There is no setting to run
+unaudited.
+
 ## Order of work
 
 1. #67 domain, migration and store. The API refuses to create an `http` target
@@ -111,6 +118,10 @@ segments, since some applications put tokens in paths. A segment longer than
    case.
 3. #68 the handler. Only then does the API accept `http` targets.
 4. #69 CLI, audit event, documentation.
+
+Steps 1 to 3 and the API and CLI of #67 are done. A session keeps the upstream
+scheme, CA bundle, server name and credential injection of the time it was
+authorized.
 
 ## Decided on approval
 

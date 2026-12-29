@@ -4,8 +4,8 @@
 // Package sender selects a notify.Notifier (generic webhook, Slack or Teams)
 // from a plain typed configuration struct. It lives in a subpackage of
 // internal/notify because the slack and teams packages import notify, so
-// notify itself cannot import them. It is pure Go and is not wired to any
-// runtime path or configuration key.
+// notify itself cannot import them. The controller builds the notifier blocks
+// of its configuration with it.
 package sender
 
 import (
@@ -65,6 +65,12 @@ type Deps struct {
 	// destinations (destination index and recipient count only). Nil drops
 	// them.
 	OnEmailFailure func(EmailFailureEvent)
+	// Approvers holds, by destination name, the destinations that have a chat
+	// callback. BuildFanOut shows their approvers the request details and calls
+	// the function with the request id once a message with every detail has
+	// been delivered. A name that is not a Teams destination receiving
+	// "requested" events fails the build.
+	Approvers map[string]func(requestID string)
 }
 
 // NewSenderFromConfig validates cfg and returns the matching Notifier. It

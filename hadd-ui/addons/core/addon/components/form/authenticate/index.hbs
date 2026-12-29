@@ -3,7 +3,14 @@
   SPDX-License-Identifier: BUSL-1.1
 }}
 
-{{#if @model.type}}
+{{#if @challenge}}
+  <Form::Authenticate::Mfa
+    @challenge={{@challenge}}
+    @onSubmit={{@submit}}
+    @onBack={{@cancelSecondFactor}}
+    @disabled={{@disabled}}
+  />
+{{else if @model.type}}
   <this.authenticateFormComponent
     @onSubmit={{@submit}}
     @disabled={{@disabled}}

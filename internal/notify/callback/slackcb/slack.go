@@ -6,8 +6,8 @@
 // It fails closed, and no error contains the request body, the signature or the
 // signing secret.
 //
-// It is a library: nothing outside tests imports it, so no endpoint accepts a
-// callback. A valid signature authenticates Slack, not permission: the caller
+// The controller configuration does not accept a Slack callback yet, so no
+// endpoint takes one. A valid signature authenticates Slack, not permission: the caller
 // must still map the user and authorize the decision.
 package slackcb
 

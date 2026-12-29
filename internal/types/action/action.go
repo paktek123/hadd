@@ -80,12 +80,14 @@ const (
 	Approve                            Type = 66
 	Deny                               Type = 67
 	Revoke                             Type = 68
+	Observe                            Type = 69
+	Moderate                           Type = 70
 
 	// The actions below only name API routes, for rate limiting. Authorization
 	// uses another action and grants cannot name them; see RouteOnly.
-	StartMfaEnrolment   Type = 69
-	ConfirmMfaEnrolment Type = 70
-	RemoveMfa           Type = 71
+	StartMfaEnrolment   Type = 71
+	ConfirmMfaEnrolment Type = 72
+	RemoveMfa           Type = 73
 
 	// When adding new actions, be sure to update:
 	//
@@ -162,6 +164,8 @@ var Map = map[string]Type{
 	Approve.String():                            Approve,
 	Deny.String():                               Deny,
 	Revoke.String():                             Revoke,
+	Observe.String():                            Observe,
+	Moderate.String():                           Moderate,
 	StartMfaEnrolment.String():                  StartMfaEnrolment,
 	ConfirmMfaEnrolment.String():                ConfirmMfaEnrolment,
 	RemoveMfa.String():                          RemoveMfa,
@@ -247,6 +251,8 @@ func (a Type) String() string {
 		"approve",
 		"deny",
 		"revoke",
+		"observe",
+		"moderate",
 		"start-mfa-enrolment",
 		"confirm-mfa-enrolment",
 		"remove-mfa",

@@ -2867,6 +2867,32 @@
               "unlimited": false
             }
           ],
+          "moderate": [
+            {
+              "action": "moderate",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
           "no-op": [
             {
               "action": "no-op",
@@ -2888,6 +2914,32 @@
               "action": "no-op",
               "limit": 100,
               "per": "auth-token",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
+          "observe": [
+            {
+              "action": "observe",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 100,
+              "per": "total",
               "period": "1m0s",
               "resource": "session",
               "unlimited": false
@@ -4179,7 +4231,7 @@
           ]
         }
       },
-      "max_size": 370185,
+      "max_size": 374187,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",

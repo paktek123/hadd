@@ -52,11 +52,14 @@ type options struct {
 	WithEgressWorkerFilter     string
 	WithIngressWorkerFilter    string
 	WithTargetIds              []string
+	WithHostKeyPolicyKeys      []string
+	WithHostKeyPolicyCas       []string
 	WithAddress                string
 	WithStorageBucketId        string
 	WithEnableSessionRecording bool
 	WithCaCertificate          string
 	WithTlsServerName          string
+	WithUpstreamScheme         string
 	WithNetResolver            intglobals.NetIpResolver
 	WithStartPageAfterItem     pagination.Item
 	WithAlias                  *talias.Alias
@@ -257,6 +260,14 @@ func WithAddress(address string) Option {
 	}
 }
 
+// WithHostKeyPolicy provides the pinned host keys and host CAs of an ssh
+// target, in authorized_keys format. The subtype validates them.
+func WithHostKeyPolicy(keys, cas []string) Option {
+	return func(o *options) {
+		o.WithHostKeyPolicyKeys, o.WithHostKeyPolicyCas = keys, cas
+	}
+}
+
 // WithEnableSessionRecording provides an option to enable session recording on
 // the target
 func WithEnableSessionRecording(enable bool) Option {
@@ -328,5 +339,13 @@ func WithCaCertificate(pem string) Option {
 func WithTlsServerName(name string) Option {
 	return func(o *options) {
 		o.WithTlsServerName = name
+	}
+}
+
+// WithUpstreamScheme provides an option to set how the worker reaches the
+// application of an http target: "https" or "http".
+func WithUpstreamScheme(scheme string) Option {
+	return func(o *options) {
+		o.WithUpstreamScheme = scheme
 	}
 }

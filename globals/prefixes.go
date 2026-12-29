@@ -41,6 +41,10 @@ const (
 	LdapAuthMethodPrefix = "amldap"
 	// AccountPrefix defines the prefix for Account public ids.
 	LdapAccountPrefix = "acctldap"
+	// SamlAuthMethodPrefix defines the prefix for SAML AuthMethod public ids
+	SamlAuthMethodPrefix = "amsaml"
+	// SamlAccountPrefix defines the prefix for SAML Account public ids
+	SamlAccountPrefix = "acctsaml"
 
 	// ProjectPrefix is the prefix for project scopes
 	ProjectPrefix = "p"
@@ -123,6 +127,8 @@ const (
 
 	// KubernetesTargetPrefix is the prefix for Kubernetes targets
 	KubernetesTargetPrefix = "tkube"
+	// HttpTargetPrefix is the prefix for HTTP targets
+	HttpTargetPrefix = "thttp"
 
 	// WorkerPrefix is the prefix for workers
 	WorkerPrefix = "w"
@@ -194,6 +200,14 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	LdapAccountPrefix: {
+		Type:    resource.Account,
+		Subtype: UnknownSubtype,
+	},
+	SamlAuthMethodPrefix: {
+		Type:    resource.AuthMethod,
+		Subtype: UnknownSubtype,
+	},
+	SamlAccountPrefix: {
 		Type:    resource.Account,
 		Subtype: UnknownSubtype,
 	},
@@ -340,6 +354,10 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	KubernetesTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	HttpTargetPrefix: {
 		Type:    resource.Target,
 		Subtype: UnknownSubtype,
 	},

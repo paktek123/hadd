@@ -5,6 +5,14 @@
 
 import ApplicationSerializer from './application';
 
+const LIST_FIELDS = [
+  'freeform_tags',
+  'defined_tags',
+  'tags',
+  'resource_types',
+  'engines',
+];
+
 export default class HostSetSerializer extends ApplicationSerializer {
   // =properties
 
@@ -70,6 +78,12 @@ export default class HostSetSerializer extends ApplicationSerializer {
       delete json.attributes.filter_string;
     }
 
+    // The OCI, Alibaba Cloud and AWS RDS plugins refuse an empty list. A null
+    // removes the attribute, so that clearing the list clears the filter.
+    if (LIST_FIELDS.includes(key) && json.attributes?.[key]?.length === 0) {
+      json.attributes[key] = null;
+    }
+
     return value;
   }
 
@@ -85,6 +99,12 @@ export default class HostSetSerializer extends ApplicationSerializer {
     if (typeof normalizedHash?.attributes?.filters === 'string') {
       normalizedHash.attributes.filters = [normalizedHash.attributes.filters];
     }
+
+    LIST_FIELDS.forEach((field) => {
+      if (typeof normalizedHash?.attributes?.[field] === 'string') {
+        normalizedHash.attributes[field] = [normalizedHash.attributes[field]];
+      }
+    });
 
     // Change name from filter to filter_string
     if (normalizedHash?.attributes?.filter) {

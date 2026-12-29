@@ -3,7 +3,7 @@
 
 // Package upstream prepares the connection and requests of an http target
 // session to the application: verified TLS and the injected credential, as set
-// out in docs/rfc/http-target.md. Nothing calls it yet.
+// out in docs/rfc/http-target.md.
 //
 // It fails closed. https is verified against the CA bundle given, or the system
 // roots when there is none, and there is no option to skip verification. A
@@ -38,7 +38,7 @@ type Config struct {
 	Scheme string
 	// Address is the host and port to dial.
 	Address string
-	// ServerName is the name the certificate must carry and the Host sent
+	// ServerName is the name the certificate must carry and the host of the Host header sent
 	// upstream. Empty means the host of Address.
 	ServerName string
 	// CA is a PEM bundle that replaces the system roots.
@@ -90,7 +90,11 @@ func New(cfg Config) (*Upstream, error) {
 	}
 
 	u := &Upstream{scheme: scheme, address: cfg.Address, host: name}
-	if strings.Contains(name, ":") {
+	switch {
+	case (scheme == "https" && port != "443") || (scheme == "http" && port != "80"):
+		// The port is part of the application's origin, so it is part of Host.
+		u.host = net.JoinHostPort(name, port)
+	case strings.Contains(name, ":"):
 		// An IPv6 address is bracketed in a Host header.
 		u.host = "[" + name + "]"
 	}

@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"flag"
 	"fmt"
 	"net/url"
 	"strings"
@@ -281,7 +282,13 @@ func (c *LdapCommand) extraLdapHelpFunc(helpMap map[string]func() string) string
 	return helpStr + c.Flags().Help()
 }
 
-func extraLdapFlagHandlingFuncImpl(c *LdapCommand, _ *base.FlagSets, opts *[]authmethods.Option) bool {
+func extraLdapFlagHandlingFuncImpl(c *LdapCommand, f *base.FlagSets, opts *[]authmethods.Option) bool {
+	// A setting that was not passed must stay out of the request. Sending its
+	// zero value would overwrite what is stored, for example turning off
+	// StartTLS during an unrelated update.
+	typed := map[string]bool{}
+	f.Visit(func(fl *flag.Flag) { typed[fl.Name] = true })
+
 	switch {
 	case len(c.flagUrls) == 0:
 	case len(c.flagUrls) == 1 && c.flagUrls[0] == "null":
@@ -304,32 +311,20 @@ func extraLdapFlagHandlingFuncImpl(c *LdapCommand, _ *base.FlagSets, opts *[]aut
 		*opts = append(*opts, authmethods.WithLdapAuthMethodUrls(c.flagUrls))
 	}
 
-	switch c.flagStartTls {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodStartTls(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodStartTls(false))
+	if typed[startTlsFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodStartTls(c.flagStartTls))
 	}
 
-	switch c.flagInsecureTls {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodInsecureTls(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodInsecureTls(false))
+	if typed[insecureTlsFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodInsecureTls(c.flagInsecureTls))
 	}
 
-	switch c.flagDiscoverDn {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodDiscoverDn(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodDiscoverDn(false))
+	if typed[discoverDnFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodDiscoverDn(c.flagDiscoverDn))
 	}
 
-	switch c.flagAnonGroupSearch {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodAnonGroupSearch(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodAnonGroupSearch(false))
+	if typed[anonGroupSearchFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodAnonGroupSearch(c.flagAnonGroupSearch))
 	}
 
 	switch c.flagUpnDomain {
@@ -364,11 +359,8 @@ func extraLdapFlagHandlingFuncImpl(c *LdapCommand, _ *base.FlagSets, opts *[]aut
 		*opts = append(*opts, authmethods.WithLdapAuthMethodUserFilter(c.flagUserFilter))
 	}
 
-	switch c.flagEnableGroups {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodEnableGroups(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodEnableGroups(false))
+	if typed[enableGroupsFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodEnableGroups(c.flagEnableGroups))
 	}
 
 	switch c.flagGroupDn {
@@ -418,8 +410,9 @@ func extraLdapFlagHandlingFuncImpl(c *LdapCommand, _ *base.FlagSets, opts *[]aut
 		*opts = append(*opts, authmethods.WithLdapAuthMethodDereferenceAliases(string(derefAliases)))
 	}
 
-	switch c.flagMaxPageSize {
-	case 0:
+	switch {
+	case !typed[maxPageSizeFlagName]:
+	case c.flagMaxPageSize == 0:
 		*opts = append(*opts, authmethods.DefaultLdapAuthMethodMaximumPageSize())
 	default:
 		*opts = append(*opts, authmethods.WithLdapAuthMethodMaximumPageSize(uint32(c.flagMaxPageSize)))
@@ -517,11 +510,8 @@ func extraLdapFlagHandlingFuncImpl(c *LdapCommand, _ *base.FlagSets, opts *[]aut
 		}
 	}
 
-	switch c.flagUseTokenGroups {
-	case true:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodUseTokenGroups(true))
-	default:
-		*opts = append(*opts, authmethods.WithLdapAuthMethodUseTokenGroups(false))
+	if typed[useTokenGroupsFlagName] {
+		*opts = append(*opts, authmethods.WithLdapAuthMethodUseTokenGroups(c.flagUseTokenGroups))
 	}
 
 	switch {
