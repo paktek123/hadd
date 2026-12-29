@@ -137,6 +137,13 @@ fork, which is independent of HashiCorp.
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
 * The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
+* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
+* The controller and workers can now require an attached moderator for a
+  session: no connection is made until one is watching, and connections end when
+  the last one leaves. No API sets this requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
 * `masking_rules` now apply to `postgres` and `mysql` targets. A masked
   connection takes text results only: binary results, prepared statements on
   `mysql`, `COPY ... TO STDOUT` and function calls are refused
