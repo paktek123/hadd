@@ -115,6 +115,10 @@ fork, which is independent of HashiCorp.
   editing reach the watcher's terminal. No target accepts session recording yet,
   so no session can be watched for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* The controller and workers can now require an attached moderator for a
+  session: no connection is made until one is watching, and connections end when
+  the last one leaves. No API sets this requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 

@@ -1057,6 +1057,16 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		}
 	}()
 
+	// A moderated session has one worker, where the moderator and the user
+	// meet.
+	moderated, err := sessionRepo.AssignModerationWorker(ctx, sess.PublicId, selectedWorkers[0].PublicId)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if moderated {
+		selectedWorkers = selectedWorkers[:1]
+	}
+
 	subtype := target.SubtypeFromId(t.GetPublicId())
 	subtypeEntry, err := subtypeRegistry.get(subtype)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/observe"
+	"github.com/paktek123/hadd/internal/daemon/worker/session"
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/session/observation"
@@ -26,7 +27,7 @@ var errObservationAudit = errors.New("observation: the audit event could not be 
 
 // askController confirms an observer with the controller, over the
 // authenticated connection of the worker.
-func (w *Worker) askController(ctx context.Context, presented string) (observe.Authorization, error) {
+func (w *Worker) askController(ctx context.Context, presented string, attached bool) (observe.Authorization, error) {
 	var none observe.Authorization
 	info := w.LastRoutingInfoSuccess()
 	conn := w.GrpcClientConn.Load()
@@ -36,6 +37,7 @@ func (w *Worker) askController(ctx context.Context, presented string) (observe.A
 	resp, err := pbs.NewSessionServiceClient(conn).ConfirmObservation(ctx, &pbs.ConfirmObservationRequest{
 		ObservationToken: presented,
 		WorkerId:         info.GetWorkerId(),
+		Attached:         attached,
 	})
 	switch {
 	case status.Code(err) == codes.PermissionDenied:
@@ -50,6 +52,8 @@ func (w *Worker) askController(ctx context.Context, presented string) (observe.A
 		UserId:    resp.GetUserId(),
 		Role:      observation.Role(resp.GetRole()),
 		Expiry:    resp.GetExpirationTime().AsTime(),
+
+		ModerationRequired: resp.GetModerationRequired(),
 	}, nil
 }
 
@@ -88,4 +92,28 @@ func recordObservation(ctx context.Context, e observation.Event) error {
 		return errObservationAudit
 	}
 	return nil
+}
+
+// noModerator refuses a connection of a moderated session that no moderator is
+// watching.
+func (w *Worker) noModerator(ctx context.Context, sessionId string) bool {
+	if w.observers.Moderated(sessionId) {
+		return false
+	}
+	// The refusal stands whether or not it can be recorded.
+	_ = recordObservation(ctx, observation.Event{Type: observation.ConnectionRefused, SessionId: sessionId, Reason: observation.ReasonNoModerator})
+	return true
+}
+
+// endUnmoderated ends the connections of a moderated session whose last
+// moderator has left.
+func (w *Worker) endUnmoderated(sm session.Manager, sessionId string) {
+	const op = "worker.(Worker).endUnmoderated"
+	sess := sm.Get(sessionId)
+	if sess == nil {
+		return
+	}
+	for _, connId := range sess.CancelAllLocalConnections() {
+		event.WriteSysEvent(context.WithoutCancel(w.baseContext), op, "terminated connection because no moderator is watching", "session_id", sessionId, "connection_id", connId)
+	}
 }
