@@ -88,6 +88,11 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Command: base.NewCommand(ui, opts...),
 			}
 		}),
+		"authenticate saml": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authenticate.SamlCommand{
+				Command: base.NewCommand(ui, opts...),
+			}
+		}),
 		"authenticate ldap": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &authenticate.LdapCommand{
 				Command: base.NewCommand(ui, opts...),
@@ -291,6 +296,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "create",
 			}
 		}),
+		"auth-methods create saml": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.SamlCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
 		"auth-methods update": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &authmethodscmd.Command{
 				Command: base.NewCommand(ui, opts...),
@@ -317,6 +328,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		}),
 		"auth-methods change-state oidc": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &authmethodscmd.OidcCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "change-state",
+			}
+		}),
+		"auth-methods change-state saml": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.SamlCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "change-state",
 			}

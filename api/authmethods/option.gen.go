@@ -251,6 +251,30 @@ func DefaultOidcAuthMethodApiUrlPrefix() Option {
 	}
 }
 
+func WithSamlAuthMethodApiUrlPrefix(inApiUrlPrefix string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["api_url_prefix"] = inApiUrlPrefix
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultSamlAuthMethodApiUrlPrefix() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["api_url_prefix"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithAttributes(inAttributes map[string]interface{}) Option {
 	return func(o *options) {
 		o.postMap["attributes"] = inAttributes
@@ -679,6 +703,30 @@ func DefaultOidcAuthMethodIdpCaCerts() Option {
 		}
 		val := raw.(map[string]any)
 		val["idp_ca_certs"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithSamlAuthMethodIdpMetadata(inIdpMetadata string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["idp_metadata"] = inIdpMetadata
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultSamlAuthMethodIdpMetadata() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["idp_metadata"] = nil
 		o.postMap["attributes"] = val
 	}
 }
