@@ -278,6 +278,7 @@ fork, which is independent of HashiCorp.
 * `ssh` targets accept an injected application credential (username and password, SSH private key, or Vault SSH certificate) once they have a host key policy (`host_key_policy_keys`, `host_key_policy_cas`, now accepted by the API). See [SSH credential injection](docs/ssh-credential-injection.md).
 * fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
 * Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
+* feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
 
 ## 0.22.5 (2026/12/26)
 
