@@ -1,0 +1,60 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Controller and worker configuration. It holds no secrets: the keys, database
+# URL and certificate come from Secrets that you create.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hadd-config
+  namespace: hadd
+data:
+  controller.hcl: |
+    controller {
+      name        = "kubernetes-controller"
+      description = "hadd controller (Kubernetes)"
+
+      database {
+        url = "file:///run/hadd/database/url"
+      }
+
+      # The name the worker uses to reach the controller.
+      public_cluster_addr = "hadd-controller"
+    }
+
+    listener "tcp" {
+      address       = "0.0.0.0:9200"
+      purpose       = "api"
+      tls_cert_file = "/run/hadd/tls/tls.crt"
+      tls_key_file  = "/run/hadd/tls/tls.key"
+    }
+
+    listener "tcp" {
+      address = "0.0.0.0:9201"
+      purpose = "cluster"
+    }
+
+    # Health checks, reachable only from inside the pod.
+    listener "tcp" {
+      address     = "127.0.0.1:9203"
+      purpose     = "ops"
+      tls_disable = true
+    }
+  worker.hcl: |
+    worker {
+      name              = "kubernetes-worker"
+      description       = "hadd worker (Kubernetes)"
+      public_addr       = "env://HADD_WORKER_PUBLIC_ADDR"
+      initial_upstreams = ["hadd-controller:9201"]
+    }
+
+    listener "tcp" {
+      address = "0.0.0.0:9202"
+      purpose = "proxy"
+    }
+
+    listener "tcp" {
+      address     = "127.0.0.1:9203"
+      purpose     = "ops"
+      tls_disable = true
+    }
