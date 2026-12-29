@@ -126,6 +126,9 @@ type guardUpstream struct {
 	cfg       *guardrailConfig
 	sessionId string
 	counter   *guardrails.BlockCounter
+	// runbookEnv allows the parameter variables of a runbook run. It is only
+	// set below a runbookUpstream, which sends no variable of the client's.
+	runbookEnv bool
 }
 
 func (u *guardUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
@@ -220,7 +223,7 @@ func (g *guardChannel) SendRequest(name string, wantReply bool, payload []byte) 
 		// A variable such as PATH or BASH_ENV changes what an allowed command
 		// runs, and rules only see the command. Refused without ending the
 		// session, since clients send locale variables by default.
-		if !localeEnv(payload) {
+		if !localeEnv(payload) && !(g.conn.u.runbookEnv && runbookVariable(payload)) {
 			return false, nil
 		}
 	}

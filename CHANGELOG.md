@@ -840,6 +840,7 @@ None.
 * docs: `docs/ssh-host-key-policy.md` lists the merged but unwired host key policy pieces (refused API attributes, `RequireForFeatures`, `EmitChange`, `SshPolicyFromTarget`, `NewSshProtocolContext`) so the status page matches main (Refs #364).
 * docs: `docs/kubernetes-target.md` now lists `BuildSessionInput` (merged, not yet called from session authorization) and drops the stale and duplicated "not yet available" text (Refs #339).
 * controller: tcp, rdp and ssh sessions that need nothing enforced now carry an explicit `PlainRelaySessionInput`, and the worker's handler selection runs them with the tcp handler. A missing input is still accepted; refusing it follows in #691 (Refs #690).
+* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
 
 ## 0.22.0 (2026/12/10)
 
