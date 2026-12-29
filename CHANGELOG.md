@@ -142,6 +142,7 @@ fork, which is independent of HashiCorp.
   session: no connection is made until one is watching, and connections end when
   the last one leaves. No API sets this requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
 * SCIM: an auth method with a provisioning source now admits only the users
   SCIM provisioned. This also applies to sources that already exist: people who
   were not provisioned, administrators included, can no longer sign in with that
