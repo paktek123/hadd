@@ -156,6 +156,8 @@ type Worker struct {
 	GrpcClientConn atomic.Pointer[grpc.ClientConn]
 
 	sessionManager session.Manager
+	// analyzerEnabled says that a statement analyzer model is configured.
+	analyzerEnabled bool
 
 	recorderManager recorderManager
 
@@ -400,6 +402,9 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 
 	installSSHAuditEmitters(event.WriteSysEvent)
 	installSSHSessionInput()
+	if w.analyzerEnabled, err = installSSHAnalyzer(w.conf.RawConfig.AnalyzerModel, event.WriteSysEvent); err != nil {
+		return nil, fmt.Errorf("error creating the statement analyzer: %w", err)
+	}
 	if w.sshScratch, err = newSSHScratch(w.conf.RawConfig.Worker.RecordingStoragePath); err != nil {
 		return nil, fmt.Errorf("error creating ssh recording scratch store: %w", err)
 	}
@@ -758,10 +763,14 @@ func (w *Worker) Start() error {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error making controller connections"))
 	}
 
-	w.sessionManager, err = session.NewManager(pbs.NewSessionServiceClient(w.GrpcClientConn.Load()))
+	sessionManager, err := session.NewManager(pbs.NewSessionServiceClient(w.GrpcClientConn.Load()))
 	if err != nil {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error creating session manager"))
 	}
+	if w.analyzerEnabled {
+		sessionManager.SupportStatementAnalyzer()
+	}
+	w.sessionManager = sessionManager
 
 	if err := w.startListeners(w.sessionManager); err != nil {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error starting worker listeners"))

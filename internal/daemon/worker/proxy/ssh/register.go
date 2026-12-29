@@ -120,6 +120,15 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		opts = append(opts, gopts...)
 		opts = append(opts, withSessionBlockCount(cfg.Authorization.Expiry))
 	}
+	if cfg.Analyzer != nil {
+		// Fail closed: a session the analyzer applies to is never relayed
+		// without a model and an audit sink.
+		ao, err := analyzerOption(controlCtx, cfg)
+		if err != nil {
+			return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("the statement analyzer is required but unavailable"), errors.WithCode(errors.InvalidParameter)))
+		}
+		opts = append(opts, ao)
+	}
 	if cfg.Masking != nil {
 		// Fail closed: a session that must be masked is never relayed unless
 		// the effective policy compiles and the audit emitter is installed.
