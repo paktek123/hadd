@@ -4,14 +4,15 @@
 package handshake
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/binary"
-	"io"
 	"net"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -101,7 +102,8 @@ func TestRealClient(t *testing.T) {
 			_ = ln.Close()
 			wg.Wait()
 
-			t.Logf("client offered protocols %#x, reached: %s", got.offered, got.stage)
+			t.Logf("client offered protocols %#x, removed channels %v, joins answered %d, reached: %s",
+				got.offered, got.removed, got.joins, got.stage)
 			if tc.completes != got.completed() || testing.Verbose() {
 				lines := strings.Split(out.String(), "\n")
 				t.Log("client output:\n" + strings.Join(lines[max(0, len(lines)-60):], "\n"))
@@ -116,6 +118,10 @@ const stageDone = "the client finished the connection sequence"
 type clientLeg struct {
 	offered uint32
 	stage   string
+	// removed are the channels the client asked for and did not get, and
+	// joins how many of them it then asked to join.
+	removed []string
+	joins   int
 }
 
 func (c clientLeg) completed() bool { return c.stage == stageDone }
@@ -151,10 +157,10 @@ func serveClient(ctx context.Context, conn net.Conn, server string, cert tls.Cer
 	}
 	defer upstream.Close()
 	_ = upstream.SetDeadline(deadline)
-	// The server is asked for what the client asked for, so that the list it
-	// echoes back to the client matches. xrdp then selects TLS.
+	// The server is asked for what negotiation.Connect asks for, TLS or NLA.
+	// xrdp then selects TLS.
 	request := []byte{3, 0, 0, 19, 14, 0xe0, 0, 0, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0}
-	binary.LittleEndian.PutUint32(request[15:], req.Protocols)
+	binary.LittleEndian.PutUint32(request[15:], negotiation.ProtocolSSL|negotiation.ProtocolHybrid)
 	if _, err := upstream.Write(request); err != nil {
 		leg.stage = "server negotiation"
 		report()
@@ -186,37 +192,91 @@ func serveClient(ctx context.Context, conn net.Conn, server string, cert tls.Cer
 		report()
 		return
 	}
-	// The channels a FreeRDP client asks for are kept here: the reply that
-	// would mark removed channels as refused is not written yet.
-	rewritten, err := mcsconnect.Rewrite(initial, negotiation.ProtocolSSL, "rdpdr", "rdpsnd", "cliprdr", "drdynvc")
+	// As in Open, no static channel is kept.
+	rewritten, err := mcsconnect.Rewrite(initial, negotiation.ProtocolSSL)
 	if err != nil {
 		leg.stage = "connect initial not understood"
 		report()
 		return
 	}
-	if rewritten.Channels != nil && len(rewritten.Channels.Removed) > 0 {
-		leg.stage = "client asked for channels " + strings.Join(rewritten.Channels.Removed, ",")
-		report()
-		return
+	var kept []bool
+	if rewritten.Channels != nil {
+		kept = rewritten.Channels.Kept
+		leg.removed = rewritten.Channels.Removed
 	}
 	if _, err := upstreamTLS.Write(rewritten.PDU); err != nil {
 		leg.stage = "server write"
 		report()
 		return
 	}
+	reply, err := readTPKT(upstreamTLS)
+	if err != nil {
+		leg.stage = "no connect response"
+		report()
+		return
+	}
+	response, err := mcsconnect.RewriteResponse(reply, req.Protocols, kept)
+	if err != nil {
+		leg.stage = "connect response not understood"
+		report()
+		return
+	}
+	if _, err := clientTLS.Write(response.PDU); err != nil {
+		leg.stage = "client write"
+		report()
+		return
+	}
 	leg.stage = "connect initial passed on"
 
+	// Both directions write to the client: the server's packets and the
+	// answers to joins of refused channels. A packet is written whole.
+	var toClient sync.Mutex
+	write := func(b []byte) error {
+		toClient.Lock()
+		defer toClient.Unlock()
+		_, err := clientTLS.Write(b)
+		return err
+	}
 	down := make(chan struct{})
 	go func() {
 		defer close(down)
-		_, _ = io.Copy(clientTLS, upstreamTLS)
-		_ = conn.Close()
+		defer conn.Close()
+		// Up to the first fast-path packet the server sends TPKT packets.
+		r := bufio.NewReader(upstreamTLS)
+		for {
+			if first, err := r.Peek(1); err != nil {
+				return
+			} else if first[0] != 3 {
+				break
+			}
+			pdu, err := readTPKT(r)
+			if err != nil || write(pdu) != nil {
+				return
+			}
+		}
+		b := make([]byte, 32*1024)
+		for {
+			n, err := r.Read(b)
+			if n > 0 && write(b[:n]) != nil {
+				return
+			}
+			if err != nil {
+				return
+			}
+		}
 	}()
 	// Until it has finished connecting, a client sends only TPKT packets.
 	for {
 		pdu, err := readTPKT(clientTLS)
 		if err != nil {
 			break
+		}
+		if confirm := refusedJoin(pdu, response.Refused); confirm != nil {
+			leg.joins++
+			if write(confirm) != nil {
+				break
+			}
+			continue
 		}
 		if _, err := upstreamTLS.Write(pdu); err != nil {
 			break
@@ -229,6 +289,17 @@ func serveClient(ctx context.Context, conn net.Conn, server string, cert tls.Cer
 	report()
 	_ = upstream.Close()
 	<-down
+}
+
+// refusedJoin returns the answer to pdu when it is the client's request to join
+// one of the refused channels, and nil otherwise. The server never sees it.
+func refusedJoin(pdu []byte, refused []uint16) []byte {
+	// TPKT, X.224 data, then the MCS channel join request.
+	if len(pdu) != 12 || pdu[7] != 0x38 || !slices.Contains(refused, binary.BigEndian.Uint16(pdu[10:])) {
+		return nil
+	}
+	// Channel join confirm: successful, for the user and channel asked for.
+	return []byte{3, 0, 0, 15, 2, 0xf0, 0x80, 0x3e, 0, pdu[8], pdu[9], pdu[10], pdu[11], pdu[10], pdu[11]}
 }
 
 // isFontList reports whether pdu is the client's Font List PDU, the last step
@@ -259,4 +330,12 @@ func TestIsFontList(t *testing.T) {
 	pdu[len(pdu)-len(share)+14] = 0x14
 	assert.False(t, isFontList(pdu))
 	assert.False(t, isFontList(pdu[:10]))
+}
+
+func TestRefusedJoin(t *testing.T) {
+	t.Parallel()
+	join := []byte{3, 0, 0, 12, 2, 0xf0, 0x80, 0x38, 0, 6, 0xff, 0}
+	assert.Equal(t, []byte{3, 0, 0, 15, 2, 0xf0, 0x80, 0x3e, 0, 0, 6, 0xff, 0, 0xff, 0}, refusedJoin(join, []uint16{0xff00}))
+	assert.Nil(t, refusedJoin(join, []uint16{0xff01}))
+	assert.Nil(t, refusedJoin(join[:11], []uint16{0xff00}))
 }

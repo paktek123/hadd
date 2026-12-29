@@ -269,6 +269,7 @@ fork, which is independent of HashiCorp.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
 * feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
+* RDP worker library: the server's Connect Response is rewritten to match what the client asked for, giving removed channels IDs that only the worker answers for, and CI runs FreeRDP 2 and 3 against the client leg (Refs #37).
 
 ## 0.22.5 (2026/12/26)
 
