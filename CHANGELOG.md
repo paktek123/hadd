@@ -37,6 +37,7 @@ fork, which is independent of HashiCorp.
   The injected credentials warning now shows on an `ssh` target only when it has
   a policy, because a target without one connects without injection
   ([#1215](https://github.com/paktek123/hadd/issues/1215)).
+* fix: a plugin host that came back to a host set kept its old IP addresses and DNS names beside the new ones until the next sync, so a session could be sent to an address it no longer had. Closes #1212.
 
 ## 0.23.0 (2026/12/29)
 
