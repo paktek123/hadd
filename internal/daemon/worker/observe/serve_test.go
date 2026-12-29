@@ -27,7 +27,7 @@ func noRecord(context.Context, observation.Event) error { return nil }
 func granted(expiry time.Duration) observe.Confirmer {
 	until := time.Now().Add(expiry)
 	return func(context.Context, string) (observe.Authorization, error) {
-		return observe.Authorization{SessionId: sid, UserId: uid, Expiry: until}, nil
+		return observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Observer, Expiry: until}, nil
 	}
 }
 
@@ -98,12 +98,12 @@ func TestServe_Refuses(t *testing.T) {
 	}{
 		"no confirmer":       {nil, "presented", observation.ReasonInvalidRequest},
 		"nothing presented":  {granted(time.Hour), "", observation.ReasonInvalidRequest},
-		"refused":            {answer(observe.Authorization{SessionId: sid, UserId: uid, Expiry: later}, fmt.Errorf("%w: no", observation.ErrRefused)), "presented", observation.ReasonNotGranted},
-		"controller lost":    {answer(observe.Authorization{SessionId: sid, UserId: uid, Expiry: later}, errors.New("unreachable")), "presented", observation.ReasonWorkerLost},
-		"no session named":   {answer(observe.Authorization{UserId: uid, Expiry: later}, nil), "presented", observation.ReasonNotGranted},
-		"no expiry":          {answer(observe.Authorization{SessionId: sid, UserId: uid}, nil), "presented", observation.ReasonExpired},
+		"refused":            {answer(observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Observer, Expiry: later}, fmt.Errorf("%w: no", observation.ErrRefused)), "presented", observation.ReasonNotGranted},
+		"controller lost":    {answer(observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Observer, Expiry: later}, errors.New("unreachable")), "presented", observation.ReasonWorkerLost},
+		"no session named":   {answer(observe.Authorization{UserId: uid, Role: observation.Observer, Expiry: later}, nil), "presented", observation.ReasonNotGranted},
+		"no expiry":          {answer(observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Observer}, nil), "presented", observation.ReasonExpired},
 		"expired":            {granted(-time.Second), "presented", observation.ReasonExpired},
-		"session not served": {answer(observe.Authorization{SessionId: "s_other", UserId: uid, Expiry: later}, nil), "presented", observation.ReasonNotLive},
+		"session not served": {answer(observe.Authorization{SessionId: "s_other", UserId: uid, Role: observation.Observer, Expiry: later}, nil), "presented", observation.ReasonNotLive},
 	} {
 		t.Run(name, func(t *testing.T) {
 			reason, attached := observe.Serve(context.Background(), &r, tc.confirm, noRecord, tc.presented, time.Second, discard)
@@ -180,7 +180,7 @@ func TestServe_Departures(t *testing.T) {
 	}{
 		"grant removed":   {err: observation.ErrRefused, want: observation.ReasonGrantRemoved},
 		"controller lost": {err: errors.New("unreachable"), want: observation.ReasonWorkerLost},
-		"session changes": {answer: observe.Authorization{SessionId: "s_other", UserId: uid, Expiry: time.Now().Add(time.Hour)}, want: observation.ReasonNotGranted},
+		"session changes": {answer: observe.Authorization{SessionId: "s_other", UserId: uid, Role: observation.Observer, Expiry: time.Now().Add(time.Hour)}, want: observation.ReasonNotGranted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var r observe.Registry

@@ -201,4 +201,6 @@ message ConfirmObservationResponse {
   string session_id = 1; // @gotags: `class:"public" eventstream:"observation"`
   string user_id = 2; // @gotags: `class:"public" eventstream:"observation"`
   google.protobuf.Timestamp expiration_time = 3; // @gotags: `class:"public"`
+  // "observe" or "moderate".
+  string role = 4; // @gotags: `class:"public" eventstream:"observation"`
 }

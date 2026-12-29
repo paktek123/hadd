@@ -39,6 +39,7 @@ func (ws *workerServiceServer) ConfirmObservation(ctx context.Context, req *pbs.
 	return &pbs.ConfirmObservationResponse{
 		SessionId:      c.SessionId,
 		UserId:         c.UserId,
+		Role:           string(c.Role),
 		ExpirationTime: timestamppb.New(c.Expiry),
 	}, nil
 }
