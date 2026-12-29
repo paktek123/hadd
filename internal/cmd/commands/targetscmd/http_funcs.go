@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/go-secure-stdlib/parseutil"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/internal/cmd/base"
+	"github.com/paktek123/hadd/internal/target/tlstrust"
 )
 
 func init() {
@@ -286,6 +287,11 @@ func extraHttpFlagsHandlingFuncImpl(c *HttpCommand, _ *base.FlagSets, opts *[]ta
 		}
 		if ca == "" {
 			c.UI.Error("The upstream-ca-certificate value is empty")
+			return false
+		}
+		// Refused before it is sent. The message never repeats the value.
+		if tlstrust.ContainsPrivateKey(ca) {
+			c.UI.Error("The upstream-ca-certificate value contains a private key. Pass a file with certificates only.")
 			return false
 		}
 		*opts = append(*opts, targets.WithHttpTargetCaCertificate(ca))

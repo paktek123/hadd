@@ -290,7 +290,9 @@ fork, which is independent of HashiCorp.
 * feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
 * Every change of an `ssh` target's host key policy writes an audit event with the actor, the target and SHA-256 fingerprints only (#446).
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
+* feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
+* security: a CA certificate value that contains a private key is refused by `-upstream-ca-certificate` and `-kube-ca-certificate` before it is sent, and the controller redacts it from the request in audit and observation events.
 
 ## 0.22.5 (2026/12/26)
 

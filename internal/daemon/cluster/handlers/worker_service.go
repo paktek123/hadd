@@ -896,6 +896,10 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		return nil, status.Errorf(codes.Internal, "Invalid session info in lookup session response")
 	}
 
+	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported()); err != nil {
+		return nil, err
+	}
+
 	route, err := connectionRouteFn(ctx, w, sessInfo, serversRepo, ws.downstreams)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "error getting route to egress worker: %v", err)

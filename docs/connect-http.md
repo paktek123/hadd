@@ -73,7 +73,7 @@ hadd connect http -target-id thttp_1234567890 -style browser
 | Flag | Meaning |
 |---|---|
 | `-scheme` | `https` (the default) or `http`. |
-| `-upstream-ca-certificate` | PEM CA bundle that verifies the application. Without one the worker's system roots are used. |
+| `-upstream-ca-certificate` | PEM CA bundle that verifies the application. Without one the worker's system roots are used. A value containing a private key is refused. |
 | `-upstream-tls-server-name` | Name the certificate is verified against, also sent as the `Host` header. |
 | `-default-port` | Port of the application: 443 for `https`, 80 for `http`, when not given. |
 
