@@ -9,14 +9,17 @@ import {
   TYPE_TARGET_RDP,
   TYPE_TARGET_SSH,
   TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
 } from 'api/models/target';
 import { service } from '@ember/service';
+import { action } from '@ember/object';
 
 const icons = {
   ssh: 'terminal-screen',
   tcp: 'network',
   rdp: 'monitor',
   kubernetes: 'kubernetes',
+  http: 'globe',
 };
 
 export default class FormTargetComponent extends Component {
@@ -33,6 +36,7 @@ export default class FormTargetComponent extends Component {
     if (this.isSSHEnabled) types.push(TYPE_TARGET_SSH);
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
     types.push(TYPE_TARGET_KUBERNETES);
+    types.push(TYPE_TARGET_HTTP);
 
     return types.map((type) => ({
       type,
@@ -74,5 +78,21 @@ export default class FormTargetComponent extends Component {
       model.isSSH &&
       hasHostKeyPolicy
     );
+  }
+
+  // =actions
+
+  /**
+   * Sets the scheme of an http target. TLS trust settings only apply to https,
+   * so they are cleared for http.
+   * @param {object} event
+   */
+  @action
+  changeScheme({ target: { value } }) {
+    this.args.model.scheme = value;
+    if (value === 'http') {
+      this.args.model.ca_certificate = null;
+      this.args.model.tls_server_name = null;
+    }
   }
 }

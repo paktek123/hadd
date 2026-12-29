@@ -13,10 +13,12 @@
   <nav.link @route='scopes.scope.targets.target.host-sources'>
     {{t 'resources.target.host-source.title_plural'}}
   </nav.link>
-  <nav.link @route='scopes.scope.targets.target.brokered-credential-sources'>
-    {{t 'resources.target.brokered-credential-source.title_plural'}}
-  </nav.link>
-  {{#if @model.isSSH}}
+  {{#unless @model.isHTTP}}
+    <nav.link @route='scopes.scope.targets.target.brokered-credential-sources'>
+      {{t 'resources.target.brokered-credential-source.title_plural'}}
+    </nav.link>
+  {{/unless}}
+  {{#if (or @model.isSSH @model.isHTTP)}}
     <nav.link
       @route='scopes.scope.targets.target.injected-application-credential-sources'
     >
