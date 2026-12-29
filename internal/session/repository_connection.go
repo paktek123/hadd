@@ -156,6 +156,11 @@ func (r *ConnectionRepository) AuthorizeConnection(ctx context.Context, sessionI
 				sql.Named("public_id", connectionId),
 				sql.Named("worker_id", workerId),
 			})
+			if errors.IsCheckConstraintError(err) {
+				// The database refuses a connection of a moderated session
+				// while no moderator is attached.
+				return errors.Wrap(ctx, status.Errorf(codes.PermissionDenied, "session %s needs an attached moderator", sessionId), op, errors.WithCode(errors.InvalidSessionState))
+			}
 			if err != nil {
 				return errors.Wrap(ctx, err, op, errors.WithMsg(fmt.Sprintf("unable to authorize connection %s", sessionId)))
 			}

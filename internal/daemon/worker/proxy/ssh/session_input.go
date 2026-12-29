@@ -73,6 +73,9 @@ func DecodeSessionInput(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any) 
 	if pb == nil {
 		return fail("missing ssh session input")
 	}
+	if pb.MessageIs(&services.SshRunbookSessionInput{}) {
+		return decodeRunbookSessionInput(ctx, df, pb)
+	}
 	in := &services.SshSessionInput{}
 	if !pb.MessageIs(in) {
 		return fail("ssh session input has the wrong type")

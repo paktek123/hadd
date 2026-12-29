@@ -16,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh/injectauth"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/masking"
+	"github.com/paktek123/hadd/internal/runbook/sessiongate"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -62,6 +63,10 @@ type SessionConfig struct {
 	// compiles the effective policy and fails closed (refuses the session)
 	// when the policy cannot be compiled or no audit emitter is installed.
 	Masking *MaskingInput
+	// Runbook, when non-nil, is set by the session input decoder when the
+	// session carries one approved runbook run. The session then runs that and
+	// nothing else (see runbook.go).
+	Runbook *sessiongate.Gate
 	// Analyzer, when non-nil, is set from the delivered rule sets when the
 	// statement analyzer applies to the session.
 	Analyzer *AnalyzerInput
@@ -317,7 +322,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 	if opts.analyzer != nil {
 		// Below the guardrails, so that a command they refuse is never sent to
 		// the model, and above recording.
-		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer}
+		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer, runbookEnv: cfg.Runbook != nil}
 	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.
@@ -327,6 +332,17 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 			return errors.New(ctx, errors.InvalidParameter, op, "guardrails unusable")
 		}
 		upstream = g
+	}
+	if cfg.Runbook != nil {
+		// Above everything else: the run it sends is recorded and checked like
+		// a command of the client, and nothing the client sends gets below it.
+		if g, ok := upstream.(*guardUpstream); ok {
+			g.runbookEnv = true
+		}
+		upstream = &runbookUpstream{
+			inner: upstream, gate: cfg.Runbook,
+			sessionId: cfg.Authorization.SessionId, expiry: cfg.Authorization.Expiry,
+		}
 	}
 	serveOpts := []Option{WithPolicy(pol)}
 	if opts.observers != nil {

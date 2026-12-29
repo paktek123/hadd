@@ -24,6 +24,7 @@ func pack(t *testing.T, m proto.Message) *anypb.Any {
 
 func TestHandlerName(t *testing.T) {
 	ssh := pack(t, &services.SshSessionInput{})
+	book := pack(t, &services.SshRunbookSessionInput{})
 	kube := pack(t, &services.KubernetesSessionInput{})
 	web := pack(t, &services.HttpSessionInput{})
 	other := pack(t, &emptypb.Empty{})
@@ -51,6 +52,8 @@ func TestHandlerName(t *testing.T) {
 	}{
 		{"no input tcp", nil, "tcp://h:1", nil, "", ErrNoInput},
 		{"ssh input", ssh, "ssh://h:22", nil, proxy.SshHandlerName, nil},
+		{"runbook input", book, "ssh://h:22", nil, proxy.SshHandlerName, nil},
+		{"runbook input tcp endpoint", book, "tcp://h:22", nil, "", ErrMismatch},
 		{"ssh input with rules", ssh, "ssh://h:22", rules, proxy.SshHandlerName, nil},
 		{"kubernetes input", kube, "kubernetes://h:6443", nil, proxy.KubernetesHandlerName, nil},
 		{"http input", web, "http://h:443", nil, proxy.HttpHandlerName, nil},
@@ -81,6 +84,8 @@ func TestHandlerName(t *testing.T) {
 		{"http input with masking rules", web, "http://h:443", maskRules, proxy.HttpHandlerName, nil},
 		{"http input with guardrail rules", web, "http://h:443", guardRules, "", ErrUnenforced},
 		{"http input with an empty rule message", web, "http://h:443", rules, "", ErrUnenforced},
+		{"database input with masking rules", pg, "postgres://h:5432", maskRules, proxy.PostgresHandlerName, nil},
+		{"database input with guardrail rules", pg, "postgres://h:5432", guardRules, "", ErrUnenforced},
 		{"rules with tcp", plain, "tcp://h:1", rules, "", ErrUnenforced},
 		{"rules with kubernetes", kube, "kubernetes://h:6443", rules, "", ErrUnenforced},
 		{"plain relay tcp", plain, "tcp://h:1", nil, proxy.TcpHandlerName, nil},

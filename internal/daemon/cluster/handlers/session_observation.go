@@ -28,7 +28,7 @@ func (ws *workerServiceServer) ConfirmObservation(ctx context.Context, req *pbs.
 	if ws.observing == nil {
 		return nil, status.Error(codes.PermissionDenied, "observation refused")
 	}
-	c, err := ws.observing.Confirm(ctx, req.GetObservationToken(), req.GetWorkerId())
+	c, err := ws.observing.Confirm(ctx, req.GetObservationToken(), req.GetWorkerId(), req.GetAttached())
 	switch {
 	case errors.Is(err, observation.ErrRefused):
 		return nil, status.Error(codes.PermissionDenied, "observation refused")
@@ -37,9 +37,10 @@ func (ws *workerServiceServer) ConfirmObservation(ctx context.Context, req *pbs.
 		return nil, status.Error(codes.Internal, "error confirming the observer")
 	}
 	return &pbs.ConfirmObservationResponse{
-		SessionId:      c.SessionId,
-		UserId:         c.UserId,
-		Role:           string(c.Role),
-		ExpirationTime: timestamppb.New(c.Expiry),
+		SessionId:          c.SessionId,
+		UserId:             c.UserId,
+		Role:               string(c.Role),
+		ModerationRequired: c.ModerationRequired,
+		ExpirationTime:     timestamppb.New(c.Expiry),
 	}, nil
 }

@@ -216,10 +216,11 @@ What is built. Rules come from the `masking_rules` stanza of the controller
 configuration ([masking and guardrails](../masking-and-guardrails.md)). The
 controller delivers the sets a target requires to the worker, which verifies
 them. The `ssh` handler applies masking to sessions with an injected credential,
-and the `http` handler to response bodies (#1251). Every other handler refuses a
+the `http` handler to response bodies (#1251), and the `postgres` and `mysql`
+handlers to text results (#1260; binary results, `COPY ... TO STDOUT` and
+function calls are refused, by owner decision). Every other handler refuses a
 session with a rule set.
 
-Not built: stored rules with an API (needs the separate security review of the
-schema and grant names), masking of `postgres` and `mysql` results, scope, role
-and principal selectors, and a masking flag and rule-set hash on recording
-records.
+Not built: stored rules with an API (#1261), scope, role and principal
+selectors, and a masking flag and rule-set hash on recording records. Partial and
+hash replacements are not built, by owner decision (#1262).

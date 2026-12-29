@@ -155,7 +155,7 @@ func TestObserverListener(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, res.StatusCode)
 
 	until := time.Now().Add(time.Hour)
-	w1.SetObserveConfirmer(func(_ context.Context, presented string) (observe.Authorization, error) {
+	w1.SetObserveConfirmer(func(_ context.Context, presented string, _ bool) (observe.Authorization, error) {
 		switch presented {
 		case token:
 			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Role: observation.Observer, Expiry: until}, nil

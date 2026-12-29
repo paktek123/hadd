@@ -120,7 +120,7 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 			return err
 		}
 		mask = m
-		defer func() { _ = m.flush() }()
+		defer func() { _ = m.Flush() }()
 	}
 
 	l := &oneConn{done: make(chan struct{})}
@@ -190,7 +190,7 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 					// The record is written also when the session is ending.
 					err = p.cfg.Audit(context.WithoutCancel(ctx), rec)
 				}
-				if err != nil || (mask != nil && mask.failed.Load()) {
+				if err != nil || (mask != nil && mask.Failed()) {
 					failed.Store(true)
 					cancel()
 				}

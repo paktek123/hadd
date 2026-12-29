@@ -34,7 +34,7 @@ func TestVerifyUnknownAndUnmappedWorkers(t *testing.T) {
 	// Set up resources
 	var w1KeyId, w2KeyId string
 	w1 := server.TestPkiWorker(t, conn, wrapper, server.WithTestPkiWorkerAuthorizedKeyId(&w1KeyId))
-	_ = server.TestPkiWorker(t, conn, wrapper, server.WithTestPkiWorkerAuthorizedKeyId(&w2KeyId))
+	w2 := server.TestPkiWorker(t, conn, wrapper, server.WithTestPkiWorkerAuthorizedKeyId(&w2KeyId))
 	w3 := server.TestKmsWorker(t, conn, wrapper)
 
 	t.Run("With 1 PKI, 1 KMS and 1 unmapped worker", func(t *testing.T) {
@@ -43,6 +43,7 @@ func TestVerifyUnknownAndUnmappedWorkers(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, cmp.Diff(authzWorkers.WorkerPublicIds, []string{w1.PublicId, w3.PublicId}))
 		require.Empty(t, cmp.Diff(authzWorkers.UnmappedWorkerKeyIds, []string{w2KeyId}))
+		require.Equal(t, map[string]string{w2KeyId: w2.PublicId}, authzWorkers.WorkerIdsByKeyId)
 	})
 
 	t.Run("missing repository", func(t *testing.T) {
