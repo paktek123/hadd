@@ -97,7 +97,13 @@ func TestAuthenticate_Saml(t *testing.T) {
 
 	// The browser. The public address stands for the test listener.
 	browser := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	do := func(method, target, origin string, cookie *http.Cookie, form url.Values) (*http.Response, string) {
+	type answer struct {
+		status  int
+		header  http.Header
+		cookies []*http.Cookie
+		body    string
+	}
+	do := func(method, target, origin string, cookie *http.Cookie, form url.Values) answer {
 		req, err := http.NewRequestWithContext(ctx, method, strings.Replace(target, public, tc.ApiAddrs()[0], 1), strings.NewReader(form.Encode()))
 		require.NoError(t, err)
 		if form != nil {
@@ -114,14 +120,14 @@ func TestAuthenticate_Saml(t *testing.T) {
 		defer resp.Body.Close()
 		body, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)
-		return resp, string(body)
+		return answer{status: resp.StatusCode, header: resp.Header, cookies: resp.Cookies(), body: string(body)}
 	}
 
-	resp, body := do(http.MethodGet, authURL, "", nil, nil)
-	require.Equal(t, http.StatusFound, resp.StatusCode, body)
-	require.Len(t, resp.Cookies(), 1)
-	cookie := resp.Cookies()[0]
-	location, err := url.Parse(resp.Header.Get("Location"))
+	begun := do(http.MethodGet, authURL, "", nil, nil)
+	require.Equal(t, http.StatusFound, begun.status, begun.body)
+	require.Len(t, begun.cookies, 1)
+	cookie := begun.cookies[0]
+	location, err := url.Parse(begun.header.Get("Location"))
 	require.NoError(t, err)
 	packed, err := base64.StdEncoding.DecodeString(location.Query().Get("SAMLRequest"))
 	require.NoError(t, err)
@@ -147,16 +153,16 @@ func TestAuthenticate_Saml(t *testing.T) {
 	encoded := base64.StdEncoding.EncodeToString(raw)
 
 	// The identity provider posts from its own origin.
-	resp, body = do(http.MethodPost, acs, issuer, cookie, url.Values{"SAMLResponse": {encoded}})
-	require.Equal(t, http.StatusOK, resp.StatusCode, body)
-	assert.Equal(t, "same-origin", resp.Header.Get("Referrer-Policy"))
-	assert.Equal(t, "DENY", resp.Header.Get("X-Frame-Options"))
-	assert.Contains(t, resp.Header.Get("Content-Type"), "text/html")
-	assert.Contains(t, body, started.Attributes["code"].(string))
-	confirm := regexp.MustCompile(`name="confirm" value="([^"]+)"`).FindStringSubmatch(body)[1]
+	page := do(http.MethodPost, acs, issuer, cookie, url.Values{"SAMLResponse": {encoded}})
+	require.Equal(t, http.StatusOK, page.status, page.body)
+	assert.Equal(t, "same-origin", page.header.Get("Referrer-Policy"))
+	assert.Equal(t, "DENY", page.header.Get("X-Frame-Options"))
+	assert.Contains(t, page.header.Get("Content-Type"), "text/html")
+	assert.Contains(t, page.body, started.Attributes["code"].(string))
+	confirm := regexp.MustCompile(`name="confirm" value="([^"]+)"`).FindStringSubmatch(page.body)[1]
 
-	resp, body = do(http.MethodPost, base+":authenticate:confirm", public, cookie, url.Values{"confirm": {confirm}})
-	require.Equal(t, http.StatusOK, resp.StatusCode, body)
+	confirmed := do(http.MethodPost, base+":authenticate:confirm", public, cookie, url.Values{"confirm": {confirm}})
+	require.Equal(t, http.StatusOK, confirmed.status, confirmed.body)
 
 	result, err := methods.Authenticate(ctx, id, "token", map[string]any{"token_id": pollToken})
 	require.NoError(t, err)

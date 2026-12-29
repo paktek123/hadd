@@ -3,7 +3,7 @@
 
 // Package samllogin runs the two steps of an SP initiated SAML login: it makes
 // the request sent to the identity provider and accepts its answer. It issues
-// no token and no endpoint calls it: SAML login is not available.
+// no token; samlhttp does that once the user has confirmed.
 package samllogin
 
 import (
