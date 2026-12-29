@@ -31,7 +31,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Kubernetes targets | [docs/kubernetes-targets.md](docs/kubernetes-targets.md) |
   | HTTP targets: credential injection and per-request audit for web applications | [docs/connect-http.md](docs/connect-http.md) |
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
-  | Runbooks (a catalogue of pinned scripts; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
+  | Runbooks (a catalogue of pinned scripts, verified against allow-listed Git repositories; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
   | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
@@ -47,14 +47,14 @@ Documentation: <https://paktek123.github.io/hadd/>
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It creates `ssh` targets with their host key policy, adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It creates `rdp` targets and `ssh` targets with their host key policy, adds screens for `kubernetes` and `http` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- SSH session recording (storage buckets can be managed through the API, but nothing records into them yet)
+- SSH session recording ([storage buckets](docs/storage-buckets.md) can be managed, but nothing records into them yet)
 - RDP credential injection and session recording
 - Database (PostgreSQL, MySQL) target types
 - Approval of commands the AI analyzer flags, and masking, guardrail or analyzer rules managed through the API

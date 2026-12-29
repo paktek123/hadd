@@ -18,6 +18,7 @@ export default class RunbookModel extends BaseModel {
   @attr('string') interpreter;
   @attr('string') commit_sha;
   @attr('string') script_path;
+  @attr('string') repository;
   @attr() parameters;
   @attr() selector;
   @attr('number') version;

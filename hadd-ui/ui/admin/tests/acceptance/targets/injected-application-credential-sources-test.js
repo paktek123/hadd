@@ -8,7 +8,7 @@ import { visit, click, currentURL } from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setupSqlite } from 'api/test-support/helpers/sqlite';
 import { Response } from 'miragejs';
-import { TYPE_TARGET_SSH, TYPE_TARGET_RDP } from 'api/models/target';
+import { TYPE_TARGET_SSH } from 'api/models/target';
 import * as commonSelectors from 'admin/tests/helpers/selectors';
 import * as selectors from './selectors';
 import {
@@ -33,14 +33,9 @@ module(
 
     let getCredentialLibraryCount;
     let getCredentialCount;
-    let getCredentialForRDPCount;
-    let getCredentialLibraryForRDPCount;
     let credentialSourceCount;
     let filteredCredentialLibraries;
     let filteredCredentials;
-    let filteredCredentialLibrariesForRDP;
-    let filteredCredentialsForRDP;
-    let credentialSourceForRDPCount;
 
     const instances = {
       scopes: {
@@ -60,13 +55,10 @@ module(
       projectScope: null,
       targets: null,
       sshTarget: null,
-      rdpTarget: null,
       credentialLibraries: null,
       credentialLibrary: null,
       addInjectedApplicationCredentialSourcesForSSHTarget: null,
-      addInjectedApplicationCredentialSourcesForRDPTarget: null,
       injectedApplicationCredentialSourcesForSSHTarget: null,
-      injectedApplicationCredentialSourcesForRDPTarget: null,
     };
 
     /**
@@ -138,25 +130,6 @@ module(
         },
       );
 
-      // credentials for RDP
-      filteredCredentialLibrariesForRDP = selectItems(
-        this.server.schema.credentialLibraries,
-        (cred) =>
-          [
-            TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
-            TYPE_CREDENTIAL_USERNAME_PASSWORD,
-          ].includes(cred.credential_type) ||
-          cred.type === TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
-      );
-      filteredCredentialsForRDP = selectItems(
-        this.server.schema.credentials,
-        (cred) =>
-          [
-            TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
-            TYPE_CREDENTIAL_USERNAME_PASSWORD,
-          ].includes(cred.type),
-      );
-
       instances.sshTarget = this.server.create('target', {
         scope: instances.scopes.project,
         type: TYPE_TARGET_SSH,
@@ -166,28 +139,16 @@ module(
         ],
       });
 
-      instances.rdpTarget = this.server.create('target', {
-        scope: instances.scopes.project,
-        type: TYPE_TARGET_RDP,
-        injectedApplicationCredentialSourceIds: [
-          ...filteredCredentialsForRDP,
-          ...filteredCredentialLibrariesForRDP,
-        ],
-      });
-
       // Generate route URLs for resources
       urls.globalScope = `/scopes/global/scopes`;
       urls.orgScope = `/scopes/${instances.scopes.org.id}/scopes`;
       urls.projectScope = `/scopes/${instances.scopes.project.id}`;
       urls.targets = `${urls.projectScope}/targets`;
       urls.sshTarget = `${urls.targets}/${instances.sshTarget.id}`;
-      urls.rdpTarget = `${urls.targets}/${instances.rdpTarget.id}`;
       urls.injectedApplicationCredentialSourcesForSSHTarget = `${urls.sshTarget}/injected-application-credential-sources`;
-      urls.injectedApplicationCredentialSourcesForRDPTarget = `${urls.rdpTarget}/injected-application-credential-sources`;
       urls.credentialLibrary = `${urls.projectScope}/credential-stores/${instances.credentialLibrary.credentialStoreId}/credential-libraries/${instances.credentialLibrary.id}`;
       urls.credential = `${urls.projectScope}/credential-stores/${instances.credential.credentialStoreId}/credentials/${instances.credential.id}`;
       urls.addInjectedApplicationCredentialSourcesForSSHTarget = `${urls.sshTarget}/add-injected-application-credential-sources`;
-      urls.addInjectedApplicationCredentialSourcesForRDPTarget = `${urls.rdpTarget}/add-injected-application-credential-sources`;
 
       // SSH specific credential sources
       getCredentialLibraryCount = () =>
@@ -209,29 +170,8 @@ module(
             ].includes(cred.type),
         ).models.length;
 
-      // RDP specific credential sources
-      getCredentialForRDPCount = () =>
-        this.server.schema.credentials.where((cred) =>
-          [
-            TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
-            TYPE_CREDENTIAL_USERNAME_PASSWORD,
-          ].includes(cred.type),
-        ).models.length;
-      getCredentialLibraryForRDPCount = () =>
-        this.server.schema.credentialLibraries.where(
-          (cred) =>
-            [
-              TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
-              TYPE_CREDENTIAL_USERNAME_PASSWORD,
-            ].includes(cred.credential_type) ||
-            cred.type === TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
-        ).models.length;
-
       credentialSourceCount =
         getCredentialLibraryCount() + getCredentialCount();
-
-      credentialSourceForRDPCount =
-        getCredentialLibraryForRDPCount() + getCredentialForRDPCount();
     });
 
     test.each(
@@ -241,11 +181,6 @@ module(
           targetName: 'sshTarget',
           route: 'injectedApplicationCredentialSourcesForSSHTarget',
           expectedCount: () => credentialSourceCount,
-        },
-        'for RDP target': {
-          targetName: 'rdpTarget',
-          route: 'injectedApplicationCredentialSourcesForRDPTarget',
-          expectedCount: () => credentialSourceForRDPCount,
         },
       },
       async function (assert, input) {
@@ -469,109 +404,11 @@ module(
     );
 
     test.each(
-      'can select credential sources for RDP target',
-      {
-        'save username and password credential': {
-          credentialSources: [TYPE_CREDENTIAL_USERNAME_PASSWORD],
-          action: commonSelectors.SAVE_BTN,
-          expectedCount: 1,
-        },
-        'save username, password & domain credential': {
-          credentialSources: [TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN],
-          action: commonSelectors.SAVE_BTN,
-          expectedCount: 1,
-        },
-        'save credentials and credential-libraries': {
-          credentialSources: [
-            TYPE_CREDENTIAL_USERNAME_PASSWORD,
-            TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
-            TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
-          ],
-          action: commonSelectors.SAVE_BTN,
-          expectedCount: 3,
-        },
-
-        'cancel vault generic credential-library': {
-          credentialSources: [TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC],
-          action: commonSelectors.CANCEL_BTN,
-          expectedCount: 0,
-        },
-        'cancel username and password credential': {
-          credentialSources: [TYPE_CREDENTIAL_USERNAME_PASSWORD],
-          action: commonSelectors.CANCEL_BTN,
-          expectedCount: 0,
-        },
-        'cancel vault ldap credential': {
-          credentialSources: [TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP],
-          action: commonSelectors.CANCEL_BTN,
-          expectedCount: 0,
-        },
-        'cancel username, password & domain credential': {
-          credentialSources: [TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN],
-          action: commonSelectors.CANCEL_BTN,
-          expectedCount: 0,
-        },
-        'cancel credentials and credential-libraries': {
-          credentialSources: [
-            TYPE_CREDENTIAL_USERNAME_PASSWORD,
-            TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
-            TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
-          ],
-          action: commonSelectors.CANCEL_BTN,
-          expectedCount: 0,
-        },
-      },
-      async function (assert, input) {
-        setRunOptions({
-          rules: {
-            'color-contrast': {
-              // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
-              enabled: false,
-            },
-          },
-        });
-        instances.rdpTarget.update({
-          injectedApplicationCredentialSourceIds: [],
-        });
-        await visit(urls.injectedApplicationCredentialSourcesForRDPTarget);
-
-        assert.dom(commonSelectors.TABLE_ROWS).isVisible({ count: 0 });
-
-        await click(selectors.MANAGE_DROPDOWN);
-        await click(selectors.MANGE_DROPDOWN_ADD_INJECTED_CREDENTIALS);
-
-        assert.strictEqual(
-          currentURL(),
-          urls.addInjectedApplicationCredentialSourcesForRDPTarget,
-        );
-        assert
-          .dom(commonSelectors.TABLE_ROWS)
-          .isVisible({ count: credentialSourceForRDPCount });
-        for (const type of input.credentialSources) {
-          await click(selectors.TABLE_CREDENTIAL_SOURCE_CHECKBOX(type));
-        }
-        await click(input.action);
-
-        assert.strictEqual(
-          currentURL(),
-          urls.injectedApplicationCredentialSourcesForRDPTarget,
-        );
-        assert
-          .dom(commonSelectors.TABLE_ROWS)
-          .isVisible({ count: input.expectedCount });
-      },
-    );
-
-    test.each(
       'cannot add credential sources without proper authorization',
       {
         'for SSH target': {
           targetName: 'sshTarget',
           route: 'injectedApplicationCredentialSourcesForSSHTarget',
-        },
-        'for RDP target': {
-          targetName: 'rdpTarget',
-          route: 'injectedApplicationCredentialSourcesForRDPTarget',
         },
       },
       async function (assert, input) {
@@ -687,10 +524,6 @@ module(
         'for SSH target': {
           targetName: 'sshTarget',
           route: 'injectedApplicationCredentialSourcesForSSHTarget',
-        },
-        'for RDP target': {
-          targetName: 'rdpTarget',
-          route: 'injectedApplicationCredentialSourcesForRDPTarget',
         },
       },
       async function (assert, input) {

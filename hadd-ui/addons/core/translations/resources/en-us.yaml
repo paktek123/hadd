@@ -885,11 +885,13 @@ target:
     ssh: SSH
     rdp: RDP
     kubernetes: Kubernetes
+    http: HTTP
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
     kubernetes: Kubernetes API server access with hadd connect kube.
+    http: A web application, reached with hadd connect http.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -907,9 +909,16 @@ target:
     ca_certificate:
       label: CA Certificate
       help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+      http-help: PEM encoded CA certificates that verify the application. Without one the worker's system roots are used. Never paste a private key.
     tls_server_name:
       label: TLS Server Name
       help: The DNS name the API server certificate is verified against. Required before anyone can connect.
+      http-help: Name the application certificate is verified against, also sent as the Host header.
+    scheme:
+      label: Scheme
+      help: How the worker reaches the application. No credential is sent over http.
+      https: https
+      http: http
     host_key_policy_keys:
       label: Pinned host keys
       help: Public host keys of the SSH server, one per line in authorized_keys format. A policy (keys or CAs) is required before a credential can be injected, and a target with a policy but no injected credential refuses sessions.
@@ -1259,6 +1268,9 @@ runbook:
     script_path:
       label: Script path
       help: The path of the script in the repository. It is run with sh.
+    repository:
+      label: Repository
+      help: The name of a repository set up in the controller configuration. The script is then fetched and checked when you save.
     verification:
       label: Script hash
     selector:

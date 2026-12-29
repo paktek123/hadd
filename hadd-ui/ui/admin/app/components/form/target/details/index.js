@@ -9,14 +9,17 @@ import {
   TYPE_TARGET_RDP,
   TYPE_TARGET_SSH,
   TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
 } from 'api/models/target';
 import { service } from '@ember/service';
+import { action } from '@ember/object';
 
 const icons = {
   ssh: 'terminal-screen',
   tcp: 'network',
   rdp: 'monitor',
   kubernetes: 'kubernetes',
+  http: 'globe',
 };
 
 export default class FormTargetComponent extends Component {
@@ -33,6 +36,7 @@ export default class FormTargetComponent extends Component {
     if (this.isSSHEnabled) types.push(TYPE_TARGET_SSH);
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
     types.push(TYPE_TARGET_KUBERNETES);
+    types.push(TYPE_TARGET_HTTP);
 
     return types.map((type) => ({
       type,
@@ -58,9 +62,9 @@ export default class FormTargetComponent extends Component {
   }
 
   /**
-   * Checks if the injected application credential alert should be shown. RDP
-   * targets need injected credentials. SSH targets need them only once they
-   * have a host key policy: without one they connect without injection.
+   * Checks if the injected application credential alert should be shown. SSH
+   * targets need injected credentials only once they have a host key policy:
+   * without one they connect without injection.
    * @type {boolean}
    */
   get showInjectedApplicationCredentialAlert() {
@@ -71,7 +75,24 @@ export default class FormTargetComponent extends Component {
     return (
       !model.isNew &&
       model.injected_application_credential_source_ids.length === 0 &&
-      (model.isRDP || (model.isSSH && hasHostKeyPolicy))
+      model.isSSH &&
+      hasHostKeyPolicy
     );
+  }
+
+  // =actions
+
+  /**
+   * Sets the scheme of an http target. TLS trust settings only apply to https,
+   * so they are cleared for http.
+   * @param {object} event
+   */
+  @action
+  changeScheme({ target: { value } }) {
+    this.args.model.scheme = value;
+    if (value === 'http') {
+      this.args.model.ca_certificate = null;
+      this.args.model.tls_server_name = null;
+    }
   }
 }

@@ -68,9 +68,13 @@ type RunbookDefinition struct {
 	UpdateTime *timestamp.Timestamp `protobuf:"bytes,12,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty" gorm:"default:current_timestamp"`
 	// version allows optimistic locking of the resource.
 	// @inject_tag: `gorm:"default:null"`
-	Version       uint32 `protobuf:"varint,13,opt,name=version,proto3" json:"version,omitempty" gorm:"default:null"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Version uint32 `protobuf:"varint,13,opt,name=version,proto3" json:"version,omitempty" gorm:"default:null"`
+	// source_repository is the operator's identifier of the repository the script
+	// was verified from, or empty (stored as null).
+	// @inject_tag: `gorm:"default:null"`
+	SourceRepository string `protobuf:"bytes,14,opt,name=source_repository,json=sourceRepository,proto3" json:"source_repository,omitempty" gorm:"default:null"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *RunbookDefinition) Reset() {
@@ -194,11 +198,18 @@ func (x *RunbookDefinition) GetVersion() uint32 {
 	return 0
 }
 
+func (x *RunbookDefinition) GetSourceRepository() string {
+	if x != nil {
+		return x.SourceRepository
+	}
+	return ""
+}
+
 var File_controller_storage_runbook_store_v1_runbook_definition_proto protoreflect.FileDescriptor
 
 const file_controller_storage_runbook_store_v1_runbook_definition_proto_rawDesc = "" +
 	"\n" +
-	"<controller/storage/runbook/store/v1/runbook_definition.proto\x12#controller.storage.runbook.store.v1\x1a/controller/storage/timestamp/v1/timestamp.proto\"\x92\x04\n" +
+	"<controller/storage/runbook/store/v1/runbook_definition.proto\x12#controller.storage.runbook.store.v1\x1a/controller/storage/timestamp/v1/timestamp.proto\"\xbf\x04\n" +
 	"\x11RunbookDefinition\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x19\n" +
 	"\bscope_id\x18\x02 \x01(\tR\ascopeId\x12\x12\n" +
@@ -218,7 +229,8 @@ const file_controller_storage_runbook_store_v1_runbook_definition_proto_rawDesc 
 	"createTime\x12K\n" +
 	"\vupdate_time\x18\f \x01(\v2*.controller.storage.timestamp.v1.TimestampR\n" +
 	"updateTime\x12\x18\n" +
-	"\aversion\x18\r \x01(\rR\aversionB8Z6github.com/paktek123/hadd/internal/runbook/store;storeb\x06proto3"
+	"\aversion\x18\r \x01(\rR\aversion\x12+\n" +
+	"\x11source_repository\x18\x0e \x01(\tR\x10sourceRepositoryB8Z6github.com/paktek123/hadd/internal/runbook/store;storeb\x06proto3"
 
 var (
 	file_controller_storage_runbook_store_v1_runbook_definition_proto_rawDescOnce sync.Once

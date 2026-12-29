@@ -263,7 +263,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	}
 	if _, ok := currentServices[services.RunbookService_ServiceDesc.ServiceName]; !ok {
 		// Get/list/delete only; unregistered when the service cannot be built.
-		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms); rs != nil {
+		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories); rs != nil {
 			services.RegisterRunbookServiceServer(s, rs)
 		}
 	}

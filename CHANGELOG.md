@@ -48,11 +48,23 @@ fork, which is independent of HashiCorp.
   watch a session yet: the worker serves no observer endpoint.
 * Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet.
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
+* test: the check of what anonymous users can be granted covers the SCIM token
+  actions.
 * Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
   its own TLS protocol name and no client certificate. It stays off until the
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
   Part of #72.
+* Runbooks: a definition can name a `runbook_repository` from the controller
+  configuration (`-repository`, or the field in the web UI). The controller then
+  fetches the pinned script, checks it and records its SHA-256. Running runbooks
+  is still not supported.
+* Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* ui: `rdp` targets can be created in the web UI. Injected application
+  credentials are not offered on them, because the server refuses them
+  ([#1216](https://github.com/paktek123/hadd/issues/1216)).
+* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
 * Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
   `observe` grant action a token for the worker that serves the session, and
   workers confirm it with the controller every 15 seconds. The watched user sees
