@@ -148,6 +148,7 @@ fork, which is independent of HashiCorp.
   connection takes text results only: binary results, prepared statements on
   `mysql`, `COPY ... TO STDOUT` and function calls are refused
   ([#1260](https://github.com/paktek123/hadd/issues/1260)).
+* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
 * **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
 
 ## 0.23.0 (2026/12/29)

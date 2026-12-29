@@ -57,7 +57,10 @@ Set the same list on every controller, and restart it to apply a change.
 - A listed store can redirect a request to another address (HTTP 307 or 308).
 - A bucket whose address is not listed can still be moved to a listed one, or
   deleted.
-- The list covers the controller only, not what workers connect to.
+- Workers follow the same list: the controller does not give a worker the key
+  of a bucket whose `endpoint_url` is not listed, so a recorded session on it is
+  refused. The controller logs why. A worker then connects to the store itself,
+  so the notes on host names and redirects apply to it too.
 
 ## Create a bucket
 
