@@ -42,7 +42,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
-  | Data masking and command guardrails for `ssh` sessions with injected credentials, set in the controller configuration; deny rules can also be stored through the API and `hadd guardrail-rules` | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
+  | Data masking for `ssh` sessions with injected credentials and `http` sessions, and command guardrails for the former, set in the controller configuration; deny rules can also be stored through the API and `hadd guardrail-rules` | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |

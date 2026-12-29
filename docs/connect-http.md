@@ -94,6 +94,7 @@ What works and what does not:
 
 - A username with a password is injected as Basic authentication, and a token
   as Bearer (see below). A session with any other kind of credential is refused.
+- A target takes one injected credential source. Adding a second is refused.
 - No credential is sent over `http`. A session of an `http` application with a
   credential source is refused.
 - Audit events must be enabled. Without them sessions are refused.
@@ -162,3 +163,9 @@ Know these limits before you rely on it:
 - Other users of your machine can reach the listener while the session is open.
 
 The design is in [the RFC](rfc/http-target.md).
+
+## Masking
+
+The controller configuration can require that the worker masks sensitive text in
+the responses of an `http` target. See
+[masking on http targets](masking-and-guardrails.md#masking-on-http-targets).

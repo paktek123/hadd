@@ -105,6 +105,11 @@ fork, which is independent of HashiCorp.
   need a recorded session, so neither works in a deployment until ssh targets
   accept recording. Targets can not require a moderator yet. New database
   migration ([#73](https://github.com/paktek123/hadd/issues/73)).
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
 * ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
 
 ## 0.23.0 (2026/12/29)
