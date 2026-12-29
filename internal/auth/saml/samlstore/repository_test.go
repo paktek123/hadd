@@ -39,22 +39,22 @@ func TestRepository(t *testing.T) {
 	const api = "https://hadd.example.com"
 
 	for name, bad := range map[string]func() (string, error){
-		"no scope": func() (string, error) { return r.CreateAuthMethod(ctx, "", "a", api, idp) },
-		"http api": func() (string, error) { return r.CreateAuthMethod(ctx, org.PublicId, "a", "http://x", idp) },
+		"no scope": func() (string, error) { return r.CreateAuthMethod(ctx, "", "a", "", api, idp) },
+		"http api": func() (string, error) { return r.CreateAuthMethod(ctx, org.PublicId, "a", "", "http://x", idp) },
 		"no certs": func() (string, error) {
-			return r.CreateAuthMethod(ctx, org.PublicId, "a", api, metadata.IdP{EntityId: "i", SSOURL: api})
+			return r.CreateAuthMethod(ctx, org.PublicId, "a", "", api, metadata.IdP{EntityId: "i", SSOURL: api})
 		},
 		"no entity id": func() (string, error) {
-			return r.CreateAuthMethod(ctx, org.PublicId, "a", api, metadata.IdP{SSOURL: api, Certificates: idp.Certificates})
+			return r.CreateAuthMethod(ctx, org.PublicId, "a", "", api, metadata.IdP{SSOURL: api, Certificates: idp.Certificates})
 		},
 	} {
 		_, err := bad()
 		assert.Error(t, err, name)
 	}
 
-	id, err := r.CreateAuthMethod(ctx, org.PublicId, "corp", api, idp)
+	id, err := r.CreateAuthMethod(ctx, org.PublicId, "corp", "", api, idp)
 	require.NoError(t, err)
-	_, err = r.CreateAuthMethod(ctx, org.PublicId, "corp", api, idp)
+	_, err = r.CreateAuthMethod(ctx, org.PublicId, "corp", "", api, idp)
 	assert.ErrorIs(t, err, ErrNotUnique)
 	m, err := r.LookupAuthMethod(ctx, id)
 	require.NoError(t, err)
