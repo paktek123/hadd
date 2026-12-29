@@ -99,6 +99,12 @@ fork, which is independent of HashiCorp.
 * fix: SCIM requests with an active token have their own rate limit, so
   requests without one cannot use it up and hold back provisioning or
   deactivation. Closes #1238.
+* Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
+  with the `moderate` grant action watch a live session as its moderator, and
+  such a user can cancel it without the `cancel` action, never their own. Both
+  need a recorded session, so neither works in a deployment until ssh targets
+  accept recording. Targets can not require a moderator yet. New database
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
 * deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
 
 ## 0.23.0 (2026/12/29)
