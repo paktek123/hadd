@@ -17,6 +17,11 @@ fork, which is independent of HashiCorp.
 * cli: `-vault-client-certificate-key` on vault credential stores now sends the
   key. Before, it sent the value of `-vault-client-certificate` in its place.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
+* scim: identity providers can now be set up. `hadd auth-methods
+  create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
+  tokens of an OIDC or LDAP auth method. The grant must name the action;
+  `actions=*` does not include them. SCIM requests are limited per client
+  address and in total. See `docs/scim.md`.
 
 ## 0.23.0 (2026/12/29)
 

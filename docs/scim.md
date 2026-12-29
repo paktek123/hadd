@@ -1,0 +1,130 @@
+# SCIM provisioning
+
+An identity provider can create, update and deactivate hadd users and groups
+with SCIM 2.0. Each OIDC or LDAP auth method can be provisioned by one identity
+provider. SAML and password auth methods cannot.
+
+This has been tested with requests like the ones identity providers send. It
+has not been tried against Okta or Microsoft Entra ID themselves, so check the
+result with a test user before you rely on it.
+
+## Turn it on
+
+Set the https address at which the identity provider reaches the API listener,
+with no path, and restart the controller:
+
+```hcl
+controller {
+  scim_public_url = "https://hadd.example.com"
+}
+```
+
+Without it no SCIM request is served and no token can be created.
+
+## Allow someone to manage tokens
+
+A SCIM token can create users and accounts, so `actions=*` does not include the
+token actions. A grant must name them:
+
+```bash
+hadd roles add-grants -id r_1234567890 \
+  -grant 'ids=amoidc_1234567890;actions=create-scim-token,list-scim-tokens,revoke-scim-token'
+```
+
+The role's grant scopes must include the scope of the auth method.
+
+## Tokens
+
+```bash
+hadd auth-methods create-scim-token -id amoidc_1234567890
+hadd auth-methods list-scim-tokens -id amoidc_1234567890
+hadd auth-methods revoke-scim-token -id amoidc_1234567890 -token-id scimtok_1234567890
+```
+
+`create-scim-token` prints the token and the base URL. The token is shown once
+and only its digest is stored. It works for 90 days unless you pass
+`-lifetime`, at most `8760h` (365 days). To rotate, create a second token, give
+it to the identity provider, then revoke the first. A revoked token stops
+working at once.
+
+There is no command that removes a provisioning source. Revoke its tokens to
+stop provisioning. Deleting the auth method removes the source.
+
+## Match SCIM users to the accounts people sign in with
+
+hadd creates an account for each provisioned user from `userName`. Get this
+wrong and a sign-in uses a different account, so **deactivating the SCIM user
+does not stop that person**.
+
+- **LDAP:** `userName` must be the login name. hadd stores it in lower case.
+- **OIDC:** `userName` must be the value of the `sub` claim the identity
+  provider sends at sign-in, or of the claim you map to it.
+
+The hadd user is named after `userName`. It cannot be changed later, and a name
+another user of the scope already has is refused.
+
+After you provision a test user, sign in as that person and check that the auth
+token belongs to the provisioned user and no second account appeared.
+
+## What to send
+
+| SCIM attribute | hadd |
+| --- | --- |
+| `userName` | the account's login name or subject, and the user's name |
+| `displayName` | the account's full name |
+| `externalId` | stored with the user, unique per source |
+| `emails` | the account's email address, at creation only |
+| `active` | `false` revokes auth tokens, cancels sessions and refuses new sign-ins |
+
+A change to any other attribute is refused, so remove other attributes from the
+identity provider's mapping. Groups take `displayName`, `externalId` and
+`members`, and only users the same source created can be members. A
+provisioned group has no grants until you add it to a role.
+
+Users that existed before are not adopted. A create for a login name or subject
+that already has an account is refused with `409`.
+
+## Okta
+
+1. Add a SCIM application: either your own app integration with SCIM
+   provisioning turned on, or Okta's "SCIM 2.0 Test App (Header Auth)".
+2. Set the SCIM connector base URL to the base URL from
+   `create-scim-token`, the unique identifier field to `userName`, and the
+   authentication mode to HTTP Header with the token as the bearer token.
+3. Enable creating users, updating attributes, deactivating users and, if you
+   want groups, pushing groups.
+4. Set the value sent as `userName`. With an OIDC auth method for Okta, `sub`
+   is the Okta user ID, so set the application username to
+   `user.getInternalProperty("id")`. With LDAP,
+   send the login name of the directory.
+
+## Microsoft Entra ID
+
+1. In an enterprise application, set the provisioning mode to automatic.
+2. Set Tenant URL to the base URL from `create-scim-token` and Secret Token to
+   the token, then test the connection.
+3. With an OIDC auth method for Entra, `sub` is different for every
+   application and cannot be provisioned. Use the object ID instead: add the
+   account claim map `oid=sub` to the auth method **before anyone signs in**,
+   and map `objectId` to `userName`:
+
+   ```bash
+   hadd auth-methods update oidc -id amoidc_1234567890 \
+     -claims-scope profile -account-claim-maps 'oid=sub'
+   ```
+
+   Accounts that signed in before the map was added were stored under the old
+   `sub` and are not matched.
+4. In the attribute mappings keep only the attributes in the table above.
+
+## Limits and audit
+
+SCIM requests are limited to 600 in 30 seconds from one client address and 3000
+in 30 seconds in total. Over that, the answer is `429` with `Retry-After`.
+`api_rate_limit` does not change these limits; `api_rate_limit_disable` turns
+them off.
+
+Creating, listing and revoking tokens are API requests and appear in the audit
+log without the token. Each change a SCIM request makes adds an audit event
+whose operation starts with `scim-change` and names the source, the token, the
+object and the changed attributes, never their values.
