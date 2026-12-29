@@ -322,7 +322,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 	if opts.analyzer != nil {
 		// Below the guardrails, so that a command they refuse is never sent to
 		// the model, and above recording.
-		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer}
+		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer, runbookEnv: cfg.Runbook != nil}
 	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.
@@ -338,9 +338,6 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		// a command of the client, and nothing the client sends gets below it.
 		if g, ok := upstream.(*guardUpstream); ok {
 			g.runbookEnv = true
-		}
-		if opts.analyzer != nil {
-			opts.analyzer.runbookEnv = true
 		}
 		upstream = &runbookUpstream{
 			inner: upstream, gate: cfg.Runbook,
