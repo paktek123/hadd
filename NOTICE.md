@@ -46,6 +46,7 @@ files in:
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
 - `internal/daemon/controller/observing`
+- `api/sessions/observe.go`, and `watch*.go` and `terminal*.go` in `internal/cmd/commands/sessionscmd`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`

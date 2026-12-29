@@ -312,7 +312,11 @@ func (h *Handler) confirm(w http.ResponseWriter, r *http.Request, m samlstore.Au
 		return samllogin.Refused("wrong code")
 	}
 	user, err := h.users.LookupUserWithLogin(ctx, p.AccountId)
-	if err != nil {
+	switch {
+	// Only a scope's primary auth method creates a user on first login.
+	case errors.IsNotFoundError(err):
+		return samllogin.Refused("account has no user")
+	case err != nil:
 		return errors.Wrap(ctx, err, op)
 	}
 	// Recorded first, so that no token exists without the record.

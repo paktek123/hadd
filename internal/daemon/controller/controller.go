@@ -27,6 +27,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/password"
 	"github.com/paktek123/hadd/internal/auth/saml/samlflow"
 	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	"github.com/paktek123/hadd/internal/authtoken"
 	"github.com/paktek123/hadd/internal/billing"
 	"github.com/paktek123/hadd/internal/census"
@@ -154,6 +155,7 @@ type Controller struct {
 	AuthTokenRepoFn           common.AuthTokenRepoFactory
 	samlLogin                 *samlhttp.Handler
 	samlState                 *samlflow.Store
+	samlMethods               *samlstore.Repository
 	VaultCredentialRepoFn     common.VaultCredentialRepoFactory
 	StaticCredentialRepoFn    common.StaticCredentialRepoFactory
 	CredentialStoreRepoFn     common.CredentialStoreRepoFactory
@@ -523,6 +525,10 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
+	}
+	c.samlMethods, err = samlstore.NewRepository(ctx, dbase, dbase)
+	if err != nil {
+		return nil, fmt.Errorf("error creating saml repository: %w", err)
 	}
 	c.samlLogin, c.samlState, err = c.newSamlLogin(ctx, dbase)
 	if err != nil {
