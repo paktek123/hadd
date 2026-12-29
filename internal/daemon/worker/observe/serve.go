@@ -56,13 +56,24 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 	var auth Authorization
 	var confirmed time.Time
 	var subscribed bool
+	// A moderator who was dropped is no longer attached. The channel stays nil
+	// for anyone else.
+	var dropped <-chan struct{}
+	behind := func() bool {
+		select {
+		case <-dropped:
+			return true
+		default:
+			return false
+		}
+	}
 	// check asks the controller and returns why the observer must go, or
 	// ReasonNone.
 	check := func() observation.Reason {
 		asked := time.Now()
 		cctx, cancel := context.WithTimeout(ctx, recheck)
 		defer cancel()
-		a, err := confirm(cctx, presented, subscribed)
+		a, err := confirm(cctx, presented, subscribed && !behind())
 		switch {
 		case ctx.Err() != nil:
 			return observation.ReasonLeft
@@ -109,6 +120,9 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 		_ = record(context.WithoutCancel(ctx), event)
 	}()
 	subscribed = true
+	if auth.Role == observation.Moderator {
+		dropped = o.Dropped()
+	}
 	// The controller counts a moderator from when it hears that they are
 	// watching, so it is told at once.
 	if auth.Role == observation.Moderator {
@@ -118,6 +132,16 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 		if auth.ModerationRequired {
 			release := r.Moderate(auth.SessionId)
 			defer release()
+			// Not left to the loop below, which may be busy sending.
+			done := make(chan struct{})
+			defer close(done)
+			go func() {
+				select {
+				case <-o.Dropped():
+					release()
+				case <-done:
+				}
+			}()
 		}
 	}
 
@@ -129,6 +153,8 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 		select {
 		case <-ctx.Done():
 			return observation.ReasonLeft, true
+		case <-dropped:
+			return observation.ReasonLagged, true
 		case <-expired.C:
 			return observation.ReasonExpired, true
 		case <-tick.C:
@@ -143,8 +169,11 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 				}
 				return observation.ReasonSessionEnded, true
 			}
-			// select picks at random among ready cases, so both limits are
+			// select picks at random among ready cases, so the limits are
 			// checked again before anything leaves the worker.
+			if behind() {
+				return observation.ReasonLagged, true
+			}
 			if time.Since(confirmed) >= recheck {
 				if reason := check(); reason != observation.ReasonNone {
 					return reason, true

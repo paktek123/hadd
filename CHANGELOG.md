@@ -144,6 +144,8 @@ fork, which is independent of HashiCorp.
   ([#73](https://github.com/paktek123/hadd/issues/73)).
 * controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
 * Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
+* Tightened when a moderator counts as attached to a session
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 
