@@ -127,7 +127,9 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	metricsHandler := metric.InstrumentApiHandler(hideScimQuery(hideSamlQuery(eventsHandler)))
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
-	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil
+	// The one exception is samlhttp.Protect, which keeps the headers of the SAML
+	// pages over the listener's custom ones.
+	return samlhttp.Protect(listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest)), nil
 }
 
 // GetHealthHandler returns a gRPC Gateway mux that is registered against the

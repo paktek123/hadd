@@ -17,6 +17,7 @@ import (
 // fail_open, skip_verify or TLS option.
 var policyEngineKeys = map[string]bool{
 	"authorizer_id": true, "url": true, "secret": true, "timeout": true, "cache_ttl": true,
+	"allow_private_cidrs": true,
 }
 
 // parsePolicyEngine parses the optional `policy_engine { ... }` block. Errors
@@ -54,11 +55,13 @@ func parsePolicyEngine(root *ast.ObjectList) (*policyhook.EngineConfig, error) {
 		Secret       string `hcl:"secret"`
 		Timeout      string `hcl:"timeout"`
 		CacheTTL     string `hcl:"cache_ttl"`
+
+		AllowPrivateCIDRs []string `hcl:"allow_private_cidrs"`
 	}
 	if err := hcl.DecodeObject(&raw, items[0].Val); err != nil {
 		return nil, fmt.Errorf("policy_engine: invalid block")
 	}
-	cfg := &policyhook.EngineConfig{AuthorizerID: raw.AuthorizerID, URL: raw.URL, SecretRef: raw.Secret}
+	cfg := &policyhook.EngineConfig{AuthorizerID: raw.AuthorizerID, URL: raw.URL, SecretRef: raw.Secret, AllowPrivateCIDRs: raw.AllowPrivateCIDRs}
 	var err error
 	if raw.Timeout != "" {
 		if cfg.Timeout, err = time.ParseDuration(raw.Timeout); err != nil {

@@ -530,4 +530,37 @@ module('Unit | Serializer | target', function (hooks) {
     assert.notOk('ca_certificate' in tcp);
     assert.notOk('tls_server_name' in tcp);
   });
+
+  test('it sends a host key policy for ssh targets only', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (type) =>
+      serializer.serialize(
+        store
+          .createRecord('target', {
+            type,
+            host_key_policy_keys: [{ value: 'ssh-ed25519 AAAA' }],
+            host_key_policy_cas: [],
+          })
+          ._createSnapshot(),
+      ).attributes;
+
+    const ssh = serialize(TYPE_TARGET_SSH);
+    assert.deepEqual(ssh.host_key_policy_keys, ['ssh-ed25519 AAAA']);
+    assert.notOk('host_key_policy_cas' in ssh);
+    assert.notOk('host_key_policy_keys' in serialize(TYPE_TARGET_TCP));
+  });
+
+  test('it normalizes a missing host key policy of an ssh target to empty arrays', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const target = store.createRecord('target').constructor;
+    const { attributes } = serializer.normalizeSingleResponse(store, target, {
+      id: '1',
+      type: TYPE_TARGET_SSH,
+    }).data;
+
+    assert.deepEqual(attributes.host_key_policy_keys, []);
+    assert.deepEqual(attributes.host_key_policy_cas, []);
+  });
 });

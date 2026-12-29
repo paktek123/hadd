@@ -15,4 +15,5 @@ const (
 	SshPrivateKeyCredentialType          CredentialType = "ssh_private_key"
 	SshCertificateCredentialType         CredentialType = "ssh_certificate"
 	JsonCredentialType                   CredentialType = "json"
+	BearerTokenCredentialType            CredentialType = "bearer_token"
 )
