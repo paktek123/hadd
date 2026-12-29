@@ -305,6 +305,7 @@ fork, which is independent of HashiCorp.
   and reset `max-page-size`. Check your LDAP auth methods if you have updated
   them with the CLI, especially `start_tls` on `ldap://` URLs.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181.
 
 ## 0.22.5 (2026/12/26)
 
