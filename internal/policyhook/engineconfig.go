@@ -97,7 +97,7 @@ func (c EngineConfig) allowedPrefixes() ([]netip.Prefix, error) {
 	var out []netip.Prefix
 	for _, v := range c.AllowPrivateCIDRs {
 		p, err := netip.ParsePrefix(v)
-		if err != nil || !(netguard.PrivatePrefix(p) || netguard.LoopbackPrefix(p)) {
+		if err != nil || (!netguard.PrivatePrefix(p) && !netguard.LoopbackPrefix(p)) {
 			return nil, fmt.Errorf("%w: allow_private_cidrs must list prefixes inside 127.0.0.0/8, ::1/128, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or fc00::/7, without cloud metadata addresses", ErrInvalidConfig)
 		}
 		out = append(out, p.Masked())
