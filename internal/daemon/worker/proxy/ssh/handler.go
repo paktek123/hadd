@@ -62,6 +62,9 @@ type SessionConfig struct {
 	// compiles the effective policy and fails closed (refuses the session)
 	// when the policy cannot be compiled or no audit emitter is installed.
 	Masking *MaskingInput
+	// Analyzer, when non-nil, is set from the delivered rule sets when the
+	// statement analyzer applies to the session.
+	Analyzer *AnalyzerInput
 }
 
 // RecordingFactory wraps the session's upstream so the session is recorded.
@@ -85,6 +88,7 @@ type handleOptions struct {
 	maskingRequired   bool
 	maskingAudit      *maskingAuditConfig
 	guardrails        *guardrailConfig
+	analyzer          *sessionAnalyzer
 	upstreamConn      net.Conn
 	shareBlocks       bool
 	shareBlocksUntil  time.Time
@@ -309,6 +313,11 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 	if !opts.applyBlockSharing() {
 		rejected(ReasonGuardrailsUnavailable)
 		return errors.New(ctx, errors.InvalidParameter, op, "guardrails unusable")
+	}
+	if opts.analyzer != nil {
+		// Below the guardrails, so that a command they refuse is never sent to
+		// the model, and above recording.
+		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer}
 	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.

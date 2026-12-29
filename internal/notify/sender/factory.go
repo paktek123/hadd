@@ -68,7 +68,7 @@ type Deps struct {
 	// Approvers holds, by destination name, the destinations that have a chat
 	// callback. BuildFanOut shows their approvers the request details and calls
 	// the function with the request id once a message with every detail has
-	// been delivered. A name that is not a Teams destination receiving
+	// been delivered. A name that is not a Teams or Slack destination receiving
 	// "requested" events fails the build.
 	Approvers map[string]func(requestID string)
 }

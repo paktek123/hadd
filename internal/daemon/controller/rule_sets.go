@@ -20,8 +20,8 @@ const (
 	ruleSetsCaller = event.Op("controller.loadRuleSets")
 )
 
-// ReloadRuleSets applies the masking_rules and guardrail_rules blocks of a
-// reloaded configuration. A block that does not compile keeps the previous rule
+// ReloadRuleSets applies the masking_rules, guardrail_rules and analyzer_rules
+// blocks of a reloaded configuration. A block that does not compile keeps the previous rule
 // sets. Removing every block also keeps them: only a restart turns the last
 // rule set off.
 func (c *Controller) ReloadRuleSets(ctx context.Context, newConfig *config.Config) error {
@@ -47,6 +47,7 @@ func (c *Controller) loadRuleSets(ctx context.Context, rs *config.RuleSetsConfig
 	selectors := map[services.SessionRuleSet_Kind]rulesource.RequiredFor{
 		services.SessionRuleSet_KIND_MASKING:    {},
 		services.SessionRuleSet_KIND_GUARDRAILS: {},
+		services.SessionRuleSet_KIND_ANALYZER:   {},
 	}
 	var failed error
 	if m := rs.Masking; m != nil {
@@ -64,6 +65,13 @@ func (c *Controller) loadRuleSets(ctx context.Context, rs *config.RuleSetsConfig
 		sources[services.SessionRuleSet_KIND_GUARDRAILS], selectors[services.SessionRuleSet_KIND_GUARDRAILS] = src, sel
 	}
 
+	if len(rs.Analyzer) > 0 {
+		src, sel, err := rulesource.AnalyzerSource(rs.Analyzer)
+		if err != nil {
+			failed = fmt.Errorf("analyzer_rules: %w", err)
+		}
+		sources[services.SessionRuleSet_KIND_ANALYZER], selectors[services.SessionRuleSet_KIND_ANALYZER] = src, sel
+	}
 	if failed != nil {
 		// An empty load is refused, so nothing of a partly valid
 		// configuration is published.
@@ -96,7 +104,7 @@ func (c *Controller) loadRuleSets(ctx context.Context, rs *config.RuleSetsConfig
 }
 
 func (c *Controller) ruleSetsLoaded() bool {
-	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS} {
+	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS, services.SessionRuleSet_KIND_ANALYZER} {
 		if _, err := c.ruleSetHolder.Get(kind); err == nil {
 			return true
 		}

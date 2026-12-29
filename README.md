@@ -40,8 +40,9 @@ Documentation: <https://paktek123.github.io/hadd/>
   | SSH credential injection: the worker logs in to the SSH server with a credential the user never sees | [docs/ssh-credential-injection.md](docs/ssh-credential-injection.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
-  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
+  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
   | Data masking and command guardrails for `ssh` sessions with injected credentials, set in the controller configuration | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
+  | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
@@ -55,9 +56,8 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 - SSH session recording
 - RDP credential injection and session recording
 - Database (PostgreSQL, MySQL) target types
-- The AI statement analyzer, and masking or guardrail rules managed through the API
+- Approval of commands the AI analyzer flags, and masking, guardrail or analyzer rules managed through the API
 - Watching and moderating live sessions
-- Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication
 
 ## HashiCorp Vault compatibility
