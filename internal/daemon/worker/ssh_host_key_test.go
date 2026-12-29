@@ -27,6 +27,12 @@ func TestSshHostKeyFor(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, a.Signer.PublicKey().Marshal(), pub.Marshal())
 
+	book, err := anypb.New(&pbs.SshRunbookSessionInput{})
+	require.NoError(t, err)
+	c, err := sshHostKeyFor(ctx, book)
+	require.NoError(t, err)
+	assert.NotNil(t, c, "a runbook session is terminated by the ssh handler too")
+
 	relay, err := anypb.New(&pbs.PlainRelaySessionInput{})
 	require.NoError(t, err)
 	for _, pc := range []*anypb.Any{nil, relay} {
