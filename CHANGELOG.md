@@ -329,6 +329,8 @@ fork, which is independent of HashiCorp.
   turns TLS verification back on. Before, `false` was never sent, so the stored
   setting stayed. If you tried to turn it off with the CLI, check the store.
 * feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
+* feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
+* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
 * Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183.
 * cli: `-vault-client-certificate-key` on vault credential stores now sends the
   key. Before, it sent the value of `-vault-client-certificate` in its place.
