@@ -32,6 +32,7 @@ fork, which is independent of HashiCorp.
   the response is used unless `token_attribute` names another. `ssh`,
   `postgres` and `mysql` targets refuse to inject it. Needs a database
   migration. Closes #1196.
+* test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138).
 
 ## 0.23.0 (2026/12/29)
 
