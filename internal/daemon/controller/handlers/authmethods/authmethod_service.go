@@ -101,6 +101,7 @@ type Service struct {
 	amRepoFn    common.AuthMethodRepoFactory
 	maxPageSize uint
 	samlLogin   *samlhttp.Handler
+	samlMethods *samlstore.Repository
 	// scimStore holds SCIM sources and tokens. scimURL is empty when this
 	// controller does not serve SCIM.
 	scimStore *scimstore.Repository
@@ -481,7 +482,7 @@ func (s Service) ChangeState(ctx context.Context, req *pbs.ChangeStateRequest) (
 	if authResults.Error != nil {
 		return nil, authResults.Error
 	}
-	am, err := s.changeStateInRepo(ctx, req)
+	am, err := s.changeStateInRepo(ctx, authResults.Scope.GetId(), req)
 	if err != nil {
 		switch {
 		case errors.Match(errors.T(errors.InvalidParameter), err):
@@ -607,6 +608,9 @@ func (s Service) getFromRepo(ctx context.Context, id string) (auth.AuthMethod, e
 		}
 		am, lookupErr = repo.LookupAuthMethod(ctx, id)
 
+	case samlstore.Subtype:
+		return s.lookupSaml(ctx, id)
+
 	default:
 		return nil, handlers.NotFoundErrorf("Unrecognized id.")
 	}
@@ -653,6 +657,12 @@ func (s Service) createInRepo(ctx context.Context, scopeId string, item *pb.Auth
 		}
 		if am == nil {
 			return nil, handlers.ApiErrorWithCodeAndMessage(codes.Internal, "Unable to create auth method but no error returned from repository.")
+		}
+		out = am
+	case samlstore.Subtype.String():
+		am, err := s.createSamlInRepo(ctx, scopeId, item)
+		if err != nil {
+			return nil, err
 		}
 		out = am
 	}
@@ -733,6 +743,8 @@ func (s Service) deleteFromRepo(ctx context.Context, scopeId, id string) (bool, 
 			return false, errors.Wrap(ctx, err, op)
 		}
 		rows, dErr = repo.DeleteAuthMethod(ctx, id)
+	case samlstore.Subtype:
+		return s.deleteSaml(ctx, scopeId, id)
 	default:
 		return false, errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("invalid auth method subtype: %q", globals.ResourceInfoFromPrefix(id).Subtype.String()))
 	}
@@ -747,7 +759,7 @@ func (s Service) deleteFromRepo(ctx context.Context, scopeId, id string) (bool, 
 	return rows > 0, nil
 }
 
-func (s Service) changeStateInRepo(ctx context.Context, req *pbs.ChangeStateRequest) (auth.AuthMethod, error) {
+func (s Service) changeStateInRepo(ctx context.Context, scopeId string, req *pbs.ChangeStateRequest) (auth.AuthMethod, error) {
 	const op = "authmethod_service.(Service).changeStateInRepo"
 
 	switch globals.ResourceInfoFromPrefix(req.GetId()).Subtype {
@@ -779,6 +791,9 @@ func (s Service) changeStateInRepo(ctx context.Context, req *pbs.ChangeStateRequ
 		}
 
 		return am, nil
+
+	case samlstore.Subtype:
+		return s.changeSamlState(ctx, scopeId, req)
 	}
 
 	return nil, errors.New(ctx, errors.InvalidParameter, op, "Given auth method type does not support changing state")
@@ -874,6 +889,13 @@ func (s Service) authResult(ctx context.Context, id string, a action.Type, isRec
 				return res
 			}
 			authMeth = am
+		case samlstore.Subtype:
+			am, err := s.lookupSaml(ctx, id)
+			if err != nil {
+				res.Error = err
+				return res
+			}
+			authMeth = am
 		default:
 			res.Error = errors.New(ctx, errors.InvalidPublicId, op, "unrecognized auth method type")
 			return res
@@ -927,6 +949,16 @@ func toAuthMethodProto(ctx context.Context, in auth.AuthMethod, opt ...handlers.
 		out.AuthorizedCollectionActions = opts.WithAuthorizedCollectionActions
 	}
 	switch i := in.(type) {
+	case *samlstore.AuthMethod:
+		if outputFields.Has(globals.TypeField) {
+			out.Type = samlstore.Subtype.String()
+		}
+		if !outputFields.Has(globals.AttributesField) {
+			break
+		}
+		out.Attrs = &pb.AuthMethod_SamlAuthMethodsAttributes{
+			SamlAuthMethodsAttributes: samlAttributes(i),
+		}
 	case *password.AuthMethod:
 		if outputFields.Has(globals.TypeField) {
 			out.Type = password.Subtype.String()
@@ -1065,7 +1097,7 @@ func validateGetRequest(ctx context.Context, req *pbs.GetAuthMethodRequest) erro
 	if req == nil {
 		return errors.New(ctx, errors.InvalidParameter, op, "Missing request")
 	}
-	return handlers.ValidateGetRequest(handlers.NoopValidatorFn, req, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix)
+	return handlers.ValidateGetRequest(handlers.NoopValidatorFn, req, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix, globals.SamlAuthMethodPrefix)
 }
 
 func validateCreateRequest(ctx context.Context, req *pbs.CreateAuthMethodRequest) error {
@@ -1179,6 +1211,8 @@ func validateCreateRequest(ctx context.Context, req *pbs.CreateAuthMethodRequest
 					}
 				}
 			}
+		case samlstore.Subtype.String():
+			validateSamlAttributes(req.GetItem().GetSamlAuthMethodsAttributes(), badFields)
 		case ldap.Subtype.String():
 			if len(req.GetItem().GetLdapAuthMethodsAttributes().GetUrls()) == 0 {
 				badFields[urlsField] = "At least one URL is required"
@@ -1324,6 +1358,8 @@ func validateUpdateRequest(ctx context.Context, req *pbs.UpdateAuthMethodRequest
 					}
 				}
 			}
+		case samlstore.Subtype:
+			badFields[globals.IdField] = "A SAML auth method cannot be updated. Delete it and create another."
 		case ldap.Subtype:
 			if req.GetItem().GetType() != "" && req.GetItem().GetType() != ldap.Subtype.String() {
 				badFields[typeField] = "Cannot modify the resource type."
@@ -1333,7 +1369,7 @@ func validateUpdateRequest(ctx context.Context, req *pbs.UpdateAuthMethodRequest
 			badFields["id"] = "Incorrectly formatted identifier."
 		}
 		return badFields
-	}, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix)
+	}, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix, globals.SamlAuthMethodPrefix)
 }
 
 func validateDeleteRequest(ctx context.Context, req *pbs.DeleteAuthMethodRequest) error {
@@ -1341,7 +1377,7 @@ func validateDeleteRequest(ctx context.Context, req *pbs.DeleteAuthMethodRequest
 	if req == nil {
 		return errors.New(ctx, errors.InvalidParameter, op, "Missing request")
 	}
-	return handlers.ValidateDeleteRequest(handlers.NoopValidatorFn, req, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix)
+	return handlers.ValidateDeleteRequest(handlers.NoopValidatorFn, req, globals.PasswordAuthMethodPrefix, globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix, globals.SamlAuthMethodPrefix)
 }
 
 func validateListRequest(ctx context.Context, req *pbs.ListAuthMethodsRequest) error {
@@ -1368,8 +1404,12 @@ func validateChangeStateRequest(ctx context.Context, req *pbs.ChangeStateRequest
 	if req == nil {
 		return errors.New(ctx, errors.InvalidParameter, op, "Missing request")
 	}
-	if st := globals.ResourceInfoFromPrefix(req.GetId()).Subtype; st != oidc.Subtype {
-		return handlers.NotFoundErrorf("This endpoint is only available for the %q Auth Method type.", oidc.Subtype.String())
+	switch globals.ResourceInfoFromPrefix(req.GetId()).Subtype {
+	case oidc.Subtype:
+	case samlstore.Subtype:
+		return validateSamlChangeStateRequest(req)
+	default:
+		return handlers.NotFoundErrorf("This endpoint is only available for the %q and %q Auth Method types.", oidc.Subtype.String(), samlstore.Subtype.String())
 	}
 	badFields := make(map[string]string)
 	if req.GetVersion() == 0 {

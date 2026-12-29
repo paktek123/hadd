@@ -1561,6 +1561,9 @@ func (s Service) addCredentialSourcesInRepo(ctx context.Context, targetId string
 		if err := checkSshInjectedSources(ctx, t, all); err != nil {
 			return nil, nil, nil, err
 		}
+		if err := checkSingleInjectedSource(t, all); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 
 	out, err := repo.AddTargetCredentialSources(ctx, targetId, version, creds)
@@ -1601,6 +1604,9 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 			return nil, nil, nil, handlers.NotFoundErrorf("Target %q not found.", targetId)
 		}
 		if err := checkSshInjectedSources(ctx, t, ids.InjectedApplicationCredentialIds); err != nil {
+			return nil, nil, nil, err
+		}
+		if err := checkSingleInjectedSource(t, ids.InjectedApplicationCredentialIds); err != nil {
 			return nil, nil, nil, err
 		}
 	}
@@ -2149,8 +2155,17 @@ func validateRemoveHostSourcesRequest(req *pbs.RemoveTargetHostSourcesRequest) e
 // injectableCredentialPrefixes returns the credential sources that can be
 // added to the target as injected application credentials. A static json
 // credential carries a bearer token, which only an http target can use. A
-// database target takes a user name and password only.
+// database target takes a user name and password only, and an rdp target one
+// with or without a domain.
 func injectableCredentialPrefixes(targetId string) []string {
+	if strings.HasPrefix(targetId, globals.RdpTargetPrefix+"_") {
+		return []string{
+			globals.VaultCredentialLibraryPrefix,
+			globals.UsernamePasswordCredentialPrefix,
+			globals.UsernamePasswordCredentialPreviousPrefix,
+			globals.UsernamePasswordDomainCredentialPrefix,
+		}
+	}
 	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") {
 		return []string{
 			globals.VaultCredentialLibraryPrefix,

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package samlstore keeps SAML auth methods and accounts. The controller reads them to
-// serve logins. No API or CLI creates an auth method yet.
+// serve logins and for the API.
 //
 // The repository does not authorise its caller and writes no audit events.
 package samlstore
@@ -16,6 +16,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/auth/saml/metadata"
 	"github.com/paktek123/hadd/internal/db"
+	"github.com/paktek123/hadd/internal/db/timestamp"
 	"github.com/paktek123/hadd/internal/errors"
 )
 
@@ -40,13 +41,18 @@ var (
 
 // AuthMethod is a stored SAML auth method.
 type AuthMethod struct {
-	PublicId     string
-	ScopeId      string
-	Name         string // optional
-	Issuer       string // the IdP entity id
-	SSOURL       string
-	APIURL       string
-	Certificates []*x509.Certificate
+	PublicId    string
+	ScopeId     string
+	Name        string // optional
+	Description string // optional
+	CreateTime  *timestamp.Timestamp
+	UpdateTime  *timestamp.Timestamp
+	// IsPrimaryAuthMethod is true if the method is its scope's primary one.
+	IsPrimaryAuthMethod bool
+	Issuer              string // the IdP entity id
+	SSOURL              string
+	APIURL              string
+	Certificates        []*x509.Certificate
 	// Active is false unless the method may log users in.
 	Active bool
 	// State is one of StateInactive, StateActivePrivate and StateActivePublic.
@@ -86,7 +92,7 @@ func nullable(s string) any {
 
 // CreateAuthMethod stores a method for the identity provider an operator
 // supplied the metadata of, with its signing certificates, and returns its id.
-func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, apiURL string, idp metadata.IdP) (string, error) {
+func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, description, apiURL string, idp metadata.IdP) (string, error) {
 	const op = "samlstore.(Repository).CreateAuthMethod"
 	switch {
 	case scopeId == "":
@@ -103,8 +109,8 @@ func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, apiURL
 		return "", errors.Wrap(ctx, err, op)
 	}
 	_, err = r.writer.DoTx(ctx, db.StdRetryCnt, db.ExpBackoff{}, func(_ db.Reader, w db.Writer) error {
-		if _, err := w.Exec(ctx, `insert into auth_saml_method (public_id, scope_id, name, idp_issuer, idp_sso_url, api_url) values (?, ?, ?, ?, ?, ?)`,
-			[]any{id, scopeId, nullable(name), idp.EntityId, idp.SSOURL, apiURL}); err != nil {
+		if _, err := w.Exec(ctx, `insert into auth_saml_method (public_id, scope_id, name, description, idp_issuer, idp_sso_url, api_url) values (?, ?, ?, ?, ?, ?, ?)`,
+			[]any{id, scopeId, nullable(name), nullable(description), idp.EntityId, idp.SSOURL, apiURL}); err != nil {
 			return err
 		}
 		for _, c := range idp.Certificates {
@@ -131,10 +137,13 @@ func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, apiURL
 func (r *Repository) LookupAuthMethod(ctx context.Context, id string) (AuthMethod, error) {
 	const op = "samlstore.(Repository).LookupAuthMethod"
 	rows, err := r.reader.Query(ctx, `
-select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', m.state, m.version, c.certificate
+select m.public_id, m.scope_id, coalesce(m.name, ''), coalesce(m.description, ''), m.create_time, m.update_time,
+       exists(select 1 from iam_scope s where s.primary_auth_method_id = m.public_id),
+       m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', m.state, m.version, c.certificate
   from auth_saml_method m
   join auth_saml_certificate c on c.auth_method_id = m.public_id
- where m.public_id = ?`, []any{id})
+ where m.public_id = ?
+ order by c.certificate`, []any{id})
 	if err != nil {
 		return AuthMethod{}, errors.Wrap(ctx, err, op)
 	}
@@ -142,9 +151,11 @@ select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_ur
 	var m AuthMethod
 	for rows.Next() {
 		var der []byte
-		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &m.State, &m.Version, &der); err != nil {
+		createTime, updateTime := new(timestamp.Timestamp), new(timestamp.Timestamp)
+		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Description, createTime, updateTime, &m.IsPrimaryAuthMethod, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &m.State, &m.Version, &der); err != nil {
 			return AuthMethod{}, errors.Wrap(ctx, err, op)
 		}
+		m.CreateTime, m.UpdateTime = createTime, updateTime
 		cert, err := x509.ParseCertificate(der)
 		if err != nil {
 			return AuthMethod{}, errors.New(ctx, errors.Decode, op, "a stored certificate cannot be parsed")

@@ -51,14 +51,39 @@ const download = async (url) => {
   return Buffer.from(await response.arrayBuffer());
 };
 
-// Downloads a hadd release archive and fails unless it matches the checksum
-// published with the release.
+// The public keys, current and spare, which sign hadd releases.
+const releaseKeys = () =>
+  ['current', 'spare'].map((slot) =>
+    fs.readFileSync(
+      path.resolve(
+        __dirname,
+        '../../../../../release-keys',
+        `hadd-release-${slot}.pub`,
+      ),
+      'utf8',
+    ),
+  );
+
+const verifyChecksums = (checksums, signature, publicKeys) => {
+  const signed = publicKeys.some((pem) =>
+    crypto.verify(null, checksums, crypto.createPublicKey(pem), signature),
+  );
+  if (!signed)
+    throw new Error('SHA256SUMS is not signed by a hadd release key.');
+};
+
+// Downloads a hadd release archive and fails unless the release's checksums are
+// signed by a release key and the archive matches them.
 const fetchVerified = async (version, archiveName) => {
   const base = `${releaseUrl}/v${version}`;
   console.log('Download artifact url: ', `${base}/${archiveName}`);
 
-  const checksums = (await download(`${base}/SHA256SUMS`)).toString('utf8');
+  const checksums = await download(`${base}/SHA256SUMS`);
+  const signature = await download(`${base}/SHA256SUMS.sig`);
+  verifyChecksums(checksums, signature, releaseKeys());
+
   const expected = checksums
+    .toString('utf8')
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
     .find(([, name]) => name === archiveName)?.[0];
