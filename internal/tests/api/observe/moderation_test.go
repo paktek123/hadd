@@ -8,6 +8,9 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -49,6 +52,7 @@ func TestModeratedSession(t *testing.T) {
 	workerConf, err := config.DevWorker()
 	require.NoError(t, err)
 	workerConf.Worker.Name = "w1"
+	eventsDir := t.TempDir()
 	workerConf.Eventing = &event.EventerConfig{
 		AuditEnabled:        true,
 		ErrorEventsDisabled: true,
@@ -57,7 +61,7 @@ func TestModeratedSession(t *testing.T) {
 			Type:        event.FileSink,
 			Format:      event.JSONSinkFormat,
 			EventTypes:  []event.Type{event.EveryType},
-			FileConfig:  &event.FileSinkTypeConfig{Path: t.TempDir(), FileName: "events.log"},
+			FileConfig:  &event.FileSinkTypeConfig{Path: eventsDir, FileName: "events.log"},
 			AuditConfig: event.DefaultAuditConfig(),
 		}},
 	}
@@ -131,7 +135,9 @@ func TestModeratedSession(t *testing.T) {
 	// connection of it fails, so each part of the test has its own. Its
 	// teardown, which would cancel the session, is left out.
 	type live struct {
-		id       string
+		id string
+		// leave ends the client of the session.
+		leave    func()
 		connect  func() (net.Conn, error)
 		moderate func() (stop func())
 	}
@@ -164,10 +170,13 @@ func TestModeratedSession(t *testing.T) {
 		require.NotEmpty(t, local)
 
 		return live{
-			id: sid,
+			id:    sid,
+			leave: stopProxy,
 			connect: func() (net.Conn, error) {
 				c, err := net.Dial("tcp", local)
-				require.NoError(t, err)
+				if err != nil {
+					return nil, err
+				}
 				t.Cleanup(func() { _ = c.Close() })
 				return c, echoes(c)
 			},
@@ -208,11 +217,88 @@ func TestModeratedSession(t *testing.T) {
 		assert.False(t, errors.As(err, &ne) && ne.Timeout(), "the connection stayed open")
 	}
 
-	_, err = newSession().connect()
-	require.Error(t, err, "a connection was made with no moderator")
+	// A moderator is shown nothing of a tcp session, so none is carried.
+	s := newSession()
+	s.moderate()
+	_, err = s.connect()
+	require.Error(t, err, "a session no moderator can see was carried")
+	// The rest is about who is watching, for which a tcp target stands in.
+	w1.RelayModeratedSessions()
+
+	// A connection is held until a moderator attaches.
+	s = newSession()
+	answered := make(chan error, 1)
+	var early net.Conn
+	go func() {
+		var err error
+		early, err = s.connect()
+		answered <- err
+	}()
+	select {
+	case err := <-answered:
+		t.Fatalf("answered with no moderator: %v", err)
+	case <-time.After(2 * time.Second):
+	}
+	s.moderate()
+	select {
+	case err := <-answered:
+		require.NoError(t, err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("the held connection was not carried")
+	}
+	require.NoError(t, echoes(early))
+
+	// held connects to a session nobody moderates and gives its answer.
+	held := func(s live) <-chan error {
+		answered := make(chan error, 1)
+		go func() {
+			_, err := s.connect()
+			answered <- err
+		}()
+		select {
+		case err := <-answered:
+			t.Fatalf("answered with no moderator: %v", err)
+		case <-time.After(time.Second):
+		}
+		return answered
+	}
+	refused := func(sid string) {
+		t.Helper()
+		require.Eventually(t, func() bool {
+			events, err := os.ReadFile(filepath.Join(eventsDir, "events.log"))
+			if err != nil {
+				return false
+			}
+			for _, line := range strings.Split(string(events), "\n") {
+				if strings.Contains(line, "connection_refused") && strings.Contains(line, sid) {
+					return true
+				}
+			}
+			return false
+		}, 15*time.Second, 100*time.Millisecond, "the worker still holds the connection")
+	}
+	// The client gives up.
+	s = newSession()
+	held(s)
+	s.leave()
+	refused(s.id)
+	// The session is canceled.
+	s = newSession()
+	pending := held(s)
+	current, err := apisessions.NewClient(admin).Read(t.Context(), s.id)
+	require.NoError(t, err)
+	_, err = apisessions.NewClient(admin).Cancel(t.Context(), s.id, current.Item.Version)
+	require.NoError(t, err)
+	select {
+	case err := <-pending:
+		require.Error(t, err)
+	case <-time.After(20 * time.Second):
+		t.Fatal("a canceled session is still held")
+	}
+	refused(s.id)
 
 	// The last moderator leaves.
-	s := newSession()
+	s = newSession()
 	stop := s.moderate()
 	conn, err := s.connect()
 	require.NoError(t, err)

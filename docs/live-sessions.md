@@ -69,7 +69,23 @@ The command connects to the worker that serves the session, not only to the
 controller, and trusts only the certificate of the session there. That worker
 must be reachable from where you run it.
 
-## Not available yet
+## Moderated sessions
 
-Targets cannot require a moderator before a session starts
-([#73](https://github.com/paktek123/hadd/issues/73)).
+> No target can be set to require a moderator yet
+> ([#73](https://github.com/paktek123/hadd/issues/73)). This is how such a
+> session behaves.
+
+A session that requires a moderator carries nothing unless one is watching.
+
+- The user's connection waits until a moderator attaches, the user gives up, or
+  the session is canceled or expires. No more than 8 connections of a session
+  wait at once.
+- When the last moderator leaves, the user's connections end.
+- Only what the moderator is shown is carried: a shell, or a command run with a
+  terminal. Commands without a terminal, file transfers, forwarding and
+  environment variables are refused.
+- Only ssh sessions the worker terminates can be moderated. A session of another
+  kind that requires a moderator is refused, as is one that runs a runbook.
+
+A moderator sees what the terminal shows. What the user types while the terminal
+does not echo it, such as a password, is not shown.

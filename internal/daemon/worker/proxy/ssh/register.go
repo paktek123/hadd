@@ -110,6 +110,9 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			opts = append(opts, WithObservers(po.WithObservers))
 		}
 	}
+	if po.WithModerated {
+		opts = append(opts, WithModerated())
+	}
 	if cfg.Guardrails != nil {
 		// Fail closed: a session that guardrails apply to is never relayed
 		// unless the rules compile and the audit emitter is installed.

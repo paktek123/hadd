@@ -142,6 +142,11 @@ fork, which is independent of HashiCorp.
   session: no connection is made until one is watching, and connections end when
   the last one leaves. No API sets this requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* A connection of a session that requires a moderator now waits for one instead
+  of being refused. Such a session carries only what the moderator is shown:
+  commands without a terminal, file transfers, forwarding and session types that
+  can not be observed are refused. No API sets the requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 
