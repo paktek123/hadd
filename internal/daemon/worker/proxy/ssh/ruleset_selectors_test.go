@@ -25,8 +25,10 @@ func TestRuleSetSelectorsTheWorkerCannotJudge(t *testing.T) {
 		}}}
 	}
 	guard := func(sel guardrails.Selectors) *services.SessionRuleSets {
-		rules := []guardrails.Rule{{ID: "g1", Action: guardrails.ActionDeny, Enabled: true, Selectors: sel,
-			Match: guardrails.Match{Kind: guardrails.MatchPrefix, Pattern: "rm"}}}
+		rules := []guardrails.Rule{{
+			ID: "g1", Action: guardrails.ActionDeny, Enabled: true, Selectors: sel,
+			Match: guardrails.Match{Kind: guardrails.MatchPrefix, Pattern: "rm"},
+		}}
 		b, err := guardrails.EncodeRules(rules)
 		require.NoError(t, err)
 		return &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{

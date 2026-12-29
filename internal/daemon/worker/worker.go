@@ -39,6 +39,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/worker/internal/metric"
 	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/database"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
 	"github.com/paktek123/hadd/internal/errors"
@@ -407,6 +408,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 
 	installSSHAuditEmitters(event.WriteSysEvent)
 	installSSHSessionInput()
+	database.Configure(database.Config{AllowUnaudited: w.conf.RawConfig.Worker.AllowUnauditedDatabaseSessions})
 	if w.analyzerEnabled, err = installSSHAnalyzer(w.conf.RawConfig.AnalyzerModel, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error creating the statement analyzer: %w", err)
 	}

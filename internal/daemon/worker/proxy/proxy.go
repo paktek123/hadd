@@ -28,6 +28,11 @@ var (
 	// under.
 	HttpHandlerName = "http"
 
+	// PostgresHandlerName and MysqlHandlerName are the names the database
+	// proxy handlers register under.
+	PostgresHandlerName = "postgres"
+	MysqlHandlerName    = "mysql"
+
 	// handlers is the map of registered handlers
 	handlers *sync.Map = new(sync.Map)
 
