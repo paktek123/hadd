@@ -99,6 +99,9 @@ fork, which is independent of HashiCorp.
 * fix: SCIM requests with an active token have their own rate limit, so
   requests without one cannot use it up and hold back provisioning or
   deactivation. Closes #1238.
+* ui: muted and success text in the light theme are darker, so that they meet
+  WCAG AA contrast on hover and pressed backgrounds, and the current page in the
+  scope navigation has an accent bar. Refs #670.
 
 ## 0.23.0 (2026/12/29)
 
