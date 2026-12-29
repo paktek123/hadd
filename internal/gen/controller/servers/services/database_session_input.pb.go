@@ -28,7 +28,7 @@ const (
 // DatabaseSessionInput is the argument of the postgres and mysql worker
 // handlers, carried in the protocol_context of the session authorization
 // (docs/rfc/database-targets.md). Every field is non-secret except
-// injected_credential. Nothing sends this message yet.
+// injected_credential.
 type DatabaseSessionInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// session_id is the id of the authorized session.

@@ -23,13 +23,14 @@ Documentation: <https://paktek123.github.io/hadd/>
 - **Names.** The binary is `hadd` instead of `boundary`. Environment variables start with `HADD_` instead of `BOUNDARY_`, and the CLI warns when it sees an old one. The client cache directory is `~/.hadd`. Saved logins from `boundary` are not reused, so authenticate again.
 - **Database.** The schema version table is `hadd_schema_version`. A database initialized by Boundary CE is not recognized, so initialize a new one.
 - **Go module.** The main and `api` modules are under `github.com/paktek123/hadd`. The `sdk` module keeps `github.com/hashicorp/boundary/sdk`, because the external host and storage plugin libraries import it.
-- **Target types.** hadd has `ssh`, `rdp`, `kubernetes` and `http` targets next to `tcp`. `rdp` sessions are relayed as plain TCP and take brokered credentials, and so are `ssh` sessions unless the target injects a credential, in which case the worker logs in to the server itself. hadd does not inject credentials into `rdp` sessions and does not record `ssh` or `rdp` sessions. On an `http` target the worker reads each request, can add a username and password or a bearer token (stored in hadd or issued by Vault) the user never sees, and writes an audit event for each one. For `kubernetes` and `http` see the pages below.
+- **Target types.** hadd has `ssh`, `rdp`, `kubernetes`, `http`, `postgres` and `mysql` targets next to `tcp`. `rdp` sessions are relayed as plain TCP and take brokered credentials, and so are `ssh` sessions unless the target injects a credential, in which case the worker logs in to the server itself. hadd does not inject credentials into `rdp` sessions and does not record `ssh` or `rdp` sessions. On an `http` target the worker reads each request, can add a username and password or a bearer token (stored in hadd or issued by Vault) the user never sees, and writes an audit event for each one. On a `postgres` or `mysql` target the worker logs in to the database with a user name and password the user never sees, and writes an audit event for each statement. For `kubernetes`, `http`, `postgres` and `mysql` see the pages below.
 - **Added features.** Each page below says what is working and what is not built yet, so read it before relying on a feature.
 
   | Feature | Page |
   |---|---|
   | Kubernetes targets | [docs/kubernetes-targets.md](docs/kubernetes-targets.md) |
   | HTTP targets: credential injection and per-request audit for web applications | [docs/connect-http.md](docs/connect-http.md) |
+  | PostgreSQL and MySQL targets: credential injection and per-statement audit (not yet tried against a real PostgreSQL or MySQL server, or with `psql` or `mysql`) | [docs/database-targets.md](docs/database-targets.md) |
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks (a catalogue of pinned scripts, verified against allow-listed Git repositories; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
@@ -56,7 +57,6 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 
 - SSH session recording ([storage buckets](docs/storage-buckets.md) can be managed, but nothing records into them yet)
 - RDP credential injection and session recording
-- Database (PostgreSQL, MySQL) target types
 - Approval of commands the AI analyzer flags, and masking, guardrail or analyzer rules managed through the API
 - Watching and moderating live sessions
 - SAML login and multi-factor authentication

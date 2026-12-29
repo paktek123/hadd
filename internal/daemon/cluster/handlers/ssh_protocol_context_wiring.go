@@ -43,7 +43,9 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 		return newHttpProtocolContext(sess, ws.httpContextFor(sess))
 	case targetpostgres.Subtype, targetmysql.Subtype:
 		return newDatabaseProtocolContext(sess, ws.databaseContextFor(sess))
-	case tcp.Subtype, rdp.Subtype:
+	case rdp.Subtype:
+		return newRdpProtocolContext(sess, ws.rdpContextFor(sess), plainRelayFallback(getProtocolContext))
+	case tcp.Subtype:
 		return plainRelayFallback(getProtocolContext)
 	default:
 		return getProtocolContext

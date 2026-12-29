@@ -10,10 +10,6 @@
 package targets
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	scopes "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	_ "github.com/hashicorp/boundary/sdk/pbs/controller/protooptions"
 	_ "google.golang.org/genproto/googleapis/api/visibility"
@@ -22,6 +18,9 @@ import (
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -517,6 +516,8 @@ type Target struct {
 	//	*Target_RdpTargetAttributes
 	//	*Target_KubernetesTargetAttributes
 	//	*Target_HttpTargetAttributes
+	//	*Target_PostgresTargetAttributes
+	//	*Target_MysqlTargetAttributes
 	Attrs isTarget_Attrs `protobuf_oneof:"attrs"`
 	// Output only. The available actions on this resource for this user.
 	AuthorizedActions []string `protobuf:"bytes,300,rep,name=authorized_actions,proto3" json:"authorized_actions,omitempty" class:"public"` // @gotags: `class:"public"`
@@ -763,6 +764,24 @@ func (x *Target) GetHttpTargetAttributes() *HttpTargetAttributes {
 	return nil
 }
 
+func (x *Target) GetPostgresTargetAttributes() *PostgresTargetAttributes {
+	if x != nil {
+		if x, ok := x.Attrs.(*Target_PostgresTargetAttributes); ok {
+			return x.PostgresTargetAttributes
+		}
+	}
+	return nil
+}
+
+func (x *Target) GetMysqlTargetAttributes() *MysqlTargetAttributes {
+	if x != nil {
+		if x, ok := x.Attrs.(*Target_MysqlTargetAttributes); ok {
+			return x.MysqlTargetAttributes
+		}
+	}
+	return nil
+}
+
 func (x *Target) GetAuthorizedActions() []string {
 	if x != nil {
 		return x.AuthorizedActions
@@ -820,6 +839,14 @@ type Target_HttpTargetAttributes struct {
 	HttpTargetAttributes *HttpTargetAttributes `protobuf:"bytes,205,opt,name=http_target_attributes,json=httpTargetAttributes,proto3,oneof"`
 }
 
+type Target_PostgresTargetAttributes struct {
+	PostgresTargetAttributes *PostgresTargetAttributes `protobuf:"bytes,206,opt,name=postgres_target_attributes,json=postgresTargetAttributes,proto3,oneof"`
+}
+
+type Target_MysqlTargetAttributes struct {
+	MysqlTargetAttributes *MysqlTargetAttributes `protobuf:"bytes,207,opt,name=mysql_target_attributes,json=mysqlTargetAttributes,proto3,oneof"`
+}
+
 func (*Target_Attributes) isTarget_Attrs() {}
 
 func (*Target_TcpTargetAttributes) isTarget_Attrs() {}
@@ -831,6 +858,10 @@ func (*Target_RdpTargetAttributes) isTarget_Attrs() {}
 func (*Target_KubernetesTargetAttributes) isTarget_Attrs() {}
 
 func (*Target_HttpTargetAttributes) isTarget_Attrs() {}
+
+func (*Target_PostgresTargetAttributes) isTarget_Attrs() {}
+
+func (*Target_MysqlTargetAttributes) isTarget_Attrs() {}
 
 // TcpTargetAttributes contains attributes relevant to Targets of type "tcp"
 type TcpTargetAttributes struct {
@@ -1859,6 +1890,158 @@ func (x *SshPrivateKeyCredential) GetPrivateKeyPassphrase() string {
 	return ""
 }
 
+// PostgresTargetAttributes contains attributes relevant to Targets of type "postgres"
+type PostgresTargetAttributes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The port of the PostgreSQL server, unless overridden by a Host Set or Host.
+	// If this is not specified on create it is 5432.
+	DefaultPort *wrapperspb.UInt32Value `protobuf:"bytes,10,opt,name=default_port,proto3" json:"default_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The default port that will be listened on by the client's local proxy.
+	DefaultClientPort *wrapperspb.UInt32Value `protobuf:"bytes,20,opt,name=default_client_port,proto3" json:"default_client_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// PEM encoded CA certificates that verify the database server. Private keys
+	// are refused. Sessions are refused without it.
+	CaCertificate *wrapperspb.StringValue `protobuf:"bytes,30,opt,name=ca_certificate,proto3" json:"ca_certificate,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The name the server certificate must carry. Sessions are refused without
+	// it.
+	TlsServerName *wrapperspb.StringValue `protobuf:"bytes,40,opt,name=tls_server_name,proto3" json:"tls_server_name,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostgresTargetAttributes) Reset() {
+	*x = PostgresTargetAttributes{}
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostgresTargetAttributes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostgresTargetAttributes) ProtoMessage() {}
+
+func (x *PostgresTargetAttributes) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostgresTargetAttributes.ProtoReflect.Descriptor instead.
+func (*PostgresTargetAttributes) Descriptor() ([]byte, []int) {
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PostgresTargetAttributes) GetDefaultPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultPort
+	}
+	return nil
+}
+
+func (x *PostgresTargetAttributes) GetDefaultClientPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultClientPort
+	}
+	return nil
+}
+
+func (x *PostgresTargetAttributes) GetCaCertificate() *wrapperspb.StringValue {
+	if x != nil {
+		return x.CaCertificate
+	}
+	return nil
+}
+
+func (x *PostgresTargetAttributes) GetTlsServerName() *wrapperspb.StringValue {
+	if x != nil {
+		return x.TlsServerName
+	}
+	return nil
+}
+
+// MysqlTargetAttributes contains attributes relevant to Targets of type "mysql"
+type MysqlTargetAttributes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The port of the MySQL server, unless overridden by a Host Set or Host.
+	// If this is not specified on create it is 3306.
+	DefaultPort *wrapperspb.UInt32Value `protobuf:"bytes,10,opt,name=default_port,proto3" json:"default_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The default port that will be listened on by the client's local proxy.
+	DefaultClientPort *wrapperspb.UInt32Value `protobuf:"bytes,20,opt,name=default_client_port,proto3" json:"default_client_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// PEM encoded CA certificates that verify the database server. Private keys
+	// are refused. Sessions are refused without it.
+	CaCertificate *wrapperspb.StringValue `protobuf:"bytes,30,opt,name=ca_certificate,proto3" json:"ca_certificate,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The name the server certificate must carry. Sessions are refused without
+	// it.
+	TlsServerName *wrapperspb.StringValue `protobuf:"bytes,40,opt,name=tls_server_name,proto3" json:"tls_server_name,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MysqlTargetAttributes) Reset() {
+	*x = MysqlTargetAttributes{}
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MysqlTargetAttributes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MysqlTargetAttributes) ProtoMessage() {}
+
+func (x *MysqlTargetAttributes) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MysqlTargetAttributes.ProtoReflect.Descriptor instead.
+func (*MysqlTargetAttributes) Descriptor() ([]byte, []int) {
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *MysqlTargetAttributes) GetDefaultPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultPort
+	}
+	return nil
+}
+
+func (x *MysqlTargetAttributes) GetDefaultClientPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultClientPort
+	}
+	return nil
+}
+
+func (x *MysqlTargetAttributes) GetCaCertificate() *wrapperspb.StringValue {
+	if x != nil {
+		return x.CaCertificate
+	}
+	return nil
+}
+
+func (x *MysqlTargetAttributes) GetTlsServerName() *wrapperspb.StringValue {
+	if x != nil {
+		return x.TlsServerName
+	}
+	return nil
+}
+
 var File_controller_api_resources_targets_v1_target_proto protoreflect.FileDescriptor
 
 const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
@@ -1899,7 +2082,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\n" +
 	"credential\x18( \x01(\v2\x17.google.protobuf.StructR\n" +
 	"credentialJ\x04\b\n" +
-	"\x10\vR\x12credential_library\"\x9d\x18\n" +
+	"\x10\vR\x12credential_library\"\xd7\x1a\n" +
 	"\x06Target\x12\x0e\n" +
 	"\x02id\x18\n" +
 	" \x01(\tR\x02id\x12\x1a\n" +
@@ -1942,7 +2125,11 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"kubernetes\xfa\xd2\xe4\x93\x02\n" +
 	"\x12\bINTERNALH\x00R\x1akubernetesTargetAttributes\x12\x90\x01\n" +
 	"\x16http_target_attributes\x18\xcd\x01 \x01(\v29.controller.api.resources.targets.v1.HttpTargetAttributesB\x1c\xa0\xda)\x01\x9a\xe3)\x04http\xfa\xd2\xe4\x93\x02\n" +
-	"\x12\bINTERNALH\x00R\x14httpTargetAttributes\x12/\n" +
+	"\x12\bINTERNALH\x00R\x14httpTargetAttributes\x12\xa0\x01\n" +
+	"\x1apostgres_target_attributes\x18\xce\x01 \x01(\v2=.controller.api.resources.targets.v1.PostgresTargetAttributesB \xa0\xda)\x01\x9a\xe3)\bpostgres\xfa\xd2\xe4\x93\x02\n" +
+	"\x12\bINTERNALH\x00R\x18postgresTargetAttributes\x12\x94\x01\n" +
+	"\x17mysql_target_attributes\x18\xcf\x01 \x01(\v2:.controller.api.resources.targets.v1.MysqlTargetAttributesB\x1d\xa0\xda)\x01\x9a\xe3)\x05mysql\xfa\xd2\xe4\x93\x02\n" +
+	"\x12\bINTERNALH\x00R\x15mysqlTargetAttributes\x12/\n" +
 	"\x12authorized_actions\x18\xac\x02 \x03(\tR\x12authorized_actions\x12S\n" +
 	"\aaddress\x18\x9c\x04 \x01(\v2\x1c.google.protobuf.StringValueB\x1a\xa0\xda)\x01\xc2\xdd)\x12\n" +
 	"\aaddress\x12\aaddressR\aaddress\x12E\n" +
@@ -2062,7 +2249,27 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1f\n" +
 	"\vprivate_key\x18\x02 \x01(\tR\n" +
 	"privateKey\x124\n" +
-	"\x16private_key_passphrase\x18\x03 \x01(\tR\x14privateKeyPassphraseBPZNgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets;targetsb\x06proto3"
+	"\x16private_key_passphrase\x18\x03 \x01(\tR\x14privateKeyPassphrase\"\x91\x04\n" +
+	"\x18PostgresTargetAttributes\x12p\n" +
+	"\fdefault_port\x18\n" +
+	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
+	"\x17attributes.default_port\x12\vDefaultPortR\fdefault_port\x12\x8b\x01\n" +
+	"\x13default_client_port\x18\x14 \x01(\v2\x1c.google.protobuf.UInt32ValueB;\xa0\xda)\x01\xc2\xdd)3\n" +
+	"\x1eattributes.default_client_port\x12\x11DefaultClientPortR\x13default_client_port\x12x\n" +
+	"\x0eca_certificate\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB2\xa0\xda)\x01\xc2\xdd)*\n" +
+	"\x19attributes.ca_certificate\x12\rCaCertificateR\x0eca_certificate\x12{\n" +
+	"\x0ftls_server_name\x18( \x01(\v2\x1c.google.protobuf.StringValueB3\xa0\xda)\x01\xc2\xdd)+\n" +
+	"\x1aattributes.tls_server_name\x12\rTlsServerNameR\x0ftls_server_name\"\x8e\x04\n" +
+	"\x15MysqlTargetAttributes\x12p\n" +
+	"\fdefault_port\x18\n" +
+	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
+	"\x17attributes.default_port\x12\vDefaultPortR\fdefault_port\x12\x8b\x01\n" +
+	"\x13default_client_port\x18\x14 \x01(\v2\x1c.google.protobuf.UInt32ValueB;\xa0\xda)\x01\xc2\xdd)3\n" +
+	"\x1eattributes.default_client_port\x12\x11DefaultClientPortR\x13default_client_port\x12x\n" +
+	"\x0eca_certificate\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB2\xa0\xda)\x01\xc2\xdd)*\n" +
+	"\x19attributes.ca_certificate\x12\rCaCertificateR\x0eca_certificate\x12{\n" +
+	"\x0ftls_server_name\x18( \x01(\v2\x1c.google.protobuf.StringValueB3\xa0\xda)\x01\xc2\xdd)+\n" +
+	"\x1aattributes.tls_server_name\x12\rTlsServerNameR\x0ftls_server_nameBPZNgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets;targetsb\x06proto3"
 
 var (
 	file_controller_api_resources_targets_v1_target_proto_rawDescOnce sync.Once
@@ -2076,100 +2283,109 @@ func file_controller_api_resources_targets_v1_target_proto_rawDescGZIP() []byte 
 	return file_controller_api_resources_targets_v1_target_proto_rawDescData
 }
 
-var (
-	file_controller_api_resources_targets_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
-	file_controller_api_resources_targets_v1_target_proto_goTypes  = []any{
-		(*Alias)(nil),                            // 0: controller.api.resources.targets.v1.Alias
-		(*TargetAliasAttributes)(nil),            // 1: controller.api.resources.targets.v1.TargetAliasAttributes
-		(*AuthorizeSessionArguments)(nil),        // 2: controller.api.resources.targets.v1.AuthorizeSessionArguments
-		(*HostSource)(nil),                       // 3: controller.api.resources.targets.v1.HostSource
-		(*CredentialSource)(nil),                 // 4: controller.api.resources.targets.v1.CredentialSource
-		(*SessionSecret)(nil),                    // 5: controller.api.resources.targets.v1.SessionSecret
-		(*SessionCredential)(nil),                // 6: controller.api.resources.targets.v1.SessionCredential
-		(*Target)(nil),                           // 7: controller.api.resources.targets.v1.Target
-		(*TcpTargetAttributes)(nil),              // 8: controller.api.resources.targets.v1.TcpTargetAttributes
-		(*SshTargetAttributes)(nil),              // 9: controller.api.resources.targets.v1.SshTargetAttributes
-		(*RdpTargetAttributes)(nil),              // 10: controller.api.resources.targets.v1.RdpTargetAttributes
-		(*HttpTargetAttributes)(nil),             // 11: controller.api.resources.targets.v1.HttpTargetAttributes
-		(*KubernetesTargetAttributes)(nil),       // 12: controller.api.resources.targets.v1.KubernetesTargetAttributes
-		(*WorkerInfo)(nil),                       // 13: controller.api.resources.targets.v1.WorkerInfo
-		(*SessionAuthorizationData)(nil),         // 14: controller.api.resources.targets.v1.SessionAuthorizationData
-		(*SessionAuthorization)(nil),             // 15: controller.api.resources.targets.v1.SessionAuthorization
-		(*UsernamePasswordCredential)(nil),       // 16: controller.api.resources.targets.v1.UsernamePasswordCredential
-		(*UsernamePasswordDomainCredential)(nil), // 17: controller.api.resources.targets.v1.UsernamePasswordDomainCredential
-		(*PasswordCredential)(nil),               // 18: controller.api.resources.targets.v1.PasswordCredential
-		(*SshPrivateKeyCredential)(nil),          // 19: controller.api.resources.targets.v1.SshPrivateKeyCredential
-		(*structpb.Struct)(nil),                  // 20: google.protobuf.Struct
-		(*scopes.ScopeInfo)(nil),                 // 21: controller.api.resources.scopes.v1.ScopeInfo
-		(*wrapperspb.StringValue)(nil),           // 22: google.protobuf.StringValue
-		(*timestamppb.Timestamp)(nil),            // 23: google.protobuf.Timestamp
-		(*wrapperspb.UInt32Value)(nil),           // 24: google.protobuf.UInt32Value
-		(*wrapperspb.Int32Value)(nil),            // 25: google.protobuf.Int32Value
-		(*wrapperspb.BoolValue)(nil),             // 26: google.protobuf.BoolValue
-	}
-)
-
+var file_controller_api_resources_targets_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_controller_api_resources_targets_v1_target_proto_goTypes = []any{
+	(*Alias)(nil),                            // 0: controller.api.resources.targets.v1.Alias
+	(*TargetAliasAttributes)(nil),            // 1: controller.api.resources.targets.v1.TargetAliasAttributes
+	(*AuthorizeSessionArguments)(nil),        // 2: controller.api.resources.targets.v1.AuthorizeSessionArguments
+	(*HostSource)(nil),                       // 3: controller.api.resources.targets.v1.HostSource
+	(*CredentialSource)(nil),                 // 4: controller.api.resources.targets.v1.CredentialSource
+	(*SessionSecret)(nil),                    // 5: controller.api.resources.targets.v1.SessionSecret
+	(*SessionCredential)(nil),                // 6: controller.api.resources.targets.v1.SessionCredential
+	(*Target)(nil),                           // 7: controller.api.resources.targets.v1.Target
+	(*TcpTargetAttributes)(nil),              // 8: controller.api.resources.targets.v1.TcpTargetAttributes
+	(*SshTargetAttributes)(nil),              // 9: controller.api.resources.targets.v1.SshTargetAttributes
+	(*RdpTargetAttributes)(nil),              // 10: controller.api.resources.targets.v1.RdpTargetAttributes
+	(*HttpTargetAttributes)(nil),             // 11: controller.api.resources.targets.v1.HttpTargetAttributes
+	(*KubernetesTargetAttributes)(nil),       // 12: controller.api.resources.targets.v1.KubernetesTargetAttributes
+	(*WorkerInfo)(nil),                       // 13: controller.api.resources.targets.v1.WorkerInfo
+	(*SessionAuthorizationData)(nil),         // 14: controller.api.resources.targets.v1.SessionAuthorizationData
+	(*SessionAuthorization)(nil),             // 15: controller.api.resources.targets.v1.SessionAuthorization
+	(*UsernamePasswordCredential)(nil),       // 16: controller.api.resources.targets.v1.UsernamePasswordCredential
+	(*UsernamePasswordDomainCredential)(nil), // 17: controller.api.resources.targets.v1.UsernamePasswordDomainCredential
+	(*PasswordCredential)(nil),               // 18: controller.api.resources.targets.v1.PasswordCredential
+	(*SshPrivateKeyCredential)(nil),          // 19: controller.api.resources.targets.v1.SshPrivateKeyCredential
+	(*PostgresTargetAttributes)(nil),         // 20: controller.api.resources.targets.v1.PostgresTargetAttributes
+	(*MysqlTargetAttributes)(nil),            // 21: controller.api.resources.targets.v1.MysqlTargetAttributes
+	(*structpb.Struct)(nil),                  // 22: google.protobuf.Struct
+	(*scopes.ScopeInfo)(nil),                 // 23: controller.api.resources.scopes.v1.ScopeInfo
+	(*wrapperspb.StringValue)(nil),           // 24: google.protobuf.StringValue
+	(*timestamppb.Timestamp)(nil),            // 25: google.protobuf.Timestamp
+	(*wrapperspb.UInt32Value)(nil),           // 26: google.protobuf.UInt32Value
+	(*wrapperspb.Int32Value)(nil),            // 27: google.protobuf.Int32Value
+	(*wrapperspb.BoolValue)(nil),             // 28: google.protobuf.BoolValue
+}
 var file_controller_api_resources_targets_v1_target_proto_depIdxs = []int32{
 	1,  // 0: controller.api.resources.targets.v1.Alias.attributes:type_name -> controller.api.resources.targets.v1.TargetAliasAttributes
 	2,  // 1: controller.api.resources.targets.v1.TargetAliasAttributes.authorize_session_arguments:type_name -> controller.api.resources.targets.v1.AuthorizeSessionArguments
-	20, // 2: controller.api.resources.targets.v1.SessionSecret.decoded:type_name -> google.protobuf.Struct
+	22, // 2: controller.api.resources.targets.v1.SessionSecret.decoded:type_name -> google.protobuf.Struct
 	4,  // 3: controller.api.resources.targets.v1.SessionCredential.credential_source:type_name -> controller.api.resources.targets.v1.CredentialSource
 	5,  // 4: controller.api.resources.targets.v1.SessionCredential.secret:type_name -> controller.api.resources.targets.v1.SessionSecret
-	20, // 5: controller.api.resources.targets.v1.SessionCredential.credential:type_name -> google.protobuf.Struct
-	21, // 6: controller.api.resources.targets.v1.Target.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	22, // 7: controller.api.resources.targets.v1.Target.name:type_name -> google.protobuf.StringValue
-	22, // 8: controller.api.resources.targets.v1.Target.description:type_name -> google.protobuf.StringValue
-	23, // 9: controller.api.resources.targets.v1.Target.created_time:type_name -> google.protobuf.Timestamp
-	23, // 10: controller.api.resources.targets.v1.Target.updated_time:type_name -> google.protobuf.Timestamp
+	22, // 5: controller.api.resources.targets.v1.SessionCredential.credential:type_name -> google.protobuf.Struct
+	23, // 6: controller.api.resources.targets.v1.Target.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	24, // 7: controller.api.resources.targets.v1.Target.name:type_name -> google.protobuf.StringValue
+	24, // 8: controller.api.resources.targets.v1.Target.description:type_name -> google.protobuf.StringValue
+	25, // 9: controller.api.resources.targets.v1.Target.created_time:type_name -> google.protobuf.Timestamp
+	25, // 10: controller.api.resources.targets.v1.Target.updated_time:type_name -> google.protobuf.Timestamp
 	3,  // 11: controller.api.resources.targets.v1.Target.host_sources:type_name -> controller.api.resources.targets.v1.HostSource
-	24, // 12: controller.api.resources.targets.v1.Target.session_max_seconds:type_name -> google.protobuf.UInt32Value
-	25, // 13: controller.api.resources.targets.v1.Target.session_connection_limit:type_name -> google.protobuf.Int32Value
-	22, // 14: controller.api.resources.targets.v1.Target.worker_filter:type_name -> google.protobuf.StringValue
-	22, // 15: controller.api.resources.targets.v1.Target.egress_worker_filter:type_name -> google.protobuf.StringValue
-	22, // 16: controller.api.resources.targets.v1.Target.ingress_worker_filter:type_name -> google.protobuf.StringValue
+	26, // 12: controller.api.resources.targets.v1.Target.session_max_seconds:type_name -> google.protobuf.UInt32Value
+	27, // 13: controller.api.resources.targets.v1.Target.session_connection_limit:type_name -> google.protobuf.Int32Value
+	24, // 14: controller.api.resources.targets.v1.Target.worker_filter:type_name -> google.protobuf.StringValue
+	24, // 15: controller.api.resources.targets.v1.Target.egress_worker_filter:type_name -> google.protobuf.StringValue
+	24, // 16: controller.api.resources.targets.v1.Target.ingress_worker_filter:type_name -> google.protobuf.StringValue
 	4,  // 17: controller.api.resources.targets.v1.Target.brokered_credential_sources:type_name -> controller.api.resources.targets.v1.CredentialSource
 	4,  // 18: controller.api.resources.targets.v1.Target.injected_application_credential_sources:type_name -> controller.api.resources.targets.v1.CredentialSource
-	20, // 19: controller.api.resources.targets.v1.Target.attributes:type_name -> google.protobuf.Struct
+	22, // 19: controller.api.resources.targets.v1.Target.attributes:type_name -> google.protobuf.Struct
 	8,  // 20: controller.api.resources.targets.v1.Target.tcp_target_attributes:type_name -> controller.api.resources.targets.v1.TcpTargetAttributes
 	9,  // 21: controller.api.resources.targets.v1.Target.ssh_target_attributes:type_name -> controller.api.resources.targets.v1.SshTargetAttributes
 	10, // 22: controller.api.resources.targets.v1.Target.rdp_target_attributes:type_name -> controller.api.resources.targets.v1.RdpTargetAttributes
 	12, // 23: controller.api.resources.targets.v1.Target.kubernetes_target_attributes:type_name -> controller.api.resources.targets.v1.KubernetesTargetAttributes
 	11, // 24: controller.api.resources.targets.v1.Target.http_target_attributes:type_name -> controller.api.resources.targets.v1.HttpTargetAttributes
-	22, // 25: controller.api.resources.targets.v1.Target.address:type_name -> google.protobuf.StringValue
-	0,  // 26: controller.api.resources.targets.v1.Target.aliases:type_name -> controller.api.resources.targets.v1.Alias
-	0,  // 27: controller.api.resources.targets.v1.Target.with_aliases:type_name -> controller.api.resources.targets.v1.Alias
-	24, // 28: controller.api.resources.targets.v1.TcpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	24, // 29: controller.api.resources.targets.v1.TcpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	24, // 30: controller.api.resources.targets.v1.SshTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	24, // 31: controller.api.resources.targets.v1.SshTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	22, // 32: controller.api.resources.targets.v1.SshTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
-	26, // 33: controller.api.resources.targets.v1.SshTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
-	24, // 34: controller.api.resources.targets.v1.RdpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	24, // 35: controller.api.resources.targets.v1.RdpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	22, // 36: controller.api.resources.targets.v1.RdpTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
-	26, // 37: controller.api.resources.targets.v1.RdpTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
-	24, // 38: controller.api.resources.targets.v1.HttpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	24, // 39: controller.api.resources.targets.v1.HttpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	22, // 40: controller.api.resources.targets.v1.HttpTargetAttributes.scheme:type_name -> google.protobuf.StringValue
-	22, // 41: controller.api.resources.targets.v1.HttpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	22, // 42: controller.api.resources.targets.v1.HttpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	24, // 43: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	24, // 44: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	22, // 45: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	22, // 46: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	21, // 47: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	23, // 48: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
-	23, // 49: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
-	13, // 50: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
-	21, // 51: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	23, // 52: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
-	23, // 53: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
-	6,  // 54: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
-	55, // [55:55] is the sub-list for method output_type
-	55, // [55:55] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	20, // 25: controller.api.resources.targets.v1.Target.postgres_target_attributes:type_name -> controller.api.resources.targets.v1.PostgresTargetAttributes
+	21, // 26: controller.api.resources.targets.v1.Target.mysql_target_attributes:type_name -> controller.api.resources.targets.v1.MysqlTargetAttributes
+	24, // 27: controller.api.resources.targets.v1.Target.address:type_name -> google.protobuf.StringValue
+	0,  // 28: controller.api.resources.targets.v1.Target.aliases:type_name -> controller.api.resources.targets.v1.Alias
+	0,  // 29: controller.api.resources.targets.v1.Target.with_aliases:type_name -> controller.api.resources.targets.v1.Alias
+	26, // 30: controller.api.resources.targets.v1.TcpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 31: controller.api.resources.targets.v1.TcpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	26, // 32: controller.api.resources.targets.v1.SshTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 33: controller.api.resources.targets.v1.SshTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 34: controller.api.resources.targets.v1.SshTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
+	28, // 35: controller.api.resources.targets.v1.SshTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
+	26, // 36: controller.api.resources.targets.v1.RdpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 37: controller.api.resources.targets.v1.RdpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 38: controller.api.resources.targets.v1.RdpTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
+	28, // 39: controller.api.resources.targets.v1.RdpTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
+	26, // 40: controller.api.resources.targets.v1.HttpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 41: controller.api.resources.targets.v1.HttpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 42: controller.api.resources.targets.v1.HttpTargetAttributes.scheme:type_name -> google.protobuf.StringValue
+	24, // 43: controller.api.resources.targets.v1.HttpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 44: controller.api.resources.targets.v1.HttpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	26, // 45: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 46: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 47: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 48: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	23, // 49: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	25, // 50: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
+	25, // 51: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
+	13, // 52: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
+	23, // 53: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	25, // 54: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
+	25, // 55: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
+	6,  // 56: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
+	26, // 57: controller.api.resources.targets.v1.PostgresTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 58: controller.api.resources.targets.v1.PostgresTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 59: controller.api.resources.targets.v1.PostgresTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 60: controller.api.resources.targets.v1.PostgresTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	26, // 61: controller.api.resources.targets.v1.MysqlTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 62: controller.api.resources.targets.v1.MysqlTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 63: controller.api.resources.targets.v1.MysqlTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 64: controller.api.resources.targets.v1.MysqlTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	65, // [65:65] is the sub-list for method output_type
+	65, // [65:65] is the sub-list for method input_type
+	65, // [65:65] is the sub-list for extension type_name
+	65, // [65:65] is the sub-list for extension extendee
+	0,  // [0:65] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_resources_targets_v1_target_proto_init() }
@@ -2184,6 +2400,8 @@ func file_controller_api_resources_targets_v1_target_proto_init() {
 		(*Target_RdpTargetAttributes)(nil),
 		(*Target_KubernetesTargetAttributes)(nil),
 		(*Target_HttpTargetAttributes)(nil),
+		(*Target_PostgresTargetAttributes)(nil),
+		(*Target_MysqlTargetAttributes)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2191,7 +2409,7 @@ func file_controller_api_resources_targets_v1_target_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_resources_targets_v1_target_proto_rawDesc), len(file_controller_api_resources_targets_v1_target_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -90,6 +90,19 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.HttpHandlerName, "http"
+	case pc.MessageIs(&services.DatabaseSessionInput{}):
+		in := &services.DatabaseSessionInput{}
+		if pc.UnmarshalTo(in) != nil {
+			return "", ErrUnknownInput
+		}
+		switch in.GetProtocol() {
+		case proxy.PostgresHandlerName:
+			name, scheme = proxy.PostgresHandlerName, "postgres"
+		case proxy.MysqlHandlerName:
+			name, scheme = proxy.MysqlHandlerName, "mysql"
+		default:
+			return "", ErrUnknownInput
+		}
 	default:
 		return "", ErrUnknownInput
 	}
