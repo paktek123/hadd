@@ -10,6 +10,7 @@ import { Response } from 'miragejs';
 import * as commonSelectors from 'admin/tests/helpers/selectors';
 import * as selectors from './selectors';
 import { setRunOptions } from 'ember-a11y-testing/test-support';
+import { RELEASE_KEYS } from 'admin/utils/release-keys';
 
 module('Acceptance | workers | create', function (hooks) {
   setupApplicationTest(hooks);
@@ -130,7 +131,10 @@ module('Acceptance | workers | create', function (hooks) {
       );
     assert
       .dom(createSection[1])
-      .includesText('sha256sum --check --ignore-missing SHA256SUMS');
+      .includesText('openssl pkeyutl -verify -rawin -pubin -inkey current.pub');
+    assert.dom(createSection[1]).includesText(RELEASE_KEYS.current);
+    assert.dom(createSection[1]).includesText(RELEASE_KEYS.spare);
+    assert.dom(createSection[1]).includesText('sha256sum --check');
     assert.dom(createSection[1]).includesText('./hadd server -config=');
     assert.dom(createSection[1]).doesNotIncludeText('releases.hashicorp.com');
   });

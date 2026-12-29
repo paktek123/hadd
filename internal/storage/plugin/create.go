@@ -5,6 +5,7 @@ package plugin
 
 import (
 	"context"
+	stderrors "errors"
 	"strings"
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/storagebuckets"
@@ -15,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/oplog"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	"github.com/paktek123/hadd/internal/util"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -89,7 +91,7 @@ func (r *Repository) CreateStorageBucket(ctx context.Context, sb *StorageBucket,
 	}
 	resp, err := plg.OnCreateStorageBucket(ctx, &plgpb.OnCreateStorageBucketRequest{Bucket: bucket})
 	if err != nil {
-		return nil, errors.New(ctx, errors.InvalidParameter, op, "the storage plugin refused the bucket")
+		return nil, errors.New(ctx, errors.InvalidParameter, op, refusal(err, "the storage plugin refused the bucket"))
 	}
 	persisted := resp.GetPersisted().GetData()
 	if len(persisted.GetFields()) == 0 {
@@ -147,4 +149,13 @@ func (r *Repository) insertStorageBucket(ctx context.Context, sb *StorageBucket,
 		return nil, err
 	}
 	return created, nil
+}
+
+// refusal is the message for a failed plugin call. A plugin's own error is not
+// passed on, as it can hold the request.
+func refusal(err error, msg string) string {
+	if stderrors.Is(err, endpointlist.ErrNotAllowed) {
+		return endpointlist.ErrNotAllowed.Error()
+	}
+	return msg
 }

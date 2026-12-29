@@ -8,11 +8,13 @@ import { assert } from '@ember/debug';
 import oidc from './oidc';
 import ldap from './ldap';
 import password from './password';
+import saml from './saml';
 
 const modelTypeToComponent = {
   ldap,
   password,
   oidc,
+  saml,
 };
 
 export default class FormAuthMethodIndex extends Component {

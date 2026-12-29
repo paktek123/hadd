@@ -39,15 +39,37 @@ const (
 type WatchCommand struct {
 	*base.Command
 
+	// Moderate joins the session as its moderator: "hadd sessions moderate".
+	Moderate bool
+
 	// Out is where the session output goes. It is standard output when nil.
 	Out io.Writer
 }
 
 func (c *WatchCommand) Synopsis() string {
+	if c.Moderate {
+		return "Moderate a live session of another user"
+	}
 	return "Watch a live session of another user"
 }
 
 func (c *WatchCommand) Help() string {
+	if c.Moderate {
+		return base.WrapForHelpText([]string{
+			"Usage: hadd sessions moderate -id <session id> [options]",
+			"",
+			"  Join another user's live session as its moderator and show its terminal output, without being able to type into it. It needs the \"moderate\" grant action on the session, and the session must be recorded. The watched user is told that someone is watching. Press Ctrl+C to leave. Example:",
+			"",
+			"    $ hadd sessions moderate -id s_1234567890",
+			"",
+			"  Leaving does not end the session. To end it, run \"hadd sessions cancel -id <session id>\", which also needs the \"read\" grant action on the session.",
+			"",
+			"  The output is filtered as for \"hadd sessions watch\".",
+			"",
+			"  No target accepts session recording yet, so no session can be moderated for now.",
+			"",
+		}) + c.Flags().Help()
+	}
 	return base.WrapForHelpText([]string{
 		"Usage: hadd sessions watch -id <session id> [options]",
 		"",
@@ -68,7 +90,7 @@ func (c *WatchCommand) Flags() *base.FlagSets {
 	f.StringVar(&base.StringVar{
 		Name:   "id",
 		Target: &c.FlagId,
-		Usage:  "ID of the session to watch.",
+		Usage:  "ID of the session.",
 	})
 	return set
 }
@@ -98,13 +120,17 @@ func (c *WatchCommand) Run(args []string) int {
 		c.PrintCliError(fmt.Errorf("Error creating API client: %w", err))
 		return base.CommandCliError
 	}
-	ticket, err := sessions.NewClient(client).Observe(c.Context, c.FlagId)
+	ask, doing := sessions.NewClient(client).Observe, "watch"
+	if c.Moderate {
+		ask, doing = sessions.NewClient(client).Moderate, "moderate"
+	}
+	ticket, err := ask(c.Context, c.FlagId)
 	if err != nil {
 		if apiErr := api.AsServerError(err); apiErr != nil {
-			c.PrintApiError(apiErr, "Error from controller when asking to watch the session")
+			c.PrintApiError(apiErr, fmt.Sprintf("Error from controller when asking to %s the session", doing))
 			return base.CommandApiError
 		}
-		c.PrintCliError(fmt.Errorf("Error asking to watch the session: %w", err))
+		c.PrintCliError(fmt.Errorf("Error asking to %s the session: %w", doing, err))
 		return base.CommandCliError
 	}
 
