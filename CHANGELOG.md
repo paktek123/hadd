@@ -46,6 +46,11 @@ fork, which is independent of HashiCorp.
 * Workers now copy the terminal output of recorded ssh sessions to a bounded
   in-memory broadcaster, ready for live observation (part of #72). Nobody can
   watch a session yet: the worker serves no observer endpoint.
+* Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
+  its own TLS protocol name and no client certificate. It stays off until the
+  controller can issue observer tokens, so nobody can watch a session yet. The
+  session proxy now refuses connections without a client certificate itself.
+  Part of #72.
 
 ## 0.23.0 (2026/12/29)
 

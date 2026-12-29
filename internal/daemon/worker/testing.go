@@ -21,6 +21,7 @@ import (
 	"github.com/mr-tron/base58"
 	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/cmd/config"
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -554,4 +555,14 @@ func (w *Worker) TestWaitForNextSuccessfulStatisticsUpdate(t testing.TB) {
 	}
 
 	t.Log("next worker statistics update sent successfully")
+}
+
+// SetObserveConfirmer makes the worker serve observers that c confirms.
+func (tw *TestWorker) SetObserveConfirmer(c observe.Confirmer) {
+	tw.w.observeConfirmer.Store(&c)
+}
+
+// Observers returns the sessions the worker can show to observers.
+func (tw *TestWorker) Observers() *observe.Registry {
+	return &tw.w.observers
 }
