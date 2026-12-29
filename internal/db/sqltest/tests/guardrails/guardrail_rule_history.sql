@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(6);
+  select plan(7);
 
   select wtt_load('widgets', 'iam', 'kms');
 
@@ -10,6 +10,11 @@ begin;
     (public_id, scope_id, match_kind, pattern, action, enabled)
   values
     ('grr_______h', 'p____bwidget', 'prefix', 'rm -rf', 'deny', true);
+  select is(count(*)::int, 0) from guardrail_rule_history where public_id = 'grr_______h';
+
+  -- an update that changes nothing records nothing, so it cannot collide with
+  -- the record of the next change
+  update guardrail_rule set pattern = pattern, enabled = enabled where public_id = 'grr_______h';
   select is(count(*)::int, 0) from guardrail_rule_history where public_id = 'grr_______h';
 
   -- one update records the replaced version once, despite the version bump

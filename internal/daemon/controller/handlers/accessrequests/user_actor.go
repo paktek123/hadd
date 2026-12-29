@@ -19,7 +19,7 @@ import (
 // administrator's mapping; nothing here authenticates anyone.
 //
 // It reads the user's grants at the time of the call and judges them as
-// VerifiedActorResolver does. It is a library: nothing outside tests uses it.
+// VerifiedActorResolver does. The controller uses it for chat callbacks.
 // Every field is required.
 type UserActorResolver struct {
 	// Request returns the stored access request.
