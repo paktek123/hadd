@@ -85,11 +85,17 @@ func newFin(t *testing.T, sc *memScratch, b *memBucket, val upload.Validator, ev
 	return f.Finalize(context.Background(), "s_1234567890")
 }
 
+// recDir lays out a finished scratch recording: the recording's files below
+// scratch.FilesDir, next to the scratch store's own files, which are not part
+// of it.
 func recDir(t *testing.T) string {
 	d := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(d, "sub"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(d, "a.meta"), []byte("a"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(d, "sub", "b.data"), []byte("b"), 0o600))
+	files := filepath.Join(d, scratch.FilesDir)
+	require.NoError(t, os.MkdirAll(filepath.Join(files, "sub"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(files, "a.meta"), []byte("a"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(files, "sub", "b.data"), []byte("b"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(d, "data"), nil, 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(d, "finished"), nil, 0o600))
 	return d
 }
 
@@ -137,7 +143,7 @@ func TestFinalizerValidationFailureBlocksUpload(t *testing.T) {
 
 func TestStorageUploaderRejectsSymlinks(t *testing.T) {
 	d := recDir(t)
-	require.NoError(t, os.Symlink("/etc/passwd", filepath.Join(d, "link")))
+	require.NoError(t, os.Symlink("/etc/passwd", filepath.Join(d, scratch.FilesDir, "link")))
 	b := &memBucket{files: map[string][]byte{}}
 	err := storageUploader{src: b}.Upload(context.Background(), upload.Recording{SessionID: "s_1", Dir: d})
 	require.ErrorIs(t, err, ErrRecordingUpload)

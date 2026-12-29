@@ -160,6 +160,11 @@ fork, which is independent of HashiCorp.
   commands without a terminal, file transfers, forwarding and session types that
   can not be observed are refused. No API sets the requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* SSH session recording: a session that must be recorded was always refused,
+  because the worker did not know the injected credential to name in the
+  recording, and it refused a storage bucket without a prefix. A finished
+  recording could also never be uploaded. The settings are still not accepted
+  on a target.
 
 ## 0.23.0 (2026/12/29)
 
