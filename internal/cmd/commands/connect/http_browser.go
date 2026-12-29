@@ -32,7 +32,7 @@ func (c *Command) checkHttpBrowserFlags(clientArgs []string) error {
 		return errors.New("-method can not be used with -style browser")
 	case len(clientArgs) > 0:
 		return errors.New("Client arguments can not be used with -style browser")
-	case c.flagHttpScheme != "http" && c.flagHttpScheme != "https":
+	case c.flagHttpScheme != "" && c.flagHttpScheme != "http" && c.flagHttpScheme != "https":
 		return errors.New("-scheme must be http or https with -style browser")
 	}
 	return nil
