@@ -76,6 +76,17 @@ func TestRepository(t *testing.T) {
 		}
 	})
 
+	t.Run("list for project", func(t *testing.T) {
+		rules, scopes, err := repo.ListForProject(ctx, proj.PublicId)
+		require.NoError(t, err)
+		assert.Equal(t, []guardrails.Rule{bare, full}, rules)
+		assert.Equal(t, []string{proj.PublicId, org.PublicId, "global"}, scopes)
+		for _, id := range []string{"", "p_missing0001", org.PublicId} {
+			_, _, err = repo.ListForProject(ctx, id)
+			require.ErrorIs(t, err, ErrStore, id)
+		}
+	})
+
 	t.Run("update and delete", func(t *testing.T) {
 		next := bare
 		next.Match.Pattern, next.Enabled = "dd", true

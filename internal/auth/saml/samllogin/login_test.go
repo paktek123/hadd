@@ -99,7 +99,7 @@ func TestService(t *testing.T) {
 	}
 	refusedLogin := func(name, secret string, doc []byte) {
 		t.Helper()
-		account, err := s.Finish(ctx, id, secret, doc)
+		account, _, err := s.Finish(ctx, id, secret, doc)
 		assert.ErrorIs(t, err, ErrRefused, name)
 		assert.Empty(t, account, name)
 	}
@@ -112,16 +112,18 @@ func TestService(t *testing.T) {
 	setState("inactive")
 	refusedLogin("deactivated", secret, good)
 	setState("active-public")
-	first, err := s.Finish(ctx, id, secret, good)
+	first, created, err := s.Finish(ctx, id, secret, good)
 	require.NoError(t, err, "refusals did not use up the request")
 	assert.NotEmpty(t, first)
 	refusedLogin("replayed response", secret, good)
 	refusedLogin("replayed assertion for a new request", secret, answer(start(), "_a1", sp.EntityId))
 
-	again, err := s.Finish(ctx, id, secret, answer(start(), "_a2", sp.EntityId))
+	again, createdAgain, err := s.Finish(ctx, id, secret, answer(start(), "_a2", sp.EntityId))
 	require.NoError(t, err)
 	assert.Equal(t, first, again, "the same subject is the same account")
+	assert.True(t, created)
+	assert.False(t, createdAgain)
 
-	_, err = s.Finish(ctx, "amsaml_nobody", secret, good)
+	_, _, err = s.Finish(ctx, "amsaml_nobody", secret, good)
 	assert.ErrorIs(t, err, ErrRefused)
 }

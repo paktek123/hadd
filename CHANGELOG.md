@@ -21,6 +21,17 @@ fork, which is independent of HashiCorp.
 * `hadd connect kube` accepts the reply of a Vault generic credential library,
   such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
+* RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
+* feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226.
+* Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
+* security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
+* Guardrails: sessions now enforce stored guardrail rules alongside the
+  configured ones. Nothing can create a stored rule yet.
+* Vault generic credential libraries have a new credential type, `bearer_token`,
+  so an `http` target can inject a token that Vault issues. The `token` field of
+  the response is used unless `token_attribute` names another. `ssh`,
+  `postgres` and `mysql` targets refuse to inject it. Needs a database
+  migration. Closes #1196.
 * test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138).
 
 ## 0.23.0 (2026/12/29)

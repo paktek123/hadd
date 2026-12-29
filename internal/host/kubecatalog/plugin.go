@@ -29,6 +29,7 @@ import (
 
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/host/kubediscovery"
+	"github.com/paktek123/hadd/internal/netguard"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -48,21 +49,6 @@ const (
 )
 
 var (
-	// privatePrefixes are the only ranges an operator may open. Loopback,
-	// link-local and the other special ranges stay blocked.
-	privatePrefixes = []netip.Prefix{
-		netip.MustParsePrefix("10.0.0.0/8"),
-		netip.MustParsePrefix("172.16.0.0/12"),
-		netip.MustParsePrefix("192.168.0.0/16"),
-		netip.MustParsePrefix("fc00::/7"),
-	}
-	// metadataPrefixes are cloud metadata addresses inside fc00::/7.
-	metadataPrefixes = []netip.Prefix{
-		netip.MustParsePrefix("fd00:ec2::/32"),
-		netip.MustParsePrefix("fd20:ce::/32"),
-		netip.MustParsePrefix("fd00:c1::/32"),
-	}
-
 	errListing = status.Error(codes.Unavailable, "cannot list the Kubernetes resources")
 )
 
@@ -105,21 +91,12 @@ func ParseAllowedCIDRs(values []string) ([]netip.Prefix, error) {
 	var out []netip.Prefix
 	for _, v := range values {
 		p, err := netip.ParsePrefix(v)
-		if err != nil || !private(p) {
+		if err != nil || !netguard.PrivatePrefix(p) {
 			return nil, fmt.Errorf("%q is not a prefix inside 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or fc00::/7 without cloud metadata addresses", v)
 		}
 		out = append(out, p.Masked())
 	}
 	return out, nil
-}
-
-func private(p netip.Prefix) bool {
-	if slices.ContainsFunc(metadataPrefixes, p.Overlaps) {
-		return false
-	}
-	return slices.ContainsFunc(privatePrefixes, func(q netip.Prefix) bool {
-		return p.Bits() >= q.Bits() && q.Contains(p.Addr())
-	})
 }
 
 // parseCatalog reads a catalog's attributes and secrets into the cluster part
