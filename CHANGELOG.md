@@ -269,6 +269,9 @@ fork, which is independent of HashiCorp.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
 * feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
 * fix: the client cache database is now `~/.hadd/cache.db`, not `~/.boundary/cache.db`, which Boundary CE also uses. The new cache starts empty and refills from the controller. The old file is not read, copied or deleted. Delete it yourself only if you do not use Boundary CE. Closes #1143.
+* fix: in the SCIM storage, which nothing serves yet, a member change that runs while a user is deleted can no longer add the user back. Refs #43.
+* web UI: pin targets and show only the pinned ones. Pins are kept in the browser. Refs #670. Closes #1156.
+* fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
 * Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
 
 ## 0.22.5 (2026/12/26)
