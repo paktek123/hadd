@@ -212,7 +212,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin).WithScim(c.scimStore, c.scimURL))
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSaml(c.samlLogin, c.samlMethods).WithScim(c.scimStore, c.scimURL))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)
@@ -265,6 +265,11 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		// Get/list/delete only; unregistered when the service cannot be built.
 		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories); rs != nil {
 			services.RegisterRunbookServiceServer(s, rs)
+		}
+	}
+	if _, ok := currentServices[services.GuardrailRuleService_ServiceDesc.ServiceName]; !ok {
+		if gs := buildGuardrailRuleServer(c.baseContext, c); gs != nil {
+			services.RegisterGuardrailRuleServiceServer(s, gs)
 		}
 	}
 	// The access request grant overlay of the target service is only built
@@ -504,6 +509,9 @@ func registerGrpcGatewayEndpoints(ctx context.Context, gwMux *runtime.ServeMux, 
 	}
 	if err := services.RegisterRunbookServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register runbook service handler: %w", err)
+	}
+	if err := services.RegisterGuardrailRuleServiceHandler(ctx, gwMux, conn); err != nil {
+		return fmt.Errorf("failed to register guardrail rule service handler: %w", err)
 	}
 	if err := services.RegisterAccessRequestServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register access request service handler: %w", err)

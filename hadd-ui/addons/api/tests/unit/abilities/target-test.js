@@ -60,6 +60,26 @@ module('Unit | Abilities | Target', function (hooks) {
     assert.false(canService.can('removeCredentialSources target', model));
   });
 
+  test('database targets take one injected credential source and no brokered one', function (assert) {
+    const canService = this.owner.lookup('service:can');
+    const model = {
+      authorized_actions: ['add-credential-sources'],
+      isDatabase: true,
+      injected_application_credential_source_ids: [],
+    };
+
+    assert.true(
+      canService.can('addInjectedApplicationCredentialSources target', model),
+    );
+    assert.false(canService.can('addBrokeredCredentialSources target', model));
+    assert.false(
+      canService.can('addInjectedApplicationCredentialSources target', {
+        ...model,
+        injected_application_credential_source_ids: [{ value: 'credup_1' }],
+      }),
+    );
+  });
+
   test('rdp targets may not add injected application credential sources', function (assert) {
     const canService = this.owner.lookup('service:can');
     const model = {

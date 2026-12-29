@@ -15,6 +15,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,7 +24,9 @@ import (
 	targetspb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
 	"github.com/hashicorp/go-hclog"
 	"github.com/mr-tron/base58"
+	apisessions "github.com/paktek123/hadd/api/sessions"
 	"github.com/paktek123/hadd/api/targets"
+	"github.com/paktek123/hadd/internal/cmd/commands/sessionscmd"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
@@ -154,9 +158,9 @@ func TestObserverListener(t *testing.T) {
 	w1.SetObserveConfirmer(func(_ context.Context, presented string) (observe.Authorization, error) {
 		switch presented {
 		case token:
-			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Expiry: until}, nil
+			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Role: observation.Observer, Expiry: until}, nil
 		case "other-session":
-			return observe.Authorization{SessionId: "s_0000000000", UserId: "u_1234567890", Expiry: until}, nil
+			return observe.Authorization{SessionId: "s_0000000000", UserId: "u_1234567890", Role: observation.Observer, Expiry: until}, nil
 		}
 		return observe.Authorization{}, fmt.Errorf("%w: unknown token", observation.ErrRefused)
 	})
@@ -238,7 +242,37 @@ func TestObserverListener(t *testing.T) {
 	}
 	assert.Equal(t, websocket.StatusPolicyViolation, websocket.CloseStatus(err))
 
+	// What `hadd sessions watch` does with a ticket.
+	_, releaseMore := w1.Observers().Join(sid)
+	ticket := &apisessions.ObservationTicket{
+		SessionId:        sid,
+		ObservationToken: token,
+		Certificate:      data.Certificate,
+		// The first address answers nothing.
+		WorkerAddresses: []string{"127.0.0.1:1", addr},
+	}
+	shown := &signalWriter{first: make(chan struct{})}
+	watched := make(chan observation.Reason, 1)
+	go func() {
+		reason, err := sessionscmd.Watch(t.Context(), ticket, shown)
+		assert.NoError(t, err)
+		watched <- reason
+	}()
+	select {
+	case <-shown.first:
+	case <-time.After(10 * time.Second):
+		t.Fatal("nothing was shown")
+	}
+
 	release()
+	releaseMore()
+	select {
+	case reason := <-watched:
+		assert.Equal(t, observation.ReasonSessionEnded, reason)
+	case <-time.After(10 * time.Second):
+		t.Fatal("watching did not stop")
+	}
+	assert.Contains(t, shown.text.String(), "output")
 	for err = nil; err == nil; _, err = read(watching) {
 	}
 	assert.Equal(t, string(observation.ReasonSessionEnded), closeReason(err))
@@ -266,4 +300,17 @@ func TestObserverListener(t *testing.T) {
 		assert.Contains(t, string(events), want)
 	}
 	assert.NotContains(t, string(events), token)
+}
+
+// signalWriter collects what is written and says when the first write came.
+type signalWriter struct {
+	text  strings.Builder
+	once  sync.Once
+	first chan struct{}
+}
+
+func (w *signalWriter) Write(p []byte) (int, error) {
+	n, err := w.text.Write(p)
+	w.once.Do(func() { close(w.first) })
+	return n, err
 }

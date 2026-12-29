@@ -31,10 +31,13 @@ export default class ScopesScopeUsersUserAddAccountsRoute extends Route {
       scope_id,
       query: { filters: { scope_id: [{ equals: scope_id }] } },
     });
+    // The API refuses to list the accounts of a SAML method.
     await Promise.all(
-      authMethods.map(({ id: auth_method_id }) =>
-        this.store.query('account', { auth_method_id }),
-      ),
+      authMethods
+        .filter(({ isSAML }) => !isSAML)
+        .map(({ id: auth_method_id }) =>
+          this.store.query('account', { auth_method_id }),
+        ),
     );
     const accounts = this.store.peekAll('account');
     return { user, authMethods, accounts };

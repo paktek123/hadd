@@ -80,6 +80,61 @@ fork, which is independent of HashiCorp.
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 * AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
 * security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035.
+* Guardrail deny rules can be stored through the API, the Go SDK and
+  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
+  without a configuration change. A rule names its ssh targets. It needs a grant
+  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
+  could connect to a covered target cannot weaken it. `require_review` and
+  other selectors are refused. Adds migration 145.
+  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+* A `runbook_repository` block now needs a `ref`, a branch or tag, and a
+  runbook is only verified when its pinned commit is in the history of that
+  ref, so commits that were never merged are refused. The server has to allow
+  partial clone filters.
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
+* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238.
+* Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
+  with the `moderate` grant action watch a live session as its moderator, and
+  such a user can cancel it without the `cancel` action, never their own. Both
+  need a recorded session, so neither works in a deployment until ssh targets
+  accept recording. Targets can not require a moderator yet. New database
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
+* New command `hadd sessions watch -id <session>` shows the terminal output of
+  another user's live session. Only text, colors, cursor movement and screen
+  editing reach the watcher's terminal. No target accepts session recording yet,
+  so no session can be watched for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
+* ui: muted and success text in the light theme are darker, so that they meet
+  WCAG AA contrast on hover and pressed backgrounds, and the current page in the
+  scope navigation has an accent bar. Refs #670.
+* Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
+* The controller now calls a storage bucket's `endpoint_url` only if the operator lists it in the new `storage_bucket_allowed_endpoints` setting of the configuration file. With no list, every custom `endpoint_url` is refused; the default AWS endpoints still work. **If you have buckets for an S3-compatible store, list their addresses before you upgrade** ([#1266](https://github.com/paktek123/hadd/issues/1266)).
+* ui: stored guardrail rules can be listed, created, edited, disabled and
+  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
+* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* Storage for reviews of commands matched by `require_review` guardrail rules
+  (migration 149). Nothing uses it yet: `require_review` is still refused.
+* New command `hadd sessions moderate -id <session>` joins another user's live
+  session as its moderator and shows its output; `hadd sessions cancel` ends it.
+  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
+  session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
+* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
 
 ## 0.23.0 (2026/12/29)
 

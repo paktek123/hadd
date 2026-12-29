@@ -117,6 +117,7 @@ auth-method:
     pending:
       title: Authentication Pending
       description: Complete authentication in the newly-opened window.
+      code: 'Type this code on the confirmation page: {code}'
   titles:
     new: New Auth Method
     new-signing-algorithm: New Signing Algorithm
@@ -137,6 +138,7 @@ auth-method:
     password: Password
     oidc: OIDC
     ldap: LDAP
+    saml: SAML
   actions:
     create: Create Auth Method
     delete: Delete Auth Method
@@ -886,12 +888,16 @@ target:
     rdp: RDP
     kubernetes: Kubernetes
     http: HTTP
+    postgres: PostgreSQL
+    mysql: MySQL
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
     kubernetes: Kubernetes API server access with hadd connect kube.
     http: A web application, reached with hadd connect http.
+    postgres: A PostgreSQL server. hadd logs in with an injected username and password the user never sees.
+    mysql: A MySQL server. hadd logs in with an injected username and password the user never sees.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -909,10 +915,12 @@ target:
     ca_certificate:
       label: CA Certificate
       help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+      database-help: PEM encoded CA certificates that verify the database server. Never paste a private key. Required before anyone can connect.
       http-help: PEM encoded CA certificates that verify the application. Without one the worker's system roots are used. Never paste a private key.
     tls_server_name:
       label: TLS Server Name
       help: The DNS name the API server certificate is verified against. Required before anyone can connect.
+      database-help: The name the database server certificate must carry. Required before anyone can connect.
       http-help: Name the application certificate is verified against, also sent as the Host header.
     scheme:
       label: Scheme
@@ -991,6 +999,7 @@ target:
       add:
         title: Add Injected Application Credential Sources
         description: Select injected Application credential sources to assign to this target.
+        only-one: A database target takes one injected credential. Select only one.
       alert:
         title: Cannot connect to this target without injected application credentials
         description: Injected application credentials are used by hadd to sign in to remote resources without showing them to the end-user.
@@ -1311,6 +1320,49 @@ runbook:
     forbidden:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
+
+guardrail-rule:
+  title: Guardrail rule
+  title_plural: Guardrail rules
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials.
+  titles:
+    new: New Guardrail Rule
+  actions:
+    delete: Delete Guardrail Rule
+  states:
+    enabled: Enabled
+    disabled: Disabled
+  match_kinds:
+    prefix: Command starts with
+    regexp: Regular expression
+  form:
+    match_kind:
+      label: Match
+    pattern:
+      label: Pattern
+      help: Only commands sent with ssh exec are checked. Sessions on the targets refuse shells and file transfer.
+    target_ids:
+      label: Target IDs
+      help: One SSH target with an injected credential per line.
+    targets:
+      label: Targets
+    message:
+      label: Message
+      help: Shown to a user whose command is blocked.
+    enabled:
+      label: Enabled
+    state:
+      label: State
+  messages:
+    none:
+      title: No guardrail rules
+      description: There are no stored guardrail rules in this scope. Rules in the controller configuration are not listed.
+    unavailable:
+      title: Guardrail rules are not available
+      description: This controller does not serve the guardrail rule API.
+    forbidden:
+      title: You cannot list guardrail rules
+      description: Ask an administrator for a grant on guardrail rules in this scope.
 
 scope-key:
   title_plural: Keys

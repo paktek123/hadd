@@ -12,6 +12,8 @@ export const TYPE_TARGET_SSH = 'ssh';
 export const TYPE_TARGET_RDP = 'rdp';
 export const TYPE_TARGET_KUBERNETES = 'kubernetes';
 export const TYPE_TARGET_HTTP = 'http';
+export const TYPE_TARGET_POSTGRES = 'postgres';
+export const TYPE_TARGET_MYSQL = 'mysql';
 
 export const TYPES_TARGET = Object.freeze([
   TYPE_TARGET_TCP,
@@ -27,8 +29,8 @@ export default class TargetModel extends GeneratedTargetModel {
   // =attributes
 
   /**
-   * PEM encoded CA certificates of a Kubernetes API server or an https
-   * application.
+   * PEM encoded CA certificates of a Kubernetes API server, an https
+   * application or a database server.
    */
   @attr('string', {
     isNestedAttribute: true,
@@ -421,5 +423,15 @@ export default class TargetModel extends GeneratedTargetModel {
    */
   get isHTTP() {
     return this.type === TYPE_TARGET_HTTP;
+  }
+
+  /**
+   * True if the target type is postgres or mysql.
+   * @type {boolean}
+   */
+  get isDatabase() {
+    return (
+      this.type === TYPE_TARGET_POSTGRES || this.type === TYPE_TARGET_MYSQL
+    );
   }
 }

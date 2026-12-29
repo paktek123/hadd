@@ -38,6 +38,7 @@ import (
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/ratelimit"
 	"github.com/paktek123/hadd/internal/storage"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	"github.com/paktek123/hadd/internal/util"
 	kms_plugin_assets "github.com/paktek123/hadd/plugins/kms"
 )
@@ -342,6 +343,11 @@ type Controller struct {
 	// kubernetes host catalogs may reach. Empty refuses private API servers.
 	KubernetesDiscoveryAllowedCIDRsRaw []string       `hcl:"kubernetes_discovery_allowed_cidrs"`
 	KubernetesDiscoveryAllowedCIDRs    []netip.Prefix `hcl:"-"`
+
+	// StorageBucketAllowedEndpointsRaw lists the custom endpoint_url origins
+	// the controller may call for a storage bucket. Empty refuses all of them.
+	StorageBucketAllowedEndpointsRaw []string          `hcl:"storage_bucket_allowed_endpoints"`
+	StorageBucketAllowedEndpoints    endpointlist.List `hcl:"-"`
 
 	// MaxPageSize overrides the default and max page size.
 	// The default page size is what is used when the page size
@@ -870,6 +876,10 @@ func Parse(d string) (*Config, error) {
 		result.Controller.KubernetesDiscoveryAllowedCIDRs, err = kubecatalog.ParseAllowedCIDRs(result.Controller.KubernetesDiscoveryAllowedCIDRsRaw)
 		if err != nil {
 			return nil, fmt.Errorf("Error parsing kubernetes_discovery_allowed_cidrs: %w", err)
+		}
+		result.Controller.StorageBucketAllowedEndpoints, err = endpointlist.Parse(result.Controller.StorageBucketAllowedEndpointsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing storage_bucket_allowed_endpoints: %w", err)
 		}
 
 		if result.Controller.MaxPageSizeRaw != nil {

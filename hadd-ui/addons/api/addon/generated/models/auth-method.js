@@ -55,10 +55,10 @@ export default class GeneratedAuthMethodModel extends BaseModel {
   })
   version;
 
-  // =attributes(oidc, ldap)
+  // =attributes(oidc, ldap, saml)
 
   @attr('string', {
-    for: ['oidc', 'ldap'],
+    for: ['oidc', 'ldap', 'saml'],
     readOnly: true,
     isNestedAttribute: true,
   })
@@ -99,7 +99,7 @@ export default class GeneratedAuthMethodModel extends BaseModel {
   max_age;
 
   @attr('string', {
-    for: 'oidc',
+    for: ['oidc', 'saml'],
     isNestedAttribute: true,
   })
   api_url_prefix;
@@ -164,6 +164,50 @@ export default class GeneratedAuthMethodModel extends BaseModel {
     isNestedAttribute: true,
   })
   prompts;
+
+  // =attributes(saml)
+
+  @attr('string', {
+    for: 'saml',
+    isNestedAttribute: true,
+  })
+  idp_metadata;
+
+  @attr('string', {
+    for: 'saml',
+    readOnly: true,
+    isNestedAttribute: true,
+  })
+  idp_entity_id;
+
+  @attr('string', {
+    for: 'saml',
+    readOnly: true,
+    isNestedAttribute: true,
+  })
+  idp_sso_url;
+
+  @attr('string-array', {
+    for: 'saml',
+    readOnly: true,
+    emptyArrayIfMissing: true,
+    isNestedAttribute: true,
+  })
+  idp_certificates;
+
+  @attr('string', {
+    for: 'saml',
+    readOnly: true,
+    isNestedAttribute: true,
+  })
+  entity_id;
+
+  @attr('string', {
+    for: 'saml',
+    readOnly: true,
+    isNestedAttribute: true,
+  })
+  acs_url;
 
   // =attributes(ldap)
 

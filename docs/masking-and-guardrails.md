@@ -1,6 +1,7 @@
 # Data masking and guardrails
 
-The controller configuration can set two kinds of rules for `ssh` sessions:
+The controller configuration can set two kinds of rules. Masking works on `ssh` and
+`http` sessions, guardrails on `ssh` sessions only:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -11,17 +12,44 @@ The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
 ## Which sessions the rules work on
 
 The rules are applied by the worker to `ssh` sessions that use an
-[injected credential](ssh-credential-injection.md). A target that requires a
-rule set gets no other kind of session:
+[injected credential](ssh-credential-injection.md), and masking rules also to
+[`http` sessions](connect-http.md). A target that requires a rule set gets no
+other kind of session:
 
-- A `tcp`, `rdp` or `kubernetes` target is refused.
+- A `tcp`, `rdp`, `kubernetes`, `postgres` or `mysql` target is refused.
+- An `http` target that requires guardrails is refused.
 - An `ssh` target without an injected credential is relayed as plain TCP
   otherwise, so its connections are refused.
 - A worker that does not support rule sets gets no connection to the target.
   Upgrade every worker that serves it.
 
 `required_for = "all-targets"` therefore stops every session that is not an
-`ssh` session with an injected credential.
+`ssh` session with an injected credential or, for masking, an `http` session.
+
+## Masking on `http` targets
+
+The worker masks response bodies, whatever their content type. It refuses what it
+can not scan as it is sent:
+
+- It asks the application for an uncompressed body and answers 502 if the body
+  has another `Content-Encoding`.
+- It removes `Range` and `If-Range` from requests and answers 502 to a partial
+  response, so a value can not be fetched in pieces.
+- It answers 502 to any charset but UTF-8, US-ASCII, ISO-8859 and
+  Windows-125x, and to a `Content-Type` it can not parse. It breaks the
+  connection on a UTF-16 or UTF-32 byte order mark.
+- It refuses protocol upgrades, WebSockets included, and HTTP/1.0 requests.
+- It removes trailers, `Content-Length`, `ETag` and digest headers, which
+  describe the unmasked body.
+
+If masking or its audit fails in the middle of a body, the connection is broken
+and the bytes not yet scanned are dropped. The worker holds back the last few
+KiB of a body until more arrives or the body ends, so a streamed response, such
+as server-sent events, is delayed.
+
+**Response headers are not masked**, cookies and redirect URLs included. Request
+bodies are not masked. As on `ssh`, a user who can make the application return a
+value reshaped (encoded, or split across responses) can get it past the rules.
 
 ## Configuration
 
@@ -75,6 +103,49 @@ guardrail_rules {
 An unknown key, a rule that does not compile or reaches beyond
 `required_for`, or a block without `required_for` stops the controller from
 starting. Each rule label has to be unique within its block.
+
+## Guardrail rules stored through the API
+
+Guardrail rules can also be stored through the API and managed with
+`hadd guardrail-rules` or under **Guardrail rules** in a scope in the web UI,
+without a restart or reload. They apply together with the
+rules of the configuration, to sessions created after the change.
+
+```bash
+hadd guardrail-rules create -scope-id p_1234567890 -name no-reboot \
+  -match-kind prefix -pattern reboot -target-id tssh_1234567890
+hadd guardrail-rules list -scope-id p_1234567890
+hadd guardrail-rules update -id grr_1234567890 -version 1 -enabled=false
+hadd guardrail-rules delete -id grr_1234567890 -version 2
+```
+
+Masking rules cannot be stored this way. A stored rule is narrower than a
+configured one:
+
+- `action` is `deny`. `require_review` is refused.
+- It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
+  an injected credential, in the scope that owns the rule or below it. Selecting
+  all targets, a scope, a role or a user is refused.
+- A target with a stored rule gets no session unless the worker can apply it.
+
+Nobody has access to these rules by default. A grant has to name the type:
+`type=*` does not cover it.
+
+```
+type=guardrail-rule;actions=create,list
+ids=*;type=guardrail-rule;actions=read,update,delete
+```
+
+**Separation of duties.** Disabling or deleting an enabled rule, or changing
+what it matches or which targets it names, is refused for a user who could
+connect to one of its targets (their roles allow `authorize-session`, or they
+have a session on it). It is also refused while the user has an approved access
+request, whatever it covers. Another administrator has to make the change. The
+role that hadd gives to the creator of a project allows `authorize-session` on
+every target in it, so that user cannot weaken rules there.
+
+Each change writes an audit event with the rule id, the scope, the user and the
+versions, never the pattern or the message.
 
 ## What guardrails do not do
 
