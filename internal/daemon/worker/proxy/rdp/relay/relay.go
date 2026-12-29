@@ -5,7 +5,7 @@
 // packet by packet. The client may send data only on the channels the server
 // gave the worker. It is told that it joined the channels the worker removed,
 // and what it sends on them is dropped. A server that redirects the client
-// elsewhere, past the worker, ends the connection. Nothing calls it yet.
+// elsewhere, past the worker, ends the connection.
 package relay
 
 import (

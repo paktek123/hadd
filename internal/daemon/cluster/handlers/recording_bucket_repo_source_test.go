@@ -182,7 +182,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		assert.Zero(t, r.secretHit)
 	})
 
-	t.Run("no state for bucket is refused by the gate", func(t *testing.T) {
+	t.Run("no state for bucket is not a refusal", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
 		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
 			return map[string]*plugin.StorageBucketCredentialState{}, nil
@@ -191,7 +191,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		in.BucketState = okState()
 		got, err := recordingBucketForWorker(ctx, in, src)
 		require.NoError(t, err)
-		assert.Nil(t, got, "worker reported no state: credential must not be handed out")
+		assert.NotNil(t, got)
 	})
 
 	t.Run("end to end through the gate", func(t *testing.T) {

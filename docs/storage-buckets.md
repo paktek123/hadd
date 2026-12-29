@@ -16,6 +16,15 @@ and that is all. See [the design](rfc/ssh-session-recording.md).
   `role_arn` is not supported.
 - A grant for it looks like `ids=*;type=storage-bucket;actions=*`.
 
+## Which worker gets the key
+
+`worker_filter` decides which workers may be given the bucket's key. The
+controller gives it only to the worker that holds all of a recorded session's
+connections, and only while that worker matches the filter. A session spread
+over several workers gets no key. A report that the bucket can not be written
+also stops it. Without a report, the worker tests the bucket itself before it
+connects to the target.
+
 ## The controller connects to the endpoint you give
 
 The controller itself calls the store when you create a bucket, or change its
@@ -98,6 +107,8 @@ bucket's key.
 The controller gives the key only over the worker's own connection to it. A
 worker that reaches the controller through another worker gets no key, so a
 recorded session on it is refused.
+
+The controller checks a worker certificate's key id against its own key.
 
 ## Read, change and delete
 

@@ -90,7 +90,16 @@ fork, which is independent of HashiCorp.
   runbook is only verified when its pinned commit is in the history of that
   ref, so commits that were never merged are refused. The server has to allow
   partial clone filters.
-* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
+* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238.
+* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 
 ## 0.23.0 (2026/12/29)
 
