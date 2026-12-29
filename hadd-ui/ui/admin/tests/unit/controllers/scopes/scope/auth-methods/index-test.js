@@ -15,6 +15,7 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 module('Unit | Controller | scopes/scope/auth-methods/index', function (hooks) {
@@ -79,6 +80,7 @@ module('Unit | Controller | scopes/scope/auth-methods/index', function (hooks) {
       { id: TYPE_AUTH_METHOD_PASSWORD, name: 'Password' },
       { id: TYPE_AUTH_METHOD_OIDC, name: 'OIDC' },
       { id: TYPE_AUTH_METHOD_LDAP, name: 'LDAP' },
+      { id: TYPE_AUTH_METHOD_SAML, name: 'SAML' },
     ]);
   });
 

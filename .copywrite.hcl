@@ -29,7 +29,10 @@ project {
 
     # written for hadd and licensed under MIT (see NOTICE.md);
     # copywrite would otherwise rewrite these headers to the upstream license.
+    "api/sessions/observe.go",
     "internal/accessrequest/**",
+    "internal/cmd/commands/sessionscmd/terminal*.go",
+    "internal/cmd/commands/sessionscmd/watch.go",
     "internal/aianalyzer/**",
     "internal/daemon/controller/observing/**",
     "internal/daemon/worker/observe/**",

@@ -1,6 +1,7 @@
 # Data masking and guardrails
 
-The controller configuration can set two kinds of rules for `ssh` sessions:
+The controller configuration can set two kinds of rules. Masking works on `ssh` and
+`http` sessions, guardrails on `ssh` sessions only:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -11,17 +12,44 @@ The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
 ## Which sessions the rules work on
 
 The rules are applied by the worker to `ssh` sessions that use an
-[injected credential](ssh-credential-injection.md). A target that requires a
-rule set gets no other kind of session:
+[injected credential](ssh-credential-injection.md), and masking rules also to
+[`http` sessions](connect-http.md). A target that requires a rule set gets no
+other kind of session:
 
-- A `tcp`, `rdp` or `kubernetes` target is refused.
+- A `tcp`, `rdp`, `kubernetes`, `postgres` or `mysql` target is refused.
+- An `http` target that requires guardrails is refused.
 - An `ssh` target without an injected credential is relayed as plain TCP
   otherwise, so its connections are refused.
 - A worker that does not support rule sets gets no connection to the target.
   Upgrade every worker that serves it.
 
 `required_for = "all-targets"` therefore stops every session that is not an
-`ssh` session with an injected credential.
+`ssh` session with an injected credential or, for masking, an `http` session.
+
+## Masking on `http` targets
+
+The worker masks response bodies, whatever their content type. It refuses what it
+can not scan as it is sent:
+
+- It asks the application for an uncompressed body and answers 502 if the body
+  has another `Content-Encoding`.
+- It removes `Range` and `If-Range` from requests and answers 502 to a partial
+  response, so a value can not be fetched in pieces.
+- It answers 502 to any charset but UTF-8, US-ASCII, ISO-8859 and
+  Windows-125x, and to a `Content-Type` it can not parse. It breaks the
+  connection on a UTF-16 or UTF-32 byte order mark.
+- It refuses protocol upgrades, WebSockets included, and HTTP/1.0 requests.
+- It removes trailers, `Content-Length`, `ETag` and digest headers, which
+  describe the unmasked body.
+
+If masking or its audit fails in the middle of a body, the connection is broken
+and the bytes not yet scanned are dropped. The worker holds back the last few
+KiB of a body until more arrives or the body ends, so a streamed response, such
+as server-sent events, is delayed.
+
+**Response headers are not masked**, cookies and redirect URLs included. Request
+bodies are not masked. As on `ssh`, a user who can make the application return a
+value reshaped (encoded, or split across responses) can get it past the rules.
 
 ## Configuration
 
@@ -79,7 +107,8 @@ starting. Each rule label has to be unique within its block.
 ## Guardrail rules stored through the API
 
 Guardrail rules can also be stored through the API and managed with
-`hadd guardrail-rules`, without a restart or reload. They apply together with the
+`hadd guardrail-rules` or under **Guardrail rules** in a scope in the web UI,
+without a restart or reload. They apply together with the
 rules of the configuration, to sessions created after the change.
 
 ```bash

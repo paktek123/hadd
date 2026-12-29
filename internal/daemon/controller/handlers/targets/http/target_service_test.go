@@ -224,6 +224,22 @@ func TestHttpTargetService(t *testing.T) {
 		InjectedApplicationCredentialSourceIds: []string{cred.GetPublicId()},
 	})
 	require.NoError(t, err)
+	// A second injected source is refused, as a session with two would be.
+	cred2 := credstatic.TestUsernamePasswordCredential(t, conn, wrapper, "other", "canary-password", store.GetPublicId(), proj.GetPublicId())
+	_, err = s.AddTargetCredentialSources(authCtx, &pbs.AddTargetCredentialSourcesRequest{
+		Id:                                     id,
+		Version:                                read().GetVersion(),
+		InjectedApplicationCredentialSourceIds: []string{cred2.GetPublicId()},
+	})
+	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
+	_, err = s.SetTargetCredentialSources(authCtx, &pbs.SetTargetCredentialSourcesRequest{
+		Id:                                     id,
+		Version:                                read().GetVersion(),
+		InjectedApplicationCredentialSourceIds: []string{cred.GetPublicId(), cred2.GetPublicId()},
+	})
+	assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
+	assert.Equal(t, []string{cred.GetPublicId()}, read().GetInjectedApplicationCredentialSourceIds())
+
 	unchanged, _, err := sessionRepo.LookupSession(ctx, before.PublicId)
 	require.NoError(t, err)
 	assert.Equal(t, want, unchanged.HttpUpstream)

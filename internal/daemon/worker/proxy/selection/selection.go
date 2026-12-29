@@ -46,9 +46,20 @@ func Handler(in Input) (proxy.Handler, error) {
 	return proxy.LookupHandler(name)
 }
 
+// maskingOnly reports whether sets holds masking rule sets and nothing else.
+func maskingOnly(sets *services.SessionRuleSets) bool {
+	for _, s := range sets.GetRuleSets() {
+		if s.GetKind() != services.SessionRuleSet_KIND_MASKING {
+			return false
+		}
+	}
+	return len(sets.GetRuleSets()) > 0
+}
+
 // HandlerName returns the name of the registered handler that must run the
-// session. Only the ssh handler enforces rule sets, host key policy and
-// recording; the last two travel inside the ssh session input.
+// session. The ssh handler enforces rule sets, host key policy and
+// recording; the last two travel inside the ssh session input. The http
+// handler enforces masking rule sets and no other kind.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Host == "" {
@@ -120,7 +131,8 @@ func HandlerName(in Input) (string, error) {
 	if u.Scheme != scheme {
 		return "", ErrMismatch
 	}
-	if in.RuleSets != nil && name != proxy.SshHandlerName {
+	enforceable := name == proxy.SshHandlerName || (name == proxy.HttpHandlerName && maskingOnly(in.RuleSets))
+	if in.RuleSets != nil && !enforceable {
 		return "", ErrUnenforced
 	}
 	return name, nil
