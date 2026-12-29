@@ -3,8 +3,7 @@
 
 // Package observation holds the rules for who may observe or moderate a live
 // session and the audit record of what happened, as set out in
-// docs/rfc/live-sessions.md. Nothing calls it yet, and there are no observe or
-// moderate grant actions.
+// docs/rfc/live-sessions.md. Nothing calls it yet.
 package observation
 
 import (

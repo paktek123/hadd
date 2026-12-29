@@ -119,6 +119,10 @@ unaudited.
 3. #68 the handler. Only then does the API accept `http` targets.
 4. #69 CLI, audit event, documentation.
 
+Steps 1 to 3 and the API and CLI of #67 are done. A session keeps the upstream
+scheme, CA bundle, server name and credential injection of the time it was
+authorized.
+
 ## Decided on approval
 
 - Cookie names are prefixed, although that breaks scripts that read cookies by

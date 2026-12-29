@@ -2,7 +2,7 @@
 
 Status: Approved for building by the owner on 2026-12-27 (#28).
 Tracking: epic #28, issue #29.
-Implemented by: #30, #31, #32, #33 (none started).
+Implemented by: #30, #31, #32, #33 (in progress).
 
 ## Summary
 
