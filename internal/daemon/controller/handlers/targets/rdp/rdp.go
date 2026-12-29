@@ -16,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/target/rdp"
 	rdpStore "github.com/paktek123/hadd/internal/target/rdp/store"
 	"github.com/paktek123/hadd/internal/target/store"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 const (
@@ -23,6 +24,13 @@ const (
 	defaultClientPortField = "attributes.default_client_port"
 	storageBucketIdField   = "attributes.storage_bucket_id"
 	enableRecordingField   = "attributes.enable_session_recording"
+	caCertificateField     = "attributes.ca_certificate"
+	tlsServerNameField     = "attributes.tls_server_name"
+
+	// The messages never repeat the value: a pasted private key must not come
+	// back in an error.
+	invalidCACertificate = "This must be one or more PEM encoded CA certificates and no private key."
+	invalidTLSServerName = "This must be a DNS name."
 
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 3389
@@ -42,6 +50,12 @@ func (a *attribute) Options() []target.Option {
 	if a.GetDefaultClientPort().GetValue() != 0 {
 		opts = append(opts, target.WithDefaultClientPort(a.GetDefaultClientPort().GetValue()))
 	}
+	if v := a.GetCaCertificate().GetValue(); v != "" {
+		opts = append(opts, target.WithCaCertificate(v))
+	}
+	if v := a.GetTlsServerName().GetValue(); v != "" {
+		opts = append(opts, target.WithTlsServerName(v))
+	}
 	return opts
 }
 
@@ -56,6 +70,7 @@ func (a *attribute) Vet() map[string]string {
 		}
 	}
 	vetRecording(a.RdpTargetAttributes, badFields)
+	vetTLSTrust(a.RdpTargetAttributes, badFields)
 	if a.GetDefaultClientPort() != nil {
 		if a.GetDefaultClientPort().GetValue() == 0 {
 			badFields[defaultClientPortField] = "This field cannot be set to zero."
@@ -71,6 +86,10 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 	badFields := map[string]string{}
 	if handlers.MaskContains(p, storageBucketIdField) || handlers.MaskContains(p, enableRecordingField) {
 		vetRecording(a.RdpTargetAttributes, badFields)
+	}
+	// A trust field named in the mask with no value clears it.
+	if handlers.MaskContains(p, caCertificateField) || handlers.MaskContains(p, tlsServerNameField) {
+		vetTLSTrust(a.RdpTargetAttributes, badFields)
 	}
 	if handlers.MaskContains(p, defaultPortField) {
 		if a.GetDefaultPort() == nil {
@@ -106,6 +125,18 @@ func vetRecording(a *pb.RdpTargetAttributes, badFields map[string]string) {
 	}
 }
 
+// vetTLSTrust checks each value on its own with the domain validation.
+func vetTLSTrust(a *pb.RdpTargetAttributes, badFields map[string]string) {
+	ctx := context.Background()
+	scratch := &rdp.Target{Target: &rdpStore.Target{}}
+	if err := scratch.SetTLSTrust(ctx, a.GetCaCertificate().GetValue(), ""); err != nil {
+		badFields[caCertificateField] = invalidCACertificate
+	}
+	if err := scratch.SetTLSTrust(ctx, "", a.GetTlsServerName().GetValue()); err != nil {
+		badFields[tlsServerNameField] = invalidTLSServerName
+	}
+}
+
 func newAttribute(m any) targets.Attributes {
 	a := &attribute{
 		&pb.RdpTargetAttributes{},
@@ -129,6 +160,15 @@ func setAttributes(t target.Target, out *pb.Target) error {
 	}
 	if t.GetDefaultClientPort() > 0 {
 		attrs.RdpTargetAttributes.DefaultClientPort = &wrappers.UInt32Value{Value: t.GetDefaultClientPort()}
+	}
+
+	if tt, ok := t.(*rdp.Target); ok {
+		if v := tt.GetCaCertificate(); v != "" {
+			attrs.RdpTargetAttributes.CaCertificate = wrapperspb.String(v)
+		}
+		if v := tt.GetTlsServerName(); v != "" {
+			attrs.RdpTargetAttributes.TlsServerName = wrapperspb.String(v)
+		}
 	}
 
 	out.Attrs = attrs

@@ -79,6 +79,7 @@ fork, which is independent of HashiCorp.
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 * AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
+* security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035.
 * Guardrail deny rules can be stored through the API, the Go SDK and
   `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
   without a configuration change. A rule names its ssh targets. It needs a grant
@@ -109,12 +110,14 @@ fork, which is independent of HashiCorp.
   and refuses what it can not scan. Such a target used to get no session when it
   was named in `required_for`
   ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
 * Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
 * New command `hadd sessions watch -id <session>` shows the terminal output of
   another user's live session. Only text, colors, cursor movement and screen
   editing reach the watcher's terminal. No target accepts session recording yet,
   so no session can be watched for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* `rdp` targets accept one injected `username_password` or `username_password_domain` credential, and store the CA certificate and TLS server name that verify the server. The worker signs in to the server; the user never sees the password. Not yet tried against Windows or `mstsc` ([#36](https://github.com/paktek123/hadd/issues/36)).
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 * ui: muted and success text in the light theme are darker, so that they meet
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
@@ -133,6 +136,7 @@ fork, which is independent of HashiCorp.
   Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
 * Controller and worker listeners accept a worker connection only with a certificate issued for client use.
 
 ## 0.23.0 (2026/12/29)

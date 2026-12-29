@@ -62,6 +62,8 @@ nav:
       - Connect to SQL Server: connect-mssql.md
       - Masking and guardrails: masking-and-guardrails.md
       - AI statement analyzer: ai-analyzer.md
+  - Deploy:
+      - Docker Compose: docker-compose.md
   - Controller configuration:
       - SCIM provisioning: scim.md
       - Notifier: notifier.md

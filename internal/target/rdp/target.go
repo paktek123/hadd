@@ -69,6 +69,8 @@ func (h targetHooks) NewTarget(ctx context.Context, projectId string, opt ...tar
 			IngressWorkerFilter:    opts.WithIngressWorkerFilter,
 			EnableSessionRecording: opts.WithEnableSessionRecording,
 			StorageBucketId:        opts.WithStorageBucketId,
+			CaCertificate:          opts.WithCaCertificate,
+			TlsServerName:          opts.WithTlsServerName,
 		},
 		Address: opts.WithAddress,
 	}
@@ -108,6 +110,10 @@ func (t *Target) VetForWrite(ctx context.Context, _ db.Reader, opType db.OpType,
 		if t.Name == "" {
 			return errors.New(ctx, errors.InvalidParameter, op, "missing name")
 		}
+	}
+	// Trust material that did not go through SetTLSTrust is still refused.
+	if _, _, err := t.TLSTrust(ctx); err != nil {
+		return errors.Wrap(ctx, err, op)
 	}
 	return nil
 }

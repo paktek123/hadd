@@ -13,9 +13,9 @@ import (
 	"github.com/hashicorp/nodeenrollment/multihop"
 	"github.com/hashicorp/nodeenrollment/registration"
 	"github.com/hashicorp/nodeenrollment/rotation"
-	"github.com/hashicorp/nodeenrollment/tls"
 	"github.com/hashicorp/nodeenrollment/types"
 	"github.com/hashicorp/nodeenrollment/util/temperror"
+	"github.com/paktek123/hadd/internal/daemon/cluster"
 )
 
 type multihopServiceServer struct {
@@ -78,7 +78,7 @@ func (m *multihopServiceServer) GenerateServerCertificates(ctx context.Context, 
 	const op = "cluster.handlers.(multihopServiceServer).GenerateServerCertificates"
 	switch m.direct {
 	case true:
-		return tls.GenerateServerCertificates(ctx, m.storage, req, m.options...)
+		return cluster.GenerateServerCertificates(ctx, m.storage, req, m.options...)
 
 	default:
 		client := m.client.Load()
