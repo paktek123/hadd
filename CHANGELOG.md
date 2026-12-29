@@ -71,7 +71,7 @@ fork, which is independent of HashiCorp.
   without a configuration change. A rule names its ssh targets. It needs a grant
   that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
   could connect to a covered target cannot weaken it. `require_review` and
-  other selectors are refused. Adds migration 145.
+  other selectors are refused. Adds migration 146.
   See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
 
 ## 0.23.0 (2026/12/29)
