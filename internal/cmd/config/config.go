@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"reflect"
 	"strconv"
@@ -32,6 +33,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/ratelimit"
@@ -235,6 +237,10 @@ type Config struct {
 	// stanza is present). The controller builds the fan-out from them at startup.
 	Notifiers []sender.Destination `hcl:"-"`
 
+	// ChatCallbacks let approvers decide access requests from a chat service
+	// (nil when no chat_callback block is configured).
+	ChatCallbacks []ChatCallback `hcl:"-"`
+
 	// Plugin-related options
 	Plugins Plugins `hcl:"plugins"`
 
@@ -315,6 +321,11 @@ type Controller struct {
 
 	// License is the license used by HCP builds
 	License string `hcl:"license"`
+
+	// KubernetesDiscoveryAllowedCIDRsRaw lists the private ranges that
+	// kubernetes host catalogs may reach. Empty refuses private API servers.
+	KubernetesDiscoveryAllowedCIDRsRaw []string       `hcl:"kubernetes_discovery_allowed_cidrs"`
+	KubernetesDiscoveryAllowedCIDRs    []netip.Prefix `hcl:"-"`
 
 	// MaxPageSize overrides the default and max page size.
 	// The default page size is what is used when the page size
@@ -693,7 +704,7 @@ var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules", "analy
 
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
-var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier"}
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback"}
 
 // refuseNestedBlocks refuses a top-level-only block written inside the
 // controller, worker or events block.
@@ -850,6 +861,11 @@ func Parse(d string) (*Config, error) {
 		}
 		if result.Controller.GetDownstreamWorkersTimeoutDuration < 0 {
 			return nil, errors.New("get downstream workers timeout must be greater than 0")
+		}
+
+		result.Controller.KubernetesDiscoveryAllowedCIDRs, err = kubecatalog.ParseAllowedCIDRs(result.Controller.KubernetesDiscoveryAllowedCIDRsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing kubernetes_discovery_allowed_cidrs: %w", err)
 		}
 
 		if result.Controller.MaxPageSizeRaw != nil {
@@ -1267,6 +1283,12 @@ func Parse(d string) (*Config, error) {
 			return nil, errors.New(`notifier: requires an enabled access_requests stanza`)
 		}
 		result.Notifiers = dests
+	}
+
+	// A chat_callback names a notifier, so it inherits the access_requests
+	// requirement above.
+	if result.ChatCallbacks, err = parseChatCallbacks(list, result.Notifiers); err != nil {
+		return nil, fmt.Errorf(`error parsing "chat_callback": %w`, err)
 	}
 
 	if result.Plugins.ExecutionDir != "" {
