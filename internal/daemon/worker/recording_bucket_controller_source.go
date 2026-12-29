@@ -28,13 +28,30 @@ func NewControllerBucketSource(client sessionLookupClient, workerId string, open
 // connection and the worker id are read at each use, because neither exists yet
 // when the worker is built; until they do, every session is refused.
 func (w *Worker) sessionBucketSource(workerId func() string, open SessionBucketOpener) RecordingBucketSource {
-	return NewSessionBucketSource(NewLookupSessionBucketLookup(
-		func(ctx context.Context, sessionId string) (*services.LookupSessionResponse, error) {
-			conn := w.GrpcClientConn.Load()
-			if conn == nil || workerId == nil {
-				return nil, ErrNoRecordingBucket
-			}
-			return NewSessionLookupFunc(services.NewSessionServiceClient(conn), workerId())(ctx, sessionId)
-		},
-	), open)
+	return NewSessionBucketSource(NewLookupSessionBucketLookup(w.lookupRecordedSession(workerId)), open)
+}
+
+// lookupRecordedSession asks the controller about a session, naming this
+// worker.
+func (w *Worker) lookupRecordedSession(workerId func() string) SessionLookupFunc {
+	return func(ctx context.Context, sessionId string) (*services.LookupSessionResponse, error) {
+		conn := w.GrpcClientConn.Load()
+		if conn == nil || workerId == nil {
+			return nil, ErrNoRecordingBucket
+		}
+		return NewSessionLookupFunc(services.NewSessionServiceClient(conn), workerId())(ctx, sessionId)
+	}
+}
+
+// recordingCredentials reads the injected credentials of a session from the
+// controller.
+func (w *Worker) recordingCredentials(workerId func() string) func(context.Context, string) ([]*services.RecordingCredential, error) {
+	lookup := w.lookupRecordedSession(workerId)
+	return func(ctx context.Context, sessionId string) ([]*services.RecordingCredential, error) {
+		resp, err := lookup(ctx, sessionId)
+		if err != nil {
+			return nil, err
+		}
+		return resp.GetRecordingCredentials(), nil
+	}
 }

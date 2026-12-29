@@ -170,6 +170,11 @@ fork, which is independent of HashiCorp.
 * Tightened when a moderator counts as attached to a session
   ([#73](https://github.com/paktek123/hadd/issues/73)).
 * test: fixed a timing failure in the test of what session observers see.
+* SSH session recording: a session that must be recorded was always refused,
+  because the worker did not know the injected credential to name in the
+  recording, and it refused a storage bucket without a prefix. A finished
+  recording could also never be uploaded. The settings are still not accepted
+  on a target.
 
 ## 0.23.0 (2026/12/29)
 
