@@ -268,6 +268,7 @@ fork, which is independent of HashiCorp.
 * fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
 * feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
+* fix: the client cache database is now `~/.hadd/cache.db`, not `~/.boundary/cache.db`, which Boundary CE also uses. The new cache starts empty and refills from the controller. The old file is not read, copied or deleted. Delete it yourself only if you do not use Boundary CE. Closes #1143.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
 * RDP worker library: the server's Connect Response is rewritten to match what the client asked for, giving removed channels IDs that only the worker answers for, and CI runs FreeRDP 2 and 3 against the client leg (Refs #37).
 
