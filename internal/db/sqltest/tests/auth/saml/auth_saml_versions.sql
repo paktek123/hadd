@@ -20,7 +20,7 @@ begin;
 
   delete from auth_saml_method where public_id = 'amsaml_widgt';
   select is(count(*), 1::bigint) from auth_saml_method_deleted where public_id = 'amsaml_widgt';
-  select is(count(*), 1::bigint) from get_deletion_tables() as t where t = 'auth_saml_method_deleted';
+  select is(count(*), 1::bigint) from deletion_table where tablename = 'auth_saml_method_deleted';
 
   select * from finish();
 rollback;
