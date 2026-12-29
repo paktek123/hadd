@@ -235,7 +235,12 @@ type Runbook struct {
 	Parameters   []*RunbookParameter    `protobuf:"bytes,100,rep,name=parameters,proto3" json:"parameters,omitempty"`
 	Selector     *RunbookTargetSelector `protobuf:"bytes,110,opt,name=selector,proto3" json:"selector,omitempty"`
 	// Output only. The version of the runbook, required for updates.
-	Version       uint32 `protobuf:"varint,120,opt,name=version,proto3" json:"version,omitempty" class:"public"` // @gotags: `class:"public"`
+	Version uint32 `protobuf:"varint,120,opt,name=version,proto3" json:"version,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The identifier of the repository the script is fetched from, one of the
+	// controller configuration's runbook_repository blocks. With it, create and
+	// update fetch the pinned script, check it and set script_sha256. Without it
+	// the definition is unverified.
+	Repository    string `protobuf:"bytes,130,opt,name=repository,proto3" json:"repository,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -354,6 +359,13 @@ func (x *Runbook) GetVersion() uint32 {
 	return 0
 }
 
+func (x *Runbook) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
 var File_controller_api_resources_runbooks_v1_runbook_proto protoreflect.FileDescriptor
 
 const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
@@ -381,7 +393,7 @@ const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
 	"\n" +
 	"target_ids\x18\x14 \x03(\tR\n" +
 	"target_ids\x12\x1c\n" +
-	"\tscope_ids\x18\x1e \x03(\tR\tscope_ids\"\x85\x04\n" +
+	"\tscope_ids\x18\x1e \x03(\tR\tscope_ids\"\xa6\x04\n" +
 	"\aRunbook\x12\x0e\n" +
 	"\x02id\x18\n" +
 	" \x01(\tR\x02id\x12\x1a\n" +
@@ -399,7 +411,10 @@ const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
 	"parameters\x18d \x03(\v26.controller.api.resources.runbooks.v1.RunbookParameterR\n" +
 	"parameters\x12W\n" +
 	"\bselector\x18n \x01(\v2;.controller.api.resources.runbooks.v1.RunbookTargetSelectorR\bselector\x12\x18\n" +
-	"\aversion\x18x \x01(\rR\aversionBRZPgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks;runbooksb\x06proto3"
+	"\aversion\x18x \x01(\rR\aversion\x12\x1f\n" +
+	"\n" +
+	"repository\x18\x82\x01 \x01(\tR\n" +
+	"repositoryBRZPgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks;runbooksb\x06proto3"
 
 var (
 	file_controller_api_resources_runbooks_v1_runbook_proto_rawDescOnce sync.Once

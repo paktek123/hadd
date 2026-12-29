@@ -56,6 +56,10 @@ fork, which is independent of HashiCorp.
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
   Part of #72.
+* Runbooks: a definition can name a `runbook_repository` from the controller
+  configuration (`-repository`, or the field in the web UI). The controller then
+  fetches the pinned script, checks it and records its SHA-256. Running runbooks
+  is still not supported.
 
 ## 0.23.0 (2026/12/29)
 

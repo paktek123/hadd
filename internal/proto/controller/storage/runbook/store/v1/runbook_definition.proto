@@ -64,4 +64,9 @@ message RunbookDefinition {
   // version allows optimistic locking of the resource.
   // @inject_tag: `gorm:"default:null"`
   uint32 version = 13;
+
+  // source_repository is the operator's identifier of the repository the script
+  // was verified from, or empty (stored as null).
+  // @inject_tag: `gorm:"default:null"`
+  string source_repository = 14;
 }
