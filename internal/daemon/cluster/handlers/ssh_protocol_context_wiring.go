@@ -11,6 +11,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	targethttp "github.com/paktek123/hadd/internal/target/http"
 	"github.com/paktek123/hadd/internal/target/rdp"
 	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/paktek123/hadd/internal/target/tcp"
@@ -36,6 +37,8 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 	}
 	switch target.SubtypeFromId(sess.TargetId) {
 	case ssh.Subtype:
+	case targethttp.Subtype:
+		return newHttpProtocolContext(sess, ws.httpContextFor(sess))
 	case tcp.Subtype, rdp.Subtype:
 		return plainRelayFallback(getProtocolContext)
 	default:

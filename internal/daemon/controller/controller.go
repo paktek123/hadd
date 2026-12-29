@@ -123,7 +123,9 @@ type Controller struct {
 	// chatCallbackHandlers are the configured chat approval callbacks by path,
 	// built once so each keeps one replay memory.
 	chatCallbackHandlers map[string]http.Handler
-	clusterListener      *base.ServerListener
+	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
+	scimHandler     http.Handler
+	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
 	workerRoutingInfoUpdateTimes *sync.Map
@@ -179,8 +181,8 @@ type Controller struct {
 
 	downstreamConnManager *cluster.DownstreamManager
 
-	// ruleSetHolder holds the masking and guardrail rule sets. It stays nil
-	// until the masking_rules and guardrail_rules stanzas are accepted (#411).
+	// ruleSetHolder holds the masking and guardrail rule sets. It is empty
+	// when the configuration has none.
 	ruleSetHolder *rulesource.Holder
 
 	// ControllerExtension defines a std way to extend the controller
@@ -483,6 +485,9 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	c.PasswordAuthRepoFn = func() (*password.Repository, error) {
 		return password.NewRepository(ctx, dbase, dbase, c.kms, password.WithRandomReader(c.conf.SecureRandomReader))
 	}
+	if c.scimHandler, err = newScimHandler(ctx, c, dbase); err != nil {
+		return nil, fmt.Errorf("error setting up SCIM: %w", err)
+	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
 	}
@@ -551,6 +556,13 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		if c.ControllerExtension, err = extControllerFactory(ctx, c, dbase, dbase, c.kms); err != nil {
 			return nil, fmt.Errorf("unable to extend controller: %w", err)
 		}
+	}
+
+	if c.ruleSetHolder, err = rulesource.NewHolder(rulesource.WireCompiler); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if err := c.loadRuleSets(ctx, conf.RawConfig.RuleSets); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return c, nil

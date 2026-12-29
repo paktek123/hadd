@@ -23,35 +23,39 @@ Documentation: <https://paktek123.github.io/hadd/>
 - **Names.** The binary is `hadd` instead of `boundary`. Environment variables start with `HADD_` instead of `BOUNDARY_`, and the CLI warns when it sees an old one. The client cache directory is `~/.hadd`. Saved logins from `boundary` are not reused, so authenticate again.
 - **Database.** The schema version table is `hadd_schema_version`. A database initialized by Boundary CE is not recognized, so initialize a new one.
 - **Go module.** The main and `api` modules are under `github.com/paktek123/hadd`. The `sdk` module keeps `github.com/hashicorp/boundary/sdk`, because the external host and storage plugin libraries import it.
-- **Target types.** hadd has `ssh`, `rdp` and `kubernetes` targets next to `tcp`. `ssh` and `rdp` sessions are relayed as plain TCP and take brokered credentials; hadd does not inject credentials into them or record them. For `kubernetes` see the page below.
+- **Target types.** hadd has `ssh`, `rdp`, `kubernetes` and `http` targets next to `tcp`. `ssh` and `rdp` sessions are relayed as plain TCP and take brokered credentials; hadd does not inject credentials into them or record them. On an `http` target the worker reads each request, can add a username and password or a bearer token the user never sees, and writes an audit event for each one. For `kubernetes` and `http` see the pages below.
 - **Added features.** Each page below says what is working and what is not built yet, so read it before relying on a feature.
 
   | Feature | Page |
   |---|---|
   | Kubernetes targets | [docs/kubernetes-targets.md](docs/kubernetes-targets.md) |
+  | HTTP targets: credential injection and per-request audit for web applications | [docs/connect-http.md](docs/connect-http.md) |
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks (a catalogue of pinned scripts; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
+  | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
   | Kubernetes host catalogs (the operator allows private API server ranges) | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
+  | SSH credential injection: the worker logs in to the SSH server with a credential the user never sees | [docs/ssh-credential-injection.md](docs/ssh-credential-injection.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
+  | Data masking and command guardrails for `ssh` sessions with injected credentials, set in the controller configuration | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- SSH credential injection and session recording
+- SSH session recording
 - RDP credential injection and session recording
-- HTTP and database (PostgreSQL, MySQL) target types
-- Data masking, guardrails and the AI statement analyzer
+- Database (PostgreSQL, MySQL) target types
+- The AI statement analyzer, and masking or guardrail rules managed through the API
 - Watching and moderating live sessions
 - Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication

@@ -36,6 +36,17 @@ func (ws *workerServiceServer) sessionRuleSets(ctx context.Context, targetId str
 	return sessionRuleSetsForWorker(ctx, view, view.RequiredKinds(targetId))
 }
 
+// requireRuleSetSupport refuses a connection to a target that requires a rule
+// set, from a worker that does not say it enforces rule sets: such a worker
+// ignores them and would relay the session unmasked and unguarded.
+func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, targetId string, supported bool) error {
+	const op = "handlers.(workerServiceServer).requireRuleSetSupport"
+	if supported || ws.ruleSetSource == nil || len(ws.ruleSetSource.View().RequiredKinds(targetId)) == 0 {
+		return nil
+	}
+	return errors.New(ctx, errors.InvalidParameter, op, "the worker does not support the rule sets this target requires")
+}
+
 // sessionRuleSetsForWorker returns the payload for LookupSession. It fails
 // closed:
 //
