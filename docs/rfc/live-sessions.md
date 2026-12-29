@@ -77,7 +77,11 @@ A target option `require_moderator`:
 
 - the session is authorized as usual, a worker is assigned at that point so
   that a moderator can attach to it, and the session is pending;
-- the controller refuses `AuthorizeConnection` until a moderator is attached;
+- the controller refuses `AuthorizeConnection` until a moderator is attached,
+  and the worker holds the client's connection until then, or until the client
+  gives up or the session ends;
+- anything the moderator is not shown is refused: commands without a terminal,
+  file transfer, forwarding and target types that are not observed;
 - when the last moderator leaves, the worker closes the connections.
 
 No new session state is needed: the check is made at connection time. The

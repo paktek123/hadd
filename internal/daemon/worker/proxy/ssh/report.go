@@ -25,6 +25,7 @@ const (
 	ReasonRecordingUnavailable  = "recording_unavailable"
 	ReasonMaskingUnavailable    = "masking_unavailable"
 	ReasonGuardrailsUnavailable = "guardrails_unavailable"
+	ReasonUnmoderatable         = "unmoderatable"
 )
 
 // Reporter receives security-relevant events from HandleSession. Values

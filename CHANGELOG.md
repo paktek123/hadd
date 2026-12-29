@@ -155,6 +155,11 @@ fork, which is independent of HashiCorp.
   or no URL if it cannot be read safely. A connection string the PostgreSQL
   driver cannot parse is now refused without repeating it.
 * Controller and worker listeners accept a worker connection only with a certificate issued for client use.
+* A connection of a session that requires a moderator now waits for one instead
+  of being refused. Such a session carries only what the moderator is shown:
+  commands without a terminal, file transfers, forwarding and session types that
+  can not be observed are refused. No API sets the requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 

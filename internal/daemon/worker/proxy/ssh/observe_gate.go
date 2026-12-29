@@ -47,6 +47,8 @@ type terminalGate struct {
 	open    atomic.Bool
 	pty     bool
 	started bool
+	// terminalOnly refuses a program that would run without a terminal.
+	terminalOnly bool
 }
 
 // Write never fails: observers must not be able to disturb the session. If the
@@ -86,6 +88,9 @@ func (g *terminalGate) forward(r *ssh.Request, out requester) {
 		// A channel runs one program (RFC 4254, section 6.5). A second one is
 		// refused here, so that it can not ride on a gate the first opened.
 		if g.started {
+			break
+		}
+		if g.terminalOnly && !g.pty {
 			break
 		}
 		// Opened before sending: output can arrive before the reply is read,

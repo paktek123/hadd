@@ -164,6 +164,9 @@ type Worker struct {
 
 	// observers holds the output of the live sessions that can be observed.
 	observers observe.Registry
+	// relayModerated lets tests carry a moderated session no moderator can
+	// see. Only TestWorker sets it.
+	relayModerated atomic.Bool
 
 	// observeConfirmer is how observers are confirmed: by asking the
 	// controller, outside tests.
