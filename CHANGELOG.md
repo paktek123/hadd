@@ -283,8 +283,16 @@ fork, which is independent of HashiCorp.
 * Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
 * CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
 * web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
-* ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
 * `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
+* The `kubernetes` host plugin now ends a catalog sync after one minute, stops at 10,000 objects however the API server pages them, and does not let the operator ranges include the Oracle Cloud IPv6 metadata address.
+* ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
+* feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
+* feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
+* Every change of an `ssh` target's host key policy writes an audit event with the actor, the target and SHA-256 fingerprints only (#446).
+* test: the client cache search test no longer hangs at random while cleaning up (#1189).
+* feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
+* RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
+* ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
 
 ## 0.22.5 (2026/12/26)
 

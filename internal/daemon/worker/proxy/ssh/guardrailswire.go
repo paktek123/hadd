@@ -75,6 +75,11 @@ func guardrailOptions(ctx context.Context, cfg SessionConfig) ([]HandleOption, e
 	if err != nil || compiled == nil {
 		return nil, errNew(ctx, op, "guardrail rules do not compile")
 	}
+	// Compile drops the rules that do not apply to this session. With none
+	// left nothing would be denied.
+	if compiled.Len() == 0 {
+		return nil, errNew(ctx, op, "guardrails apply but no rule applies to this session")
+	}
 	gopts := []GuardrailOption{WithGuardrailPrincipalId(in.PrincipalID)}
 	if in.BlockLimit != 0 {
 		gopts = append(gopts, WithGuardrailBlockLimit(in.BlockLimit))
