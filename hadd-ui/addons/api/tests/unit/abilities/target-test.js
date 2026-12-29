@@ -60,6 +60,18 @@ module('Unit | Abilities | Target', function (hooks) {
     assert.false(canService.can('removeCredentialSources target', model));
   });
 
+  test('rdp targets may not add injected application credential sources', function (assert) {
+    const canService = this.owner.lookup('service:can');
+    const model = {
+      authorized_actions: ['add-credential-sources'],
+      isRDP: true,
+    };
+
+    assert.false(
+      canService.can('addInjectedApplicationCredentialSources target', model),
+    );
+  });
+
   test('it reflects when a given ssh target may add injected application credential sources', function (assert) {
     const model = {
       authorized_actions: ['add-credential-sources'],
