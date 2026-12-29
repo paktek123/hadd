@@ -128,6 +128,7 @@ fork, which is independent of HashiCorp.
 * The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 * Storage for reviews of commands matched by `require_review` guardrail rules
   (migration 149). Nothing uses it yet: `require_review` is still refused.
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
 
 ## 0.23.0 (2026/12/29)
 
