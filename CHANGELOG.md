@@ -309,6 +309,7 @@ fork, which is independent of HashiCorp.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
 * feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 * test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
+* docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127).
 
 ## 0.22.5 (2026/12/26)
 

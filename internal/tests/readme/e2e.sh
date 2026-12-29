@@ -13,9 +13,13 @@
 # Needs: HADD_BIN (a built hadd), PostgreSQL (initdb, pg_ctl, createdb, psql),
 # jq, python3, openssl, kubectl (no cluster) and go.
 # Optional: PG_BIN, REPO_DIR (the source HADD_BIN was built from), PORT_BASE.
+# Optional, for the policies of docs/policy-engine.md on a real OPA: OPA_BIN,
+# and PDP_ADDR, an address of this host that the controller agrees to dial (it
+# refuses loopback and private ones). Also needs curl, and Linux, where the
+# controller reads SSL_CERT_FILE.
 #
-# Each feature is listed as PASS, FAIL or KNOWN, the last for an open bug. The
-# script exits 1 if any feature fails.
+# Each feature is listed as PASS, FAIL, SKIP (not run) or KNOWN, the last for an
+# open bug. The script exits 1 if any feature fails.
 
 set -euo pipefail
 
@@ -26,7 +30,7 @@ PG_BIN=${PG_BIN:-$(pg_config --bindir)}
 base=${PORT_BASE:-55600}
 pg_port=$base api_port=$((base + 1)) cluster_port=$((base + 2)) proxy_port=$((base + 3))
 tcp_port=$((base + 4)) kube_port=$((base + 5)) event_port=$((base + 6)) syslog_port=$((base + 7))
-ops_port=$((base + 8))
+ops_port=$((base + 8)) pdp_port=$((base + 9))
 
 # Nothing of the caller's hadd or Boundary setup is read.
 for name in $(compgen -e); do
@@ -37,7 +41,7 @@ done
 export LC_ALL=${LC_ALL:-C}
 
 work=$(mktemp -d)
-server_pid="" services_pid="" finished=""
+server_pid="" services_pid="" opa_pid="" finished=""
 stop_server() {
   [ -n "$server_pid" ] || return 0
   kill "$server_pid" 2>/dev/null || true
@@ -47,6 +51,7 @@ stop_server() {
 cleanup() {
   status=$?
   stop_server
+  if [ -n "$opa_pid" ]; then kill "$opa_pid" 2>/dev/null || true; fi
   # A client cache that outlived its feature.
   for pid_file in "$work"/*/.hadd/cache.pid; do
     if [ -f "$pid_file" ]; then kill "$(cat "$pid_file")" 2>/dev/null || true; fi
@@ -95,6 +100,10 @@ feature() { # function, description
     results+="FAIL  $2"$'\n'
     failed=1
   fi
+}
+
+skipped() { # description, reason
+  results+="SKIP  $1 ($2)"$'\n'
 }
 
 # A feature that fails because of an open bug. Its checks stay as the README
@@ -747,9 +756,119 @@ EOF
   grep -aq 'authorize-session/deny/' "$ssl_dir/http.log" || fail "no audit event for the denial"
 }
 
+# The policies of docs/policy-engine.md on a real OPA, started as the page says.
+# The blocks are read from the page and its example ids replaced.
+documented_policy() { # name
+  awk -v marker="<!-- policy: $1 -->" \
+    '$0 == marker { seen = 1; next } seen && /^```rego$/ { code = 1; next } code && /^```$/ { exit } code' \
+    "$REPO_DIR/docs/policy-engine.md"
+}
+stop_opa() {
+  [ -n "$opa_pid" ] || return 0
+  kill "$opa_pid" 2>/dev/null || true
+  wait "$opa_pid" 2>/dev/null || true
+  opa_pid=""
+}
+use_policy() { # name, sed expression
+  stop_opa
+  local pdp_host=$PDP_ADDR
+  if [[ $PDP_ADDR == *:* ]]; then pdp_host="[$PDP_ADDR]"; fi
+  documented_policy "$1" | sed -e "$2" > "$work/policy.rego"
+  grep -q '^package hadd.authz$' "$work/policy.rego" || fail "no policy '$1' in docs/policy-engine.md"
+  PDP_SECRET=$SINK_TOKEN "$OPA_BIN" run --server --skip-version-check --addr "$pdp_host:$pdp_port" \
+    --tls-cert-file "$ssl_dir/pdp.pem" --tls-private-key-file "$ssl_dir/pdp.key" \
+    --authentication=token --authorization=basic \
+    "$work/system.rego" "$work/policy.rego" > "$work/opa.log" 2>&1 &
+  opa_pid=$!
+  for _ in $(seq 1 30); do
+    kill -0 "$opa_pid" 2>/dev/null || fail "opa stopped: $(tail -5 "$work/opa.log")"
+    if curl -s -o /dev/null --cacert "$ssl_dir/ca.pem" "https://$pdp_host:$pdp_port/"; then return 0; fi
+    sleep 1
+  done
+  fail "opa did not answer"
+}
+audited() { # decision/reason: how many of them the collectors received
+  { grep -ao "authorize-session/$1" "$ssl_dir/http.log" || true; } | wc -l | tr -d ' '
+}
+decision() { # allow/allow, deny/deny or deny/error
+  local before
+  before=$(audited "$1")
+  if [ "$1" = allow/allow ]; then
+    hadd targets authorize-session -id "$target" >/dev/null || fail "not allowed by the policy"
+  else
+    refused "Forbidden" "$HADD_BIN" targets authorize-session -id "$target"
+  fi
+  for _ in $(seq 1 30); do
+    [ "$(audited "$1")" -gt "$before" ] && return 0
+    sleep 1
+  done
+  fail "no audit event authorize-session/$1"
+}
+policy_engine_opa() {
+  local group role
+  local pdp_host=$PDP_ADDR
+  if [[ $PDP_ADDR == *:* ]]; then pdp_host="[$PDP_ADDR]"; fi
+  printf 'subjectAltName=IP:%s\nextendedKeyUsage=serverAuth\n' "$PDP_ADDR" > "$ssl_dir/pdp.ext"
+  openssl req -newkey rsa:2048 -nodes -subj /CN=opa.test \
+    -keyout "$ssl_dir/pdp.key" -out "$ssl_dir/pdp.csr" 2>/dev/null
+  openssl x509 -req -in "$ssl_dir/pdp.csr" -CA "$ssl_dir/ca.pem" -CAkey "$ssl_dir/ca.key" \
+    -CAcreateserial -days 2 -extfile "$ssl_dir/pdp.ext" -out "$ssl_dir/pdp.pem" 2>/dev/null
+  cat > "$work/system.rego" <<'REGO'
+package system.authz
+
+default allow := false
+
+allow if input.identity == opa.runtime().env.PDP_SECRET
+REGO
+  { base_config hadd; worker_config; features_config; cat <<HCL; } > "$work/opa.hcl"
+policy_engine {
+  authorizer_id = "opa"
+  url = "https://$pdp_host:$pdp_port/v0/data/hadd/authz"
+  secret = "env://SINK_TOKEN"
+}
+HCL
+  trap 'stop_opa; stop_server' EXIT
+  SSL_CERT_FILE="$ssl_dir/ca.pem" start_server "$work/opa.hcl"
+  wait_for_worker
+
+  group=$(hadd groups create -scope-id=global -name=e2e-policy -format=json | id_of)
+  use_policy group "s/g_1234567890/$group/"
+  decision deny/deny
+  hadd groups add-members -id="$group" -member="$admin_user" >/dev/null
+  decision allow/allow
+
+  # Opening hours that hold now, then ones that never do.
+  use_policy hours 's/^opens := 8$/opens := 0/; s/^closes := 18$/closes := 24/; s/"Friday"}/"Friday", "Saturday", "Sunday"}/'
+  decision allow/allow
+  use_policy hours 's/^closes := 18$/closes := 0/'
+  decision deny/deny
+
+  role=$(hadd roles create -scope-id="$project" -name=e2e-on-call -format=json | id_of)
+  use_policy production "s/p_1234567890/$project/; s/r_1234567890/$role/"
+  decision deny/deny
+  hadd roles add-principals -id="$role" -principal="$admin_user" >/dev/null
+  decision allow/allow
+
+  use_policy network 's/^$//'
+  decision deny/deny
+  use_policy network 's|203.0.113.0/24|127.0.0.0/8|'
+  decision allow/allow
+
+  use_policy freeze 's/^$//'
+  decision allow/allow
+  use_policy freeze "s/set()/{\"$org\"}/"
+  decision deny/deny
+  use_policy freeze "s/u_1234567890/$admin_user/"
+  decision deny/deny
+
+  # The engine cannot be reached: fail closed.
+  stop_opa
+  decision deny/error
+}
+
 feature names_environment "Names: hadd binary, HADD_ variables, warning for BOUNDARY_"
 feature names_cache_directory "Names: client cache pid file and log are in ~/.hadd"
-known_failure names_cache_database "Names: client cache database is in ~/.hadd" "#1143"
+feature names_cache_database "Names: client cache database is in ~/.hadd"
 feature database_schema_table "Database: version table is hadd_schema_version"
 feature database_from_boundary_ce "Database: a Boundary CE database is not recognized"
 feature go_module_paths "Go module paths"
@@ -770,6 +889,13 @@ feature event_sinks "SIEM event sinks: http, hec, otlp, syslog"
 # Last: it replaces the server. Stopped here, by the shell that started it.
 stop_server
 feature policy_engine "External policy engine: fails closed"
+opa_feature="External policy engine: the documented policies on a real OPA"
+if [ -n "${OPA_BIN:-}" ] && [ -n "${PDP_ADDR:-}" ]; then
+  stop_server
+  feature policy_engine_opa "$opa_feature"
+else
+  skipped "$opa_feature" "OPA_BIN and PDP_ADDR are not set"
+fi
 
 echo
 echo "=== Results"

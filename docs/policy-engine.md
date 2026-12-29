@@ -136,6 +136,164 @@ CRLF) of a secret file is ignored.
 5. Stop the service. Expected result: requests are denied with
    `authorize-session/deny/error` (or `.../timeout`).
 
+### Running it with Open Policy Agent
+
+hadd sends the request as the whole JSON body and reads `allow` at the top of
+the answer. OPA's [v0 data API](https://www.openpolicyagent.org/docs/rest-api#get-a-document-with-webhook)
+does that, so point `url` at the package on `/v0/data`:
+
+```hcl
+policy_engine {
+  authorizer_id = "opa"
+  url           = "https://opa.example.com:8181/v0/data/hadd/authz"
+  secret        = "env://PDP_SECRET"
+}
+```
+
+`/v1/data` does not work: it expects `{"input": ...}` and answers under
+`result`, so every request is denied.
+
+Start OPA with TLS and make it ask for the same token. Put this next to your
+policy, as `system.rego`:
+
+```rego
+package system.authz
+
+default allow := false
+
+allow if input.identity == opa.runtime().env.PDP_SECRET
+```
+
+```sh
+opa run --server --addr :8181 \
+  --tls-cert-file opa.pem --tls-private-key-file opa-key.pem \
+  --authentication=token --authorization=basic \
+  system.rego policy.rego
+```
+
+The controller does not dial loopback, private, link-local or other special
+addresses (see [Security and audit](#security-and-audit)), and there is no
+setting that allows one. An OPA on such an address cannot be used: every
+request is denied. The certificate must chain to a root the controller's system
+trusts. On Linux the `SSL_CERT_FILE` environment variable of the controller can
+name a private CA.
+
+### Policies to start from
+
+Each of these is a complete `policy.rego` for OPA 1.0 or later. Replace the ids
+and addresses with yours. A policy only narrows what grants already allow. To
+apply several rules at once, put their conditions in the body of one `allow`
+rule: two separate `allow` rules allow a request that passes either one.
+
+A policy can use only the fields listed above. The controller does not send the
+target's name or address, the length of the session, or whether an access
+request was approved.
+
+**Only one group may open sessions.** `group_ids` includes OIDC and LDAP managed
+groups.
+
+<!-- policy: group -->
+```rego
+package hadd.authz
+
+default allow := false
+
+allow if "g_1234567890" in input.group_ids
+```
+
+**Working hours only.** `request_time` is in UTC; the zone below does the
+conversion, daylight saving included.
+
+<!-- policy: hours -->
+```rego
+package hadd.authz
+
+default allow := false
+
+zone := "Europe/London"
+
+workdays := {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"}
+
+opens := 8
+
+closes := 18
+
+now := time.parse_rfc3339_ns(input.request_time)
+
+allow if {
+	time.weekday([now, zone]) in workdays
+	hour := time.clock([now, zone])[0]
+	hour >= opens
+	hour < closes
+}
+```
+
+**Production needs the on-call role.** `scope_ids` holds the target's project
+and organization, and `role_ids` every role that applies to the user. Other
+projects are not restricted.
+
+<!-- policy: production -->
+```rego
+package hadd.authz
+
+default allow := false
+
+production := {"p_1234567890"}
+
+on_call_role := "r_1234567890"
+
+in_production if {
+	some id in input.scope_ids
+	id in production
+}
+
+allow if not in_production
+
+allow if on_call_role in input.role_ids
+```
+
+**Only from the office or VPN.** `source_ip` is the address the controller sees;
+behind a load balancer, set the listener's trusted proxies.
+
+<!-- policy: network -->
+```rego
+package hadd.authz
+
+default allow := false
+
+allowed_networks := ["203.0.113.0/24", "2001:db8::/32"]
+
+allow if {
+	some network in allowed_networks
+	net.cidr_contains(network, input.source_ip)
+}
+```
+
+**Incident freeze and blocked users.** Add a project or organization id to
+`frozen_scopes` to stop new sessions in it. Sessions already open are not ended;
+cancel them with `hadd sessions cancel`.
+
+<!-- policy: freeze -->
+```rego
+package hadd.authz
+
+default allow := false
+
+frozen_scopes := set()
+
+blocked_users := {"u_1234567890"}
+
+frozen if {
+	some id in input.scope_ids
+	id in frozen_scopes
+}
+
+allow if {
+	not frozen
+	not input.user_id in blocked_users
+}
+```
+
 ## Configuration reference
 
 | Key | Type | Default | Limits | Example |

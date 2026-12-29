@@ -44,10 +44,23 @@ jobs:
           cache: true
       - name: Build hadd as the README says
         run: make build-no-ui
+      # A release binary checked against a pinned digest.
+      - name: Install Open Policy Agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/opa" https://github.com/open-policy-agent/opa/releases/download/v1.23.3/opa_linux_amd64_static
+          echo "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c  $RUNNER_TEMP/opa" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/opa"
+      # The controller refuses to dial loopback and private addresses, so the
+      # policy service gets one on the loopback device that it accepts. Nothing
+      # sent to it leaves the runner.
+      - name: Add an address for the policy service
+        run: sudo ip addr add 11.53.0.1/32 dev lo
       - name: Test
         shell: bash
         run: |
           set -euo pipefail
           PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
           export PG_BIN
-          HADD_BIN="$PWD/bin/hadd" internal/tests/readme/e2e.sh
+          HADD_BIN="$PWD/bin/hadd" OPA_BIN="$RUNNER_TEMP/opa" PDP_ADDR=11.53.0.1 internal/tests/readme/e2e.sh
