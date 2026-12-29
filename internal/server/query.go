@@ -173,6 +173,14 @@ const (
 			w.worker_key_identifier in (?)
 	`
 
+	workerIdsByKeyIdQuery = `
+		select worker_key_identifier, worker_id
+		from
+			worker_auth_authorized
+		where
+			worker_key_identifier in (?)
+	`
+
 	workerAuthRewrapQuery = `
 		select distinct
 			auth.worker_key_identifier,
