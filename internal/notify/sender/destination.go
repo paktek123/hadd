@@ -178,6 +178,9 @@ func BuildFanOut(dests []Destination, deps Deps, timeout time.Duration, resolve 
 	if resolve == nil {
 		resolve = DefaultSecretResolver
 	}
+	if !approversMatch(dests, deps.Approvers) {
+		return nil, fmt.Errorf("%w: a chat callback has no teams destination that receives requested events", ErrInvalidDestination)
+	}
 	seen := map[string]bool{}
 	emailCap, err := NewEmailCap(0, 0, nil)
 	if err != nil {
@@ -207,7 +210,13 @@ func BuildFanOut(dests []Destination, deps Deps, timeout time.Duration, resolve 
 		if len(secret) < notify.MinSecretLen {
 			return nil, invalid(d.Name, fmt.Sprintf("secret is shorter than %d bytes", notify.MinSecretLen))
 		}
-		n, err := NewSenderFromConfig(SenderConfig{Type: d.Type, URL: d.URL, Secret: secret}, deps)
+		cfg := SenderConfig{Type: d.Type, URL: d.URL, Secret: secret}
+		var n notify.Notifier
+		if shown := deps.Approvers[d.Name]; shown != nil {
+			n, err = newApproverNotifier(cfg, deps, shown)
+		} else {
+			n, err = NewSenderFromConfig(cfg, deps)
+		}
 		if err != nil {
 			return nil, invalid(d.Name, "sender configuration rejected")
 		}
