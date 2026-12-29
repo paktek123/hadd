@@ -22,7 +22,7 @@ fork, which is independent of HashiCorp.
   such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
 * RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
-* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 141). No API or CLI uses it yet. Refs #49.
+* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
 
 ## 0.23.0 (2026/12/29)
 
