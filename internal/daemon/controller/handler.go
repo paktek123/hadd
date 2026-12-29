@@ -26,6 +26,7 @@ import (
 	"github.com/mr-tron/base58"
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/auth/oidc"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
 	"github.com/paktek123/hadd/internal/daemon/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/accounts"
@@ -58,7 +59,6 @@ import (
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
 	"github.com/paktek123/hadd/internal/policyhook"
-	"github.com/paktek123/hadd/internal/ratelimit"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -85,7 +85,7 @@ func createMuxWithEndpoints(c *Controller, props HandlerProperties) (http.Handle
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/v1/", ratelimit.Handler(c.baseContext, c.getRateLimiter, grpcGwMux))
+	mux.Handle("/v1/", c.apiWithSaml(grpcGwMux))
 	mux.Handle(uiPath, handleUi(c))
 	// Only configured callbacks have a path; any other name is an unknown path.
 	for path, h := range c.chatCallbackHandlers {
@@ -118,7 +118,7 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	metricsHandler := metric.InstrumentApiHandler(eventsHandler)
+	metricsHandler := metric.InstrumentApiHandler(hideSamlQuery(eventsHandler))
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
 	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil
@@ -202,7 +202,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods)
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)
@@ -613,6 +613,14 @@ func wrapHandlerWithCors(h http.Handler, props HandlerProperties) http.Handler {
 
 		origin := req.Header.Get("Origin")
 
+		// The identity provider posts to the SAML routes from its own origin.
+		// Without CORS headers no script of another origin can read the
+		// answer, and the confirmation step checks the origin itself.
+		if samlhttp.IsRoute(req.URL.Path) {
+			h.ServeHTTP(w, req)
+			return
+		}
+
 		if origin == "" {
 			// Serve directly
 			h.ServeHTTP(w, req)
@@ -702,7 +710,8 @@ func wrapHandlerWithCallbackInterceptor(h http.Handler, c *Controller) http.Hand
 		}
 		// If this doesn't have a callback suffix on a supported action, serve
 		// normally
-		if !strings.HasSuffix(req.URL.Path, ":authenticate:callback") {
+		// SAML routes answer the browser themselves.
+		if !strings.HasSuffix(req.URL.Path, ":authenticate:callback") || samlhttp.IsRoute(req.URL.Path) {
 			h.ServeHTTP(w, req)
 			return
 		}

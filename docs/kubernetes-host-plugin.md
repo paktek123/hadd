@@ -168,4 +168,5 @@ to remove them. The controller log records the failed sync.
 - A listing is at most 10,000 objects, in pages of at most 8 MiB.
 - All the listings of one catalog sync have one minute together.
 - kubeconfig files and client certificates are not accepted.
-- The web UI has no form for this plugin; use the CLI or API.
+- The web UI has forms for the catalog and its host sets. It has no field for the
+  private ranges, which only the operator sets.

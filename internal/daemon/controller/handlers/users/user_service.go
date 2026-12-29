@@ -981,6 +981,7 @@ func validateAddUserAccountsRequest(req *pbs.AddUserAccountsRequest) error {
 			globals.PasswordAccountPrefix,
 			globals.OidcAccountPrefix,
 			globals.LdapAccountPrefix,
+			globals.SamlAccountPrefix,
 		) {
 			badFields["account_ids"] = "Values must be valid account ids."
 			break
@@ -1007,6 +1008,7 @@ func validateSetUserAccountsRequest(req *pbs.SetUserAccountsRequest) error {
 			globals.PasswordAccountPrefix,
 			globals.OidcAccountPrefix,
 			globals.LdapAccountPrefix,
+			globals.SamlAccountPrefix,
 		) {
 			badFields["account_ids"] = "Values must be valid account ids."
 			break
@@ -1036,6 +1038,7 @@ func validateRemoveUserAccountsRequest(req *pbs.RemoveUserAccountsRequest) error
 			globals.PasswordAccountPrefix,
 			globals.OidcAccountPrefix,
 			globals.LdapAccountPrefix,
+			globals.SamlAccountPrefix,
 		) {
 			badFields["account_ids"] = "Values must be valid account ids."
 			break
