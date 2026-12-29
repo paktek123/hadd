@@ -294,6 +294,7 @@ fork, which is independent of HashiCorp.
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
+* RDP worker library: the server's Connect Response is rewritten to match what the client asked for, giving removed channels IDs that only the worker answers for, and CI runs FreeRDP 2 and 3 against the client leg (Refs #37).
 * `postgres` and `mysql` target domain types (`tpg_` and `tmy_` ids) with repository support and stored CA and server name. Not reachable yet: no binary imports them, so the API has no such target types (Refs #30, #33).
 * ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
 * RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
