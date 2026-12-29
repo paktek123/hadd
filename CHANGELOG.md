@@ -86,6 +86,11 @@ fork, which is independent of HashiCorp.
   could connect to a covered target cannot weaken it. `require_review` and
   other selectors are refused. Adds migration 145.
   See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+* A `runbook_repository` block now needs a `ref`, a branch or tag, and a
+  runbook is only verified when its pinned commit is in the history of that
+  ref, so commits that were never merged are refused. The server has to allow
+  partial clone filters.
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
 * ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. SAML accounts are not shown. Refs #1272.
 
 ## 0.23.0 (2026/12/29)
