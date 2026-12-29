@@ -12,8 +12,15 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
-  TYPES_AUTH_METHOD,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
+
+// A SAML method is only made where one is asked for by type.
+const CYCLED_TYPES = [
+  TYPE_AUTH_METHOD_PASSWORD,
+  TYPE_AUTH_METHOD_OIDC,
+  TYPE_AUTH_METHOD_LDAP,
+];
 
 export default factory.extend({
   authorized_actions: () =>
@@ -27,6 +34,7 @@ export default factory.extend({
   authorized_collection_actions() {
     switch (this.type) {
       case TYPE_AUTH_METHOD_PASSWORD:
+      case TYPE_AUTH_METHOD_SAML:
         return { accounts: ['create', 'list'] };
       case TYPE_AUTH_METHOD_LDAP:
       case TYPE_AUTH_METHOD_OIDC:
@@ -40,7 +48,7 @@ export default factory.extend({
   id: () => generateId('am_'),
 
   // Cycle through available types
-  type: (i) => TYPES_AUTH_METHOD[i % TYPES_AUTH_METHOD.length],
+  type: (i) => CYCLED_TYPES[i % CYCLED_TYPES.length],
 
   /**
    * Adds accounts (with associated users) to auth method and managed groups.

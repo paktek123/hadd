@@ -67,7 +67,7 @@ func TestService(t *testing.T) {
 	asWatcher := Observer{UserId: watcher.GetIamUserId(), AuthTokenId: watcher.GetPublicId()}
 	worker := server.TestKmsWorker(t, conn, wrap, server.WithAddress("127.0.0.1:9202"))
 	other := server.TestKmsWorker(t, conn, wrap, server.WithAddress("127.0.0.1:9302"))
-	_, reason, err := svc.Issue(ctx, sess.PublicId, asWatcher)
+	_, reason, err := svc.Issue(ctx, observation.Observer, sess.PublicId, asWatcher)
 	require.ErrorIs(t, err, observation.ErrRefused)
 	assert.Equal(t, observation.ReasonNotLive, reason, "no connection yet")
 
@@ -77,17 +77,17 @@ func TestService(t *testing.T) {
 	_, err = connRepo.AuthorizeConnection(ctx, sess.PublicId, worker.PublicId)
 	require.NoError(t, err)
 
-	_, reason, err = svc.Issue(ctx, sess.PublicId, asWatcher)
+	_, reason, err = svc.Issue(ctx, observation.Observer, sess.PublicId, asWatcher)
 	require.ErrorIs(t, err, observation.ErrRefused)
 	assert.Equal(t, observation.ReasonNotRecorded, reason)
 
 	svc.recorded = func(context.Context, string) (bool, error) { return true, nil }
 
-	_, reason, err = svc.Issue(ctx, sess.PublicId, Observer{UserId: owner.GetIamUserId(), AuthTokenId: owner.GetPublicId()})
+	_, reason, err = svc.Issue(ctx, observation.Observer, sess.PublicId, Observer{UserId: owner.GetIamUserId(), AuthTokenId: owner.GetPublicId()})
 	require.ErrorIs(t, err, observation.ErrRefused)
 	assert.Equal(t, observation.ReasonOwnSession, reason)
 
-	grant, _, err := svc.Issue(ctx, sess.PublicId, asWatcher)
+	grant, _, err := svc.Issue(ctx, observation.Observer, sess.PublicId, asWatcher)
 	require.NoError(t, err)
 	assert.NotEmpty(t, grant.Token)
 	assert.NotEmpty(t, grant.Certificate)
@@ -109,7 +109,7 @@ func TestService(t *testing.T) {
 	}
 
 	// A token nobody used in time is dead.
-	unused, _, err := svc.Issue(ctx, sess.PublicId, asWatcher)
+	unused, _, err := svc.Issue(ctx, observation.Observer, sess.PublicId, asWatcher)
 	require.NoError(t, err)
 	_, err = rw.Exec(ctx, "update session_observation_token set create_time = create_time - interval '2 minutes' where token_hash = decode(?, 'hex')", []any{hashToken(unused.Token)})
 	require.NoError(t, err)
@@ -122,8 +122,37 @@ func TestService(t *testing.T) {
 	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
 	assert.ErrorIs(t, err, observation.ErrRefused)
 
-	// So does logging out.
+	// Moderating needs its own grant, and a token keeps the role it was issued
+	// for.
 	iam.TestRoleGrant(t, conn, role.GetPublicId(), "ids=*;type=session;actions=observe")
+	_, reason, err = svc.Issue(ctx, observation.Moderator, sess.PublicId, asWatcher)
+	require.ErrorIs(t, err, observation.ErrRefused)
+	assert.Equal(t, observation.ReasonNotGranted, reason)
+	reason, err = svc.MayTerminate(ctx, sess.PublicId, asWatcher)
+	require.ErrorIs(t, err, observation.ErrRefused)
+	assert.Equal(t, observation.ReasonNotGranted, reason)
+
+	iam.TestRoleGrant(t, conn, role.GetPublicId(), "ids=*;type=session;actions=moderate")
+	_, err = svc.MayTerminate(ctx, sess.PublicId, asWatcher)
+	require.NoError(t, err)
+	reason, err = svc.MayTerminate(ctx, sess.PublicId, Observer{UserId: owner.GetIamUserId(), AuthTokenId: owner.GetPublicId()})
+	require.ErrorIs(t, err, observation.ErrRefused)
+	assert.Equal(t, observation.ReasonOwnSession, reason)
+
+	moderating, _, err := svc.Issue(ctx, observation.Moderator, sess.PublicId, asWatcher)
+	require.NoError(t, err)
+	confirmed, err = svc.Confirm(ctx, moderating.Token, worker.PublicId)
+	require.NoError(t, err)
+	assert.Equal(t, observation.Moderator, confirmed.Role)
+	_, err = rw.Exec(ctx, "delete from iam_role_grant where role_id = ? and canonical_grant like '%actions=moderate%'", []any{role.GetPublicId()})
+	require.NoError(t, err)
+	_, err = svc.Confirm(ctx, moderating.Token, worker.PublicId)
+	assert.ErrorIs(t, err, observation.ErrRefused, "observe does not keep a moderator")
+	confirmed, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
+	require.NoError(t, err)
+	assert.Equal(t, observation.Observer, confirmed.Role)
+
+	// So does logging out.
 	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
 	require.NoError(t, err)
 	_, err = rw.Exec(ctx, "delete from auth_token where public_id = ?", []any{watcher.GetPublicId()})

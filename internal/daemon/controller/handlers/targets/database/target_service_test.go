@@ -126,6 +126,7 @@ func TestDatabaseTargetService(t *testing.T) {
 
 	store := credstatic.TestCredentialStore(t, conn, wrapper, proj.GetPublicId())
 	cred := credstatic.TestUsernamePasswordCredential(t, conn, wrapper, "app", "canary-password", store.GetPublicId(), proj.GetPublicId())
+	cred2 := credstatic.TestUsernamePasswordCredential(t, conn, wrapper, "other", "canary-password", store.GetPublicId(), proj.GetPublicId())
 	secret, err := structpb.NewStruct(map[string]any{"token": "canary-token"})
 	require.NoError(t, err)
 	jsonCred := credstatic.TestJsonCredential(t, conn, wrapper, store.GetPublicId(), proj.GetPublicId(), credential.JsonObject{Struct: secret})
@@ -238,7 +239,27 @@ func TestDatabaseTargetService(t *testing.T) {
 				InjectedApplicationCredentialSourceIds: []string{jsonCred.GetPublicId()},
 			})
 			require.Error(t, err)
+			// One injected source at most: a session with two is refused.
+			set := func(injected ...string) error {
+				_, err := s.SetTargetCredentialSources(authCtx, &pbs.SetTargetCredentialSourcesRequest{
+					Id:                                     id,
+					Version:                                read().GetVersion(),
+					InjectedApplicationCredentialSourceIds: injected,
+				})
+				return err
+			}
+			tooMany := func(err error) {
+				t.Helper()
+				assert.ErrorIs(t, err, handlers.ApiErrorWithCode(codes.InvalidArgument))
+			}
+			tooMany(add(nil, []string{cred.GetPublicId(), cred2.GetPublicId()}))
+			tooMany(set(cred.GetPublicId(), cred2.GetPublicId()))
+			assert.Empty(t, read().GetInjectedApplicationCredentialSourceIds())
 			require.NoError(t, add(nil, []string{cred.GetPublicId()}))
+			tooMany(add(nil, []string{cred2.GetPublicId()}))
+			assert.Equal(t, []string{cred.GetPublicId()}, read().GetInjectedApplicationCredentialSourceIds())
+			// Replacing the one source is allowed.
+			require.NoError(t, set(cred2.GetPublicId()))
 
 			corId, err := uuid.GenerateUUID()
 			require.NoError(t, err)

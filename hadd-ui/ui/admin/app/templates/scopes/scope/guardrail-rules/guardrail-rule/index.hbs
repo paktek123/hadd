@@ -1,0 +1,67 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{@model.displayName}}</PH.Title>
+      <PH.Description>{{@model.description}}</PH.Description>
+      <PH.Actions>
+        <Hds::Button
+          @route='scopes.scope.guardrail-rules.guardrail-rule.edit'
+          @model={{@model.id}}
+          @text={{t 'actions.edit'}}
+        />
+        <Hds::Button
+          data-test-delete
+          @color='critical'
+          @text={{t 'resources.guardrail-rule.actions.delete'}}
+          {{on 'click' (fn this.delete @model)}}
+        />
+      </PH.Actions>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <InfoField @value={{@model.id}} as |F|>
+      <F.Label>{{t 'form.id.label'}}</F.Label>
+    </InfoField>
+    <InfoField
+      @value={{t
+        (if
+          @model.enabled
+          'resources.guardrail-rule.states.enabled'
+          'resources.guardrail-rule.states.disabled'
+        )
+      }}
+      as |F|
+    >
+      <F.Label>{{t 'resources.guardrail-rule.form.state.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.match_kind}} as |F|>
+      <F.Label>{{t 'resources.guardrail-rule.form.match_kind.label'}}</F.Label>
+    </InfoField>
+    <InfoField @value={{@model.pattern}} as |F|>
+      <F.Label>{{t 'resources.guardrail-rule.form.pattern.label'}}</F.Label>
+    </InfoField>
+    {{#if @model.message}}
+      <InfoField @value={{@model.message}} as |F|>
+        <F.Label>{{t 'resources.guardrail-rule.form.message.label'}}</F.Label>
+      </InfoField>
+    {{/if}}
+
+    <Hds::Text::Display @tag='h2' @size='200'>
+      {{t 'resources.guardrail-rule.form.targets.label'}}
+    </Hds::Text::Display>
+    <ul>
+      {{#each @model.target_ids as |id|}}
+        <li><Hds::Text::Code>{{id}}</Hds::Text::Code></li>
+      {{/each}}
+    </ul>
+  </page.body>
+</Rose::Layout::Page>

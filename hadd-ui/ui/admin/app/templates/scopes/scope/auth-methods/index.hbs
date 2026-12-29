@@ -28,6 +28,10 @@
               @route='scopes.scope.auth-methods.new'
               @query={{hash type='oidc'}}
             >{{t 'resources.auth-method.types.oidc'}}</dd.Interactive>
+            <dd.Interactive
+              @route='scopes.scope.auth-methods.new'
+              @query={{hash type='saml'}}
+            >{{t 'resources.auth-method.types.saml'}}</dd.Interactive>
             {{#if (feature-flag 'ldap-auth-methods')}}
               <dd.Interactive
                 @route='scopes.scope.auth-methods.new'

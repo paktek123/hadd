@@ -149,7 +149,7 @@ func (r *Repository) UpdateStorageBucket(ctx context.Context, sb *StorageBucket,
 			Persisted:     &storagebuckets.StorageBucketPersisted{Data: stored},
 		})
 		if err != nil {
-			return nil, errors.New(ctx, errors.InvalidParameter, op, "the storage plugin refused the change")
+			return nil, errors.New(ctx, errors.InvalidParameter, op, refusal(err, "the storage plugin refused the change"))
 		}
 		persisted := resp.GetPersisted().GetData()
 		switch {

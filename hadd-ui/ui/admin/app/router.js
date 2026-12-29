@@ -100,6 +100,13 @@ Router.map(function () {
         });
       });
 
+      this.route('guardrail-rules', function () {
+        this.route('new');
+        this.route('guardrail-rule', { path: ':guardrail_rule_id' }, function () {
+          this.route('edit');
+        });
+      });
+
       this.route('targets', function () {
         this.route('target', { path: ':target_id' }, function () {
           this.route('host-sources', function () {});

@@ -39,6 +39,8 @@ func allowedInput() RecordingBucketGateInput {
 		TargetRequiresRecording: true, SessionActive: true,
 		SessionWorkerId: "w_1", RequestingWorkerId: "w_1",
 		BucketId: "sb_1", BucketState: okState(),
+
+		WorkerMatchesBucketFilter: true,
 	}
 }
 
@@ -52,7 +54,7 @@ func TestRecordingBucketForWorkerGateRefusesNeverCallsSource(t *testing.T) {
 		"wrong worker":    func(in *RecordingBucketGateInput) { in.RequestingWorkerId = "w_2" },
 		"inactive":        func(in *RecordingBucketGateInput) { in.SessionActive = false },
 		"unhealthy":       func(in *RecordingBucketGateInput) { in.BucketState = &plugin.StorageBucketCredentialState{} },
-		"no bucket state": func(in *RecordingBucketGateInput) { in.BucketState = nil },
+		"filter mismatch": func(in *RecordingBucketGateInput) { in.WorkerMatchesBucketFilter = false },
 	}
 	for name, mut := range cases {
 		t.Run(name, func(t *testing.T) {

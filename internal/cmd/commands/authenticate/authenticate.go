@@ -52,6 +52,10 @@ func (c *Command) Help() string {
 		"",
 		"      $ hadd authenticate ldap -auth-method-id amldap_1234567890",
 		"",
+		"    Authenticate with a SAML auth method:",
+		"",
+		"      $ hadd authenticate saml -auth-method-id amsaml_1234567890",
+		"",
 		"  Please see the auth method subcommand help for detailed usage information.",
 	}) + c.Flags().Help()
 }
@@ -113,13 +117,18 @@ func (c *Command) Run(args []string) int {
 		cmd.Opts = append(c.Opts, base.WithSkipScopeIdFlag(true))
 		result = cmd.Run([]string{})
 
+	case strings.HasPrefix(c.FlagAuthMethodId, globals.SamlAuthMethodPrefix):
+		cmd := SamlCommand{Command: c.Command}
+		cmd.Opts = append(c.Opts, base.WithSkipScopeIdFlag(true))
+		result = cmd.Run([]string{})
+
 	case strings.HasPrefix(c.FlagAuthMethodId, globals.LdapAuthMethodPrefix):
 		cmd := LdapCommand{Command: c.Command}
 		cmd.Opts = append(c.Opts, base.WithSkipScopeIdFlag(true))
 		result = cmd.Run([]string{})
 
 	default:
-		c.PrintCliError(fmt.Errorf("The primary auth method was of an unsupported type. The given ID was %s; only 'ampw' (password), 'amoidc' (OIDC) and 'amldap' (LDAP) auth method prefixes are supported.", c.FlagAuthMethodId))
+		c.PrintCliError(fmt.Errorf("The primary auth method was of an unsupported type. The given ID was %s; only 'ampw' (password), 'amoidc' (OIDC), 'amsaml' (SAML) and 'amldap' (LDAP) auth method prefixes are supported.", c.FlagAuthMethodId))
 		return cli.RunResultHelp
 	}
 

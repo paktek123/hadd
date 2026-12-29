@@ -119,8 +119,11 @@ that already has an account is refused with `409`.
 
 ## Limits and audit
 
-SCIM requests are limited to 600 in 30 seconds from one client address and 3000
-in 30 seconds in total. Over that, the answer is `429` with `Retry-After`.
+Requests with an active token are limited to 3000 in 30 seconds per token.
+All other requests are limited to 600 in 30 seconds from one client address and
+3000 in 30 seconds in total, so they cannot use up what the identity provider
+has. A new token counts as active within 10 seconds. Over a limit, the answer
+is `429` with `Retry-After`.
 `api_rate_limit` does not change these limits; `api_rate_limit_disable` turns
 them off.
 

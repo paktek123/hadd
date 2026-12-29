@@ -9,11 +9,13 @@ import { equal } from '@ember/object/computed';
 export const TYPE_AUTH_METHOD_PASSWORD = 'password';
 export const TYPE_AUTH_METHOD_OIDC = 'oidc';
 export const TYPE_AUTH_METHOD_LDAP = 'ldap';
+export const TYPE_AUTH_METHOD_SAML = 'saml';
 
 export const TYPES_AUTH_METHOD = Object.freeze([
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 ]);
 
 /**
@@ -86,6 +88,13 @@ export default class AuthMethodModel extends GeneratedAuthMethodModel {
   /**
    * @type {boolean}
    */
+  get isSAML() {
+    return this.type === TYPE_AUTH_METHOD_SAML;
+  }
+
+  /**
+   * @type {boolean}
+   */
   get isUnknown() {
     return !TYPES_AUTH_METHOD.includes(this.type);
   }
@@ -114,9 +123,9 @@ export default class AuthMethodModel extends GeneratedAuthMethodModel {
   // =methods
 
   /**
-   * Change the active and visibility state of an OIDC and LDAP auth method
-   * given its ID.
-   * For OIDC and LDAP auth methods only.
+   * Change the active and visibility state of an OIDC, LDAP or SAML auth
+   * method given its ID.
+   * For OIDC, LDAP and SAML auth methods only.
    * @param {[string]} state
    * @param {object} options
    * @param {object} options.adapterOptions
@@ -126,7 +135,7 @@ export default class AuthMethodModel extends GeneratedAuthMethodModel {
     const defaultAdapterOptions = {
       state,
     };
-    if (this.isOIDC) {
+    if (this.isOIDC || this.isSAML) {
       defaultAdapterOptions.method = 'change-state';
     }
     return this.save({

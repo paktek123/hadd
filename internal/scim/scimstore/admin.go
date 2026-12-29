@@ -136,3 +136,29 @@ func (r *Repository) EnsureSource(ctx context.Context, scopeId, authMethodId str
 	}
 	return id, nil
 }
+
+// ActiveTokenDigests returns the digests of the unrevoked, unexpired tokens of
+// every source. It is for telling requests that carry a real token from the
+// rest before they are authenticated; it does not authenticate anything.
+func (r *Repository) ActiveTokenDigests(ctx context.Context) ([][]byte, error) {
+	const op = "scimstore.(Repository).ActiveTokenDigests"
+	rows, err := r.reader.Query(ctx, `
+select token_hash from scim_token
+ where revoked_time is null and expiration_time > ?`, []any{r.clock()})
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+	var out [][]byte
+	for rows.Next() {
+		var hash []byte
+		if err := rows.Scan(&hash); err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		out = append(out, hash)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	return out, nil
+}
