@@ -910,6 +910,12 @@ target:
     tls_server_name:
       label: TLS Server Name
       help: The DNS name the API server certificate is verified against. Required before anyone can connect.
+    host_key_policy_keys:
+      label: Pinned host keys
+      help: Public host keys of the SSH server, one per line in authorized_keys format. A policy (keys or CAs) is required before a credential can be injected, and a target with a policy but no injected credential refuses sessions.
+    host_key_policy_cas:
+      label: Host certificate authorities
+      help: Public keys of the CAs that sign the host certificate of the SSH server, one per line in authorized_keys format.
     default_client_port:
       label: Default Client Port
       help: The local proxy port on which to listen by default when a session is started on a client.

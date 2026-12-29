@@ -59,6 +59,7 @@ import (
 	"github.com/paktek123/hadd/internal/recording"
 	"github.com/paktek123/hadd/internal/scheduler"
 	"github.com/paktek123/hadd/internal/scheduler/job"
+	"github.com/paktek123/hadd/internal/scim/scimstore"
 	"github.com/paktek123/hadd/internal/server"
 	serversjob "github.com/paktek123/hadd/internal/server/job"
 	"github.com/paktek123/hadd/internal/session"
@@ -124,7 +125,12 @@ type Controller struct {
 	// built once so each keeps one replay memory.
 	chatCallbackHandlers map[string]http.Handler
 	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
-	scimHandler     http.Handler
+	scimHandler http.Handler
+	// scimStore holds SCIM sources and tokens. scimURL is the address SCIM is
+	// served at, empty when it is not. scimLimiter limits the SCIM requests.
+	scimStore       *scimstore.Repository
+	scimURL         string
+	scimLimiter     ratelimit.Limiter
 	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
@@ -511,7 +517,7 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	c.PasswordAuthRepoFn = func() (*password.Repository, error) {
 		return password.NewRepository(ctx, dbase, dbase, c.kms, password.WithRandomReader(c.conf.SecureRandomReader))
 	}
-	if c.scimHandler, err = newScimHandler(ctx, c, dbase); err != nil {
+	if err = setupScim(ctx, c, dbase); err != nil {
 		return nil, fmt.Errorf("error setting up SCIM: %w", err)
 	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
@@ -746,6 +752,11 @@ func (c *Controller) Shutdown() error {
 	}
 	c.schedulerWg.Wait()
 	c.tickerWg.Wait()
+	if c.scimLimiter != nil {
+		if err := c.scimLimiter.Shutdown(); err != nil {
+			return fmt.Errorf("error shutting down the SCIM rate limiter: %w", err)
+		}
+	}
 	if c.conf.Eventer != nil {
 		if err := c.conf.Eventer.FlushNodes(context.Background()); err != nil {
 			return fmt.Errorf("error flushing controller eventer nodes: %w", err)

@@ -32,6 +32,7 @@ var reasons = []Reason{
 	ReasonNone, ReasonInvalidRequest, ReasonNotGranted, ReasonOwnSession, ReasonNotLive,
 	ReasonNotRecorded, ReasonNotMasked, ReasonNoModerator, ReasonLeft, ReasonSessionEnded,
 	ReasonExpired, ReasonLagged, ReasonGrantRemoved, ReasonWorkerLost,
+	ReasonTooManyObservers,
 }
 
 // Validate refuses an event that lacks what its type needs.
