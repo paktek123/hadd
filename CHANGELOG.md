@@ -167,6 +167,7 @@ fork, which is independent of HashiCorp.
   -require-provisioned-users=false` turns it off. The command needs a grant that
   names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
 * **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
+* test: fixed a timing failure in the test of what session observers see.
 
 ## 0.23.0 (2026/12/29)
 
