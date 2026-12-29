@@ -328,6 +328,8 @@ fork, which is independent of HashiCorp.
   turns TLS verification back on. Before, `false` was never sent, so the stored
   setting stayed. If you tried to turn it off with the CLI, check the store.
 * feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
+* cli: `-vault-client-certificate-key` on vault credential stores now sends the
+  key. Before, it sent the value of `-vault-client-certificate` in its place.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
 
 ## 0.22.5 (2026/12/26)
