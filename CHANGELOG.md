@@ -280,6 +280,7 @@ fork, which is independent of HashiCorp.
 * Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
 * feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
 * docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
+* Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
 
 ## 0.22.5 (2026/12/26)
 
