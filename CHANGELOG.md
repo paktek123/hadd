@@ -284,6 +284,7 @@ fork, which is independent of HashiCorp.
 * CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
 * web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
 * ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
+* `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
 
 ## 0.22.5 (2026/12/26)
 
