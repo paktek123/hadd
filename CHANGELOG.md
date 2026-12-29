@@ -275,6 +275,7 @@ fork, which is independent of HashiCorp.
 * Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
 * fix: the web UI tells screen readers which section of the navigation is current. Refs #1169.
 * feat: the controller serves SAML logins for an active SAML auth method. No API or CLI creates or activates one yet. Refs #45.
+* `ssh` targets accept an injected application credential (username and password, SSH private key, or Vault SSH certificate) once they have a host key policy (`host_key_policy_keys`, `host_key_policy_cas`, now accepted by the API). See [SSH credential injection](docs/ssh-credential-injection.md).
 
 ## 0.22.5 (2026/12/26)
 
