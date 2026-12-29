@@ -274,6 +274,7 @@ fork, which is independent of HashiCorp.
 * fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
 * Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
 * fix: the web UI tells screen readers which section of the navigation is current. Refs #1169.
+* feat: the controller serves SAML logins for an active SAML auth method. No API or CLI creates or activates one yet. Refs #45.
 
 ## 0.22.5 (2026/12/26)
 
