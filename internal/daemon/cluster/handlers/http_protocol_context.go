@@ -20,6 +20,8 @@ import (
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	targethttp "github.com/paktek123/hadd/internal/target/http"
+	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
+	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
 	"github.com/paktek123/hadd/internal/target/tlstrust"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -53,24 +55,30 @@ func (ws *workerServiceServer) httpContextFor(sess *session.Session) httpContext
 			return repo.ListSessionCredentials(ctx, sess.ProjectId, sessionId)
 		},
 		encrypt: func(ctx context.Context, workerId string, c *pbs.HttpInjectedCredential) ([]byte, error) {
-			if ws.workerAuthRepoFn == nil {
-				return nil, unavailable
-			}
-			repo, err := ws.workerAuthRepoFn()
-			if err != nil || repo == nil {
-				return nil, unavailable
-			}
-			set, err := repo.FindWorkerAuthByWorkerId(ctx, workerId)
-			if err != nil || set == nil || set.Current == nil {
-				return nil, unavailable
-			}
-			info, err := types.LoadNodeInformation(ctx, repo, set.Current.WorkerKeyIdentifier)
-			if err != nil || info == nil {
-				return nil, unavailable
-			}
-			return nodeenrollment.EncryptMessage(ctx, c, info)
+			return ws.encryptToWorker(ctx, workerId, c, unavailable)
 		},
 	}
+}
+
+// encryptToWorker encrypts a message to one worker. Any missing state is the
+// given error.
+func (ws *workerServiceServer) encryptToWorker(ctx context.Context, workerId string, m proto.Message, unavailable error) ([]byte, error) {
+	if ws.workerAuthRepoFn == nil {
+		return nil, unavailable
+	}
+	repo, err := ws.workerAuthRepoFn()
+	if err != nil || repo == nil {
+		return nil, unavailable
+	}
+	set, err := repo.FindWorkerAuthByWorkerId(ctx, workerId)
+	if err != nil || set == nil || set.Current == nil {
+		return nil, unavailable
+	}
+	info, err := types.LoadNodeInformation(ctx, repo, set.Current.WorkerKeyIdentifier)
+	if err != nil || info == nil {
+		return nil, unavailable
+	}
+	return nodeenrollment.EncryptMessage(ctx, m, info)
 }
 
 // newHttpProtocolContext returns the getProtocolContext hook of one http
@@ -198,7 +206,7 @@ func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential
 // AuthorizeConnection.
 func workerGetsNoPlainCredentials(targetId string) bool {
 	switch target.SubtypeFromId(targetId).String() {
-	case "ssh", targethttp.Subtype.String():
+	case "ssh", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String():
 		return true
 	}
 	return false

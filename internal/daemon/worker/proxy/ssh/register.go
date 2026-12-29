@@ -104,6 +104,11 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			}
 		}
 		opts = append(opts, WithRecordingFactory(f), WithRecordingRequired())
+		// Only a recorded session can be observed (docs/rfc/live-sessions.md),
+		// so no other session is ever offered to observers.
+		if po.WithObservers != nil {
+			opts = append(opts, WithObservers(po.WithObservers))
+		}
 	}
 	if cfg.Guardrails != nil {
 		// Fail closed: a session that guardrails apply to is never relayed
