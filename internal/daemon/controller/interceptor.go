@@ -471,6 +471,7 @@ func eventsRequestInterceptor(
 			// Clone the request before writing it to the audit log,
 			// in case downstream interceptors modify it.
 			clonedMsg := proto.Clone(msg)
+			redactPrivateKeysInCAFields(clonedMsg)
 			request := &event.Request{
 				Details:    clonedMsg,
 				UserAgents: userAgents,

@@ -6,18 +6,21 @@ package handlers
 import (
 	"bytes"
 	"context"
+	stderrors "errors"
 	"net/url"
 
 	"github.com/hashicorp/nodeenrollment"
 	"github.com/hashicorp/nodeenrollment/types"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	targethttp "github.com/paktek123/hadd/internal/target/http"
+	"github.com/paktek123/hadd/internal/target/tlstrust"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -26,8 +29,6 @@ import (
 // httpContext is what AuthorizeConnection reads and uses to build the session
 // input of one http session. All of it comes from the controller's own state.
 type httpContext struct {
-	// target returns the stored target with its credential sources.
-	target func(ctx context.Context, targetId string) (target.Target, error)
 	// credentials returns the worker credentials stored for the session when
 	// it was authorized. Only injected application credentials are stored.
 	credentials func(ctx context.Context, sessionId string) ([]session.Credential, error)
@@ -38,18 +39,9 @@ type httpContext struct {
 // httpContextFor builds the production httpContext of one session. What can not
 // be read refuses the session.
 func (ws *workerServiceServer) httpContextFor(sess *session.Session) httpContext {
-	unavailable := errors.E(context.Background(), errors.WithCode(errors.Internal), errors.WithMsg("http session state is unavailable"))
+	const op = "handlers.(workerServiceServer).httpContextFor"
+	unavailable := errors.E(context.Background(), errors.WithOp(op), errors.WithCode(errors.Internal), errors.WithMsg("http session state is unavailable"))
 	return httpContext{
-		target: func(ctx context.Context, id string) (target.Target, error) {
-			if ws.targetRepoFn == nil {
-				return nil, unavailable
-			}
-			repo, err := ws.targetRepoFn()
-			if err != nil || repo == nil {
-				return nil, unavailable
-			}
-			return repo.LookupTarget(ctx, id)
-		},
 		credentials: func(ctx context.Context, sessionId string) ([]session.Credential, error) {
 			if ws.sessionRepoFn == nil {
 				return nil, unavailable
@@ -82,11 +74,11 @@ func (ws *workerServiceServer) httpContextFor(sess *session.Session) httpContext
 }
 
 // newHttpProtocolContext returns the getProtocolContext hook of one http
-// session. The application's address comes from the stored session, its scheme
-// and TLS trust from the stored target, and the credential from the session,
-// encrypted to the requesting worker. A session that should have a credential
-// is refused without it, and none is sent for an application reached over plain
-// http. Errors are one fixed text.
+// session. The application's address, scheme and TLS trust come from the stored
+// session, as they were when it was authorized, and the credential from the
+// session too, encrypted to the requesting worker. A session that should have a
+// credential is refused without it, and none is sent for an application reached
+// over plain http. The caller gets one fixed text; the reason is logged.
 func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolContextFunc {
 	return func(
 		ctx context.Context,
@@ -99,36 +91,34 @@ func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolCont
 		_ intglobals.ControllerExtension,
 	) (*anypb.Any, error) {
 		const op = "handlers.newHttpProtocolContext"
-		refuse := func() (*anypb.Any, error) {
+		// reason is a fixed text of this function. No error of a repository,
+		// an encryption or a parse is logged: it could carry secret values.
+		refuse := func(reason string) (*anypb.Any, error) {
+			event.WriteError(ctx, op, stderrors.New(reason),
+				event.WithInfoMsg("refusing connection to http session", "session_id", req.GetSessionId(), "worker_id", req.GetWorkerId()))
 			return nil, errors.New(ctx, errors.InvalidParameter, op, "http session input could not be built")
 		}
 		if sess == nil || req == nil || req.GetSessionId() == "" || req.GetSessionId() != sess.PublicId ||
-			connectionId == "" || sess.TargetId == "" || src.target == nil || src.credentials == nil {
-			return refuse()
+			connectionId == "" || sess.TargetId == "" || src.credentials == nil {
+			return refuse("the request does not match a session with a target")
 		}
 		u, err := url.Parse(sess.Endpoint)
 		if err != nil || u.Scheme != targethttp.Subtype.String() || u.User != nil || u.Hostname() == "" || u.Port() == "" {
-			return refuse()
+			return refuse("the session endpoint is not a valid http endpoint")
 		}
 		expiration := sess.ExpirationTime.GetTimestamp()
 		if expiration == nil {
-			return refuse()
+			return refuse("the session has no expiration time")
 		}
-		t, err := src.target(ctx, sess.TargetId)
-		if err != nil {
-			return refuse()
+		up := sess.HttpUpstream
+		if up.Scheme != targethttp.SchemeHttps && up.Scheme != targethttp.SchemeHttp {
+			return refuse("the session has no upstream settings")
 		}
-		ht, ok := t.(*targethttp.Target)
-		if !ok || ht == nil || ht.Target == nil {
-			return refuse()
+		if up.CaCertificate != "" && tlstrust.ValidateCACertificate(ctx, up.CaCertificate) != nil {
+			return refuse("the CA certificate of the session is invalid")
 		}
-		ca, serverName, err := ht.TLSTrust(ctx)
-		if err != nil {
-			return refuse()
-		}
-		scheme := ht.GetUpstreamScheme()
-		if scheme != targethttp.SchemeHttps && scheme != targethttp.SchemeHttp {
-			return refuse()
+		if up.TlsServerName != "" && tlstrust.ValidateTLSServerName(ctx, up.TlsServerName) != nil {
+			return refuse("the TLS server name of the session is invalid")
 		}
 
 		in := &pbs.HttpSessionInput{
@@ -136,9 +126,9 @@ func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolCont
 			ConnectionId:       connectionId,
 			TargetId:           sess.TargetId,
 			UpstreamAddress:    u.Host,
-			UpstreamScheme:     scheme,
-			UpstreamServerName: serverName,
-			UpstreamCaPem:      ca,
+			UpstreamScheme:     up.Scheme,
+			UpstreamServerName: up.TlsServerName,
+			UpstreamCaPem:      up.CaCertificate,
 			Expiration:         timestamppb.New(expiration.AsTime()),
 		}
 
@@ -149,39 +139,52 @@ func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolCont
 			}
 		}()
 		if err != nil {
-			return refuse()
+			return refuse("the session credentials could not be read")
 		}
-		if len(stored) > 0 || len(ht.GetCredentialSources()) > 0 {
-			if len(stored) != 1 || scheme != targethttp.SchemeHttps || src.encrypt == nil || req.GetWorkerId() == "" {
-				return refuse()
+		if len(stored) > 0 || up.InjectsCredential {
+			switch {
+			case len(stored) != 1:
+				return refuse("the session does not have exactly one injected credential")
+			case up.Scheme != targethttp.SchemeHttps:
+				return refuse("a credential is never sent to an application reached over plain http")
+			case src.encrypt == nil || req.GetWorkerId() == "":
+				return refuse("the credential can not be encrypted to the worker")
 			}
 			plain, ok := httpInjectedCredential(stored[0])
 			if !ok {
-				return refuse()
+				return refuse("the injected credential is not a username and password or a token")
 			}
 			defer proto.Reset(plain)
 			enc, err := src.encrypt(ctx, req.GetWorkerId(), plain)
-			if err != nil || len(enc) == 0 || bytes.Contains(enc, []byte(plain.GetPassword())) {
-				return refuse()
+			if err != nil || len(enc) == 0 {
+				return refuse("the credential could not be encrypted to the worker")
+			}
+			// A short secret can occur in ciphertext by chance.
+			for _, secret := range []string{plain.GetPassword(), plain.GetToken()} {
+				if len(secret) >= 8 && bytes.Contains(enc, []byte(secret)) {
+					return refuse("the encrypted credential contains the secret")
+				}
 			}
 			in.InjectedCredential = enc
 		}
 
 		pc, err := anypb.New(in)
 		if err != nil {
-			return refuse()
+			return refuse("the session input could not be encoded")
 		}
 		return pc, nil
 	}
 }
 
-// httpInjectedCredential converts a stored worker credential. Only a user name
-// with a password can be injected, as Basic authentication. No credential type
-// carries a bare token yet.
+// httpInjectedCredential converts a stored worker credential. A user name with
+// a password is injected as Basic authentication, a token as Bearer.
 func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential, bool) {
 	c := &pbs.Credential{}
 	if proto.Unmarshal(raw, c) != nil {
 		return nil, false
+	}
+	if token := c.GetBearerToken().GetToken(); token != "" {
+		return &pbs.HttpInjectedCredential{Token: token}, true
 	}
 	up := c.GetUsernamePassword()
 	if up.GetUsername() == "" || up.GetPassword() == "" {

@@ -221,6 +221,68 @@
       </:field>
     </Form::Field::ListWrapper>
   {{else}}
+    {{#if (eq @model.compositeType 'awsrds')}}
+      <Form::Field::ListWrapper
+        @layout='horizontal'
+        @isOptional={{true}}
+        @disabled={{form.disabled}}
+      >
+        <:fieldset as |F|>
+          <F.Legend>
+            {{t 'resources.host-set.form.resource_types.label'}}
+          </F.Legend>
+          <F.HelperText>
+            {{t 'resources.host-set.form.resource_types.help'}}
+          </F.HelperText>
+
+          {{#if @model.errors.resource_types}}
+            <F.Error as |E|>
+              {{#each @model.errors.resource_types as |error|}}
+                <E.Message>{{error.message}}</E.Message>
+              {{/each}}
+            </F.Error>
+          {{/if}}
+        </:fieldset>
+        <:field as |F|>
+          <F.TextInput
+            @name='resource_types'
+            @options={{@model.resource_types}}
+            @model={{@model}}
+          />
+        </:field>
+      </Form::Field::ListWrapper>
+
+      <Form::Field::ListWrapper
+        @layout='horizontal'
+        @isOptional={{true}}
+        @disabled={{form.disabled}}
+      >
+        <:fieldset as |F|>
+          <F.Legend>
+            {{t 'resources.host-set.form.engines.label'}}
+          </F.Legend>
+          <F.HelperText>
+            {{t 'resources.host-set.form.engines.help'}}
+          </F.HelperText>
+
+          {{#if @model.errors.engines}}
+            <F.Error as |E|>
+              {{#each @model.errors.engines as |error|}}
+                <E.Message>{{error.message}}</E.Message>
+              {{/each}}
+            </F.Error>
+          {{/if}}
+        </:fieldset>
+        <:field as |F|>
+          <F.TextInput
+            @name='engines'
+            @options={{@model.engines}}
+            @model={{@model}}
+          />
+        </:field>
+      </Form::Field::ListWrapper>
+    {{/if}}
+
     <Form::Field::ListWrapper
       @layout='horizontal'
       @isOptional={{true}}

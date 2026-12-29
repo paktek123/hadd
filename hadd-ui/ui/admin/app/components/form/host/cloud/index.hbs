@@ -81,7 +81,7 @@
     {{/each}}
   </Hds::Form::Fieldset>
 
-  {{#if (eq @model.compositeType 'kubernetes')}}
+  {{#if @model.dns_names}}
     <Hds::Form::Fieldset class='container-inputs__margin-bottom' as |F|>
       <F.Legend>{{t 'form.dns_names.label'}}</F.Legend>
       <F.HelperText>{{t 'form.dns_names.help'}} </F.HelperText>
