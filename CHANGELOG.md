@@ -175,6 +175,8 @@ fork, which is independent of HashiCorp.
   recording, and it refused a storage bucket without a prefix. A finished
   recording could also never be uploaded. The settings are still not accepted
   on a target.
+* A connection of a session that requires a moderator is checked before it is
+  held ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 

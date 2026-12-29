@@ -187,6 +187,13 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 		// attached. Nothing of the session changes meanwhile.
 		var held net.Conn
 		if sess.GetModerated() {
+			// A client that would be turned away below is not held first.
+			// Both are checked again after the wait.
+			if !mayProxy(sess, handshake.GetTofuToken()) {
+				event.WriteError(ctx, op, stderrors.New("refusing to hold a connection for this client"), event.WithInfo("session_id", sessionId))
+				_ = conn.Close(websocket.StatusPolicyViolation, "connection not allowed")
+				return
+			}
 			held, err = w.awaitModerator(connCtx, conn, sess)
 			if err != nil {
 				_ = w.noModerator(context.WithoutCancel(ctx), sessionId)
