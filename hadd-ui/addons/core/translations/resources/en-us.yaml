@@ -858,6 +858,8 @@ target:
     view-more-aliases: View more aliases
   list:
     all-types: All
+    pinned: Pinned
+    pin: Pin {name}
     sort-by: Sort by
     newest: Newest first
     ascending: Ascending

@@ -78,8 +78,8 @@ type SshProtocolContextFunc func(
 //
 // A target with injected credential sources, and a session with a stored
 // injected credential, get that credential encrypted to the requesting worker.
-// It is refused unless there is exactly one, it is a kind that can be injected
-// and it can be encrypted: such a session is never relayed without it.
+// It is refused unless there is exactly one, it is a kind that can be injected,
+// it can be encrypted and the worker says it supports injection: such a session is never relayed without it.
 func NewSshProtocolContext(lookup SshTargetLookup, injection ...sshInjection) SshProtocolContextFunc {
 	return func(
 		ctx context.Context,
@@ -121,7 +121,8 @@ func NewSshProtocolContext(lookup SshTargetLookup, injection ...sshInjection) Ss
 		var encrypt func(context.Context, []byte) ([]byte, error)
 		if info.InjectionRequired || len(stored) > 0 {
 			workerId := req.GetWorkerId()
-			if len(stored) != 1 || inj.encrypt == nil || workerId == "" {
+			// An older worker would ignore the credential field: refuse it.
+			if len(stored) != 1 || inj.encrypt == nil || workerId == "" || !req.GetSshCredentialInjectionSupported() {
 				return refuse()
 			}
 			if credential, err = sshInjectedArgs(stored[0]); err != nil {

@@ -6,8 +6,7 @@
 // administrator wrote; nothing a chat service sends, such as an email address or
 // a display name, takes part. An unknown user maps to nobody.
 //
-// It is a library: no configuration accepts these entries yet and nothing
-// outside tests imports it.
+// The entries come from the user blocks of a controller chat_callback block.
 package identity
 
 import (
