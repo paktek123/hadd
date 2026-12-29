@@ -167,6 +167,9 @@ fork, which is independent of HashiCorp.
   -require-provisioned-users=false` turns it off. The command needs a grant that
   names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
 * **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
+* Tightened when a moderator counts as attached to a session
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* test: fixed a timing failure in the test of what session observers see.
 * SSH session recording: a session that must be recorded was always refused,
   because the worker did not know the injected credential to name in the
   recording, and it refused a storage bucket without a prefix. A finished
