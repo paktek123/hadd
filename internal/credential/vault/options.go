@@ -39,6 +39,7 @@ type options struct {
 
 	withOverrideUsernameAttribute             string
 	withOverridePasswordAttribute             string
+	withOverrideTokenAttribute                string
 	withOverrideDomainAttribute               string
 	withOverridePrivateKeyAttribute           string
 	withOverridePrivateKeyPassphraseAttribute string
@@ -260,5 +261,13 @@ func WithAdditionalValidPrincipals(p []string) Option {
 func WithRandomReader(reader io.Reader) Option {
 	return func(o *options) {
 		o.withRandomReader = reader
+	}
+}
+
+// WithOverrideTokenAttribute provides the name of an attribute in the Data
+// field of a Vault api.Secret that maps to a bearer token.
+func WithOverrideTokenAttribute(s string) Option {
+	return func(o *options) {
+		o.withOverrideTokenAttribute = s
 	}
 }

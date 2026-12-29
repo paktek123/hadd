@@ -25,6 +25,8 @@ func validMappingOverride(m MappingOverride, ct globals.CredentialType) bool {
 		return ct == globals.PasswordCredentialType
 	case *SshPrivateKeyOverride:
 		return ct == globals.SshPrivateKeyCredentialType
+	case *BearerTokenOverride:
+		return ct == globals.BearerTokenCredentialType
 	default:
 		return false // an unknown mapping override type is never valid
 	}
