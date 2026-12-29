@@ -34,8 +34,10 @@ to contribute.
 | Feature | Page |
 |---|---|
 | Just-in-time access requests | [Access requests](access-requests.md) |
+| SSH credential injection | [SSH credential injection](ssh-credential-injection.md) |
 | Runbooks | [Runbooks](runbooks.md) |
 | Kubernetes targets | [Kubernetes targets](kubernetes-targets.md) |
+| Kubernetes host catalogs | [Kubernetes host catalogs](kubernetes-host-plugin.md) |
 | Target aliases | [Target aliases](target-aliases.md) |
 | OCI and Alibaba Cloud host catalogs | [OCI and Alibaba Cloud host catalogs](oci-and-alicloud-host-plugins.md) |
 | Connect to ClickHouse | [hadd connect clickhouse](connect-clickhouse.md) |

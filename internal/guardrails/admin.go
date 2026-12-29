@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Rule administration for stored rules (docs/rfc/guardrails.md, security
-// decision 1). Nothing outside tests uses Admin: there is no API, grant type or
-// storage, so no rule can be created through it.
+// decision 1). Nothing outside tests uses Admin: there is no API or grant type,
+// and nothing connects it to the store in package ruledb, so no rule can be
+// created.
 
 package guardrails
 

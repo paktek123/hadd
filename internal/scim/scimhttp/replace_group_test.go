@@ -125,7 +125,7 @@ func TestHandler_ReplaceGroup(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, code)
 	assert.Empty(t, memberIds(id))
 
-	code, got = do("PUT", path, group("sre", "x1", alice))
+	code, got = do("PUT", path, group("sre", "x9", alice))
 	assert.Equal(t, http.StatusBadRequest, code, got)
 	code, got = do("GET", path, "")
 	require.Equal(t, http.StatusOK, code)
@@ -136,6 +136,14 @@ func TestHandler_ReplaceGroup(t *testing.T) {
 	require.Equal(t, http.StatusOK, code, got)
 	assert.Equal(t, "sre", got["displayName"])
 
+	code, got = do("PUT", path, group("web", "x1", alice))
+	require.Equal(t, http.StatusOK, code, got)
+	assert.Equal(t, "web", got["displayName"])
+	assert.Equal(t, []string{alice}, memberIds(id))
+	code, got = do("PUT", path, group("sre", "x1"))
+	require.Equal(t, http.StatusOK, code, got)
+	assert.Empty(t, memberIds(id))
+
 	code, got = do("PUT", path, group("sre", "x2"))
 	require.Equal(t, http.StatusOK, code, got)
 	assert.Equal(t, "x2", got["externalId"])
@@ -144,6 +152,9 @@ func TestHandler_ReplaceGroup(t *testing.T) {
 	require.Equal(t, http.StatusCreated, code)
 	code, _ = do("PUT", path, group("dev", "x2"))
 	assert.Equal(t, http.StatusConflict, code, "name in use")
+	code, _ = do("PUT", path, group("dev", "x2", alice))
+	assert.Equal(t, http.StatusConflict, code, "name in use, with a member change")
+	assert.Empty(t, memberIds(id), "nothing is applied")
 	code, _ = do("PUT", path, group("sre", "x3"))
 	assert.Equal(t, http.StatusConflict, code, "externalId in use")
 

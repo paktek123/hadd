@@ -34,7 +34,11 @@
 {{/if}}
 
 {{#if this.session.isAuthenticated}}
-  <nav class='hadd-scope-nav' aria-label={{t 'titles.main-navigation'}}>
+  <nav
+    class='hadd-scope-nav'
+    aria-label={{t 'titles.main-navigation'}}
+    {{mark-current-link}}
+  >
     {{#if @model.isGlobal}}
       <span class='hadd-scope-nav-title'>{{t
           'titles.scope-level'

@@ -979,8 +979,10 @@ func startTestGreeterService(t testing.TB, greeter interceptor.GreeterServiceSer
 	}), grpc.WithTransportCredentials(insecure.NewCredentials()))
 
 	t.Cleanup(func() {
-		listener.Close()
+		// Stop before the listener is closed, or Serve can return the listener's
+		// error if it sees it before the server knows it is stopping.
 		s.Stop()
+		listener.Close()
 	})
 
 	client := interceptor.NewGreeterServiceClient(conn)
