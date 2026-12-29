@@ -305,6 +305,7 @@ fork, which is independent of HashiCorp.
   and reset `max-page-size`. Check your LDAP auth methods if you have updated
   them with the CLI, especially `start_tls` on `ldap://` URLs.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183.
 
 ## 0.22.5 (2026/12/26)
 
