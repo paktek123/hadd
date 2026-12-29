@@ -52,6 +52,15 @@ func requireSshHostKeyPolicy(ctx context.Context, t target.Target, sources []tar
 	if !ok {
 		return errors.New(ctx, errors.InvalidParameter, op, "ssh target has no host key policy")
 	}
+	injected := 0
+	for _, s := range sources {
+		if s.CredentialPurpose() != credential.BrokeredPurpose {
+			injected++
+		}
+	}
+	if injected > 1 {
+		return errors.New(ctx, errors.InvalidParameter, op, "ssh target has more than one injected credential source")
+	}
 	keys, cas, err := r.HostKeyPolicy(ctx)
 	if err != nil || len(keys)+len(cas) == 0 {
 		return errors.New(ctx, errors.InvalidParameter, op, "ssh target has no valid host key policy")
