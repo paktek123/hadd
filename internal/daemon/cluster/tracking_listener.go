@@ -61,7 +61,6 @@ func (e *trackingListener) Accept() (net.Conn, error) {
 	}
 
 	eventingOpts := []any{sourceEventInfoString, e.source}
-	var workerId string
 	var tlsConn *tls.Conn
 	switch c := conn.(type) {
 	case *protocol.Conn:
@@ -94,8 +93,7 @@ func (e *trackingListener) Accept() (net.Conn, error) {
 			event.WriteSysEvent(e.ctx, op, "did not find worker id in state map")
 			break
 		}
-		workerId = wi.WorkerId
-		eventingOpts = append(eventingOpts, "worker id", workerId)
+		eventingOpts = append(eventingOpts, "worker id", wi.WorkerId)
 	case *tls.Conn:
 		tlsConn = c
 	default:
@@ -125,9 +123,9 @@ func (e *trackingListener) Accept() (net.Conn, error) {
 		return conn, nil
 	}
 	eventingOpts = append(eventingOpts, "key_id", keyId)
-	if len(workerId) > 0 {
-		e.dsm.mapKeyToWorkerId(keyId, workerId)
-	}
+	// The worker id in the state map is what the worker says it is, so it is
+	// only logged. Connections are tracked by key id, which the controller
+	// resolves to the workers it has authorized.
 	e.dsm.addConnection(keyId, conn)
 	event.WriteSysEvent(e.ctx, op, "tracking worker connection", eventingOpts...)
 

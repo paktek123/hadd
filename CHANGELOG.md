@@ -120,6 +120,7 @@ fork, which is independent of HashiCorp.
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
   scope navigation has an accent bar. Refs #670.
 * Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open.
 
 ## 0.23.0 (2026/12/29)
 
