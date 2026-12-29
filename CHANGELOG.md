@@ -279,6 +279,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
+* Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
 
 ## 0.22.5 (2026/12/26)
 
