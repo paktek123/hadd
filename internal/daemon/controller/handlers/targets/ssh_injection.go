@@ -64,7 +64,7 @@ type sshPolicyStore interface {
 // session is recorded.
 func checkSshPolicyUpdate(ctx context.Context, current target.Target, sources []target.CredentialSource, update target.Target, mask []string) error {
 	setKeys, setCas := slices.ContainsFunc(mask, foldEqual(sshPolicyKeysMask)), slices.ContainsFunc(mask, foldEqual(sshPolicyCasMask))
-	if current.GetType() != sshSubtype || (!setKeys && !setCas) {
+	if current.GetType() != sshSubtype || !policyMasked(mask) {
 		return nil
 	}
 	refuse := func(msg string) error {
@@ -99,6 +99,11 @@ func checkSshPolicyUpdate(ctx context.Context, current target.Target, sources []
 		return refuse("A host key policy is required while a credential is injected.")
 	}
 	return nil
+}
+
+// policyMasked reports whether an update mask names a host key policy list.
+func policyMasked(mask []string) bool {
+	return slices.ContainsFunc(mask, foldEqual(sshPolicyKeysMask)) || slices.ContainsFunc(mask, foldEqual(sshPolicyCasMask))
 }
 
 func foldEqual(want string) func(string) bool {

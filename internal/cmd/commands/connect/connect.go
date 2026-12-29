@@ -570,6 +570,13 @@ func (c *Command) Run(args []string) (retCode int) {
 		c.sessInfo.SshWorkerHostKey = sad.SshWorkerHostKey
 	}
 
+	// Before the listener opens. A session authorized here is canceled by the
+	// defer above.
+	if err := c.resolveHttpScheme(addr); err != nil {
+		c.PrintCliError(err)
+		return base.CommandUserError
+	}
+
 	connsLeftCh := make(chan int32)
 	apiProxyOpts := []apiproxy.Option{apiproxy.WithConnectionsLeftCh(connsLeftCh)}
 	if listenAddr.IsValid() {

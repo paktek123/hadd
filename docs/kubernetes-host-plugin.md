@@ -146,6 +146,16 @@ A host's external id is `services/<namespace>/<name>` or
 Cluster IPs and Pod IPs are usually reachable only from inside the cluster
 network, so the worker that proxies the session must be in that network.
 
+## Who chooses the hosts
+
+The cluster does. Anyone who can create a Service or a Pod that matches a set's
+selector, in a namespace the set lists, adds a host to it. An `ExternalName`
+Service can point anywhere, inside or outside the cluster. A session to such a
+host reaches it with whatever credentials the target sends.
+
+Set `namespace` on every host set, to a namespace where only people you trust
+with the target can create Services and Pods. Without it, every namespace counts.
+
 ## When a sync fails
 
 If the API server cannot be reached, refuses the token or returns a listing that
@@ -155,6 +165,8 @@ to remove them. The controller log records the failed sync.
 
 ## Limits
 
-- A listing is at most 10,000 objects in pages of 8 MiB.
+- A listing is at most 10,000 objects, in pages of at most 8 MiB.
+- All the listings of one catalog sync have one minute together.
 - kubeconfig files and client certificates are not accepted.
-- The web UI has no form for this plugin; use the CLI or API.
+- The web UI has forms for the catalog and its host sets. It has no field for the
+  private ranges, which only the operator sets.
