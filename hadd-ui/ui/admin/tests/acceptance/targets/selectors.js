@@ -70,6 +70,8 @@ export const TARGET_CARDS = '.hadd-target-card';
 export const TARGET_CARD = (index) => `.hadd-target-card:nth-child(${index})`;
 export const TARGET_TYPE_CHIP = (type) =>
   `[data-test-target-type-chip="${type}"]`;
+export const TARGET_PINNED_CHIP = '[data-test-target-pinned-chip]';
+export const TARGET_PIN = (id) => `[data-test-target-pin="${id}"]`;
 export const TARGET_SORT = '[data-test-target-sort]';
 export const TARGET_SORT_DIRECTION = '[data-test-target-sort-direction]';
 export const TABLE_SESSIONS_ID = (id) =>

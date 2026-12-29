@@ -372,6 +372,42 @@ module('Acceptance | targets | list', function (hooks) {
     assert.dom(commonSelectors.HREF(urls.sshTarget)).isVisible();
   });
 
+  test('user can pin targets and show only the pinned ones', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    const storage = this.owner.lookup('service:storage');
+    storage.removeItem('pinned-targets');
+    await visit(urls.targets);
+
+    await click(selectors.TARGET_PINNED_CHIP);
+
+    assert.dom(selectors.NO_RESULTS_MSG).exists();
+
+    await click(selectors.TARGET_TYPE_CHIP('all'));
+    await click(selectors.TARGET_PIN(instances.sshTarget.id));
+
+    assert
+      .dom(selectors.TARGET_PIN(instances.sshTarget.id))
+      .hasAttribute('aria-pressed', 'true');
+
+    await click(selectors.TARGET_PINNED_CHIP);
+
+    assert.dom(selectors.TABLE_TARGETS_ROW(instances.sshTarget.id)).exists();
+    assert
+      .dom(selectors.TABLE_TARGETS_ROW(instances.tcpTarget.id))
+      .doesNotExist();
+
+    await click(selectors.TARGET_PIN(instances.sshTarget.id));
+
+    assert.dom(selectors.NO_RESULTS_MSG).exists();
+    storage.removeItem('pinned-targets');
+  });
+
   test('user can filter for targets by active sessions', async function (assert) {
     setRunOptions({
       rules: {
