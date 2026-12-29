@@ -281,7 +281,7 @@ host-catalog:
     delete: Delete Host Catalog
   help:
     static: Provide a list of hosts and host sets with static addresses
-    plugin: Automate discovery of target hosts and services on Azure, AWS, GCP, OCI, or Alibaba Cloud
+    plugin: Automate discovery of target hosts and services on Azure, AWS, GCP, OCI, Alibaba Cloud, or Kubernetes
     role_arn: The ARN (Amazon Resource Name) used by this instance.
     disable_credential_rotation: Credential rotation is automatically disabled when you use dynamic credentials.
   types:
@@ -293,6 +293,7 @@ host-catalog:
     gcp: GCP
     oci: OCI
     alicloud: Alibaba Cloud
+    kubernetes: Kubernetes
     credential:
       label: Credential type
       help: Select the credential type that you want to use.
@@ -352,6 +353,15 @@ host-catalog:
     client_email:
       label: Client Email
       help: The email address used to uniquely identify the service account.
+    api_server:
+      label: API server
+      help: 'https URL of the cluster API server. Private addresses are refused unless the operator allows their range in the controller configuration.'
+    ca_certificate:
+      label: CA certificate
+      help: 'PEM certificate that signed the API server certificate. System roots are not used.'
+    token:
+      label: Service account token
+      help: 'Required, and required again when the API server or CA certificate changes. It is stored encrypted and never shown.'
     target_service_account_id:
       label: Target Service Account ID
       help: The unique identifier for the service account that will be impersonated. This is only used when authenticating with service account impersonation.
@@ -391,6 +401,16 @@ host-set:
     tags:
       label: Tags
       help: 'Only instances with all of these tags, each written as key=value.'
+    label_selector:
+      label: Label selector
+      help: 'Kubernetes label selector, for example app=web.'
+    resource:
+      label: Resource
+      services: Services
+      pods: Pods
+    namespace:
+      label: Namespace
+      help: 'Only this namespace. Without it every namespace is listed.'
     preferred_endpoints:
       label: Preferred Endpoints
       help: Preferred address at which the host should be accessed when multiple options are present, in cidr:<valid IPv4/6 CIDR> or dns:<globbed name> format.

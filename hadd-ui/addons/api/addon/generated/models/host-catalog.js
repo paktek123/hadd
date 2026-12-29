@@ -336,4 +336,35 @@ export default class GeneratedHostCatalogModel extends BaseModel {
     description: '',
   })
   access_key_secret;
+
+  // Kubernetes specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  api_server;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  ca_certificate;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  token;
 }
