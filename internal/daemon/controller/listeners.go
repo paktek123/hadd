@@ -168,6 +168,7 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 			BaseListener:        ln.ClusterListener,
 			TlsHandshakeTimeout: 15 * time.Second,
 			Options: []nodee.Option{
+				cluster.ClientCertificatesOnly(),
 				nodee.WithLogger(eventLogger),
 				nodee.WithRegistrationWrapper(wrapperToUse),
 			},
