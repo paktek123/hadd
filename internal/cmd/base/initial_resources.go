@@ -19,6 +19,7 @@ import (
 	credstatic "github.com/paktek123/hadd/internal/credential/static"
 	credstore "github.com/paktek123/hadd/internal/credential/static/store"
 	"github.com/paktek123/hadd/internal/db"
+	"github.com/paktek123/hadd/internal/db/common"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -701,7 +702,8 @@ func (b *Server) createPostgresAliasTarget(ctx context.Context,
 ) error {
 	u, err := url.Parse(b.DatabaseUrl)
 	if err != nil {
-		return fmt.Errorf("failed to parse DB url: %w", err)
+		// The parse error repeats the URL, which holds the password.
+		return fmt.Errorf("failed to parse DB url %s", common.RedactURL(b.DatabaseUrl))
 	}
 	host, portStr, err := net.SplitHostPort(u.Host)
 	if err != nil {

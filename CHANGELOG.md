@@ -115,6 +115,10 @@ fork, which is independent of HashiCorp.
   editing reach the watcher's terminal. No target accepts session recording yet,
   so no session can be watched for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* fix: `database init`, `database migrate` and `hadd dev` no longer print the
+  database password. Connection errors show the URL with the password replaced,
+  or no URL if it cannot be read safely. A connection string the PostgreSQL
+  driver cannot parse is now refused without repeating it.
 
 ## 0.23.0 (2026/12/29)
 
