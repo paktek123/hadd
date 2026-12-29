@@ -305,6 +305,9 @@ fork, which is independent of HashiCorp.
   and reset `max-page-size`. Check your LDAP auth methods if you have updated
   them with the CLI, especially `start_tls` on `ldap://` URLs.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* Workers now copy the terminal output of recorded ssh sessions to a bounded
+  in-memory broadcaster, ready for live observation (part of #72). Nobody can
+  watch a session yet: the worker serves no observer endpoint.
 
 ## 0.22.5 (2026/12/26)
 
