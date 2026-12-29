@@ -154,6 +154,7 @@ fork, which is independent of HashiCorp.
   database password. Connection errors show the URL with the password replaced,
   or no URL if it cannot be read safely. A connection string the PostgreSQL
   driver cannot parse is now refused without repeating it.
+* Controller and worker listeners accept a worker connection only with a certificate issued for client use.
 
 ## 0.23.0 (2026/12/29)
 
