@@ -63,6 +63,10 @@ func (s *sshFlags) buildArgs(c *Command, port, ip, _ string, creds apiproxy.Cred
 	switch string(target.SubtypeFromId(c.sessInfo.TargetId)) {
 	case "tcp":
 		tryConsume = true
+	case "ssh":
+		// When the worker signs in for the user there is nothing to use a
+		// brokered credential for.
+		tryConsume = !c.sessInfo.SshWorkerHostKey
 	}
 
 	if c.sessInfo.SshWorkerHostKey {
