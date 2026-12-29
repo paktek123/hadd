@@ -35,8 +35,9 @@ can not scan as it is sent:
   has another `Content-Encoding`.
 - It removes `Range` and `If-Range` from requests and answers 502 to a partial
   response, so a value can not be fetched in pieces.
-- It answers 502 to a UTF-16 or UTF-32 charset, and breaks the connection on a
-  UTF-16 or UTF-32 byte order mark.
+- It answers 502 to any charset but UTF-8, US-ASCII, ISO-8859 and
+  Windows-125x, and to a `Content-Type` it can not parse. It breaks the
+  connection on a UTF-16 or UTF-32 byte order mark.
 - It refuses protocol upgrades, WebSockets included, and HTTP/1.0 requests.
 - It removes trailers, `Content-Length`, `ETag` and digest headers, which
   describe the unmasked body.

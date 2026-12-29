@@ -132,6 +132,38 @@ func TestMaskingFailureDeliversNothingHeld(t *testing.T) {
 	}
 }
 
+func TestScannableType(t *testing.T) {
+	for _, v := range []string{"", "text/html", "application/json; charset=UTF-8", `text/plain; charset="iso-8859-1"`, "text/html;charset=windows-1252;"} {
+		assert.True(t, scannableType(v), v)
+	}
+	for _, v := range []string{
+		"text/plain; charset=utf-16", "text/plain; charset=ucs-2", "text/plain; charset=unicode",
+		"text/plain; charset=csUnicode", "text/plain; charset=unicodeFEFF", "text/plain; charset=iso-10646-ucs-2",
+		"text/plain; charset=utf-32be", "text/plain; charset=iso-2022-jp", "text/plain; charset=",
+		"text/plain; charset=utf-8; charset=unicode", "text/plain; charset=unicode; charset*=utf-8''utf-8",
+		"text/plain, text/html; charset=unicode",
+	} {
+		assert.False(t, scannableType(v), v)
+	}
+}
+
+// A rule the worker can not decide on refuses the session, and is not left out.
+func TestMaskingRefusesUndecidableSelectors(t *testing.T) {
+	InstallMaskingEmitter(&masking.RecordingEmitter{})
+	t.Cleanup(func() { InstallMaskingEmitter(nil) })
+	rules := []masking.Rule{
+		{ID: "aws", Detector: masking.KindAWSAccessKey, Enabled: true, AppliesTo: masking.Selectors{AllTargets: true}},
+		{ID: "jwt", Detector: masking.KindJWT, Enabled: true, AppliesTo: masking.Selectors{ScopeIDs: []string{"p_1"}}},
+	}
+	b, err := masking.EncodeRules(rules)
+	require.NoError(t, err)
+	_, err = maskingFromRuleSets(context.Background(), &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{
+		Kind: services.SessionRuleSet_KIND_MASKING, CompiledSet: b,
+		SetHash: masking.HashRules(rules), RuleIds: []string{"aws", "jwt"},
+	}}}, "thttp_1", "u_1")
+	require.Error(t, err)
+}
+
 func TestMaskingRefusesRequests(t *testing.T) {
 	app := tlsApp(t, func(http.ResponseWriter, *http.Request) { t.Error("the application was reached") })
 	for name, tt := range map[string]struct {

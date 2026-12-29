@@ -9,7 +9,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -84,7 +86,12 @@ func maskingFromRuleSets(ctx context.Context, sets *services.SessionRuleSets, ta
 	in := masking.PolicyInput{
 		Session: masking.SessionInfo{TargetID: targetId, PrincipalIDs: []string{principalId}},
 	}
+	facts := rulesets.SessionFacts{TargetID: targetId, PrincipalIDs: in.Session.PrincipalIDs}
 	for _, r := range rules {
+		sel := r.AppliesTo
+		if r.Enabled && rulesets.SelectorsUndecidable(sel.AllTargets, sel.TargetIDs, sel.ScopeIDs, sel.RoleIDs, sel.PrincipalIDs, facts) {
+			return nil, refused
+		}
 		in.Rules = append(in.Rules, masking.PolicyRule{Rule: r, Origin: masking.OriginParent})
 	}
 	policy, err := masking.EffectivePolicy(in)
@@ -105,6 +112,40 @@ func maskRequest(h http.Header) {
 	for _, name := range []string{"Range", "If-Range", "A-Im", "Te"} {
 		h.Del(name)
 	}
+}
+
+// scannableCharsets are the charsets in which ASCII text is written as ASCII
+// bytes, which is what the rules match. Every other name is refused, so that an
+// alias of another encoding can not pass.
+var scannableCharsets = func() map[string]bool {
+	m := map[string]bool{"utf-8": true, "utf8": true, "us-ascii": true, "ascii": true, "latin1": true}
+	for i := 1; i <= 16; i++ {
+		m["iso-8859-"+strconv.Itoa(i)] = true
+	}
+	for i := 1250; i <= 1258; i++ {
+		m["windows-"+strconv.Itoa(i)] = true
+	}
+	return m
+}()
+
+// scannableType reports whether a body of this Content-Type can be scanned. A
+// value that can not be parsed is not, since a client may still read a charset
+// from it.
+func scannableType(v string) bool {
+	if strings.TrimSpace(v) == "" {
+		return true
+	}
+	// An extended parameter would replace the plain one here, but not in a
+	// browser.
+	if strings.Contains(v, "*=") {
+		return false
+	}
+	_, params, err := mime.ParseMediaType(v)
+	if err != nil {
+		return false
+	}
+	charset, ok := params["charset"]
+	return !ok || scannableCharsets[strings.ToLower(charset)]
 }
 
 // masker masks the responses of one connection.
@@ -147,7 +188,7 @@ func (m *masker) response(resp *http.Response) error {
 		}
 	}
 	for _, v := range resp.Header.Values("Content-Type") {
-		if v = strings.ToLower(v); strings.Contains(v, "utf-16") || strings.Contains(v, "utf-32") {
+		if !scannableType(v) {
 			return errMask
 		}
 	}

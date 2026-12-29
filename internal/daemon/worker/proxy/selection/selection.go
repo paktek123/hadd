@@ -121,7 +121,8 @@ func HandlerName(in Input) (string, error) {
 	if u.Scheme != scheme {
 		return "", ErrMismatch
 	}
-	if in.RuleSets != nil && name != proxy.SshHandlerName && !(name == proxy.HttpHandlerName && maskingOnly(in.RuleSets)) {
+	enforceable := name == proxy.SshHandlerName || (name == proxy.HttpHandlerName && maskingOnly(in.RuleSets))
+	if in.RuleSets != nil && !enforceable {
 		return "", ErrUnenforced
 	}
 	return name, nil
