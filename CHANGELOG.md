@@ -305,6 +305,7 @@ fork, which is independent of HashiCorp.
   and reset `max-page-size`. Check your LDAP auth methods if you have updated
   them with the CLI, especially `start_tls` on `ldap://` URLs.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 * cli: `-vault-client-certificate-key` on vault credential stores now sends the
   key. Before, it sent the value of `-vault-client-certificate` in its place.
 
