@@ -34,7 +34,13 @@ type Observer struct {
 	b      *Broadcaster
 	ch     chan []byte
 	lagged bool // guarded by b.mu
+	// dropped is closed when the observer is dropped for falling behind.
+	dropped chan struct{}
 }
+
+// Dropped is closed as soon as the observer is dropped for falling behind,
+// while what was queued before may still be unread.
+func (o *Observer) Dropped() <-chan struct{} { return o.dropped }
 
 // C returns the output. It is closed when the session ends, the observer is
 // closed or the observer fell too far behind. The received slices are shared
@@ -89,7 +95,7 @@ func (b *Broadcaster) Subscribe() (*Observer, error) {
 	if len(b.observers) >= b.max {
 		return nil, ErrTooManyObservers
 	}
-	o := &Observer{b: b, ch: make(chan []byte, b.queue)}
+	o := &Observer{b: b, ch: make(chan []byte, b.queue), dropped: make(chan struct{})}
 	b.observers[o] = struct{}{}
 	b.joins++
 	return o, nil
@@ -146,6 +152,7 @@ func (b *Broadcaster) write(p []byte) {
 			case o.ch <- chunk:
 			default:
 				o.lagged = true
+				close(o.dropped)
 				b.remove(o)
 			}
 		}
