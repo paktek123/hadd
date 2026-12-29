@@ -12,13 +12,18 @@ import {
   TYPE_CREDENTIAL_USERNAME_PASSWORD_DOMAIN,
   TYPE_CREDENTIAL_USERNAME_PASSWORD,
   TYPE_CREDENTIAL_SSH_PRIVATE_KEY,
+  TYPE_CREDENTIAL_JSON,
 } from 'api/models/credential';
 import {
   TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
   TYPE_CREDENTIAL_LIBRARY_VAULT_SSH_CERTIFICATE,
   TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
 } from 'api/models/credential-library';
-import { TYPE_TARGET_RDP, TYPE_TARGET_SSH } from 'api/models/target';
+import {
+  TYPE_TARGET_RDP,
+  TYPE_TARGET_SSH,
+  TYPE_TARGET_HTTP,
+} from 'api/models/target';
 
 const ALLOWED_CREDENTIALS_FOR_SSH = [
   TYPE_CREDENTIAL_SSH_PRIVATE_KEY,
@@ -31,6 +36,13 @@ const ALLOWED_CREDENTIALS_FOR_RDP = [
   TYPE_CREDENTIAL_USERNAME_PASSWORD,
   TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
   TYPE_CREDENTIAL_LIBRARY_VAULT_LDAP,
+];
+// A username with a password is sent as Basic authentication, and the token of
+// a static json credential as a bearer token.
+const ALLOWED_CREDENTIALS_FOR_HTTP = [
+  TYPE_CREDENTIAL_USERNAME_PASSWORD,
+  TYPE_CREDENTIAL_JSON,
+  TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
 ];
 
 export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSourcesController extends Controller {
@@ -52,7 +64,7 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
    * Provides a filtered list of credential sources available for injection.
    *
    * This list excludes sources that are already added to the target and only
-   * includes sources that are compatible with the target's type (SSH or RDP).
+   * includes sources that are compatible with the target's type (SSH, RDP or HTTP).
    *
    * @type {Array<CredentialLibraryModel|CredentialModel>}
    */
@@ -78,6 +90,8 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
       allowedTypes = ALLOWED_CREDENTIALS_FOR_SSH;
     } else if (target.type === TYPE_TARGET_RDP) {
       allowedTypes = ALLOWED_CREDENTIALS_FOR_RDP;
+    } else if (target.type === TYPE_TARGET_HTTP) {
+      allowedTypes = ALLOWED_CREDENTIALS_FOR_HTTP;
     }
 
     if (allowedTypes.length === 0) {

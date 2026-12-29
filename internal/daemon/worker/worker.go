@@ -37,6 +37,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/cluster/handlers"
 	"github.com/paktek123/hadd/internal/daemon/worker/common"
 	"github.com/paktek123/hadd/internal/daemon/worker/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
@@ -159,6 +160,14 @@ type Worker struct {
 	analyzerEnabled bool
 
 	recorderManager recorderManager
+
+	// observers holds the output of the live sessions that can be observed.
+	observers observe.Registry
+	// observeConfirmer asks the controller about an observer. While it is nil,
+	// as it is outside tests until the controller can issue observer tokens,
+	// no observer is served. Installing one needs the audit events and the
+	// notice to the watched user (docs/rfc/live-sessions.md) first.
+	observeConfirmer atomic.Pointer[observe.Confirmer]
 
 	everAuthenticated      *ua.Uint32
 	lastSessionInfoSuccess *atomic.Value
@@ -997,6 +1006,17 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 			}
 		}
 
+		// An observer is told apart by the protocol name it offers. It gets
+		// the session certificate to pin and is asked for none: it must not
+		// hold the key of the session. handleProxy refuses such a connection.
+		observer := w.confirmer() != nil && slices.Contains(hello.SupportedProtos, observe.ALPN)
+		if observer {
+			sessionId = hello.ServerName
+			if !strings.HasPrefix(sessionId, fmt.Sprintf("%s_", globals.SessionPrefix)) {
+				sessionId = ""
+			}
+		}
+
 		if sessionId == "" {
 			event.WriteSysEvent(ctx, op, "session_id not found in either SNI or ALPN protos", "server_name", hello.ServerName)
 			return nil, fmt.Errorf("could not find session ID in SNI or ALPN protos")
@@ -1045,6 +1065,12 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 			ClientAuth:         tls.RequireAnyClientCert,
 			InsecureSkipVerify: true,
 		}
+		if observer {
+			tlsConf.ClientAuth = tls.NoClientCert
+			tlsConf.InsecureSkipVerify = false
+			tlsConf.SessionTicketsDisabled = true
+			return tlsConf, nil
+		}
 
 		// We disable normal DNS SAN behavior as we don't rely on DNS or IP
 		// addresses for security and want to avoid issues with including localhost
@@ -1092,4 +1118,12 @@ func (w *Worker) SendUpstreamMessage(ctx context.Context, m proto.Message) (prot
 	}
 	clientProducer := w.controllerUpstreamMsgConn.Load()
 	return handlers.SendUpstreamMessage(ctx, *clientProducer, initKeyId, m, handlers.WithKeyProducer(nodeCreds))
+}
+
+// confirmer returns how observers are confirmed, or nil when none are served.
+func (w *Worker) confirmer() observe.Confirmer {
+	if c := w.observeConfirmer.Load(); c != nil {
+		return *c
+	}
+	return nil
 }

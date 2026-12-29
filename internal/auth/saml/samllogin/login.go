@@ -77,63 +77,64 @@ func (s *Service) Start(ctx context.Context, authMethodId, browserSecret, relayS
 }
 
 // Finish accepts the identity provider's answer and returns the id of the
-// account it proves, creating the account on the first login. Every check must
+// account it proves, creating the account on the first login, which created
+// reports. Every check must
 // pass: the signature, the conditions, an outstanding request started by the
 // same browser, and that the assertion was not used before.
 //
 // An error matching ErrRefused means the response was not acceptable; any other
 // error means it could not be checked. Neither logs anyone in.
-func (s *Service) Finish(ctx context.Context, authMethodId, browserSecret string, doc []byte) (string, error) {
+func (s *Service) Finish(ctx context.Context, authMethodId, browserSecret string, doc []byte) (accountId string, created bool, retErr error) {
 	const op = "samllogin.(Service).Finish"
 	m, err := s.methods.LookupAuthMethod(ctx, authMethodId)
 	switch {
 	case stderrors.Is(err, samlstore.ErrNotFound):
-		return "", refused("unknown auth method")
+		return "", false, refused("unknown auth method")
 	case err != nil:
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	if !m.Active {
-		return "", refused("inactive auth method")
+		return "", false, refused("inactive auth method")
 	}
 	sp := ServiceProvider(m)
 	// Not yet trusted: it only has to agree with the signed value below.
 	inResponseTo, err := response.Check(doc, sp.ACS)
 	if err != nil {
-		return "", refused("response structure")
+		return "", false, refused("response structure")
 	}
 	a, err := verify.Assertion(doc, sp.ACS, m.Certificates)
 	if err != nil {
-		return "", refused("signature")
+		return "", false, refused("signature")
 	}
 	want := conditions.Expected{Issuer: m.Issuer, Audience: sp.EntityId, Recipient: sp.ACS, InResponseTo: inResponseTo}
 	if err := conditions.Check(a.Conditions, want, s.clock()); err != nil {
 		// The error names the failed condition, not what the assertion said.
-		return "", refused(err.Error())
+		return "", false, refused(err.Error())
 	}
 	subject, err := attributes.Subject(a.NameIDFormat, a.NameID)
 	if err != nil {
-		return "", refused("subject")
+		return "", false, refused("subject")
 	}
 	// The request is used up only by a signed answer, so that nobody else can
 	// cancel a login.
 	switch err := s.state.ConsumeRequest(ctx, m.PublicId, inResponseTo, browserSecret); {
 	case stderrors.Is(err, samlflow.ErrRefused):
-		return "", refused("no such request")
+		return "", false, refused("no such request")
 	case err != nil:
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	switch err := s.state.UseAssertion(ctx, m.PublicId, a.ID, a.Conditions.NotOnOrAfter); {
 	case stderrors.Is(err, samlflow.ErrRefused):
-		return "", refused("assertion used before")
+		return "", false, refused("assertion used before")
 	case err != nil:
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	// No attribute mapping is stored yet, so email and name stay empty.
-	accountId, err := s.methods.UpsertAccount(ctx, m.PublicId, m.Issuer, subject, "", "")
+	accountId, created, err = s.methods.UpsertAccount(ctx, m.PublicId, m.Issuer, subject, "", "")
 	if err != nil {
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
-	return accountId, nil
+	return accountId, created, nil
 }
 
 type refusal struct{ reason string }
@@ -142,3 +143,7 @@ func (r refusal) Error() string        { return ErrRefused.Error() + ": " + r.re
 func (r refusal) Is(target error) bool { return target == ErrRefused }
 
 func refused(reason string) error { return refusal{reason: reason} }
+
+// Refused returns an error matching ErrRefused that names why, for the log.
+// reason must be a fixed text: never a value taken from the request.
+func Refused(reason string) error { return refused(reason) }

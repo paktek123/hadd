@@ -154,6 +154,11 @@ type Session struct {
 	// operations.
 	HttpUpstream HttpUpstream `json:"-" gorm:"-"`
 
+	// DatabaseUpstream is the TLS trust of a postgres or mysql target as it was
+	// when the session was authorized. It is read by LookupSession and ignored
+	// by write operations.
+	DatabaseUpstream DatabaseUpstream `json:"-" gorm:"-"`
+
 	tableName string `gorm:"-"`
 }
 
@@ -278,6 +283,7 @@ func (s *Session) Clone() any {
 	}
 	clone.SshHostKeyPolicyKeys, clone.SshHostKeyPolicyCas = s.SshHostKeyPolicyKeys, s.SshHostKeyPolicyCas
 	clone.HttpUpstream = s.HttpUpstream
+	clone.DatabaseUpstream = s.DatabaseUpstream
 	if s.TofuToken != nil {
 		clone.TofuToken = make([]byte, len(s.TofuToken))
 		copy(clone.TofuToken, s.TofuToken)

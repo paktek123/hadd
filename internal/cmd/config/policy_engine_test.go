@@ -46,6 +46,15 @@ func TestParsePolicyEngine_Rejected(t *testing.T) {
 		"bad timeout":    peBase + "\ntimeout = \"abc\"",
 		"timeout high":   peBase + "\ntimeout = \"1h\"",
 		"cache high":     peBase + "\ncache_ttl = \"1h\"",
+
+		"cidr not list":  peBase + "\nallow_private_cidrs = 5",
+		"cidr invalid":   peBase + "\nallow_private_cidrs = [\"10.0.0.1\"]",
+		"cidr empty":     peBase + "\nallow_private_cidrs = [\"\"]",
+		"cidr wildcard":  peBase + "\nallow_private_cidrs = [\"0.0.0.0/0\"]",
+		"cidr metadata":  peBase + "\nallow_private_cidrs = [\"169.254.169.254/32\"]",
+		"cidr v6 md":     peBase + "\nallow_private_cidrs = [\"fd00:ec2::254/128\"]",
+		"cidr public":    peBase + "\nallow_private_cidrs = [\"8.8.8.0/24\"]",
+		"one bad of two": peBase + "\nallow_private_cidrs = [\"10.0.0.0/8\", \"::/0\"]",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -58,4 +67,14 @@ func TestParsePolicyEngine_Rejected(t *testing.T) {
 	}
 	_, err := Parse(peHCL(peBase) + peHCL(peBase))
 	require.Error(t, err, "two blocks")
+}
+
+func TestParsePolicyEngine_AllowPrivateCIDRs(t *testing.T) {
+	c, err := Parse(peHCL(peBase))
+	require.NoError(t, err)
+	assert.Empty(t, c.PolicyEngine.AllowPrivateCIDRs, "nothing is allowed by default")
+
+	c, err = Parse(peHCL(peBase + "\nallow_private_cidrs = [\"127.0.0.1/32\", \"10.20.0.0/16\"]"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"127.0.0.1/32", "10.20.0.0/16"}, c.PolicyEngine.AllowPrivateCIDRs)
 }

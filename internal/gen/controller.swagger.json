@@ -1371,6 +1371,118 @@
         ]
       }
     },
+    "/v1/auth-methods/{id}:create-scim-token": {
+      "post": {
+        "summary": "Creates a SCIM bearer token for an OIDC or LDAP AuthMethod. The grant must name create-scim-token.",
+        "operationId": "AuthMethodService_CreateScimToken",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.CreateScimTokenResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the OIDC or LDAP AuthMethod the identity provider provisions.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AuthMethodService.CreateScimTokenBody"
+            }
+          }
+        ],
+        "tags": [
+          "Auth method service"
+        ]
+      }
+    },
+    "/v1/auth-methods/{id}:list-scim-tokens": {
+      "get": {
+        "summary": "Lists the SCIM tokens of an AuthMethod. The grant must name list-scim-tokens.",
+        "operationId": "AuthMethodService_ListScimTokens",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ListScimTokensResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the AuthMethod.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Auth method service"
+        ]
+      }
+    },
+    "/v1/auth-methods/{id}:revoke-scim-token": {
+      "post": {
+        "summary": "Revokes a SCIM token at once. The grant must name revoke-scim-token.",
+        "operationId": "AuthMethodService_RevokeScimToken",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RevokeScimTokenResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the AuthMethod.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AuthMethodService.RevokeScimTokenBody"
+            }
+          }
+        ],
+        "tags": [
+          "Auth method service"
+        ]
+      }
+    },
     "/v1/auth-tokens": {
       "get": {
         "summary": "Lists all Auth Tokens.",
@@ -10170,6 +10282,25 @@
         }
       }
     },
+    "controller.api.services.v1.AuthMethodService.CreateScimTokenBody": {
+      "type": "object",
+      "properties": {
+        "lifetime_seconds": {
+          "type": "integer",
+          "format": "int64",
+          "description": "How long the token works. At most 365 days; 90 days when not set."
+        }
+      }
+    },
+    "controller.api.services.v1.AuthMethodService.RevokeScimTokenBody": {
+      "type": "object",
+      "properties": {
+        "token_id": {
+          "type": "string",
+          "description": "The ID of the token to revoke."
+        }
+      }
+    },
     "controller.api.services.v1.AuthenticateResponse": {
       "type": "object",
       "properties": {
@@ -10443,6 +10574,28 @@
         },
         "item": {
           "$ref": "#/definitions/controller.api.resources.runbooks.v1.Runbook"
+        }
+      }
+    },
+    "controller.api.services.v1.CreateScimTokenResponse": {
+      "type": "object",
+      "properties": {
+        "token_id": {
+          "type": "string",
+          "description": "The ID of the token, to revoke it with."
+        },
+        "token": {
+          "type": "string",
+          "description": "The bearer token. It is only returned here."
+        },
+        "base_url": {
+          "type": "string",
+          "description": "The SCIM base address to give the identity provider."
+        },
+        "expiration_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
         }
       }
     },
@@ -11654,6 +11807,22 @@
         }
       }
     },
+    "controller.api.services.v1.ListScimTokensResponse": {
+      "type": "object",
+      "properties": {
+        "base_url": {
+          "type": "string",
+          "description": "The SCIM base address, empty when there is no token yet or SCIM is not served."
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.services.v1.ScimToken"
+          }
+        }
+      }
+    },
     "controller.api.services.v1.ListScopesResponse": {
       "type": "object",
       "properties": {
@@ -12044,6 +12213,9 @@
         }
       }
     },
+    "controller.api.services.v1.RevokeScimTokenResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.RoleService.AddRoleGrantScopesBody": {
       "type": "object",
       "properties": {
@@ -12212,6 +12384,31 @@
     },
     "controller.api.services.v1.RotateKeysResponse": {
       "type": "object"
+    },
+    "controller.api.services.v1.ScimToken": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "created_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        },
+        "expiration_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        },
+        "revoked_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Set when the token was revoked."
+        }
+      },
+      "description": "ScimToken describes a SCIM bearer token. It never holds the token."
     },
     "controller.api.services.v1.ScopeService.AttachStoragePolicyBody": {
       "type": "object",

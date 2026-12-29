@@ -2196,7 +2196,7 @@ func Test_AnonRestrictions(t *testing.T) {
 				if i == resource.Controller || i == resource.Worker {
 					continue
 				}
-				for j := action.Type(1); j <= action.Moderate; j++ {
+				for j := action.Type(1); j <= action.RevokeScimToken; j++ {
 					id := "foobar"
 					prefixes := globals.ResourcePrefixesFromType(resource.Type(i))
 					if len(prefixes) > 0 {
@@ -2219,6 +2219,11 @@ func Test_AnonRestrictions(t *testing.T) {
 					}
 
 					parsedGrant, err := Parse(ctx, GrantTuple{RoleScopeId: scope.Global.String(), GrantScopeId: scope.Global.String(), Grant: grant}, WithSkipFinalValidation(true))
+					// No grant can name an action that only names a route.
+					if action.Type(j).RouteOnly() {
+						require.Error(err, "i: %v, j: %v", i, j)
+						continue
+					}
 					require.NoError(err)
 
 					acl := NewACL(parsedGrant)

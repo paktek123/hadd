@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Package observe copies the output of a live session to observers without
-// ever delaying the session itself. It does no authorization: a caller must
-// decide who may subscribe before calling Subscribe. The SSH proxy can feed it,
-// but the worker does not yet give it a registry or serve observers.
+// ever delaying the session itself. The SSH proxy feeds it for recorded
+// sessions only. Subscribe does no authorization; Serve asks the controller
+// before it subscribes. Handler serves observers over the worker's listener.
 package observe
 
 import (

@@ -3,7 +3,7 @@
 
 // Package observation holds the rules for who may observe or moderate a live
 // session and the audit record of what happened, as set out in
-// docs/rfc/live-sessions.md. Nothing calls it yet.
+// docs/rfc/live-sessions.md. Nothing calls Allow yet.
 package observation
 
 import (
@@ -26,20 +26,21 @@ const (
 type Reason string
 
 const (
-	ReasonNone           Reason = ""
-	ReasonInvalidRequest Reason = "invalid_request"
-	ReasonNotGranted     Reason = "not_granted"
-	ReasonOwnSession     Reason = "own_session"
-	ReasonNotLive        Reason = "session_not_live"
-	ReasonNotRecorded    Reason = "session_not_recorded"
-	ReasonNotMasked      Reason = "masking_not_guaranteed"
-	ReasonNoModerator    Reason = "no_moderator"
-	ReasonLeft           Reason = "left"
-	ReasonSessionEnded   Reason = "session_ended"
-	ReasonExpired        Reason = "authorization_expired"
-	ReasonLagged         Reason = "too_slow"
-	ReasonGrantRemoved   Reason = "grant_removed"
-	ReasonWorkerLost     Reason = "worker_lost"
+	ReasonNone             Reason = ""
+	ReasonInvalidRequest   Reason = "invalid_request"
+	ReasonNotGranted       Reason = "not_granted"
+	ReasonOwnSession       Reason = "own_session"
+	ReasonNotLive          Reason = "session_not_live"
+	ReasonNotRecorded      Reason = "session_not_recorded"
+	ReasonNotMasked        Reason = "masking_not_guaranteed"
+	ReasonNoModerator      Reason = "no_moderator"
+	ReasonLeft             Reason = "left"
+	ReasonSessionEnded     Reason = "session_ended"
+	ReasonExpired          Reason = "authorization_expired"
+	ReasonLagged           Reason = "too_slow"
+	ReasonGrantRemoved     Reason = "grant_removed"
+	ReasonWorkerLost       Reason = "worker_lost"
+	ReasonTooManyObservers Reason = "too_many_observers"
 )
 
 // ErrRefused is wrapped by every refusal of Allow.

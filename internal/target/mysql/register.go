@@ -102,6 +102,9 @@ func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.Cr
 		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) {
 			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("mysql.Target only supports credential purpose: %q", credential.InjectedApplicationPurpose))
 		}
+		if c.CredentialType == string(globals.BearerTokenCredentialType) {
+			return errors.New(ctx, errors.InvalidParameter, op, "mysql.Target cannot inject a bearer token")
+		}
 	}
 	for _, c := range creds {
 		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) {
