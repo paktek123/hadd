@@ -51,6 +51,11 @@ fork, which is independent of HashiCorp.
 * web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
 * test: the check of what anonymous users can be granted covers the SCIM token
   actions.
+* Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
+  its own TLS protocol name and no client certificate. It stays off until the
+  controller can issue observer tokens, so nobody can watch a session yet. The
+  session proxy now refuses connections without a client certificate itself.
+  Part of #72.
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 
 ## 0.23.0 (2026/12/29)

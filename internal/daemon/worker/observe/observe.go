@@ -4,7 +4,7 @@
 // Package observe copies the output of a live session to observers without
 // ever delaying the session itself. The SSH proxy feeds it for recorded
 // sessions only. Subscribe does no authorization; Serve asks the controller
-// before it subscribes. No listener of the worker calls Serve yet.
+// before it subscribes. Handler serves observers over the worker's listener.
 package observe
 
 import (
