@@ -90,6 +90,8 @@ fork, which is independent of HashiCorp.
   runbook is only verified when its pinned commit is in the history of that
   ref, so commits that were never merged are refused. The server has to allow
   partial clone filters.
+* Storage for reviews of commands matched by `require_review` guardrail rules
+  (migration 149). Nothing uses it yet: `require_review` is still refused.
 
 ## 0.23.0 (2026/12/29)
 
