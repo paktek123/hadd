@@ -51,6 +51,14 @@ fork, which is independent of HashiCorp.
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
   Part of #72.
+* Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
+  `observe` grant action a token for the worker that serves the session, and
+  workers confirm it with the controller every 15 seconds. The watched user sees
+  a notice before any output reaches an observer, observations are audited, and
+  refused attempts are limited. Only recorded sessions can be observed, and ssh
+  targets do not accept recording yet, so no session can be observed in a
+  deployment for now. New database migration
+  ([#72](https://github.com/paktek123/hadd/issues/72)).
 
 ## 0.23.0 (2026/12/29)
 

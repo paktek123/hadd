@@ -44,6 +44,7 @@ files in:
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/controller/observing`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`

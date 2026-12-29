@@ -5,7 +5,6 @@ package ssh
 
 import (
 	"context"
-	"io"
 	"slices"
 
 	"github.com/paktek123/hadd/internal/errors"
@@ -75,7 +74,7 @@ type Option func(*options)
 
 type options struct {
 	policy    Policy
-	outputTee io.Writer
+	outputTee toldWriter
 }
 
 func getOpts(opt ...Option) options {
@@ -86,9 +85,9 @@ func getOpts(opt ...Option) options {
 	return o
 }
 
-// withOutputTee gives w the terminal output of the session. Its Write must not
-// block and must not fail.
-func withOutputTee(w io.Writer) Option {
+// withOutputTee gives w the terminal output of the session. Its WriteTold must
+// not block.
+func withOutputTee(w toldWriter) Option {
 	return func(o *options) { o.outputTee = w }
 }
 
