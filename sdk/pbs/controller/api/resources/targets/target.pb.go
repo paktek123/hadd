@@ -1024,8 +1024,14 @@ type RdpTargetAttributes struct {
 	StorageBucketId *wrapperspb.StringValue `protobuf:"bytes,30,opt,name=storage_bucket_id,proto3" json:"storage_bucket_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
 	// A boolean indicating if session recording has been enabled
 	EnableSessionRecording *wrapperspb.BoolValue `protobuf:"bytes,40,opt,name=enable_session_recording,proto3" json:"enable_session_recording,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// PEM encoded CA certificates that verify the RDP server. Private keys are
+	// refused. Sessions with an injected credential are refused without it.
+	CaCertificate *wrapperspb.StringValue `protobuf:"bytes,50,opt,name=ca_certificate,proto3" json:"ca_certificate,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The DNS name the RDP server certificate must be valid for. Sessions with
+	// an injected credential are refused without it.
+	TlsServerName *wrapperspb.StringValue `protobuf:"bytes,60,opt,name=tls_server_name,proto3" json:"tls_server_name,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RdpTargetAttributes) Reset() {
@@ -1082,6 +1088,20 @@ func (x *RdpTargetAttributes) GetStorageBucketId() *wrapperspb.StringValue {
 func (x *RdpTargetAttributes) GetEnableSessionRecording() *wrapperspb.BoolValue {
 	if x != nil {
 		return x.EnableSessionRecording
+	}
+	return nil
+}
+
+func (x *RdpTargetAttributes) GetCaCertificate() *wrapperspb.StringValue {
+	if x != nil {
+		return x.CaCertificate
+	}
+	return nil
+}
+
+func (x *RdpTargetAttributes) GetTlsServerName() *wrapperspb.StringValue {
+	if x != nil {
+		return x.TlsServerName
 	}
 	return nil
 }
@@ -2155,7 +2175,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x14host_key_policy_keys\x182 \x03(\tB<\xa0\xda)\x01\xc2\xdd)4\n" +
 	"\x1fattributes.host_key_policy_keys\x12\x11HostKeyPolicyKeysR\x14host_key_policy_keys\x12l\n" +
 	"\x13host_key_policy_cas\x18< \x03(\tB:\xa0\xda)\x01\xc2\xdd)2\n" +
-	"\x1eattributes.host_key_policy_cas\x12\x10HostKeyPolicyCasR\x13host_key_policy_cas\"\xbb\x04\n" +
+	"\x1eattributes.host_key_policy_cas\x12\x10HostKeyPolicyCasR\x13host_key_policy_cas\"\xb2\x06\n" +
 	"\x13RdpTargetAttributes\x12p\n" +
 	"\fdefault_port\x18\n" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
@@ -2165,7 +2185,11 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x11storage_bucket_id\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB7\xa0\xda)\x01\xc2\xdd)/\n" +
 	"\x1cattributes.storage_bucket_id\x12\x0fStorageBucketIdR\x11storage_bucket_id\x12\x9d\x01\n" +
 	"\x18enable_session_recording\x18( \x01(\v2\x1a.google.protobuf.BoolValueBE\xa0\xda)\x01\xc2\xdd)=\n" +
-	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\"\xf0\x04\n" +
+	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\x12x\n" +
+	"\x0eca_certificate\x182 \x01(\v2\x1c.google.protobuf.StringValueB2\xa0\xda)\x01\xc2\xdd)*\n" +
+	"\x19attributes.ca_certificate\x12\rCaCertificateR\x0eca_certificate\x12{\n" +
+	"\x0ftls_server_name\x18< \x01(\v2\x1c.google.protobuf.StringValueB3\xa0\xda)\x01\xc2\xdd)+\n" +
+	"\x1aattributes.tls_server_name\x12\rTlsServerNameR\x0ftls_server_name\"\xf0\x04\n" +
 	"\x14HttpTargetAttributes\x12p\n" +
 	"\fdefault_port\x18\n" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
@@ -2356,36 +2380,38 @@ var file_controller_api_resources_targets_v1_target_proto_depIdxs = []int32{
 	26, // 37: controller.api.resources.targets.v1.RdpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
 	24, // 38: controller.api.resources.targets.v1.RdpTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
 	28, // 39: controller.api.resources.targets.v1.RdpTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
-	26, // 40: controller.api.resources.targets.v1.HttpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	26, // 41: controller.api.resources.targets.v1.HttpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	24, // 42: controller.api.resources.targets.v1.HttpTargetAttributes.scheme:type_name -> google.protobuf.StringValue
-	24, // 43: controller.api.resources.targets.v1.HttpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	24, // 44: controller.api.resources.targets.v1.HttpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	26, // 45: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	26, // 46: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	24, // 47: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	24, // 48: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	23, // 49: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	25, // 50: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
-	25, // 51: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
-	13, // 52: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
-	23, // 53: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	25, // 54: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
-	25, // 55: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
-	6,  // 56: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
-	26, // 57: controller.api.resources.targets.v1.PostgresTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	26, // 58: controller.api.resources.targets.v1.PostgresTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	24, // 59: controller.api.resources.targets.v1.PostgresTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	24, // 60: controller.api.resources.targets.v1.PostgresTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	26, // 61: controller.api.resources.targets.v1.MysqlTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	26, // 62: controller.api.resources.targets.v1.MysqlTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	24, // 63: controller.api.resources.targets.v1.MysqlTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	24, // 64: controller.api.resources.targets.v1.MysqlTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	65, // [65:65] is the sub-list for method output_type
-	65, // [65:65] is the sub-list for method input_type
-	65, // [65:65] is the sub-list for extension type_name
-	65, // [65:65] is the sub-list for extension extendee
-	0,  // [0:65] is the sub-list for field type_name
+	24, // 40: controller.api.resources.targets.v1.RdpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 41: controller.api.resources.targets.v1.RdpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	26, // 42: controller.api.resources.targets.v1.HttpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 43: controller.api.resources.targets.v1.HttpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 44: controller.api.resources.targets.v1.HttpTargetAttributes.scheme:type_name -> google.protobuf.StringValue
+	24, // 45: controller.api.resources.targets.v1.HttpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 46: controller.api.resources.targets.v1.HttpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	26, // 47: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 48: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 49: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 50: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	23, // 51: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	25, // 52: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
+	25, // 53: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
+	13, // 54: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
+	23, // 55: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	25, // 56: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
+	25, // 57: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
+	6,  // 58: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
+	26, // 59: controller.api.resources.targets.v1.PostgresTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 60: controller.api.resources.targets.v1.PostgresTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 61: controller.api.resources.targets.v1.PostgresTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 62: controller.api.resources.targets.v1.PostgresTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	26, // 63: controller.api.resources.targets.v1.MysqlTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	26, // 64: controller.api.resources.targets.v1.MysqlTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 65: controller.api.resources.targets.v1.MysqlTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	24, // 66: controller.api.resources.targets.v1.MysqlTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	67, // [67:67] is the sub-list for method output_type
+	67, // [67:67] is the sub-list for method input_type
+	67, // [67:67] is the sub-list for extension type_name
+	67, // [67:67] is the sub-list for extension extendee
+	0,  // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_resources_targets_v1_target_proto_init() }

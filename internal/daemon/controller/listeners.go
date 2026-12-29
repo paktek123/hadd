@@ -167,6 +167,8 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 			Storage:             workerAuthStorage,
 			BaseListener:        ln.ClusterListener,
 			TlsHandshakeTimeout: 15 * time.Second,
+
+			GenerateServerCertificatesFunc: cluster.GenerateServerCertificates,
 			Options: []nodee.Option{
 				nodee.WithLogger(eventLogger),
 				nodee.WithRegistrationWrapper(wrapperToUse),

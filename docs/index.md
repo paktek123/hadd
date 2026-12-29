@@ -29,12 +29,17 @@ to contribute.
 - **Added features.** Each page below says what works and what is not built yet.
   Read it before relying on a feature.
 
+## Deploy
+
+[Run hadd with Docker Compose](docker-compose.md).
+
 ## Added features
 
 | Feature | Page |
 |---|---|
 | Just-in-time access requests | [Access requests](access-requests.md) |
 | SSH credential injection | [SSH credential injection](ssh-credential-injection.md) |
+| RDP credential injection | [RDP credential injection](rdp-credential-injection.md) |
 | Runbooks | [Runbooks](runbooks.md) |
 | Kubernetes targets | [Kubernetes targets](kubernetes-targets.md) |
 | Kubernetes host catalogs | [Kubernetes host catalogs](kubernetes-host-plugin.md) |
