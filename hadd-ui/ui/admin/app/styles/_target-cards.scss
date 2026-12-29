@@ -54,6 +54,12 @@
   padding: 0;
 }
 
+.hadd-target-card-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
 .hadd-target-card {
   background: var(--token-color-surface-primary);
   border: 1px solid var(--token-color-border-primary);
