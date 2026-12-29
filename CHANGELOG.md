@@ -91,6 +91,10 @@ fork, which is independent of HashiCorp.
   ref, so commits that were never merged are refused. The server has to allow
   partial clone filters.
 * feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
 * Storage for reviews of commands matched by `require_review` guardrail rules
   (migration 149). Nothing uses it yet: `require_review` is still refused.
 

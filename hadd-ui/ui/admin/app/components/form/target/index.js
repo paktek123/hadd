@@ -5,6 +5,7 @@
 
 import Component from '@glimmer/component';
 import { assert } from '@ember/debug';
+import databaseTargetForm from './database';
 import httpTargetForm from './http';
 import kubernetesTargetForm from './kubernetes';
 import rdpTargetForm from './rdp';
@@ -14,6 +15,8 @@ import tcpTargetForm from './tcp';
 const modelTypeToComponent = {
   http: httpTargetForm,
   kubernetes: kubernetesTargetForm,
+  mysql: databaseTargetForm,
+  postgres: databaseTargetForm,
   rdp: rdpTargetForm,
   ssh: sshTargetForm,
   tcp: tcpTargetForm,

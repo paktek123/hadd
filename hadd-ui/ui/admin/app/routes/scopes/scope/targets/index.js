@@ -17,6 +17,8 @@ import {
   TYPE_TARGET_TCP,
   TYPE_TARGET_KUBERNETES,
   TYPE_TARGET_HTTP,
+  TYPE_TARGET_POSTGRES,
+  TYPE_TARGET_MYSQL,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexRoute extends Route {
@@ -142,6 +144,8 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
           'resources.target.types.kubernetes',
         ),
         [TYPE_TARGET_HTTP]: this.intl.t('resources.target.types.http'),
+        [TYPE_TARGET_POSTGRES]: this.intl.t('resources.target.types.postgres'),
+        [TYPE_TARGET_MYSQL]: this.intl.t('resources.target.types.mysql'),
       };
 
       const sort =
