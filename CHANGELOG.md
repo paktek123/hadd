@@ -115,6 +115,11 @@ fork, which is independent of HashiCorp.
   editing reach the watcher's terminal. No target accepts session recording yet,
   so no session can be watched for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* New command `hadd sessions moderate -id <session>` joins another user's live
+  session as its moderator and shows its output; `hadd sessions cancel` ends it.
+  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
+  session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
 
 ## 0.23.0 (2026/12/29)
 
