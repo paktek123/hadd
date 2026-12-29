@@ -544,6 +544,129 @@ func (x *ObserveSessionResponse) GetExpirationTime() *timestamppb.Timestamp {
 	return nil
 }
 
+type ModerateSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModerateSessionRequest) Reset() {
+	*x = ModerateSessionRequest{}
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModerateSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModerateSessionRequest) ProtoMessage() {}
+
+func (x *ModerateSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModerateSessionRequest.ProtoReflect.Descriptor instead.
+func (*ModerateSessionRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_session_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ModerateSessionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// ModerateSessionResponse is what a moderator needs to connect to the worker
+// that serves the session.
+type ModerateSessionResponse struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	SessionId        string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`                      // @gotags: `class:"public" eventstream:"observation"`
+	ObservationToken string                 `protobuf:"bytes,2,opt,name=observation_token,json=observationToken,proto3" json:"observation_token,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// The certificate the worker presents for the session, to be pinned.
+	Certificate     []byte                 `protobuf:"bytes,3,opt,name=certificate,proto3" json:"certificate,omitempty" class:"public"`                                // @gotags: `class:"public"`
+	WorkerAddresses []string               `protobuf:"bytes,4,rep,name=worker_addresses,json=workerAddresses,proto3" json:"worker_addresses,omitempty" class:"public"` // @gotags: `class:"public"`
+	ExpirationTime  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expiration_time,json=expirationTime,proto3" json:"expiration_time,omitempty" class:"public"`    // @gotags: `class:"public"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ModerateSessionResponse) Reset() {
+	*x = ModerateSessionResponse{}
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModerateSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModerateSessionResponse) ProtoMessage() {}
+
+func (x *ModerateSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModerateSessionResponse.ProtoReflect.Descriptor instead.
+func (*ModerateSessionResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_session_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ModerateSessionResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ModerateSessionResponse) GetObservationToken() string {
+	if x != nil {
+		return x.ObservationToken
+	}
+	return ""
+}
+
+func (x *ModerateSessionResponse) GetCertificate() []byte {
+	if x != nil {
+		return x.Certificate
+	}
+	return nil
+}
+
+func (x *ModerateSessionResponse) GetWorkerAddresses() []string {
+	if x != nil {
+		return x.WorkerAddresses
+	}
+	return nil
+}
+
+func (x *ModerateSessionResponse) GetExpirationTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpirationTime
+	}
+	return nil
+}
+
 var File_controller_api_services_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_controller_api_services_v1_session_service_proto_rawDesc = "" +
@@ -585,13 +708,23 @@ const file_controller_api_services_v1_session_service_proto_rawDesc = "" +
 	"\x11observation_token\x18\x02 \x01(\tR\x10observationToken\x12 \n" +
 	"\vcertificate\x18\x03 \x01(\fR\vcertificate\x12)\n" +
 	"\x10worker_addresses\x18\x04 \x03(\tR\x0fworkerAddresses\x12C\n" +
-	"\x0fexpiration_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime2\xa5\b\n" +
+	"\x0fexpiration_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime\"(\n" +
+	"\x16ModerateSessionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xf7\x01\n" +
+	"\x17ModerateSessionResponse\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12+\n" +
+	"\x11observation_token\x18\x02 \x01(\tR\x10observationToken\x12 \n" +
+	"\vcertificate\x18\x03 \x01(\fR\vcertificate\x12)\n" +
+	"\x10worker_addresses\x18\x04 \x03(\tR\x0fworkerAddresses\x12C\n" +
+	"\x0fexpiration_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime2\xe7\t\n" +
 	"\x0eSessionService\x12\xa7\x01\n" +
 	"\n" +
 	"GetSession\x12-.controller.api.services.v1.GetSessionRequest\x1a..controller.api.services.v1.GetSessionResponse\":\x92A\x18\x12\x16Gets a single Session.\x82\xd3\xe4\x93\x02\x19b\x04item\x12\x11/v1/sessions/{id}\x12\x9f\x01\n" +
 	"\fListSessions\x12/.controller.api.services.v1.ListSessionsRequest\x1a0.controller.api.services.v1.ListSessionsResponse\",\x92A\x15\x12\x13Lists all Sessions.\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/sessions\x12\xb6\x01\n" +
 	"\rCancelSession\x120.controller.api.services.v1.CancelSessionRequest\x1a1.controller.api.services.v1.CancelSessionResponse\"@\x92A\x14\x12\x12Cancels a Session.\x82\xd3\xe4\x93\x02#:\x01*b\x04item\"\x18/v1/sessions/{id}:cancel\x12\xba\x01\n" +
-	"\x0eObserveSession\x121.controller.api.services.v1.ObserveSessionRequest\x1a2.controller.api.services.v1.ObserveSessionResponse\"A\x92A\x1a\x12\x18Observes a live Session.\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/sessions/{id}:observe\x1a\xd0\x02\x92A\xcc\x02\n" +
+	"\x0eObserveSession\x121.controller.api.services.v1.ObserveSessionRequest\x1a2.controller.api.services.v1.ObserveSessionResponse\"A\x92A\x1a\x12\x18Observes a live Session.\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/sessions/{id}:observe\x12\xbf\x01\n" +
+	"\x0fModerateSession\x122.controller.api.services.v1.ModerateSessionRequest\x1a3.controller.api.services.v1.ModerateSessionResponse\"C\x92A\x1b\x12\x19Moderates a live Session.\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/sessions/{id}:moderate\x1a\xd0\x02\x92A\xcc\x02\n" +
 	"\x0fSession service\x12\xb5\x01A session represents a temporary, authorized access connection between a user and a target resource. The session service provides endpoints that let you manage sessions in Boundary.\x1a\x80\x01\n" +
 	"0Read about sessions in the Boundary domain model\x12Lhttps://developer.hashicorp.com/boundary/docs/concepts/domain-model/sessionsBIZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
@@ -607,37 +740,42 @@ func file_controller_api_services_v1_session_service_proto_rawDescGZIP() []byte 
 	return file_controller_api_services_v1_session_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_controller_api_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_controller_api_services_v1_session_service_proto_goTypes = []any{
-	(*GetSessionRequest)(nil),      // 0: controller.api.services.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),     // 1: controller.api.services.v1.GetSessionResponse
-	(*ListSessionsRequest)(nil),    // 2: controller.api.services.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),   // 3: controller.api.services.v1.ListSessionsResponse
-	(*CancelSessionRequest)(nil),   // 4: controller.api.services.v1.CancelSessionRequest
-	(*CancelSessionResponse)(nil),  // 5: controller.api.services.v1.CancelSessionResponse
-	(*ObserveSessionRequest)(nil),  // 6: controller.api.services.v1.ObserveSessionRequest
-	(*ObserveSessionResponse)(nil), // 7: controller.api.services.v1.ObserveSessionResponse
-	(*sessions.Session)(nil),       // 8: controller.api.resources.sessions.v1.Session
-	(*timestamppb.Timestamp)(nil),  // 9: google.protobuf.Timestamp
+	(*GetSessionRequest)(nil),       // 0: controller.api.services.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),      // 1: controller.api.services.v1.GetSessionResponse
+	(*ListSessionsRequest)(nil),     // 2: controller.api.services.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),    // 3: controller.api.services.v1.ListSessionsResponse
+	(*CancelSessionRequest)(nil),    // 4: controller.api.services.v1.CancelSessionRequest
+	(*CancelSessionResponse)(nil),   // 5: controller.api.services.v1.CancelSessionResponse
+	(*ObserveSessionRequest)(nil),   // 6: controller.api.services.v1.ObserveSessionRequest
+	(*ObserveSessionResponse)(nil),  // 7: controller.api.services.v1.ObserveSessionResponse
+	(*ModerateSessionRequest)(nil),  // 8: controller.api.services.v1.ModerateSessionRequest
+	(*ModerateSessionResponse)(nil), // 9: controller.api.services.v1.ModerateSessionResponse
+	(*sessions.Session)(nil),        // 10: controller.api.resources.sessions.v1.Session
+	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
 }
 var file_controller_api_services_v1_session_service_proto_depIdxs = []int32{
-	8, // 0: controller.api.services.v1.GetSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
-	8, // 1: controller.api.services.v1.ListSessionsResponse.items:type_name -> controller.api.resources.sessions.v1.Session
-	8, // 2: controller.api.services.v1.CancelSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
-	9, // 3: controller.api.services.v1.ObserveSessionResponse.expiration_time:type_name -> google.protobuf.Timestamp
-	0, // 4: controller.api.services.v1.SessionService.GetSession:input_type -> controller.api.services.v1.GetSessionRequest
-	2, // 5: controller.api.services.v1.SessionService.ListSessions:input_type -> controller.api.services.v1.ListSessionsRequest
-	4, // 6: controller.api.services.v1.SessionService.CancelSession:input_type -> controller.api.services.v1.CancelSessionRequest
-	6, // 7: controller.api.services.v1.SessionService.ObserveSession:input_type -> controller.api.services.v1.ObserveSessionRequest
-	1, // 8: controller.api.services.v1.SessionService.GetSession:output_type -> controller.api.services.v1.GetSessionResponse
-	3, // 9: controller.api.services.v1.SessionService.ListSessions:output_type -> controller.api.services.v1.ListSessionsResponse
-	5, // 10: controller.api.services.v1.SessionService.CancelSession:output_type -> controller.api.services.v1.CancelSessionResponse
-	7, // 11: controller.api.services.v1.SessionService.ObserveSession:output_type -> controller.api.services.v1.ObserveSessionResponse
-	8, // [8:12] is the sub-list for method output_type
-	4, // [4:8] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	10, // 0: controller.api.services.v1.GetSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
+	10, // 1: controller.api.services.v1.ListSessionsResponse.items:type_name -> controller.api.resources.sessions.v1.Session
+	10, // 2: controller.api.services.v1.CancelSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
+	11, // 3: controller.api.services.v1.ObserveSessionResponse.expiration_time:type_name -> google.protobuf.Timestamp
+	11, // 4: controller.api.services.v1.ModerateSessionResponse.expiration_time:type_name -> google.protobuf.Timestamp
+	0,  // 5: controller.api.services.v1.SessionService.GetSession:input_type -> controller.api.services.v1.GetSessionRequest
+	2,  // 6: controller.api.services.v1.SessionService.ListSessions:input_type -> controller.api.services.v1.ListSessionsRequest
+	4,  // 7: controller.api.services.v1.SessionService.CancelSession:input_type -> controller.api.services.v1.CancelSessionRequest
+	6,  // 8: controller.api.services.v1.SessionService.ObserveSession:input_type -> controller.api.services.v1.ObserveSessionRequest
+	8,  // 9: controller.api.services.v1.SessionService.ModerateSession:input_type -> controller.api.services.v1.ModerateSessionRequest
+	1,  // 10: controller.api.services.v1.SessionService.GetSession:output_type -> controller.api.services.v1.GetSessionResponse
+	3,  // 11: controller.api.services.v1.SessionService.ListSessions:output_type -> controller.api.services.v1.ListSessionsResponse
+	5,  // 12: controller.api.services.v1.SessionService.CancelSession:output_type -> controller.api.services.v1.CancelSessionResponse
+	7,  // 13: controller.api.services.v1.SessionService.ObserveSession:output_type -> controller.api.services.v1.ObserveSessionResponse
+	9,  // 14: controller.api.services.v1.SessionService.ModerateSession:output_type -> controller.api.services.v1.ModerateSessionResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_services_v1_session_service_proto_init() }
@@ -651,7 +789,7 @@ func file_controller_api_services_v1_session_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_services_v1_session_service_proto_rawDesc), len(file_controller_api_services_v1_session_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
