@@ -24,6 +24,13 @@ const (
 	accountPrefix = "acctsaml"
 )
 
+// The states of an auth method. A new method is inactive.
+const (
+	StateInactive      = "inactive"
+	StateActivePrivate = "active-private"
+	StateActivePublic  = "active-public"
+)
+
 var (
 	// ErrNotFound is returned when there is no such object.
 	ErrNotFound = stderrors.New("samlstore: not found")
@@ -42,6 +49,9 @@ type AuthMethod struct {
 	Certificates []*x509.Certificate
 	// Active is false unless the method may log users in.
 	Active bool
+	// State is one of StateInactive, StateActivePrivate and StateActivePublic.
+	State   string
+	Version uint32
 }
 
 // Repository stores SAML auth methods and accounts.
@@ -121,7 +131,7 @@ func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, apiURL
 func (r *Repository) LookupAuthMethod(ctx context.Context, id string) (AuthMethod, error) {
 	const op = "samlstore.(Repository).LookupAuthMethod"
 	rows, err := r.reader.Query(ctx, `
-select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', c.certificate
+select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', m.state, m.version, c.certificate
   from auth_saml_method m
   join auth_saml_certificate c on c.auth_method_id = m.public_id
  where m.public_id = ?`, []any{id})
@@ -132,7 +142,7 @@ select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_ur
 	var m AuthMethod
 	for rows.Next() {
 		var der []byte
-		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &der); err != nil {
+		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &m.State, &m.Version, &der); err != nil {
 			return AuthMethod{}, errors.Wrap(ctx, err, op)
 		}
 		cert, err := x509.ParseCertificate(der)
@@ -148,6 +158,27 @@ select m.public_id, m.scope_id, coalesce(m.name, ''), m.idp_issuer, m.idp_sso_ur
 		return AuthMethod{}, ErrNotFound
 	}
 	return m, nil
+}
+
+// SetState activates or deactivates a method of the scope. version must be the
+// method's current one; otherwise ErrNotFound is returned and nothing changes.
+func (r *Repository) SetState(ctx context.Context, scopeId, id string, version uint32, state string) error {
+	const op = "samlstore.(Repository).SetState"
+	switch {
+	case scopeId == "" || id == "" || version == 0:
+		return errors.New(ctx, errors.InvalidParameter, op, "scope, id and version are required")
+	case state != StateInactive && state != StateActivePrivate && state != StateActivePublic:
+		return errors.New(ctx, errors.InvalidParameter, op, "unknown state")
+	}
+	n, err := r.writer.Exec(ctx, `update auth_saml_method set state = ? where public_id = ? and scope_id = ? and version = ?`,
+		[]any{state, id, scopeId, version})
+	if err != nil {
+		return errors.Wrap(ctx, err, op)
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // DeleteAuthMethod deletes a method of the scope with its accounts.
@@ -167,40 +198,41 @@ func (r *Repository) DeleteAuthMethod(ctx context.Context, scopeId, id string) e
 // needed and refreshing its email and name. An account is identified by auth
 // method, issuer and subject only, never by email. The issuer must be the
 // method's, and the values must come from a verified assertion.
-func (r *Repository) UpsertAccount(ctx context.Context, authMethodId, issuer, subject, email, fullName string) (string, error) {
+// created reports whether this call added the account.
+func (r *Repository) UpsertAccount(ctx context.Context, authMethodId, issuer, subject, email, fullName string) (accountId string, created bool, retErr error) {
 	const op = "samlstore.(Repository).UpsertAccount"
 	if authMethodId == "" || issuer == "" || subject == "" {
-		return "", errors.New(ctx, errors.InvalidParameter, op, "auth method, issuer and subject are required")
+		return "", false, errors.New(ctx, errors.InvalidParameter, op, "auth method, issuer and subject are required")
 	}
 	m, err := r.LookupAuthMethod(ctx, authMethodId)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if m.Issuer != issuer {
-		return "", errors.New(ctx, errors.InvalidParameter, op, "the issuer is not the one of the auth method")
+		return "", false, errors.New(ctx, errors.InvalidParameter, op, "the issuer is not the one of the auth method")
 	}
 	id, err := db.NewPublicId(ctx, accountPrefix, db.WithPrngValues([]string{authMethodId, issuer, subject}))
 	if err != nil {
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	// The id is derived from the key, so it is the same for every login and an
 	// update never changes it. The base account row is only inserted once.
 	n, err := r.writer.Exec(ctx, `update auth_saml_account set email = ?, full_name = ? where auth_method_id = ? and issuer = ? and subject = ?`,
 		[]any{nullable(email), nullable(fullName), authMethodId, issuer, subject})
 	if err != nil {
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
 	if n == 1 {
-		return id, nil
+		return id, false, nil
 	}
 	_, err = r.writer.Exec(ctx, `insert into auth_saml_account (public_id, auth_method_id, issuer, subject, email, full_name) values (?, ?, ?, ?, ?, ?)`,
 		[]any{id, authMethodId, issuer, subject, nullable(email), nullable(fullName)})
 	switch {
 	case errors.IsUniqueError(err):
 		// A concurrent first login of the same subject created it.
-		return id, nil
+		return id, false, nil
 	case err != nil:
-		return "", errors.Wrap(ctx, err, op)
+		return "", false, errors.Wrap(ctx, err, op)
 	}
-	return id, nil
+	return id, true, nil
 }

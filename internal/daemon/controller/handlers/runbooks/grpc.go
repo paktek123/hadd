@@ -70,7 +70,7 @@ func toPB(d runbook.StoredDefinition) *pb.Runbook {
 	out := &pb.Runbook{
 		Id: d.Id, ScopeId: d.ScopeId, Name: d.Name, Description: d.Description,
 		Interpreter: d.Interpreter, CommitSha: d.SourceCommitSHA, ScriptPath: d.ScriptPath,
-		ScriptSha256: d.ScriptSHA256, Version: d.Version,
+		ScriptSha256: d.ScriptSHA256, Version: d.Version, Repository: d.Repository,
 		Selector: &pb.RunbookTargetSelector{
 			AllTargets: d.Selector.AllTargets, TargetIds: append([]string(nil), d.Selector.TargetIDs...),
 			ScopeIds: append([]string(nil), d.Selector.ScopeIDs...),
@@ -93,6 +93,7 @@ func fromPB(scopeId string, in *pb.Runbook, version uint32) PinnedRequest {
 	r := PinnedRequest{
 		ScopeId: scopeId, Name: in.GetName(), Description: in.GetDescription(), Interpreter: in.GetInterpreter(),
 		CommitSHA: in.GetCommitSha(), ScriptPath: in.GetScriptPath(), Version: version,
+		Repository: in.GetRepository(),
 	}
 	if sel := in.GetSelector(); sel != nil {
 		r.Selector = runbook.TargetSelector{
@@ -112,7 +113,8 @@ func fromPB(scopeId string, in *pb.Runbook, version uint32) PinnedRequest {
 }
 
 // CreateRunbook accepts only the pin (commit, script path), metadata and
-// parameter definitions. The result is unverified: run and approval refuse it.
+// parameter definitions. Without a repository the result is unverified: run and
+// approval refuse it.
 // Output-only fields in the item (id, script_sha256, version) are ignored.
 func (g *GRPCService) CreateRunbook(ctx context.Context, req *services.CreateRunbookRequest) (*services.CreateRunbookResponse, error) {
 	c, err := g.caller(ctx)
@@ -163,7 +165,7 @@ func isFullReplacement(paths []string) bool {
 	for _, p := range paths {
 		field, _, _ := strings.Cut(p, ".")
 		switch field {
-		case "scope_id", "name", "description", "interpreter", "commit_sha", "script_path", "parameters", "selector", "version":
+		case "scope_id", "name", "description", "interpreter", "commit_sha", "script_path", "parameters", "selector", "version", "repository":
 			seen[field] = true
 		default:
 			return false

@@ -26,6 +26,58 @@ fork, which is independent of HashiCorp.
 * Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
 * test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
 * docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127).
+* security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
+* Guardrails: sessions now enforce stored guardrail rules alongside the
+  configured ones. Nothing can create a stored rule yet.
+* Vault generic credential libraries have a new credential type, `bearer_token`,
+  so an `http` target can inject a token that Vault issues. The `token` field of
+  the response is used unless `token_attribute` names another. `ssh`,
+  `postgres` and `mysql` targets refuse to inject it. Needs a database
+  migration. Closes #1196.
+* test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138).
+* ui: `ssh` targets can be created in the web UI, with their host key policy.
+  The injected credentials warning now shows on an `ssh` target only when it has
+  a policy, because a target without one connects without injection
+  ([#1215](https://github.com/paktek123/hadd/issues/1215)).
+* fix: a plugin host that came back to a host set kept its old IP addresses and DNS names beside the new ones until the next sync, so a session could be sent to an address it no longer had. Closes #1212.
+* scim: identity providers can now be set up. `hadd auth-methods
+  create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
+  tokens of an OIDC or LDAP auth method. The grant must name the action;
+  `actions=*` does not include them. SCIM requests are limited per client
+  address and in total. See `docs/scim.md`.
+* Workers now copy the terminal output of recorded ssh sessions to a bounded
+  in-memory broadcaster, ready for live observation (part of #72). Nobody can
+  watch a session yet: the worker serves no observer endpoint.
+* Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet.
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
+* test: the check of what anonymous users can be granted covers the SCIM token
+  actions.
+* Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
+  its own TLS protocol name and no client certificate. It stays off until the
+  controller can issue observer tokens, so nobody can watch a session yet. The
+  session proxy now refuses connections without a client certificate itself.
+  Part of #72.
+* Runbooks: a definition can name a `runbook_repository` from the controller
+  configuration (`-repository`, or the field in the web UI). The controller then
+  fetches the pinned script, checks it and records its SHA-256. Running runbooks
+  is still not supported.
+* Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* ui: `rdp` targets can be created in the web UI. Injected application
+  credentials are not offered on them, because the server refuses them
+  ([#1216](https://github.com/paktek123/hadd/issues/1216)).
+* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
+* feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before.
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
+  `observe` grant action a token for the worker that serves the session, and
+  workers confirm it with the controller every 15 seconds. The watched user sees
+  a notice before any output reaches an observer, observations are audited, and
+  refused attempts are limited. Only recorded sessions can be observed, and ssh
+  targets do not accept recording yet, so no session can be observed in a
+  deployment for now. New database migration
+  ([#72](https://github.com/paktek123/hadd/issues/72)).
+* `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 
 ## 0.23.0 (2026/12/29)
 

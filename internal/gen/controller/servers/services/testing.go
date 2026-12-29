@@ -16,6 +16,7 @@ type mockSessionServiceClient struct {
 	AuthorizeConnectionFn func(context.Context, *AuthorizeConnectionRequest) (*AuthorizeConnectionResponse, error)
 	ConnectConnectionFn   func(context.Context, *ConnectConnectionRequest) (*ConnectConnectionResponse, error)
 	CloseConnectionFn     func(context.Context, *CloseConnectionRequest) (*CloseConnectionResponse, error)
+	ConfirmObservationFn  func(context.Context, *ConfirmObservationRequest) (*ConfirmObservationResponse, error)
 }
 
 // NewMockSessionServiceClient returns a mock SessionServiceClient which allows
@@ -56,6 +57,13 @@ func (c *mockSessionServiceClient) AuthorizeConnection(ctx context.Context, req 
 func (c *mockSessionServiceClient) ConnectConnection(ctx context.Context, req *ConnectConnectionRequest, _ ...grpc.CallOption) (*ConnectConnectionResponse, error) {
 	if c.ConnectConnectionFn != nil {
 		return c.ConnectConnectionFn(ctx, req)
+	}
+	panic("not implemented")
+}
+
+func (c *mockSessionServiceClient) ConfirmObservation(ctx context.Context, req *ConfirmObservationRequest, _ ...grpc.CallOption) (*ConfirmObservationResponse, error) {
+	if c.ConfirmObservationFn != nil {
+		return c.ConfirmObservationFn(ctx, req)
 	}
 	panic("not implemented")
 }

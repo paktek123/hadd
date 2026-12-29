@@ -27,6 +27,7 @@ const (
 	SessionService_CancelSession_FullMethodName       = "/controller.servers.services.v1.SessionService/CancelSession"
 	SessionService_AuthorizeConnection_FullMethodName = "/controller.servers.services.v1.SessionService/AuthorizeConnection"
 	SessionService_ConnectConnection_FullMethodName   = "/controller.servers.services.v1.SessionService/ConnectConnection"
+	SessionService_ConfirmObservation_FullMethodName  = "/controller.servers.services.v1.SessionService/ConfirmObservation"
 	SessionService_CloseConnection_FullMethodName     = "/controller.servers.services.v1.SessionService/CloseConnection"
 )
 
@@ -45,6 +46,9 @@ type SessionServiceClient interface {
 	AuthorizeConnection(ctx context.Context, in *AuthorizeConnectionRequest, opts ...grpc.CallOption) (*AuthorizeConnectionResponse, error)
 	// ConnectConnection updates a connection to set it to connected
 	ConnectConnection(ctx context.Context, in *ConnectConnectionRequest, opts ...grpc.CallOption) (*ConnectConnectionResponse, error)
+	// ConfirmObservation asks whether the token an observer presented still
+	// allows watching a session this worker serves.
+	ConfirmObservation(ctx context.Context, in *ConfirmObservationRequest, opts ...grpc.CallOption) (*ConfirmObservationResponse, error)
 	// CloseConnections updates a connection to set it to closed
 	CloseConnection(ctx context.Context, in *CloseConnectionRequest, opts ...grpc.CallOption) (*CloseConnectionResponse, error)
 }
@@ -107,6 +111,16 @@ func (c *sessionServiceClient) ConnectConnection(ctx context.Context, in *Connec
 	return out, nil
 }
 
+func (c *sessionServiceClient) ConfirmObservation(ctx context.Context, in *ConfirmObservationRequest, opts ...grpc.CallOption) (*ConfirmObservationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmObservationResponse)
+	err := c.cc.Invoke(ctx, SessionService_ConfirmObservation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *sessionServiceClient) CloseConnection(ctx context.Context, in *CloseConnectionRequest, opts ...grpc.CallOption) (*CloseConnectionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CloseConnectionResponse)
@@ -132,6 +146,9 @@ type SessionServiceServer interface {
 	AuthorizeConnection(context.Context, *AuthorizeConnectionRequest) (*AuthorizeConnectionResponse, error)
 	// ConnectConnection updates a connection to set it to connected
 	ConnectConnection(context.Context, *ConnectConnectionRequest) (*ConnectConnectionResponse, error)
+	// ConfirmObservation asks whether the token an observer presented still
+	// allows watching a session this worker serves.
+	ConfirmObservation(context.Context, *ConfirmObservationRequest) (*ConfirmObservationResponse, error)
 	// CloseConnections updates a connection to set it to closed
 	CloseConnection(context.Context, *CloseConnectionRequest) (*CloseConnectionResponse, error)
 	mustEmbedUnimplementedSessionServiceServer()
@@ -158,6 +175,9 @@ func (UnimplementedSessionServiceServer) AuthorizeConnection(context.Context, *A
 }
 func (UnimplementedSessionServiceServer) ConnectConnection(context.Context, *ConnectConnectionRequest) (*ConnectConnectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConnectConnection not implemented")
+}
+func (UnimplementedSessionServiceServer) ConfirmObservation(context.Context, *ConfirmObservationRequest) (*ConfirmObservationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmObservation not implemented")
 }
 func (UnimplementedSessionServiceServer) CloseConnection(context.Context, *CloseConnectionRequest) (*CloseConnectionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseConnection not implemented")
@@ -273,6 +293,24 @@ func _SessionService_ConnectConnection_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_ConfirmObservation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmObservationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ConfirmObservation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ConfirmObservation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ConfirmObservation(ctx, req.(*ConfirmObservationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SessionService_CloseConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CloseConnectionRequest)
 	if err := dec(in); err != nil {
@@ -317,6 +355,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ConnectConnection",
 			Handler:    _SessionService_ConnectConnection_Handler,
+		},
+		{
+			MethodName: "ConfirmObservation",
+			Handler:    _SessionService_ConfirmObservation_Handler,
 		},
 		{
 			MethodName: "CloseConnection",

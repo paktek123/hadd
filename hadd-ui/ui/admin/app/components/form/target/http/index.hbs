@@ -1,0 +1,13 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Form::Target::Details
+  @model={{@model}}
+  @defaultPort={{if (eq @model.scheme 'http') '80' '443'}}
+  @submit={{@submit}}
+  @cancel={{@cancel}}
+  @changeType={{@changeType}}
+  @globalScope={{@globalScope}}
+/>

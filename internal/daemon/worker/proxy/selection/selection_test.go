@@ -30,6 +30,9 @@ func TestHandlerName(t *testing.T) {
 	garbled := &anypb.Any{TypeUrl: ssh.TypeUrl, Value: []byte{0xff}}
 	rules := &services.SessionRuleSets{}
 	plain := pack(t, &services.PlainRelaySessionInput{})
+	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
+	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
+	oracle := pack(t, &services.DatabaseSessionInput{Protocol: "oracle"})
 
 	tests := []struct {
 		name     string
@@ -45,6 +48,13 @@ func TestHandlerName(t *testing.T) {
 		{"kubernetes input", kube, "kubernetes://h:6443", nil, proxy.KubernetesHandlerName, nil},
 		{"http input", web, "http://h:443", nil, proxy.HttpHandlerName, nil},
 		{"http input for another endpoint", web, "ssh://h:22", nil, "", ErrMismatch},
+		{"postgres input", pg, "postgres://h:5432", nil, proxy.PostgresHandlerName, nil},
+		{"mysql input", my, "mysql://h:3306", nil, proxy.MysqlHandlerName, nil},
+		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
+		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},
+		{"unknown database protocol", oracle, "postgres://h:5432", nil, "", ErrUnknownInput},
+		{"database input with rules", pg, "postgres://h:5432", rules, "", ErrUnenforced},
+		{"postgres without input", nil, "postgres://h:5432", nil, "", ErrNoInput},
 		{"unknown input", other, "tcp://h:1", nil, "", ErrUnknownInput},
 		{"garbled input", garbled, "ssh://h:22", nil, "", ErrUnknownInput},
 		{"empty input", &anypb.Any{}, "tcp://h:1", nil, "", ErrUnknownInput},

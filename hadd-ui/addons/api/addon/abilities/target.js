@@ -36,15 +36,18 @@ export default class TargetAbility extends ModelAbility {
    * @type {boolean}
    */
   get canAddBrokeredCredentialSources() {
-    return this.hasAuthorizedAction('add-credential-sources');
+    return (
+      !this.model.isHTTP && this.hasAuthorizedAction('add-credential-sources')
+    );
   }
 
   /**
+   * The server injects credentials into ssh and http sessions, not into rdp ones.
    * @type {boolean}
    */
   get canAddInjectedApplicationCredentialSources() {
     return (
-      (this.model.isSSH || this.model.isRDP) &&
+      (this.model.isSSH || this.model.isHTTP) &&
       this.hasAuthorizedAction('add-credential-sources')
     );
   }

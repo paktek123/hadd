@@ -241,6 +241,10 @@ type Config struct {
 	// (nil when no chat_callback block is configured).
 	ChatCallbacks []ChatCallback `hcl:"-"`
 
+	// RunbookRepositories are the Git repositories runbook scripts may be
+	// verified from (nil when no runbook_repository block is configured).
+	RunbookRepositories []RunbookRepository `hcl:"-"`
+
 	// RuleSets are the masking_rules and guardrail_rules blocks (nil when
 	// neither is present).
 	RuleSets *RuleSetsConfig `hcl:"-"`
@@ -426,6 +430,11 @@ type Worker struct {
 	// RecordingStoragePath represents the location a worker caches session recordings before
 	// they are sync'ed to the corresponding storage bucket. The path must already exist.
 	RecordingStoragePath string `hcl:"recording_storage_path"`
+
+	// AllowUnauditedDatabaseSessions lets postgres and mysql sessions run
+	// while audit events are disabled. Their statements are then not
+	// recorded. A failed write of an audit record still ends the session.
+	AllowUnauditedDatabaseSessions bool `hcl:"allow_unaudited_database_sessions"`
 
 	// SshKnownHostsPath represents the location of the known_hosts file to be used by the worker
 	// for SSH host key verification when connecting to ssh targets. The path must already exist.
@@ -712,7 +721,7 @@ func Load(ctx context.Context, paths []string, wrapperPath string) (*Config, err
 
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
-var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback", "masking_rules", "guardrail_rules", "analyzer_rules", "analyzer_model"}
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback", "runbook_repository", "masking_rules", "guardrail_rules", "analyzer_rules", "analyzer_model"}
 
 // refuseNestedBlocks refuses a top-level-only block written inside the
 // controller, worker or events block.
@@ -1299,6 +1308,10 @@ func Parse(d string) (*Config, error) {
 	// requirement above.
 	if result.ChatCallbacks, err = parseChatCallbacks(list, result.Notifiers); err != nil {
 		return nil, fmt.Errorf(`error parsing "chat_callback": %w`, err)
+	}
+
+	if result.RunbookRepositories, err = parseRunbookRepositories(list); err != nil {
+		return nil, fmt.Errorf(`error parsing "runbook_repository": %w`, err)
 	}
 
 	if result.Plugins.ExecutionDir != "" {

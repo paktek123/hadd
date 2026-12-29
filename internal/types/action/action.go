@@ -91,6 +91,11 @@ const (
 
 	// ResetMfa removes another user's second factor. See ExplicitOnly.
 	ResetMfa Type = 74
+	// The SCIM token actions of an auth method. A SCIM token can create users,
+	// so they are explicit only. See ExplicitOnly.
+	CreateScimToken Type = 75
+	ListScimTokens  Type = 76
+	RevokeScimToken Type = 77
 
 	// When adding new actions, be sure to update:
 	//
@@ -173,6 +178,9 @@ var Map = map[string]Type{
 	ConfirmMfaEnrolment.String():                ConfirmMfaEnrolment,
 	RemoveMfa.String():                          RemoveMfa,
 	ResetMfa.String():                           ResetMfa,
+	CreateScimToken.String():                    CreateScimToken,
+	ListScimTokens.String():                     ListScimTokens,
+	RevokeScimToken.String():                    RevokeScimToken,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -261,6 +269,9 @@ func (a Type) String() string {
 		"confirm-mfa-enrolment",
 		"remove-mfa",
 		"reset-mfa",
+		"create-scim-token",
+		"list-scim-tokens",
+		"revoke-scim-token",
 	}[a]
 }
 
@@ -273,7 +284,7 @@ func (a Type) RouteOnly() bool {
 // ExplicitOnly reports whether a grant must name a: a wildcard action does not
 // include it.
 func (a Type) ExplicitOnly() bool {
-	return a == ResetMfa
+	return a == ResetMfa || (a >= CreateScimToken && a <= RevokeScimToken)
 }
 
 // IsActionOrParent tests whether the given action is either the same as the

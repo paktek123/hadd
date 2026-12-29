@@ -70,6 +70,9 @@ var (
 		action.Delete.String(),
 		action.ChangeState.String(),
 		action.Authenticate.String(),
+		action.CreateScimToken.String(),
+		action.ListScimTokens.String(),
+		action.RevokeScimToken.String(),
 	}
 	ldapAuthorizedActions = []string{
 		action.NoOp.String(),
@@ -77,8 +80,23 @@ var (
 		action.Update.String(),
 		action.Delete.String(),
 		action.Authenticate.String(),
+		action.CreateScimToken.String(),
+		action.ListScimTokens.String(),
+		action.RevokeScimToken.String(),
 	}
 )
+
+// withoutScimActions is what actions=* gives: the SCIM token actions are not
+// part of it.
+func withoutScimActions(actions []string) []string {
+	var out []string
+	for _, a := range actions {
+		if !action.Map[a].ExplicitOnly() {
+			out = append(out, a)
+		}
+	}
+	return out
+}
 
 var authorizedCollectionActions = map[string]*structpb.ListValue{
 	"accounts": {
@@ -1679,7 +1697,7 @@ func TestListPagination(t *testing.T) {
 			},
 		},
 		IsPrimary:                   true,
-		AuthorizedActions:           oidcAuthorizedActions,
+		AuthorizedActions:           withoutScimActions(oidcAuthorizedActions),
 		AuthorizedCollectionActions: authorizedCollectionActions,
 	})
 
@@ -1704,7 +1722,7 @@ func TestListPagination(t *testing.T) {
 				DereferenceAliases: wrapperspb.String(string(ldap.DerefAlways)),
 			},
 		},
-		AuthorizedActions:           ldapAuthorizedActions,
+		AuthorizedActions:           withoutScimActions(ldapAuthorizedActions),
 		AuthorizedCollectionActions: authorizedCollectionActions,
 	})
 

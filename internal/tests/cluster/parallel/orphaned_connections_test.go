@@ -5,7 +5,9 @@ package parallel
 
 import (
 	"context"
+	"fmt"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
+	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/require"
@@ -103,9 +106,62 @@ func TestSpeedyOrphanedConnectionCleanup(t *testing.T) {
 	t.Log("pausing controller/worker link")
 	proxy.Pause()
 	t.Cleanup(proxy.Resume) // Resume the proxy on cleanup to allow other cleanup to run
+	// Registered last, so it runs first, before the link is resumed.
+	t.Cleanup(func() {
+		if t.Failed() {
+			logCleanupState(t, c)
+		}
+	})
 
 	// Both the worker and the controller should detect that the worker is dead
 	// and close the connection.
 	sess.ExpectConnectionStateOnWorker(ctx, t, w, session.StatusClosed)
 	sess.ExpectConnectionStateOnController(ctx, t, c.Controller().ConnectionRepoFn, session.StatusClosed)
+}
+
+// logCleanupState logs what decides whether the controller closes the
+// connections of a worker it has lost: the runs of the job that closes them,
+// when the workers last reported, and the connections themselves.
+func logCleanupState(t *testing.T, c *controller.TestController) {
+	t.Helper()
+	for _, query := range []string{
+		"select now() as now",
+		"select * from job_run where job_name = 'session_cleanup'",
+		"select * from job where name = 'session_cleanup'",
+		"select public_id, update_time from server_worker",
+		"select * from server_worker_session_info_request",
+		"select public_id, worker_id, closed_reason, connected_time_range, update_time from session_connection",
+	} {
+		rows, err := db.New(c.DbConn()).Query(context.Background(), query, nil)
+		if err != nil {
+			t.Logf("%s: %v", query, err)
+			continue
+		}
+		defer rows.Close()
+		columns, err := rows.Columns()
+		if err != nil {
+			t.Logf("%s: %v", query, err)
+			continue
+		}
+		var out strings.Builder
+		values := make([]any, len(columns))
+		into := make([]any, len(columns))
+		for i := range values {
+			into[i] = &values[i]
+		}
+		for rows.Next() {
+			if err := rows.Scan(into...); err != nil {
+				t.Logf("%s: %v", query, err)
+				break
+			}
+			out.WriteString("\n ")
+			for i, column := range columns {
+				fmt.Fprintf(&out, " %s=%v", column, values[i])
+			}
+		}
+		if err := rows.Err(); err != nil {
+			t.Logf("%s: %v", query, err)
+		}
+		t.Logf("%s:%s", query, out.String())
+	}
 }

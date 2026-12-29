@@ -92,20 +92,27 @@ func (h targetHooks) VetForUpdate(ctx context.Context, t target.Target, paths []
 	return nil
 }
 
-// VetCredentialSources allows injected application credentials only. The
-// worker authenticates to the database with them; brokering one would hand the
-// password to the user.
+// VetCredentialSources allows injected application credentials of a user name
+// and password only. The worker authenticates to the database with them;
+// brokering one would hand the password to the user.
 func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.CredentialLibrary, creds []*target.StaticCredential) error {
 	const op = "postgres.VetCredentialSources"
+	refuse := func() error {
+		return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("postgres.Target only supports a username and password credential with purpose %q", credential.InjectedApplicationPurpose))
+	}
 
 	for _, c := range libs {
-		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("postgres.Target only supports credential purpose: %q", credential.InjectedApplicationPurpose))
+		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) ||
+			c.CredentialType != string(globals.UsernamePasswordCredentialType) {
+			return refuse()
 		}
 	}
 	for _, c := range creds {
-		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("postgres.Target only supports credential purpose: %q", credential.InjectedApplicationPurpose))
+		id := c.GetCredentialId()
+		usernamePassword := strings.HasPrefix(id, globals.UsernamePasswordCredentialPrefix+"_") ||
+			strings.HasPrefix(id, globals.UsernamePasswordCredentialPreviousPrefix+"_")
+		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) || !usernamePassword {
+			return refuse()
 		}
 	}
 	return nil

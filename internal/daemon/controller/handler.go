@@ -24,6 +24,10 @@ import (
 	"github.com/hashicorp/go-secure-stdlib/listenerutil"
 	"github.com/hashicorp/go-secure-stdlib/strutil"
 	"github.com/mr-tron/base58"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
@@ -53,6 +57,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/users"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/workers"
 	"github.com/paktek123/hadd/internal/daemon/controller/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
@@ -60,9 +65,6 @@ import (
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/recording/records"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 )
@@ -127,7 +129,9 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	metricsHandler := metric.InstrumentApiHandler(hideScimQuery(hideSamlQuery(eventsHandler)))
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
-	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil
+	// The one exception is samlhttp.Protect, which keeps the headers of the SAML
+	// pages over the listener's custom ones.
+	return samlhttp.Protect(listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest)), nil
 }
 
 // GetHealthHandler returns a gRPC Gateway mux that is registered against the
@@ -208,7 +212,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin))
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin).WithScim(c.scimStore, c.scimURL))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)
@@ -237,6 +241,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.PluginStorageBucketRepoFn,
 			c.IamRepoFn,
 			c.PluginRepoFn,
+			c.storagePlugins,
 			c.conf.RawConfig.Controller.MaxPageSize,
 			c.ControllerExtension)
 		if err != nil {
@@ -258,7 +263,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	}
 	if _, ok := currentServices[services.RunbookService_ServiceDesc.ServiceName]; !ok {
 		// Get/list/delete only; unregistered when the service cannot be built.
-		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms); rs != nil {
+		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories); rs != nil {
 			services.RegisterRunbookServiceServer(s, rs)
 		}
 	}
@@ -350,6 +355,12 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create session handler service: %w", err)
 		}
+		observeDb := db.New(c.conf.Database)
+		observers, err := observing.New(observeDb, observeDb, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
+		if err != nil {
+			return fmt.Errorf("failed to create session observing service: %w", err)
+		}
+		ss.SetObserving(observers)
 		services.RegisterSessionServiceServer(s, ss)
 	}
 	if _, ok := currentServices[services.ManagedGroupService_ServiceDesc.ServiceName]; !ok {

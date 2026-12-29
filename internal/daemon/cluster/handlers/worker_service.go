@@ -13,9 +13,15 @@ import (
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/hashicorp/go-bexpr"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
+
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/downstream"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
@@ -26,10 +32,6 @@ import (
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/anypb"
 )
 
 type workerServiceServer struct {
@@ -54,6 +56,11 @@ type workerServiceServer struct {
 	kubernetesTargetRepoFn target.RepositoryFactory
 	// ruleSetSource is nil unless the controller installed a holder.
 	ruleSetSource *rulesource.Holder
+	// storedRules is nil unless the controller installed the rule store.
+	storedRules storedRuleSource
+	// observing confirms the tokens of observers. Without it they are all
+	// refused.
+	observing *observing.Service
 }
 
 var (
@@ -750,13 +757,17 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		workerCreds = append(workerCreds, m)
 	}
 
-	// An ssh or http session receives its injected credential only encrypted,
+	// A session with an injected credential receives it only encrypted,
 	// in the session input of AuthorizeConnection (security decision on #6).
 	if workerGetsNoPlainCredentials(sessionInfo.TargetId) {
 		workerCreds = nil
 	}
 
 	ruleSets, err := ws.sessionRuleSets(ctx, sessionInfo.TargetId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "Error building session rule sets.")
+	}
+	ruleSets, err = ws.addStoredRules(ctx, ruleSets, sessionInfo.TargetId, sessionInfo.ProjectId, sessionInfo.UserId)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
@@ -897,6 +908,9 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	}
 
 	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported()); err != nil {
+		return nil, err
+	}
+	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
 		return nil, err
 	}
 
