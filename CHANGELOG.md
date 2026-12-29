@@ -150,6 +150,7 @@ fork, which is independent of HashiCorp.
   ([#1260](https://github.com/paktek123/hadd/issues/1260)).
 * security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
 * controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
+* kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
 

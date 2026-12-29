@@ -20,6 +20,8 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/runbook"
 	runbookdb "github.com/paktek123/hadd/internal/runbook/db"
+	// Registers the rewrap function of the run parameters table.
+	_ "github.com/paktek123/hadd/internal/runbook/paramstore"
 	"github.com/paktek123/hadd/internal/runbook/source/gitfetch"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

@@ -55,6 +55,7 @@ project {
     "internal/gen/controller/api/services/runbook_service*.go",
     "internal/db/schema/migrations/oss/postgres/115/**",
     "internal/db/schema/migrations/oss/postgres/116/**",
+    "internal/db/schema/migrations/oss/postgres/154/**",
     "internal/db/sqltest/tests/runbook/**",
     "internal/masking/**",
     "internal/guardrails/**",
