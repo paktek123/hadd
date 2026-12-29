@@ -59,6 +59,9 @@ func parseRuleSets(list *ast.ObjectList) (*RuleSetsConfig, error) {
 			if err := checkRuleSelectors(s.AppliesTo); err != nil {
 				return nil, fmt.Errorf("masking_rules: rule %d: %w", r.index, err)
 			}
+			if err := checkRequired(requiredFor, len(rules), s.AppliesTo); err != nil {
+				return nil, fmt.Errorf("masking_rules: rule %d: %w", r.index, err)
+			}
 			out.Masking.Rules = append(out.Masking.Rules, s)
 		}
 	}
@@ -82,6 +85,9 @@ func parseRuleSets(list *ast.ObjectList) (*RuleSetsConfig, error) {
 			// Nothing can approve a command that waits for a review.
 			if s.Action == string(guardrails.ActionRequireReview) {
 				return nil, fmt.Errorf("guardrail_rules: rule %d: require_review is not yet supported", r.index)
+			}
+			if err := checkRequired(requiredFor, len(rules), s.AppliesTo); err != nil {
+				return nil, fmt.Errorf("guardrail_rules: rule %d: %w", r.index, err)
 			}
 			out.Guardrails.Rules = append(out.Guardrails.Rules, s)
 		}
@@ -194,6 +200,28 @@ func checkRuleSelectors(s rulesource.StanzaSelectors) error {
 	}
 	if !s.AllTargets && len(s.TargetIds) == 0 {
 		return errors.New("applies_to must set all_targets or target_ids")
+	}
+	return nil
+}
+
+// checkRequired refuses a rule that applies to a target required_for does not
+// name: workers are given no rules for such a target, so it would not be
+// enforced there. An invalid required_for is refused when the rules are loaded.
+func checkRequired(requiredFor any, ruleCount int, s rulesource.StanzaSelectors) error {
+	if requiredFor == "all-targets" {
+		return nil
+	}
+	sel, err := rulesource.ParseRequiredFor(requiredFor, ruleCount)
+	if err != nil {
+		return nil
+	}
+	if s.AllTargets {
+		return errors.New(`applies_to: all_targets needs required_for = "all-targets"`)
+	}
+	for _, id := range s.TargetIds {
+		if !sel.Matches(id) {
+			return errors.New("applies_to: target_ids names a target that is not in required_for")
+		}
 	}
 	return nil
 }

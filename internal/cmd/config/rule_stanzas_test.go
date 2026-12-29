@@ -35,7 +35,7 @@ func TestRuleSetStanzasAbsentParses(t *testing.T) {
 func TestRuleSetStanzasParse(t *testing.T) {
 	c, err := Parse(minimalControllerHCL + `
 masking_rules {
-  required_for = ["tssh_1234567890"]
+  required_for = ["tssh_1234567890", "tssh_2234567890"]
   rule "ssn" {
     detector = "us_ssn"
     applies_to { target_ids = ["tssh_1234567890"] }
@@ -44,7 +44,7 @@ masking_rules {
     detector    = "regex"
     regex       = "k-[0-9]{4}"
     replacement = "[key]"
-    applies_to { all_targets = true }
+    applies_to { target_ids = ["tssh_2234567890"] }
   }
 }
 guardrail_rules {
@@ -63,7 +63,7 @@ guardrail_rules {
 	require.Len(t, c.RuleSets.Masking.Rules, 2)
 	assert.Equal(t, "ssn", c.RuleSets.Masking.Rules[0].Id)
 	assert.Equal(t, []string{"tssh_1234567890"}, c.RuleSets.Masking.Rules[0].AppliesTo.TargetIds)
-	assert.True(t, c.RuleSets.Masking.Rules[1].AppliesTo.AllTargets)
+	assert.Equal(t, []string{"tssh_2234567890"}, c.RuleSets.Masking.Rules[1].AppliesTo.TargetIds)
 	require.Len(t, c.RuleSets.Guardrails.Rules, 1)
 	assert.Equal(t, "all-targets", c.RuleSets.Guardrails.RequiredFor)
 }
@@ -97,5 +97,29 @@ func TestRuleSetStanzasInvalid(t *testing.T) {
 		_, err := Parse(in)
 		require.Error(t, err, name)
 		assert.NotContains(t, err.Error(), "canary-pattern", name)
+	}
+}
+
+// A rule is given to workers only for the targets in required_for, so one that
+// applies beyond them is refused.
+func TestRuleSetStanzasBeyondRequiredFor(t *testing.T) {
+	for _, kind := range []string{"masking_rules", "guardrail_rules"} {
+		body := `detector = "regex" regex = "x"`
+		if kind == "guardrail_rules" {
+			body = `match = "prefix" pattern = "x" action = "deny"`
+		}
+		parse := func(requiredFor, appliesTo string) error {
+			_, err := Parse(minimalControllerHCL + kind + ` { required_for = ` + requiredFor +
+				` rule "r" { ` + body + ` applies_to { ` + appliesTo + ` } } }`)
+			return err
+		}
+		const a, b = `"tssh_1234567890"`, `"tssh_2234567890"`
+		assert.ErrorContains(t, parse("["+a+"]", `all_targets = true`), "all_targets needs required_for", kind)
+		assert.ErrorContains(t, parse("["+a+"]", `target_ids = [`+b+`]`), "not in required_for", kind)
+		assert.ErrorContains(t, parse("["+a+"]", `target_ids = [`+a+`, `+b+`]`), "not in required_for", kind)
+		assert.NoError(t, parse("["+a+"]", `target_ids = [`+a+`]`), kind)
+		assert.NoError(t, parse("["+a+","+b+"]", `target_ids = [`+b+`]`), kind)
+		assert.NoError(t, parse(`"all-targets"`, `all_targets = true`), kind)
+		assert.NoError(t, parse(`"all-targets"`, `target_ids = [`+b+`]`), kind)
 	}
 }

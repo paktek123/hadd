@@ -41,7 +41,7 @@ masking_rules {
     detector    = "regex"
     regex       = "key-[0-9a-f]{32}"
     replacement = "[key]"
-    applies_to { all_targets = true }
+    applies_to { target_ids = ["tssh_1234567890"] }
   }
 }
 
@@ -53,7 +53,7 @@ guardrail_rules {
     pattern = "rm\\s+-[a-z]*r"
     action  = "deny"
     message = "Recursive delete is not allowed."
-    applies_to { all_targets = true }
+    applies_to { target_ids = ["tssh_1234567890"] }
   }
 }
 ```
@@ -62,17 +62,19 @@ guardrail_rules {
   list of target ids. A target named here gets no session unless the worker can
   apply the rules. It has to be set.
 - `applies_to` says which sessions one rule is part of: `all_targets = true` or
-  `target_ids`. A target in `required_for` that no rule applies to gets no
-  session. Selecting by scope, role or principal is not supported.
+  `target_ids`. A rule cannot reach beyond `required_for`: its `target_ids` must
+  be listed there, and `all_targets` needs `required_for = "all-targets"`. A
+  target in `required_for` that a block has no rule for gets no session.
+  Selecting by scope, role or principal is not supported.
 - Masking detectors: `credit_card`, `iban`, `email`, `aws_access_key`, `jwt`,
   `private_key`, `github_token`, `slack_token`, `us_ssn` and `regex`. `regex`
   takes an RE2 pattern. At most 32 rules.
 - Guardrail `match` is `prefix` or `regexp` (RE2). `action` is `deny`;
   `require_review` is not supported. At most 64 rules.
 
-An unknown key, a rule that does not compile, or a block without
-`required_for` stops the controller from starting. Each rule label has
-to be unique within its block.
+An unknown key, a rule that does not compile or reaches beyond
+`required_for`, or a block without `required_for` stops the controller from
+starting. Each rule label has to be unique within its block.
 
 ## What guardrails do not do
 

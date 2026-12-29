@@ -72,6 +72,13 @@ func TestGuardrailOptions(t *testing.T) {
 	_, err = guardrailOptions(ctx, SessionConfig{Guardrails: gi})
 	require.Error(t, err, "guardrails apply but no rules")
 
+	// Rules were supplied, but none applies to this target.
+	gi = goodGuardrailsInput()
+	gi.Rules[0].Selectors = guardrails.Selectors{TargetIDs: []string{"tssh_2"}}
+	o, err = guardrailOptions(ctx, SessionConfig{Guardrails: gi})
+	require.Error(t, err, "empty compiled rule set")
+	assert.Empty(t, o)
+
 	gi = goodGuardrailsInput()
 	gi.Rules[0].Match = guardrails.Match{Kind: guardrails.MatchRegexp, Pattern: "CANARY-(unclosed"}
 	_, err = guardrailOptions(ctx, SessionConfig{Guardrails: gi})
