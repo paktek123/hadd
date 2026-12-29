@@ -2146,6 +2146,25 @@ func validateRemoveHostSourcesRequest(req *pbs.RemoveTargetHostSourcesRequest) e
 	return nil
 }
 
+// injectableCredentialPrefixes returns the credential sources that can be
+// added to the target as injected application credentials. A static json
+// credential carries a bearer token, which only an http target can use.
+func injectableCredentialPrefixes(targetId string) []string {
+	prefixes := []string{
+		globals.VaultCredentialLibraryPrefix,
+		globals.VaultSshCertificateCredentialLibraryPrefix,
+		globals.VaultLdapCredentialLibraryPrefix,
+		globals.UsernamePasswordCredentialPrefix,
+		globals.UsernamePasswordCredentialPreviousPrefix,
+		globals.UsernamePasswordDomainCredentialPrefix,
+		globals.SshPrivateKeyCredentialPrefix,
+	}
+	if strings.HasPrefix(targetId, globals.HttpTargetPrefix+"_") {
+		prefixes = append(prefixes, globals.JsonCredentialPrefix)
+	}
+	return prefixes
+}
+
 func validateAddCredentialSourcesRequest(req *pbs.AddTargetCredentialSourcesRequest) error {
 	badFields := map[string]string{}
 	if !handlers.ValidId(handlers.Id(req.GetId()), target.Prefixes()...) {
@@ -2172,15 +2191,9 @@ func validateAddCredentialSourcesRequest(req *pbs.AddTargetCredentialSourcesRequ
 			break
 		}
 	}
+	injectable := injectableCredentialPrefixes(req.GetId())
 	for _, cl := range req.GetInjectedApplicationCredentialSourceIds() {
-		if !handlers.ValidId(handlers.Id(cl),
-			globals.VaultCredentialLibraryPrefix,
-			globals.VaultSshCertificateCredentialLibraryPrefix,
-			globals.VaultLdapCredentialLibraryPrefix,
-			globals.UsernamePasswordCredentialPrefix,
-			globals.UsernamePasswordCredentialPreviousPrefix,
-			globals.UsernamePasswordDomainCredentialPrefix,
-			globals.SshPrivateKeyCredentialPrefix) {
+		if !handlers.ValidId(handlers.Id(cl), injectable...) {
 			badFields[globals.InjectedApplicationCredentialSourceIdsField] = fmt.Sprintf("Incorrectly formatted credential source identifier %q.", cl)
 			break
 		}
@@ -2213,15 +2226,9 @@ func validateSetCredentialSourcesRequest(req *pbs.SetTargetCredentialSourcesRequ
 			break
 		}
 	}
+	injectable := injectableCredentialPrefixes(req.GetId())
 	for _, cl := range req.GetInjectedApplicationCredentialSourceIds() {
-		if !handlers.ValidId(handlers.Id(cl),
-			globals.VaultCredentialLibraryPrefix,
-			globals.VaultSshCertificateCredentialLibraryPrefix,
-			globals.VaultLdapCredentialLibraryPrefix,
-			globals.UsernamePasswordCredentialPrefix,
-			globals.UsernamePasswordCredentialPreviousPrefix,
-			globals.UsernamePasswordDomainCredentialPrefix,
-			globals.SshPrivateKeyCredentialPrefix) {
+		if !handlers.ValidId(handlers.Id(cl), injectable...) {
 			badFields[globals.InjectedApplicationCredentialSourceIdsField] = fmt.Sprintf("Incorrectly formatted credential source identifier %q.", cl)
 			break
 		}
