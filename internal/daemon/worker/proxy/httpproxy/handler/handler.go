@@ -4,8 +4,7 @@
 // Package handler serves one connection of an http target session as a reverse
 // proxy, as set out in docs/rfc/http-target.md. It puts together the browser
 // guard, the cookie and redirect rewriting, the verified upstream and the audit
-// record. It registers itself as the worker's http handler. The API can not
-// create an http target yet, so no session reaches it.
+// record. It registers itself as the worker's http handler.
 package handler
 
 import (

@@ -288,6 +288,7 @@ fork, which is independent of HashiCorp.
 * ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
 * feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
 * feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
+* targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
 
 ## 0.22.5 (2026/12/26)
 

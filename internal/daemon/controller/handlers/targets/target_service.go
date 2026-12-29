@@ -1403,6 +1403,13 @@ func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []st
 	}
 	out, rowsUpdated, err := repo.UpdateTarget(ctx, u, version, dbMask, opts...)
 	if err != nil {
+		// Only the database sees both the stored and the new settings of an
+		// http target.
+		if errors.IsCheckConstraintError(err) && strings.Contains(err.Error(), "tls_settings_need_https") {
+			return nil, nil, nil, handlers.InvalidArgumentErrorf("Errors in provided fields.", map[string]string{
+				"attributes.scheme": `This can not be "http" while ca_certificate or tls_server_name is set.`,
+			})
+		}
 		return nil, nil, nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to update target"))
 	}
 	hs := out.GetHostSources()

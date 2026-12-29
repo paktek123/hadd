@@ -173,6 +173,30 @@ func DefaultBrokeredCredentialSourceIds() Option {
 	}
 }
 
+func WithHttpTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetCaCertificate(inCaCertificate string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -193,6 +217,30 @@ func DefaultKubernetesTargetCaCertificate() Option {
 		}
 		val := raw.(map[string]any)
 		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithHttpTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
 		o.postMap["attributes"] = val
 	}
 }
@@ -289,6 +337,30 @@ func DefaultTcpTargetDefaultClientPort() Option {
 		}
 		val := raw.(map[string]any)
 		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithHttpTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
 		o.postMap["attributes"] = val
 	}
 }
@@ -551,6 +623,30 @@ func DefaultName() Option {
 	}
 }
 
+func WithHttpTargetScheme(inScheme string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["scheme"] = inScheme
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetScheme() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["scheme"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithScopeId(inScopeId string) Option {
 	return func(o *options) {
 		o.postMap["scope_id"] = inScopeId
@@ -631,6 +727,30 @@ func DefaultSshTargetStorageBucketId() Option {
 		}
 		val := raw.(map[string]any)
 		val["storage_bucket_id"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithHttpTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
 		o.postMap["attributes"] = val
 	}
 }
