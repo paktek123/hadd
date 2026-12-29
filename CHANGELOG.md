@@ -24,6 +24,8 @@ fork, which is independent of HashiCorp.
 * RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
 * feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226.
 * Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
+* test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
+* docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127).
 * security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
 * Guardrails: sessions now enforce stored guardrail rules alongside the
   configured ones. Nothing can create a stored rule yet.
