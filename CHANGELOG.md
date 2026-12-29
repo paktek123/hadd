@@ -166,6 +166,7 @@ fork, which is independent of HashiCorp.
   auth method until `hadd auth-methods update-scim-source
   -require-provisioned-users=false` turns it off. The command needs a grant that
   names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
+* **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
 
 ## 0.23.0 (2026/12/29)
 
