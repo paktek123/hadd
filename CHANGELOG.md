@@ -105,6 +105,10 @@ fork, which is independent of HashiCorp.
   need a recorded session, so neither works in a deployment until ssh targets
   accept recording. Targets can not require a moderator yet. New database
   migration ([#73](https://github.com/paktek123/hadd/issues/73)).
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
 * Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
 
 ## 0.23.0 (2026/12/29)
