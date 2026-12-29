@@ -49,6 +49,7 @@ func serve(t *testing.T, work string) Repository {
 	root := t.TempDir()
 	git(t, root, "clone", "-q", "--bare", work, "repo.git")
 	git(t, filepath.Join(root, "repo.git"), "config", "uploadpack.allowReachableSHA1InWant", "true")
+	git(t, filepath.Join(root, "repo.git"), "config", "uploadpack.allowFilter", "true")
 	backend := &cgi.Handler{
 		Path: gitPath, Args: []string{"http-backend"},
 		Env: []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1", "GIT_CONFIG_GLOBAL=/dev/null"},
@@ -65,7 +66,7 @@ func serve(t *testing.T, work string) Repository {
 	pool.AddCert(s.Certificate())
 	t.Setenv("GITFETCH_TEST_PASSWORD", "test-password")
 	return Repository{
-		URL: s.URL + "/repo.git", Username: "bot", PasswordRef: "env://GITFETCH_TEST_PASSWORD",
+		URL: s.URL + "/repo.git", Ref: "refs/heads/main", Username: "bot", PasswordRef: "env://GITFETCH_TEST_PASSWORD",
 		RootCAs: pool, AllowCIDRs: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")},
 	}
 }
@@ -73,7 +74,7 @@ func serve(t *testing.T, work string) Repository {
 func workTree(t *testing.T) string {
 	t.Helper()
 	work := t.TempDir()
-	git(t, work, "init", "-q")
+	git(t, work, "init", "-q", "-b", "main")
 	write(t, filepath.Join(work, "rb", "restart.sh"), script)
 	require.NoError(t, os.Symlink("restart.sh", filepath.Join(work, "rb", "link.sh")))
 	require.NoError(t, os.Symlink("rb", filepath.Join(work, "linkdir")))
@@ -109,7 +110,7 @@ func TestFetchPinnedCommit(t *testing.T) {
 		require.ErrorIs(t, err, ErrContent, path)
 	}
 	_, err = f.Fetch(ctx, "ops", strings.Repeat("a", 40), "rb/restart.sh")
-	require.ErrorIs(t, err, ErrFetch)
+	require.ErrorIs(t, err, ErrUnreachable)
 	_, err = f.Fetch(ctx, "ops", "main", "rb/restart.sh")
 	require.ErrorIs(t, err, source.ErrInvalidRef)
 	_, err = f.Fetch(ctx, "https://example.invalid/x.git", first, "rb/restart.sh")
@@ -168,6 +169,38 @@ func TestFetchSizeLimits(t *testing.T) {
 	require.ErrorIs(t, err, ErrTooLarge)
 }
 
+func TestFetchRefusesCommitsOutsideTheRef(t *testing.T) {
+	ctx := context.Background()
+	work := workTree(t)
+	first := git(t, work, "rev-parse", "HEAD")
+	write(t, filepath.Join(work, "rb", "restart.sh"), "echo two\n")
+	git(t, work, "commit", "-qam", "two")
+	git(t, work, "tag", "-a", "v1", "-m", "v1", first)
+	// A commit the server holds, on a branch that was never merged.
+	git(t, work, "checkout", "-qb", "other", first)
+	write(t, filepath.Join(work, "rb", "restart.sh"), "echo other\n")
+	git(t, work, "commit", "-qam", "other")
+	other := git(t, work, "rev-parse", "HEAD")
+	repo := serve(t, work)
+
+	got, err := fetcher(t, repo).Fetch(ctx, "ops", first, "rb/restart.sh")
+	require.NoError(t, err, "an ancestor of the ref")
+	require.Equal(t, script, string(got))
+
+	_, err = fetcher(t, repo).Fetch(ctx, "ops", other, "rb/restart.sh")
+	require.ErrorIs(t, err, ErrUnreachable)
+
+	missing := repo
+	missing.Ref = "refs/heads/gone"
+	_, err = fetcher(t, missing).Fetch(ctx, "ops", first, "rb/restart.sh")
+	require.ErrorIs(t, err, ErrUnreachable)
+
+	tagged := repo
+	tagged.Ref = "refs/tags/v1"
+	_, err = fetcher(t, tagged).Fetch(ctx, "ops", first, "rb/restart.sh")
+	require.NoError(t, err, "an annotated tag")
+}
+
 func TestNewRefuses(t *testing.T) {
 	for name, r := range map[string]Repository{
 		"http":           {URL: "http://example.invalid/r.git"},
@@ -180,7 +213,16 @@ func TestNewRefuses(t *testing.T) {
 		"password alone": {URL: "https://example.invalid/r.git", PasswordRef: "env://X"},
 		"username alone": {URL: "https://example.invalid/r.git", Username: "u"},
 		"no host":        {URL: "https:///r.git"},
+		"no ref":         {URL: "https://example.invalid/r.git", Ref: "-"},
+		"short ref":      {URL: "https://example.invalid/r.git", Ref: "main"},
+		"pull ref":       {URL: "https://example.invalid/r.git", Ref: "refs/pull/1/head"},
 	} {
+		switch r.Ref {
+		case "":
+			r.Ref = "refs/heads/main"
+		case "-":
+			r.Ref = ""
+		}
 		_, err := New(map[string]Repository{"ops": r})
 		require.ErrorIs(t, err, ErrConfig, name)
 		require.NotContains(t, err.Error(), "hunter2")

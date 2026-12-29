@@ -244,6 +244,7 @@ records its SHA-256:
 ```hcl
 runbook_repository "ops-scripts" {
   url      = "https://git.example.com/ops/scripts.git"
+  ref      = "refs/heads/main"
   scopes   = ["p_1234567890"]
   username = "runbook-reader"
   password = "env://RUNBOOK_GIT_TOKEN"
@@ -261,6 +262,14 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
   required, and child scopes are not included. Anyone who may create or update
   runbooks in a listed scope can learn whether a commit and path exist in the
   repository and whether the script passes the checks.
+- `ref` is required: the full name of a branch (`refs/heads/...`) or tag
+  (`refs/tags/...`). The pinned commit has to be in its history. A server can
+  serve commits that were never merged, such as those of a fork, under the
+  repository's own URL. Protect the ref so that only reviewed commits reach it.
+  To check, the controller downloads the ref's history without files, so the
+  server has to allow partial clone filters (GitHub and GitLab do; for your own
+  server set `uploadpack.allowFilter`). A very long history that passes the
+  download limit is refused.
 - The URL must be `https`, with a certificate the system trusts. The password
   is an `env://` or `file://` reference, read at each fetch. Private addresses
   are refused unless `allow_cidrs` lists them.

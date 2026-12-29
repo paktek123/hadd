@@ -33,6 +33,11 @@ var (
 	PostgresHandlerName = "postgres"
 	MysqlHandlerName    = "mysql"
 
+	// RdpHandlerName is the name the handler of rdp sessions with an injected
+	// credential registers under. An rdp session without one is relayed by the
+	// tcp handler.
+	RdpHandlerName = "rdp"
+
 	// handlers is the map of registered handlers
 	handlers *sync.Map = new(sync.Map)
 
