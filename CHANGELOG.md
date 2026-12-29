@@ -292,6 +292,7 @@ fork, which is independent of HashiCorp.
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
+* ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
 
 ## 0.22.5 (2026/12/26)
 

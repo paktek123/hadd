@@ -281,7 +281,7 @@ host-catalog:
     delete: Delete Host Catalog
   help:
     static: Provide a list of hosts and host sets with static addresses
-    plugin: Automate discovery of target hosts and services on Azure, AWS, GCP, OCI, Alibaba Cloud, or Kubernetes
+    plugin: Automate discovery of target hosts and services on Azure, AWS, AWS RDS, GCP, OCI, Alibaba Cloud, or Kubernetes
     role_arn: The ARN (Amazon Resource Name) used by this instance.
     disable_credential_rotation: Credential rotation is automatically disabled when you use dynamic credentials.
   types:
@@ -293,6 +293,7 @@ host-catalog:
     gcp: GCP
     oci: OCI
     alicloud: Alibaba Cloud
+    awsrds: AWS RDS
     kubernetes: Kubernetes
     credential:
       label: Credential type
@@ -341,6 +342,15 @@ host-catalog:
     passphrase:
       label: Passphrase
       help: 'Only for an encrypted private key.'
+    awsrds_region:
+      help: AWS region of the database instances and clusters, for example eu-west-1.
+    awsrds_role_arn:
+      label: Role ARN
+      help: 'IAM role to assume. Its trust policy must require the external id hadd: followed by the project ID. A role or access keys are needed.'
+    awsrds_access_key_id:
+      help: 'Set together with the secret access key, or leave both empty to assume the role with the credentials of hadd itself.'
+    awsrds_secret_access_key:
+      help: 'Set together with the access key ID.'
     alicloud_role_arn:
       label: Role ARN
       help: 'RAM role to assume with the access key. Its trust policy must require the external id hadd: followed by the project ID.'
@@ -401,6 +411,12 @@ host-set:
     tags:
       label: Tags
       help: 'Only instances with all of these tags, each written as key=value.'
+    resource_types:
+      label: Resource types
+      help: 'instance, cluster or both. Without a value both are listed.'
+    engines:
+      label: Engines
+      help: 'Only these engines, for example postgres or aurora-mysql.'
     label_selector:
       label: Label selector
       help: 'Kubernetes label selector, for example app=web.'

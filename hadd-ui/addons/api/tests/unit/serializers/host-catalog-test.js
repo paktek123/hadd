@@ -640,4 +640,21 @@ module('Unit | Serializer | host catalog', function (hooks) {
       included: [],
     });
   });
+
+  test('it serializes a new awsrds plugin with a role only', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-catalog', {
+      compositeType: 'awsrds',
+      name: 'RDS',
+      region: 'region',
+      role_arn: 'role',
+      role_external_id: 'ignored',
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      region: 'region',
+      role_arn: 'role',
+    });
+    assert.notOk(result.secrets);
+  });
 });
