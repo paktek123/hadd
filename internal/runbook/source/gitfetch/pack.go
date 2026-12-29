@@ -238,3 +238,39 @@ func (c *commit) file(path string, maxBytes int64) ([]byte, error) {
 	}
 	return nil, ErrContent
 }
+
+// walkHistory reads a pack of commits and reports whether want is tip or one of
+// its ancestors.
+func walkHistory(r io.Reader, tip, want plumbing.Hash) error {
+	pack, err := io.ReadAll(r)
+	if err != nil {
+		return ErrFetch
+	}
+	if err := checkSizes(pack); err != nil {
+		return err
+	}
+	store := memory.NewStorage()
+	if err := packfile.UpdateObjectStorage(store, bytes.NewReader(pack)); err != nil {
+		return ErrFetch
+	}
+	seen := map[plumbing.Hash]bool{tip: true}
+	for next := []plumbing.Hash{tip}; len(next) > 0; {
+		h := next[len(next)-1]
+		next = next[:len(next)-1]
+		if h == want {
+			return nil
+		}
+		// A parent the server did not send ends that line of history.
+		c, err := object.GetCommit(store, h)
+		if err != nil {
+			continue
+		}
+		for _, p := range c.ParentHashes {
+			if !seen[p] {
+				seen[p] = true
+				next = append(next, p)
+			}
+		}
+	}
+	return ErrUnreachable
+}
