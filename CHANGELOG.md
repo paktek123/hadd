@@ -283,6 +283,7 @@ fork, which is independent of HashiCorp.
 * Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
 * CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
 * web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
+* `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
 
 ## 0.22.5 (2026/12/26)

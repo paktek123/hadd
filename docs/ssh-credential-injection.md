@@ -11,11 +11,17 @@ credential: the pinned host keys of the server, or the host CAs that sign them,
 in `authorized_keys` format (Ed25519, ECDSA or RSA keys; 16 entries at most).
 There is no trust on first use.
 
-The policy is set through the API in the target attributes
-`host_key_policy_keys` and `host_key_policy_cas`, or with the Go client options
-`targets.WithSshTargetHostKeyPolicyKeys` and
-`targets.WithSshTargetHostKeyPolicyCas`. The `hadd targets` command has no
-flags for them yet.
+Set it when you create the target or later:
+
+```bash
+hadd targets update ssh -id <target id> \
+  -host-key-policy-key file://ssh_host_ed25519_key.pub
+```
+
+Use `-host-key-policy-ca` for a host CA. Both flags can be repeated, take a key
+or a `file://` or `env://` reference with one key per line, replace the whole
+list, and clear it with `null`. In the API the fields are the target attributes
+`host_key_policy_keys` and `host_key_policy_cas`.
 
 Then add one injected application credential source:
 
