@@ -5,6 +5,7 @@ package ssh
 
 import (
 	"context"
+	"maps"
 	"math"
 
 	"github.com/golang/protobuf/ptypes/wrappers"
@@ -26,10 +27,6 @@ const (
 	hostKeyPolicyKeysField = "attributes.host_key_policy_keys"
 	hostKeyPolicyCasField  = "attributes.host_key_policy_cas"
 
-	// hostKeyPolicyNotSupported is the fixed refusal for the host key policy
-	// attributes until validation and enforcement are accepted by the API.
-	hostKeyPolicyNotSupported = "Host key policy is not yet supported."
-
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 22
 )
@@ -48,6 +45,9 @@ func (a *attribute) Options() []target.Option {
 	if a.GetDefaultClientPort().GetValue() != 0 {
 		opts = append(opts, target.WithDefaultClientPort(a.GetDefaultClientPort().GetValue()))
 	}
+	if len(a.GetHostKeyPolicyKeys())+len(a.GetHostKeyPolicyCas()) > 0 {
+		opts = append(opts, target.WithHostKeyPolicy(a.GetHostKeyPolicyKeys(), a.GetHostKeyPolicyCas()))
+	}
 	return opts
 }
 
@@ -62,7 +62,9 @@ func (a *attribute) Vet() map[string]string {
 		}
 	}
 	vetRecording(a.SshTargetAttributes, badFields)
-	vetHostKeyPolicy(a.SshTargetAttributes, badFields)
+	// A new target has no credential sources and recording is refused, so the
+	// policy is optional here.
+	maps.Copy(badFields, policyFieldErrors(a.SshTargetAttributes, false))
 	if a.GetDefaultClientPort() != nil {
 		if a.GetDefaultClientPort().GetValue() == 0 {
 			badFields[defaultClientPortField] = "This field cannot be set to zero."
@@ -79,12 +81,16 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 	if handlers.MaskContains(p, storageBucketIdField) || handlers.MaskContains(p, enableRecordingField) {
 		vetRecording(a.SshTargetAttributes, badFields)
 	}
+	// Only the masked lists are checked here. The service checks them together
+	// with the stored ones and the target's credential sources.
+	policy := &pb.SshTargetAttributes{}
 	if handlers.MaskContains(p, hostKeyPolicyKeysField) {
-		badFields[hostKeyPolicyKeysField] = hostKeyPolicyNotSupported
+		policy.HostKeyPolicyKeys = a.GetHostKeyPolicyKeys()
 	}
 	if handlers.MaskContains(p, hostKeyPolicyCasField) {
-		badFields[hostKeyPolicyCasField] = hostKeyPolicyNotSupported
+		policy.HostKeyPolicyCas = a.GetHostKeyPolicyCas()
 	}
+	maps.Copy(badFields, policyFieldErrors(policy, false))
 	if handlers.MaskContains(p, defaultPortField) {
 		if a.GetDefaultPort() == nil {
 			badFields[defaultPortField] = "This field is required."
@@ -119,18 +125,6 @@ func vetRecording(a *pb.SshTargetAttributes, badFields map[string]string) {
 	}
 }
 
-// vetHostKeyPolicy refuses the host key policy attributes: nothing in the API
-// validates or stores them yet (issue #364), so accepting them would give a
-// false assurance. Any set entry, even an empty list element, is refused.
-func vetHostKeyPolicy(a *pb.SshTargetAttributes, badFields map[string]string) {
-	if len(a.GetHostKeyPolicyKeys()) > 0 {
-		badFields[hostKeyPolicyKeysField] = hostKeyPolicyNotSupported
-	}
-	if len(a.GetHostKeyPolicyCas()) > 0 {
-		badFields[hostKeyPolicyCasField] = hostKeyPolicyNotSupported
-	}
-}
-
 func newAttribute(m any) targets.Attributes {
 	a := &attribute{
 		&pb.SshTargetAttributes{},
@@ -154,6 +148,16 @@ func setAttributes(t target.Target, out *pb.Target) error {
 	}
 	if t.GetDefaultClientPort() > 0 {
 		attrs.SshTargetAttributes.DefaultClientPort = &wrappers.UInt32Value{Value: t.GetDefaultClientPort()}
+	}
+
+	if st, ok := t.(*ssh.Target); ok {
+		// An invalid stored policy is an error, never shown as no policy.
+		keys, cas, err := st.HostKeyPolicy(context.Background())
+		if err != nil {
+			return err
+		}
+		attrs.SshTargetAttributes.HostKeyPolicyKeys = keys
+		attrs.SshTargetAttributes.HostKeyPolicyCas = cas
 	}
 
 	out.Attrs = attrs
