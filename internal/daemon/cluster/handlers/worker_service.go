@@ -752,7 +752,7 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		workerCreds = append(workerCreds, m)
 	}
 
-	// An ssh or http session receives its injected credential only encrypted,
+	// A session with an injected credential receives it only encrypted,
 	// in the session input of AuthorizeConnection (security decision on #6).
 	if workerGetsNoPlainCredentials(sessionInfo.TargetId) {
 		workerCreds = nil
