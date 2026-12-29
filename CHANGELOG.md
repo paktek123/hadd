@@ -125,6 +125,7 @@ fork, which is independent of HashiCorp.
   deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 * ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
+* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 
 ## 0.23.0 (2026/12/29)
 
