@@ -166,9 +166,13 @@ function routes() {
   this.get(
     '/accounts',
     (
-      { accounts },
+      { accounts, authMethods },
       { queryParams: { auth_method_id: authMethodId, filter } },
     ) => {
+      // As the API does, refuse to list the accounts of a SAML method.
+      if (authMethodId && authMethods.find(authMethodId)?.type === 'saml') {
+        return new Response(400);
+      }
       let resultSet;
       if (authMethodId) {
         resultSet = accounts.where({ authMethodId });
@@ -179,7 +183,13 @@ function routes() {
     },
   );
   this.post('/accounts');
-  this.get('/accounts/:id');
+  this.get('/accounts/:id', function ({ accounts }, { params: { id } }) {
+    // As the API does, refuse to read a SAML account.
+    if (id.startsWith('acctsaml_')) {
+      return new Response(400);
+    }
+    return accounts.find(id);
+  });
   this.patch('/accounts/:id');
   this.del('/accounts/:id');
   this.post(
