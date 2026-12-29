@@ -25,6 +25,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
   @service router;
   @service confirm;
   @service features;
+  @service pinnedTargets;
 
   // =attributes
 
@@ -32,6 +33,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     'search',
     { availableSessions: { type: 'array' } },
     { types: { type: 'array' } },
+    'pinned',
     'page',
     'pageSize',
     'sortAttribute',
@@ -42,6 +44,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
   @tracked scopes = [];
   @tracked availableSessions = [];
   @tracked types = [];
+  @tracked pinned = false;
   @tracked page = 1;
   @tracked pageSize = 10;
   @tracked selectedTarget;
@@ -125,6 +128,14 @@ export default class ScopesScopeTargetsIndexController extends Controller {
       id: type,
       name: this.intl.t(`resources.target.types.${type}`),
     }));
+  }
+
+  /**
+   * The pinned target ids, as keys, for lookup in the template.
+   * @type {object}
+   */
+  get pinnedLookup() {
+    return Object.fromEntries(this.pinnedTargets.ids.map((id) => [id, true]));
   }
 
   get targetTypeChips() {
@@ -467,7 +478,28 @@ export default class ScopesScopeTargetsIndexController extends Controller {
   }
 
   @action
-  clearTypes() {
+  showAll() {
+    this.pinned = false;
     this.applyFilter('types', []);
+  }
+
+  @action
+  togglePinnedFilter() {
+    this.pinned = !this.pinned;
+    this.page = 1;
+  }
+
+  /**
+   * Pins or unpins a target. The list is loaded again if it shows only pinned
+   * targets.
+   * @param {string} id
+   */
+  @action
+  async togglePin(id) {
+    this.pinnedTargets.toggle(id);
+    if (this.pinned) {
+      this.page = 1;
+      await this.router.refresh();
+    }
   }
 }

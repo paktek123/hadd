@@ -506,7 +506,7 @@ func setupEventing(ctx context.Context, logger hclog.Logger, serializationLock *
 
 // openStore will open the underlying store for the db. If no options are
 // provided, it will default to an on disk store using the user's home dir +
-// ".boundary/cache.db". If a url is provided, it will use that as the store.
+// ".hadd/cache.db". If a url is provided, it will use that as the store.
 // Supported options: WithUrl, WithLogger, WithHomeDir
 func openStore(ctx context.Context, opt ...Option) (*db.DB, error) {
 	const op = "daemon.openStore"
@@ -585,7 +585,7 @@ func defaultDbUrl(ctx context.Context, opt ...Option) (string, error) {
 }
 
 const (
-	dotDirname = ".boundary"
+	dotDirname = ".hadd"
 	dbFileName = "cache.db"
 	fkPragma   = "?_pragma=foreign_keys(1)"
 )

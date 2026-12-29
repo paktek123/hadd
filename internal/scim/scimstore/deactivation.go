@@ -26,26 +26,37 @@ func (r *Repository) Deactivate(ctx context.Context, sourceId, userId string) er
 // stays deactivated. Its other memberships are not changed.
 func (r *Repository) DeleteUser(ctx context.Context, sourceId, userId string) error {
 	const op = "scimstore.(Repository).DeleteUser"
+	// Before the user is locked: a member change locks its group first.
+	before := func(w db.Writer) error {
+		// Linking a group to the source waits for this transaction, so a new
+		// group cannot take the user as a member while it is being deleted.
+		if _, err := w.Exec(ctx, `select 1 from scim_source where public_id = ? for update`, []any{sourceId}); err != nil {
+			return err
+		}
+		// Every group of the source gets a new version, not only those that
+		// hold the user: a member change that is adding the user right now read
+		// an older one, and fails.
+		_, err := w.Exec(ctx, `update iam_group set version = version + 1 where public_id in (
+select group_id from scim_group_link where source_id = ?)
+and exists (select 1 from scim_user_link where source_id = ? and user_id = ?)`, []any{sourceId, sourceId, userId})
+		return err
+	}
 	return r.manage(ctx, op, sourceId, userId, func(w db.Writer) error {
 		if err := deactivate(ctx, w, userId); err != nil {
 			return err
 		}
 		// Left in place, the source could neither remove the member nor delete
-		// the group. The new version makes a member change that read the group
-		// before this fail instead of adding the user back.
+		// the group.
 		for _, q := range []string{
-			`update iam_group set version = version + 1 where public_id in (
-select l.group_id from scim_group_link l join iam_group_member_user m on m.group_id = l.group_id
- where l.source_id = ? and m.member_id = ?)`,
 			`delete from iam_group_member_user where group_id in (select group_id from scim_group_link where source_id = ?) and member_id = ?`,
+			`delete from scim_user_link where source_id = ? and user_id = ?`,
 		} {
 			if _, err := w.Exec(ctx, q, []any{sourceId, userId}); err != nil {
 				return err
 			}
 		}
-		_, err := w.Exec(ctx, `delete from scim_user_link where source_id = ? and user_id = ?`, []any{sourceId, userId})
-		return err
-	})
+		return nil
+	}, before)
 }
 
 // Reactivate lets a user the source manages authenticate again.
@@ -71,14 +82,20 @@ func (r *Repository) Deactivated(ctx context.Context, userId string) (bool, erro
 }
 
 // manage runs f in a transaction after checking, and locking, that the source
-// manages the user. It returns ErrNotFound if it does not.
-func (r *Repository) manage(ctx context.Context, op errors.Op, sourceId, userId string, f func(db.Writer) error) error {
+// manages the user. It returns ErrNotFound if it does not. Each before runs
+// first in the transaction, ahead of the locks.
+func (r *Repository) manage(ctx context.Context, op errors.Op, sourceId, userId string, f func(db.Writer) error, before ...func(db.Writer) error) error {
 	if sourceId == "" || userId == "" {
 		return errors.New(ctx, errors.InvalidParameter, op, "source and user are required")
 	}
 	var found bool
 	_, err := r.writer.DoTx(ctx, db.StdRetryCnt, db.ExpBackoff{}, func(_ db.Reader, w db.Writer) error {
 		found = false
+		for _, b := range before {
+			if err := b(w); err != nil {
+				return err
+			}
+		}
 		// The user is locked before the link, the order a user deletion takes.
 		if _, err := w.Exec(ctx, `select 1 from iam_user where public_id = ? for update`, []any{userId}); err != nil {
 			return err

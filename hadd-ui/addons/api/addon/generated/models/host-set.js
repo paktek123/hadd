@@ -65,7 +65,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('number', {
     for: {
       type: 'plugin',
-      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds'],
+      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds', 'kubernetes'],
     },
     description:
       "The number of seconds between the time boundary syncs the hosts in this set using this host set's plugin. If not provided a system determined default is used",
@@ -85,7 +85,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('string-array', {
     for: {
       type: 'plugin',
-      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds'],
+      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds', 'kubernetes'],
     },
     emptyArrayIfMissing: true,
     trimWhitespace: true,
@@ -170,4 +170,35 @@ export default class GeneratedHostSetModel extends BaseModel {
     trimWhitespace: true,
   })
   engines;
+
+  // Kubernetes specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  label_selector;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  resource;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  namespace;
 }

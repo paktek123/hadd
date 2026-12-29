@@ -571,11 +571,15 @@ func (x *CancelSessionResponse) GetStatus() SESSIONSTATUS {
 }
 
 type AuthorizeConnectionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	WorkerId      string                 `protobuf:"bytes,20,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`    // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	WorkerId  string                 `protobuf:"bytes,20,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`    // @gotags: `class:"public" eventstream:"observation"`
+	// Set by a worker that takes an injected ssh credential from the session
+	// input and sends the client its host key. The controller refuses a
+	// connection that needs an injected credential without it.
+	SshCredentialInjectionSupported bool `protobuf:"varint,30,opt,name=ssh_credential_injection_supported,json=sshCredentialInjectionSupported,proto3" json:"ssh_credential_injection_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *AuthorizeConnectionRequest) Reset() {
@@ -620,6 +624,13 @@ func (x *AuthorizeConnectionRequest) GetWorkerId() string {
 		return x.WorkerId
 	}
 	return ""
+}
+
+func (x *AuthorizeConnectionRequest) GetSshCredentialInjectionSupported() bool {
+	if x != nil {
+		return x.SshCredentialInjectionSupported
+	}
+	return false
 }
 
 type AuthorizeConnectionResponse struct {
@@ -1105,12 +1116,13 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x01(\tR\tsessionId\"^\n" +
 	"\x15CancelSessionResponse\x12E\n" +
 	"\x06status\x18\n" +
-	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"X\n" +
+	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xa5\x01\n" +
 	"\x1aAuthorizeConnectionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
 	" \x01(\tR\tsessionId\x12\x1b\n" +
-	"\tworker_id\x18\x14 \x01(\tR\bworkerId\"\x8e\x02\n" +
+	"\tworker_id\x18\x14 \x01(\tR\bworkerId\x12K\n" +
+	"\"ssh_credential_injection_supported\x18\x1e \x01(\bR\x1fsshCredentialInjectionSupported\"\x8e\x02\n" +
 	"\x1bAuthorizeConnectionResponse\x12#\n" +
 	"\rconnection_id\x18\n" +
 	" \x01(\tR\fconnectionId\x12H\n" +

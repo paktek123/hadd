@@ -20,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/ldap"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/errors"
@@ -594,6 +595,10 @@ func (v verifier) performAuthCheck(ctx context.Context, resourceType []resource.
 				return aclResults, userData, scopeInfo, retAcl, grantTuples, retErr
 			}
 			acct, err = repo.LookupAccount(ctx, *userData.Account.Id)
+		case samlstore.Subtype:
+			var subject, email string
+			subject, email, _, err = iamRepo.LookupSamlAccountClaims(ctx, *userData.Account.Id)
+			acct = samlAccount{subject: subject, email: email}
 		default:
 			retErr = errors.Wrap(ctx, err, op, errors.WithMsg("unrecognized account id type"))
 			return aclResults, userData, scopeInfo, retAcl, grantTuples, retErr

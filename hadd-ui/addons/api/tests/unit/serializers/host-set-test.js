@@ -128,6 +128,26 @@ module('Unit | Serializer | host set', function (hooks) {
     assert.deepEqual(result.attributes, { tags: ['env=prod'] });
   });
 
+  test('it serializes host sets as expected for the Kubernetes plugin', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      name: 'Host Set 1',
+      compositeType: 'kubernetes',
+      host_catalog_id: '123',
+      version: 1,
+      label_selector: 'app=web',
+      resource: 'pods',
+      namespace: 'default',
+      tags: [{ value: 'ignored' }],
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      label_selector: 'app=web',
+      resource: 'pods',
+      namespace: 'default',
+    });
+  });
+
   test('it normalizes records with array fields', function (assert) {
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('host-set');

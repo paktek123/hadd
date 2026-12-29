@@ -25,6 +25,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
   @service store;
   @service session;
   @service intl;
+  @service pinnedTargets;
 
   // =attributes
 
@@ -38,6 +39,10 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       replace: true,
     },
     types: {
+      refreshModel: true,
+      replace: true,
+    },
+    pinned: {
       refreshModel: true,
       replace: true,
     },
@@ -75,6 +80,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       search,
       availableSessions,
       types,
+      pinned,
       page,
       pageSize,
       sortAttribute,
@@ -96,6 +102,14 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       types.forEach((type) => {
         filters.type.push({ equals: type });
       });
+      if (pinned) {
+        // An empty filter would match every target, so with nothing pinned
+        // filter on a value that no id has.
+        const ids = this.pinnedTargets.ids;
+        filters.id.values = (ids.length ? ids : ['none']).map((id) => ({
+          equals: id,
+        }));
+      }
 
       if (this.can.can('list model', scope, { collection: 'sessions' })) {
         await this.store.query(

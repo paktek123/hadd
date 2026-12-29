@@ -4,7 +4,9 @@
 package connect
 
 import (
+	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"strings"
 
@@ -14,6 +16,9 @@ import (
 
 const (
 	httpSynopsis = "Authorize a session against a target and invoke an HTTP client to connect"
+
+	// httpTargetType is the session type of an http target.
+	httpTargetType = "http"
 )
 
 func httpOptions(c *Command, set *base.FlagSets) {
@@ -33,7 +38,7 @@ func httpOptions(c *Command, set *base.FlagSets) {
 		Target:     &c.flagHttpHost,
 		EnvVar:     "HADD_CONNECT_HTTP_HOST",
 		Completion: complete.PredictNothing,
-		Usage:      `Specifies the host value to use, overriding the endpoint address from the session information. The specified hostname will be passed through to the client (if supported) for use in the Host header and TLS SNI value.`,
+		Usage:      `Specifies the host value to use, overriding the endpoint address from the session information. The specified hostname will be passed through to the client (if supported) for use in the Host header and TLS SNI value. Not accepted for an "http" target.`,
 	})
 
 	f.StringVar(&base.StringVar{
@@ -55,10 +60,9 @@ func httpOptions(c *Command, set *base.FlagSets) {
 	f.StringVar(&base.StringVar{
 		Name:       "scheme",
 		Target:     &c.flagHttpScheme,
-		Default:    "https",
 		EnvVar:     "HADD_CONNECT_HTTP_SCHEME",
 		Completion: complete.PredictNothing,
-		Usage:      `Specifies the scheme to use.`,
+		Usage:      `Specifies the scheme to use. Defaults to "https". For an "http" target it defaults to "http" and nothing else is accepted, since the local listener speaks plain HTTP and the worker connects to the application.`,
 	})
 }
 
@@ -77,7 +81,9 @@ func (h *httpFlags) defaultExec() string {
 func (h *httpFlags) buildArgs(c *Command, port, ip, addr string) ([]string, error) {
 	var args []string
 	host := h.flagHttpHost
-	if host == "" && c.sessInfo.Endpoint != "" {
+	// The worker of an http target answers only requests addressed to the
+	// loopback listener, so the application's host is never sent to it.
+	if host == "" && c.sessInfo.Endpoint != "" && c.sessInfo.Type != httpTargetType {
 		hostUrl := c.sessInfo.Endpoint
 		u, err := url.Parse(hostUrl)
 		if err != nil {
@@ -89,6 +95,11 @@ func (h *httpFlags) buildArgs(c *Command, port, ip, addr string) ([]string, erro
 	case "curl":
 		if h.flagHttpMethod != "" {
 			args = append(args, "-X", h.flagHttpMethod)
+		}
+		if c.sessInfo.Type == httpTargetType {
+			// The URL is the local listener. An HTTP proxy named in the
+			// environment would be asked for its own loopback instead.
+			args = append(args, "--noproxy", "*")
 		}
 		var uri string
 		if host != "" {
@@ -111,4 +122,27 @@ func (h *httpFlags) buildArgs(c *Command, port, ip, addr string) ([]string, erro
 		args = append(args, uri)
 	}
 	return args, nil
+}
+
+// resolveHttpScheme settles the scheme once the type of the session is known. A
+// session of an http target is served by the worker as HTTP on the loopback
+// listener, so flags that could only get every request refused are an error.
+func (c *Command) resolveHttpScheme(listenAddr netip.Addr) error {
+	switch {
+	case c.Func != "http":
+		return nil
+	case c.sessInfo.Type != httpTargetType:
+		if c.flagHttpScheme == "" {
+			c.flagHttpScheme = "https"
+		}
+		return nil
+	case c.flagHttpScheme != "" && c.flagHttpScheme != "http":
+		return errors.New(`-scheme must be "http" or unset for an http target: the local listener speaks plain HTTP`)
+	case c.flagHttpHost != "":
+		return errors.New("-host can not be used with an http target, whose configuration names the application")
+	case !listenAddr.IsLoopback():
+		return errors.New("-listen-addr must be a loopback address for an http target")
+	}
+	c.flagHttpScheme = "http"
+	return nil
 }

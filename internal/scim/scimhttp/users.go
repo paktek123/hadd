@@ -85,7 +85,7 @@ func (q *request) auditUser(userId string, changed ...string) {
 // failUser answers for an error of a user request.
 func (q *request) failUser(err error) {
 	if stderrors.Is(err, scimstore.ErrNotUnique) || errors.Match(errors.T(errors.NotUnique), err) {
-		scimresponse.WriteError(q.w, http.StatusConflict, "uniqueness", "userName, displayName or externalId is already in use")
+		scimresponse.WriteError(q.w, http.StatusConflict, "uniqueness", "userName or externalId is already in use")
 		return
 	}
 	q.fail(err)
@@ -99,7 +99,7 @@ func (q *request) userResource(ctx context.Context, link scimstore.UserLink) (sc
 	if user == nil {
 		return scimresource.User{}, scimstore.ErrNotFound
 	}
-	email, err := q.accountEmail(ctx, link.AccountId)
+	email, fullName, err := q.account(ctx, link.AccountId)
 	if err != nil {
 		return scimresource.User{}, err
 	}
@@ -114,26 +114,46 @@ func (q *request) userResource(ctx context.Context, link scimstore.UserLink) (sc
 		Updated: user.GetUpdateTime().GetTimestamp().AsTime(),
 	}, scimuser.User{
 		UserName:    link.UserName,
-		DisplayName: user.Name,
+		DisplayName: fullName,
 		ExternalId:  link.ExternalId,
 		Email:       email,
 		Active:      !deactivated,
 	})
 }
 
-func (q *request) accountEmail(ctx context.Context, accountId string) (string, error) {
+// account returns the email address and full name of an account. The full name
+// is the displayName of the SCIM user.
+func (q *request) account(ctx context.Context, accountId string) (email, fullName string, err error) {
 	if strings.HasPrefix(accountId, globals.LdapAccountPrefix+"_") {
 		a, err := q.accounts.LDAP.LookupAccount(ctx, accountId)
 		if err != nil || a == nil {
-			return "", err
+			return "", "", err
 		}
-		return a.GetEmail(), nil
+		return a.GetEmail(), a.GetFullName(), nil
 	}
 	a, err := q.accounts.OIDC.LookupAccount(ctx, accountId)
 	if err != nil || a == nil {
-		return "", err
+		return "", "", err
 	}
-	return a.GetEmail(), nil
+	return a.GetEmail(), a.GetFullName(), nil
+}
+
+// setFullName stores the displayName of a user on its account.
+func (q *request) setFullName(ctx context.Context, accountId, name string) error {
+	var rows int
+	var err error
+	if strings.HasPrefix(accountId, globals.LdapAccountPrefix+"_") {
+		rows, err = q.accounts.LDAP.SetAccountFullName(ctx, accountId, name)
+	} else {
+		var scopeId string
+		if scopeId, _, err = q.store.SourceAuthMethod(ctx, q.source); err == nil {
+			rows, err = q.accounts.OIDC.SetAccountFullName(ctx, scopeId, accountId, name)
+		}
+	}
+	if err == nil && rows != 1 {
+		return errStale
+	}
+	return err
 }
 
 func (q *request) writeUser(status int, userId string) {
@@ -254,11 +274,13 @@ func (q *request) createUser() {
 		q.fail(err)
 		return
 	}
-	name := in.DisplayName
-	if name == "" {
-		name = in.UserName
+	// The display name is kept on the account. User names are unique in a
+	// scope and display names are not, so the hadd user takes the userName.
+	fullName := in.DisplayName
+	if strings.TrimSpace(fullName) == "" {
+		fullName = in.UserName
 	}
-	accountId, removeAccount, err := q.createAccount(ctx, scopeId, authMethodId, in, name)
+	accountId, removeAccount, err := q.createAccount(ctx, scopeId, authMethodId, in, fullName)
 	if err != nil {
 		q.failUser(err)
 		return
@@ -277,7 +299,7 @@ func (q *request) createUser() {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("could not remove a partly created account", "account_id", accountId))
 		}
 	}
-	user, err := iam.NewUser(ctx, scopeId, iam.WithName(name))
+	user, err := iam.NewUser(ctx, scopeId, iam.WithName(in.UserName))
 	if err == nil {
 		user, err = q.iam.CreateUser(ctx, user)
 	}
@@ -349,24 +371,19 @@ func (q *request) apply(link scimstore.UserLink, c scimpatch.UserChanges) {
 		scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "userName cannot be changed")
 		return
 	}
-	user, _, err := q.iam.LookupUser(ctx, id)
-	if err != nil || user == nil {
-		q.fail(stderrors.Join(err, scimstore.ErrNotFound))
+	_, fullName, err := q.account(ctx, link.AccountId)
+	if err != nil {
+		q.fail(err)
 		return
 	}
-	rename := c.DisplayName != nil && *c.DisplayName != "" && *c.DisplayName != user.Name
+	rename := c.DisplayName != nil && strings.TrimSpace(*c.DisplayName) != "" && *c.DisplayName != fullName
 	relink := c.ExternalId != nil && *c.ExternalId != "" && *c.ExternalId != link.ExternalId
 	switch {
 	case rename && relink:
 		scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "change displayName and externalId in separate requests")
 		return
 	case rename:
-		user.Name = *c.DisplayName
-		_, _, rows, err := q.iam.UpdateUser(ctx, user, user.Version, []string{"name"})
-		if err == nil && rows != 1 {
-			err = errStale
-		}
-		if err != nil {
+		if err := q.setFullName(ctx, link.AccountId, *c.DisplayName); err != nil {
 			q.failUser(err)
 			return
 		}

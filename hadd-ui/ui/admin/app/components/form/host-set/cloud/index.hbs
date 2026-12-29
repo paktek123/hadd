@@ -91,7 +91,76 @@
     </:field>
   </Form::Field::ListWrapper>
 
-  {{#if (eq @model.compositeType 'oci')}}
+  {{#if (eq @model.compositeType 'kubernetes')}}
+    <Hds::Form::TextInput::Field
+      name='label_selector'
+      @value={{@model.label_selector}}
+      @isInvalid={{@model.errors.label_selector}}
+      @isRequired={{true}}
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'label_selector')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.host-set.form.label_selector.label'}}</F.Label>
+      <F.HelperText>{{t
+          'resources.host-set.form.label_selector.help'
+        }}</F.HelperText>
+      {{#if @model.errors.label_selector}}
+        <F.Error as |E|>
+          {{#each @model.errors.label_selector as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::Select::Field
+      name='resource'
+      @isInvalid={{@model.errors.resource}}
+      disabled={{form.disabled}}
+      {{on 'change' (set-from-event @model 'resource')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.host-set.form.resource.label'}}</F.Label>
+      <F.Options>
+        <option value='services' selected={{not (eq @model.resource 'pods')}}>
+          {{t 'resources.host-set.form.resource.services'}}
+        </option>
+        <option value='pods' selected={{eq @model.resource 'pods'}}>
+          {{t 'resources.host-set.form.resource.pods'}}
+        </option>
+      </F.Options>
+      {{#if @model.errors.resource}}
+        <F.Error as |E|>
+          {{#each @model.errors.resource as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::Select::Field>
+
+    <Hds::Form::TextInput::Field
+      name='namespace'
+      @value={{@model.namespace}}
+      @isInvalid={{@model.errors.namespace}}
+      @isOptional={{true}}
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'namespace')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.host-set.form.namespace.label'}}</F.Label>
+      <F.HelperText>{{t
+          'resources.host-set.form.namespace.help'
+        }}</F.HelperText>
+      {{#if @model.errors.namespace}}
+        <F.Error as |E|>
+          {{#each @model.errors.namespace as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+  {{else if (eq @model.compositeType 'oci')}}
     <Form::Field::ListWrapper
       @layout='horizontal'
       @isOptional={{true}}
