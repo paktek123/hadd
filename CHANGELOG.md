@@ -267,6 +267,7 @@ fork, which is independent of HashiCorp.
 * A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
 * fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
+* feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
 
 ## 0.22.5 (2026/12/26)
 
