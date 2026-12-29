@@ -24,6 +24,8 @@ import (
 	_ "github.com/paktek123/hadd/internal/auth/mfa/mfastore" // registers its KMS rewrap function
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlflow"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
 	"github.com/paktek123/hadd/internal/authtoken"
 	"github.com/paktek123/hadd/internal/billing"
 	"github.com/paktek123/hadd/internal/census"
@@ -137,6 +139,8 @@ type Controller struct {
 
 	// Repo factory methods
 	AuthTokenRepoFn           common.AuthTokenRepoFactory
+	samlLogin                 *samlhttp.Handler
+	samlState                 *samlflow.Store
 	VaultCredentialRepoFn     common.VaultCredentialRepoFactory
 	StaticCredentialRepoFn    common.StaticCredentialRepoFactory
 	CredentialStoreRepoFn     common.CredentialStoreRepoFactory
@@ -478,6 +482,10 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
 	}
+	c.samlLogin, c.samlState, err = c.newSamlLogin(ctx, dbase)
+	if err != nil {
+		return nil, fmt.Errorf("error creating saml login: %w", err)
+	}
 	c.TargetRepoFn = func(o ...target.Option) (*target.Repository, error) {
 		o = append(o, target.WithRandomReader(c.conf.SecureRandomReader))
 		return target.NewRepository(ctx, dbase, dbase, c.kms, o...)
@@ -669,6 +677,9 @@ func (c *Controller) registerJobs() error {
 		return err
 	}
 	if err := census.RegisterJob(c.baseContext, c.scheduler, c.conf.RawConfig.Reporting.License.Enabled, rw, rw, c.conf.SecureRandomReader); err != nil {
+		return err
+	}
+	if err := samlflow.RegisterJob(c.baseContext, c.scheduler, c.samlState); err != nil {
 		return err
 	}
 	if err := purge.RegisterJobs(c.baseContext, c.scheduler, rw, rw); err != nil {
