@@ -8,6 +8,7 @@ import {
   click,
   currentURL,
   fillIn,
+  select,
   getContext,
   visit,
   blur,
@@ -157,6 +158,36 @@ module('Acceptance | targets | create', function (hooks) {
     assert.strictEqual(
       this.server.schema.targets.where({ type: TYPE_TARGET_KUBERNETES }).models
         .length,
+      1,
+    );
+  });
+
+  test('can create a type `http` target', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.newTarget));
+    await click(selectors.FIELD_TYPE_VALUE('http'));
+    await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+
+    assert.dom('[name="ca_certificate"]').exists();
+
+    await select('[name="scheme"]', 'http');
+
+    assert.dom('[name="ca_certificate"]').doesNotExist();
+    assert.dom('[name="tls_server_name"]').doesNotExist();
+
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.strictEqual(
+      this.server.schema.targets.where({ type: 'http' }).models.length,
       1,
     );
   });
