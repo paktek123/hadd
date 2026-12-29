@@ -162,8 +162,8 @@ func extraVaultFlagHandlingFuncImpl(c *VaultCommand, f *base.FlagSets, opts *[]c
 	case "null":
 		*opts = append(*opts, credentialstores.DefaultVaultCredentialStoreClientCertificateKey())
 	default:
-		cer, _ := parseutil.ParsePath(c.flagClientCert)
-		*opts = append(*opts, credentialstores.WithVaultCredentialStoreClientCertificateKey(cer))
+		key, _ := parseutil.ParsePath(c.flagClientCertKey)
+		*opts = append(*opts, credentialstores.WithVaultCredentialStoreClientCertificateKey(key))
 	}
 	switch c.flagWorkerFilter {
 	case "":
