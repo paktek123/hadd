@@ -52,3 +52,27 @@ message SshInjectedCredential {
   // private_key. It is only used together with private_key.
   bytes certificate = 50; // @gotags: `class:"secret"`
 }
+
+// SshRunbookSessionInput is the ssh worker handler argument of a session that
+// carries one approved runbook run (docs/rfc/runbooks.md). It is a message of
+// its own, so that a worker which does not know it refuses the session instead
+// of serving it without the restriction.
+message SshRunbookSessionInput {
+  // session is the input of the ssh session.
+  SshSessionInput session = 10;
+  // invocation is an SshRunbookInvocation encrypted to the assigned worker.
+  bytes invocation = 20; // @gotags: `class:"secret"`
+}
+
+// SshRunbookInvocation is the plaintext of SshRunbookSessionInput.invocation.
+// It is only decrypted inside the worker and must never be logged.
+message SshRunbookInvocation {
+  // session_id must equal the session_id of the session input.
+  string session_id = 10;
+  // approval_id is the approval that released the run.
+  string approval_id = 20;
+  // script is the pinned script, sent to the target as one exec request.
+  bytes script = 30; // @gotags: `class:"secret"`
+  // env holds the parameters as RB_<NAME>=<value>.
+  repeated string env = 40; // @gotags: `class:"secret"`
+}

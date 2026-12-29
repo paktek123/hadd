@@ -62,6 +62,7 @@ func (w *Worker) handler(props HandlerProperties, sm session.Manager) (http.Hand
 	}
 	h = proxyHandlers.ProxyHandlerCounter(h)
 	mux.Handle("/v1/proxy", metric.InstrumentWebsocketWrapper(h))
+	w.observers.Unmoderated = func(sessionId string) { w.endUnmoderated(sm, sessionId) }
 	mux.Handle(observe.Path, metric.InstrumentWebsocketWrapper(
 		observe.Handler(&w.observers, w.confirmer, recordObservation, observerTokenWait, observerRecheck)))
 
@@ -182,6 +183,13 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			return
 		}
 
+		if sess.GetModerated() && w.noModerator(ctx, sessionId) {
+			if err = conn.Close(websocket.StatusPolicyViolation, "no moderator is attached"); err != nil {
+				event.WriteError(ctx, op, err, event.WithInfoMsg("error closing client connection"))
+			}
+			return
+		}
+
 		if sess.GetTofuToken() != "" {
 			if subtle.ConstantTimeCompare([]byte(sess.GetTofuToken()), []byte(handshake.GetTofuToken())) != 1 {
 				event.WriteError(ctx, op, stderrors.New("WARNING: mismatched tofu token"), event.WithInfo("session_id", sessionId))
@@ -257,6 +265,15 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 				event.WriteSysEvent(ctx, op, "connection closed", "session_id", sessionId, "connection_id", acResp.GetConnectionId())
 			}
 		}()
+
+		// Asked again now that the connection can be canceled, in case the
+		// last moderator left while it was being authorized.
+		if sess.GetModerated() && w.noModerator(ctx, sessionId) {
+			if err = conn.Close(websocket.StatusPolicyViolation, "no moderator is attached"); err != nil {
+				event.WriteError(ctx, op, err, event.WithInfoMsg("error closing client connection"))
+			}
+			return
+		}
 
 		handshakeResult := &proxy.HandshakeResult{
 			Expiration:      timestamppb.New(sess.GetExpiration()),

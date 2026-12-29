@@ -56,7 +56,7 @@ func Handler(r *Registry, confirmer func() Confirmer, record Recorder, tokenWait
 			return
 		}
 		sessionId := req.TLS.ServerName
-		if _, served := r.Lookup(sessionId); !served {
+		if !r.Observable(sessionId) {
 			wr.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -93,8 +93,8 @@ func Handler(r *Registry, confirmer func() Confirmer, record Recorder, tokenWait
 		}
 
 		// The token must be for the session this connection was made to.
-		bound := func(ctx context.Context, p string) (Authorization, error) {
-			auth, err := confirm(ctx, p)
+		bound := func(ctx context.Context, p string, attached bool) (Authorization, error) {
+			auth, err := confirm(ctx, p, attached)
 			if err == nil && auth.SessionId != sessionId {
 				return Authorization{}, fmt.Errorf("%w: another session", observation.ErrRefused)
 			}
@@ -103,6 +103,13 @@ func Handler(r *Registry, confirmer func() Confirmer, record Recorder, tokenWait
 		// CloseRead ends ctx when the observer leaves, and closes the
 		// connection if they send anything more.
 		ctx := conn.CloseRead(req.Context())
+		// A moderator may be first: there is then no connection whose output
+		// to subscribe to, so one is made for them to wait on. The controller
+		// still decides whether the token is good for this session.
+		if r.Awaits != nil && r.Awaits(sessionId) {
+			_, release := r.Join(sessionId)
+			defer release()
+		}
 		reason, attached := Serve(ctx, r, bound, recordAttach, string(presented), recheck, func(ctx context.Context, p []byte) error {
 			return conn.Write(ctx, websocket.MessageBinary, p)
 		})
