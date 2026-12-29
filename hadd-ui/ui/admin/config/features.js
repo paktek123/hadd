@@ -37,6 +37,7 @@ featureEditions.oss = {
   'target-network-address': true,
   'ldap-auth-methods': true,
   'ssh-target': true,
+  'rdp-target': true,
 };
 featureEditions.enterprise = {
   ...featureEditions.oss,

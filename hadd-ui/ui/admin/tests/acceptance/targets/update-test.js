@@ -372,15 +372,12 @@ module('Acceptance | targets | update', function (hooks) {
 
     await click(commonSelectors.HREF(urls.rdpTarget));
 
+    assert.dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL).doesNotExist();
     assert
-      .dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL)
-      .exists('Injected application credential alert is displayed');
-    assert
-      .dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL_ADD_BTN)
-      .hasAttribute(
-        'href',
-        `${urls.rdpTarget}/add-injected-application-credential-sources`,
-      );
+      .dom(
+        `[href="${urls.rdpTarget}/injected-application-credential-sources"]`,
+      )
+      .doesNotExist();
 
     await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
     await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
