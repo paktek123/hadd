@@ -56,6 +56,11 @@ fork, which is independent of HashiCorp.
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
   Part of #72.
+* Runbooks: a definition can name a `runbook_repository` from the controller
+  configuration (`-repository`, or the field in the web UI). The controller then
+  fetches the pinned script, checks it and records its SHA-256. Running runbooks
+  is still not supported.
+* Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * ui: `rdp` targets can be created in the web UI. Injected application
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).

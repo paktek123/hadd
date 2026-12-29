@@ -93,6 +93,7 @@ func toRow(d runbook.StoredDefinition) (*dbRow, error) {
 	row.SourceCommitSha = d.SourceCommitSHA
 	row.ScriptPath = d.ScriptPath
 	row.ScriptSha256 = d.ScriptSHA256
+	row.SourceRepository = d.Repository
 	row.Parameters = string(pj)
 	row.TargetSelector = string(sj)
 	return row, nil
@@ -108,6 +109,7 @@ func fromRow(row *dbRow) (runbook.StoredDefinition, error) {
 		SourceCommitSHA: row.SourceCommitSha,
 		ScriptPath:      row.ScriptPath,
 		ScriptSHA256:    row.ScriptSha256,
+		Repository:      row.SourceRepository,
 		Version:         row.Version,
 	}
 	if err := json.Unmarshal([]byte(row.Parameters), &d.Parameters); err != nil {
@@ -250,6 +252,11 @@ func (r *Repository) Update(ctx context.Context, d runbook.StoredDefinition) (ru
 		nulls = append(nulls, "Description")
 	} else {
 		mask = append(mask, "Description")
+	}
+	if d.Repository == "" {
+		nulls = append(nulls, "SourceRepository")
+	} else {
+		mask = append(mask, "SourceRepository")
 	}
 	wrapper, err := r.kms.GetWrapper(ctx, d.ScopeId, kms.KeyPurposeOplog)
 	if err != nil {

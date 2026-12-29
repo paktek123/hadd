@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/runbooks"
 	"github.com/paktek123/hadd/internal/db"
@@ -19,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/runbook"
 	runbookdb "github.com/paktek123/hadd/internal/runbook/db"
+	"github.com/paktek123/hadd/internal/runbook/source/gitfetch"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -44,6 +46,9 @@ func (e runbookAuditEmitter) Emit(ctx context.Context, ev runbooks.WriteEvent) e
 	// Pin-only writes: which commit and which parameters, never values.
 	if ev.CommitSHA != "" {
 		operation += " commit_sha=" + ev.CommitSHA
+	}
+	if ev.Repository != "" {
+		operation += " repository=" + ev.Repository
 	}
 	if len(ev.ParamNames) > 0 {
 		operation += " param_names=[" + strings.Join(ev.ParamNames, " ") + "]"
@@ -135,11 +140,11 @@ func toAPIStatusErr(err error) error {
 // newRunbookServer builds the runbook server (get, list, delete and pin-only
 // create/update). It returns nil when any dependency is missing (fail closed:
 // the API is not registered).
-func newRunbookServer(repo runbook.Repository, emit runbooks.Emitter, callers runbooks.CallerResolver) pbs.RunbookServiceServer {
+func newRunbookServer(repo runbook.Repository, emit runbooks.Emitter, callers runbooks.CallerResolver, opt ...runbooks.Option) pbs.RunbookServiceServer {
 	if repo == nil || emit == nil || callers == nil {
 		return nil
 	}
-	svc, err := runbooks.NewService(repo, emit)
+	svc, err := runbooks.NewService(repo, emit, opt...)
 	if err != nil {
 		return nil
 	}
@@ -152,16 +157,40 @@ func newRunbookServer(repo runbook.Repository, emit runbooks.Emitter, callers ru
 
 // buildRunbookServer builds the DB-backed server. A failure is reported as a
 // system event with a fixed reason and leaves the API unregistered.
-func buildRunbookServer(ctx context.Context, rw *db.Db, k *kms.Kms) pbs.RunbookServiceServer {
+func buildRunbookServer(ctx context.Context, rw *db.Db, k *kms.Kms, repositories []config.RunbookRepository) pbs.RunbookServiceServer {
 	const op = "controller.buildRunbookServer"
 	repo, err := runbookdb.NewRepository(ctx, rw, rw, k)
 	if err != nil {
 		event.WriteSysEvent(ctx, op, "runbook API not registered", "reason", "repository could not be built")
 		return nil
 	}
-	srv := newRunbookServer(repo, runbookAuditEmitter{write: writeFeatureAudit}, runbooks.NewVerifiedCallerResolver())
+	var opts []runbooks.Option
+	if len(repositories) > 0 {
+		v, err := runbookVerifier(repositories)
+		if err != nil {
+			event.WriteSysEvent(ctx, op, "runbook API not registered", "reason", "repositories could not be built")
+			return nil
+		}
+		opts = append(opts, runbooks.WithScriptVerifier(v))
+	}
+	srv := newRunbookServer(repo, runbookAuditEmitter{write: writeFeatureAudit}, runbooks.NewVerifiedCallerResolver(), opts...)
 	if srv == nil {
 		event.WriteSysEvent(ctx, op, "runbook API not registered", "reason", "service could not be built")
 	}
 	return srv
+}
+
+// runbookVerifier builds the verifier over the configured repositories.
+func runbookVerifier(repositories []config.RunbookRepository) (runbooks.ScriptVerifier, error) {
+	repos := make(map[string]gitfetch.Repository, len(repositories))
+	scopes := make(map[string][]string, len(repositories))
+	for _, r := range repositories {
+		repos[r.Name] = gitfetch.Repository{URL: r.URL, Username: r.Username, PasswordRef: r.PasswordRef, AllowCIDRs: r.AllowCIDRs}
+		scopes[r.Name] = r.Scopes
+	}
+	f, err := gitfetch.New(repos)
+	if err != nil {
+		return nil, err
+	}
+	return runbooks.NewVerifier(f, scopes)
 }

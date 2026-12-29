@@ -1268,6 +1268,9 @@ runbook:
     script_path:
       label: Script path
       help: The path of the script in the repository. It is run with sh.
+    repository:
+      label: Repository
+      help: The name of a repository set up in the controller configuration. The script is then fetched and checked when you save.
     verification:
       label: Script hash
     selector:

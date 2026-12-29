@@ -67,7 +67,7 @@ func extraFlagsFuncImpl(c *Command, set *base.FlagSets, _ *base.FlagSet) {
 			f.StringVar(&base.StringVar{
 				Name:   workerFilterFlagName,
 				Target: &c.flagWorkerFilter,
-				Usage:  `A boolean expression to filter which workers can handle communication to this storage bucket.`,
+				Usage:  `A boolean expression to filter which workers can handle communication to this storage bucket. The controller does not use it for its own calls to the store.`,
 			})
 		}
 	}
