@@ -207,8 +207,13 @@ Owner decision on #1222, which changes decision 7: a matched command is
 refused, not held, and the user retries once the request is approved. So an
 approval is bound to the rule, target, requester and the SHA-256 of the command,
 and not to a session. It is single use and lapses within an hour. The store for
-these reviews (`internal/guardrails/reviewdb`) exists; nothing uses it yet, and
-`require_review` is still refused.
+these reviews (`internal/guardrails/reviewdb`) exists. The controller can answer
+a worker that asks about a matched command (`MSG_TYPE_CHECK_GUARDRAIL_REVIEW`):
+the request is encrypted and names the session, the rule and the SHA-256 of the
+command; the controller takes the worker from the key and the user and target
+from the session, then uses up an approval or records a pending review. No
+worker asks yet, nothing but a test approves a review, and `require_review` is
+still refused.
 
 ## Appendix A: required safeguards
 
