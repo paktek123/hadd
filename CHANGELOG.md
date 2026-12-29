@@ -160,6 +160,12 @@ fork, which is independent of HashiCorp.
   commands without a terminal, file transfers, forwarding and session types that
   can not be observed are refused. No API sets the requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
 
 ## 0.23.0 (2026/12/29)
 

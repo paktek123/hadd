@@ -357,6 +357,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "revoke-scim-token",
 			}
 		}),
+		"auth-methods update-scim-source": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.ScimCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update-scim-source",
+			}
+		}),
 
 		"auth-tokens": func() (cli.Command, error) {
 			return &authtokenscmd.Command{
