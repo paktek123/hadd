@@ -262,11 +262,11 @@ handle('getLogPath', () => {
     case 'win32':
       return `${
         process.env.USERPROFILE ?? '%USERPROFILE%'
-      }\\AppData\\Roaming\\Boundary\\logs\\desktop-client.log`;
+      }\\AppData\\Roaming\\hadd\\logs\\desktop-client.log`;
     case 'darwin':
-      return '~/Library/Logs/Boundary/desktop-client.log';
+      return '~/Library/Logs/hadd/desktop-client.log';
     case 'linux':
-      return '~/.config/Boundary/logs/desktop-client.log';
+      return '~/.config/hadd/logs/desktop-client.log';
   }
 });
 

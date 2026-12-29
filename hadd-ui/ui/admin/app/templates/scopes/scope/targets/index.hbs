@@ -41,7 +41,9 @@
           @type='search'
           placeholder={{t 'actions.search'}}
           aria-label={{t 'actions.search'}}
+          aria-keyshortcuts='Meta+K Control+K'
           {{on 'input' this.handleSearchInput}}
+          {{focus-on-shortcut}}
         />
         {{#if (can 'list model' this.scope collection='sessions')}}
           <S.Generic>
@@ -54,90 +56,161 @@
             />
           </S.Generic>
         {{/if}}
-        {{#if this.showTargetTypeOptions}}
-          <S.Generic>
-            <Dropdown
-              name='type'
-              @toggleText={{t 'form.type.label'}}
-              @itemOptions={{this.targetTypeOptions}}
-              @checkedItems={{this.types}}
-              @applyFilter={{fn this.applyFilter 'types'}}
-            />
-          </S.Generic>
-        {{/if}}
       </Hds::SegmentedGroup>
+
+      <div class='hadd-target-toolbar'>
+        <div class='hadd-chips' role='group' aria-label={{t 'form.type.label'}}>
+          <button
+            type='button'
+            class='hadd-chip'
+            aria-pressed={{if
+              (or this.types.length this.pinned)
+              'false'
+              'true'
+            }}
+            data-test-target-type-chip='all'
+            {{on 'click' this.showAll}}
+          >
+            {{t 'resources.target.list.all-types'}}
+          </button>
+          <button
+            type='button'
+            class='hadd-chip'
+            aria-pressed={{if this.pinned 'true' 'false'}}
+            data-test-target-pinned-chip
+            {{on 'click' this.togglePinnedFilter}}
+          >
+            {{t 'resources.target.list.pinned'}}
+          </button>
+          {{#each this.targetTypeChips as |chip|}}
+            <button
+              type='button'
+              class='hadd-chip'
+              aria-pressed={{if chip.isSelected 'true' 'false'}}
+              data-test-target-type-chip={{chip.id}}
+              {{on 'click' (fn this.toggleType chip.id)}}
+            >
+              {{chip.name}}
+            </button>
+          {{/each}}
+        </div>
+        <div class='hadd-target-sort'>
+          <Hds::Form::Select::Base
+            aria-label={{t 'resources.target.list.sort-by'}}
+            data-test-target-sort
+            {{on 'change' this.changeSortAttribute}}
+            as |S|
+          >
+            <S.Options>
+              {{#each this.sortOptions as |sort|}}
+                <option value={{sort.value}} selected={{sort.isSelected}}>
+                  {{sort.name}}
+                </option>
+              {{/each}}
+            </S.Options>
+          </Hds::Form::Select::Base>
+          {{#if this.sortAttribute}}
+            <Hds::Button
+              @color='secondary'
+              @isIconOnly={{true}}
+              @icon={{if this.isSortDescending 'arrow-down' 'arrow-up'}}
+              @text={{t
+                (if
+                  this.isSortDescending
+                  'resources.target.list.descending'
+                  'resources.target.list.ascending'
+                )
+              }}
+              data-test-target-sort-direction
+              {{on 'click' this.toggleSortDirection}}
+            />
+          {{/if}}
+        </div>
+      </div>
 
       <FilterTags @filters={{this.filters}} />
 
       {{#if @model.targets}}
-        <Hds::Table
-          @valign='middle'
-          @onSort={{this.onSort}}
-          @sortBy={{this.sortAttribute}}
-          @sortOrder={{this.sortDirection}}
-        >
-          <:head as |H|>
-            <H.Tr>
-              <H.ThSort
-                @onClickSort={{fn H.setSortBy 'name'}}
-                @sortOrder={{if (eq 'name' H.sortBy) H.sortOrder}}
-              >{{t 'form.name.label'}}</H.ThSort>
-              <H.ThSort
-                @onClickSort={{fn H.setSortBy 'type'}}
-                @sortOrder={{if (eq 'type' H.sortBy) H.sortOrder}}
-              >{{t 'form.type.label'}}</H.ThSort>
-              <H.Th>{{t 'resources.target.titles.active-sessions'}}</H.Th>
-              <H.ThSort
-                @onClickSort={{fn H.setSortBy 'id'}}
-                @sortOrder={{if (eq 'id' H.sortBy) H.sortOrder}}
-              >{{t 'form.id.label'}}</H.ThSort>
-            </H.Tr>
-          </:head>
-          <:body as |B|>
-            {{#each this.targetsData as |data|}}
-              <B.Tr data-test-targets-table-row={{data.id}}>
-                <B.Td>
-                  {{#if (can 'read model' data)}}
-                    <LinkTo
-                      @route='scopes.scope.targets.target'
-                      @model={{data.id}}
-                    >
-                      {{data.displayName}}
-                    </LinkTo>
-                  {{else}}
-                    {{data.displayName}}
-                  {{/if}}
-                  <Hds::Text::Body @tag='p' class='p'>
-                    {{data.description}}
-                  </Hds::Text::Body>
-                </B.Td>
-                <B.Td>
+        <ul class='hadd-target-cards'>
+          {{#each this.targetsData as |data|}}
+            <li
+              class='hadd-target-card'
+              data-test-targets-table-row={{data.id}}
+            >
+              <div class='hadd-target-card-header'>
+                <div>
                   {{#if data.type}}
                     <Hds::Badge
                       @text={{t (concat 'resources.target.types.' data.type)}}
                     />
                   {{/if}}
-                </B.Td>
-                <B.Td>
-                  {{#if data.isActive}}
-                    <Hds::Link::Standalone
-                      @text={{t 'actions.yes'}}
-                      @route='scopes.scope.sessions.index'
-                      @query={{hash targets=(array data.id)}}
-                      @icon='info'
-                    />
+                </div>
+                <Hds::Button
+                  @color='tertiary'
+                  @size='small'
+                  @isIconOnly={{true}}
+                  @icon={{if
+                    (get this.pinnedLookup data.id)
+                    'star-fill'
+                    'star'
+                  }}
+                  @text={{t 'resources.target.list.pin' name=data.displayName}}
+                  aria-pressed={{if
+                    (get this.pinnedLookup data.id)
+                    'true'
+                    'false'
+                  }}
+                  data-test-target-pin={{data.id}}
+                  {{on 'click' (fn this.togglePin data.id)}}
+                />
+              </div>
+              {{#let (get @model.aliasesByTarget data.id) as |aliases|}}
+                <h2>
+                  {{#if (can 'read model' data)}}
+                    <LinkTo
+                      @route='scopes.scope.targets.target'
+                      @model={{data.id}}
+                    >
+                      {{#if aliases}}
+                        <span data-test-target-aliases={{data.id}}>
+                          {{truncate-list 'actions.more' aliases}}
+                        </span>
+                      {{else}}
+                        {{data.displayName}}
+                      {{/if}}
+                    </LinkTo>
+                  {{else if aliases}}
+                    <span data-test-target-aliases={{data.id}}>
+                      {{truncate-list 'actions.more' aliases}}
+                    </span>
+                  {{else}}
+                    {{data.displayName}}
                   {{/if}}
-                </B.Td>
-                <B.Td>
-                  <Hds::Copy::Snippet
-                    @textToCopy={{data.id}}
-                    @color='secondary'
+                </h2>
+                {{#if aliases}}
+                  <Hds::Text::Body @tag='p'>
+                    {{data.displayName}}
+                  </Hds::Text::Body>
+                {{/if}}
+              {{/let}}
+              {{#if data.description}}
+                <Hds::Text::Body @tag='p' @color='faint'>
+                  {{data.description}}
+                </Hds::Text::Body>
+              {{/if}}
+              {{#if data.isActive}}
+                <div data-test-target-active-sessions={{data.id}}>
+                  <Hds::Link::Standalone
+                    @text={{t 'resources.target.titles.active-sessions'}}
+                    @route='scopes.scope.sessions.index'
+                    @query={{hash targets=(array data.id)}}
+                    @icon='info'
                   />
-                </B.Td>
-              </B.Tr>
-            {{/each}}
-          </:body>
-        </Hds::Table>
+                </div>
+              {{/if}}
+            </li>
+          {{/each}}
+        </ul>
         <Rose::Pagination
           @totalItems={{@model.totalItems}}
           @currentPage={{this.page}}

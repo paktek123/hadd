@@ -26,8 +26,9 @@ import (
 // startup builds is handed to the Service. If the fan-out cannot be built the
 // API is not registered either (fail closed), so an operator never runs with
 // a notifier that silently sends nothing. Notification failures never change
-// request state.
-func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig, notifiers []sender.Destination) (pbs.AccessRequestServiceServer, *accessrequest.Sweeper) {
+// request state. With chat callbacks, their handlers are put in chat.handlers;
+// if any cannot be built the API is not registered.
+func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *config.AccessRequestsConfig, notifiers []sender.Destination, chat ...*chatCallbacks) (pbs.AccessRequestServiceServer, *accessrequest.Sweeper) {
 	const op = "controller.buildAccessRequestServer"
 	if ar == nil || !ar.Enabled {
 		return nil, nil
@@ -43,7 +44,15 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "repository could not be built")
 		return nil, nil
 	}
-	notifier, ok := buildAccessRequestNotifier(ctx, notifiers, sender.Deps{}, sender.DefaultSecretResolver)
+	var cc *chatCallbacks
+	if len(chat) > 0 && chat[0] != nil && len(chat[0].configs) > 0 {
+		cc = chat[0]
+	}
+	var deps sender.Deps
+	if cc != nil {
+		deps.Approvers = cc.approvers()
+	}
+	notifier, ok := buildAccessRequestNotifier(ctx, notifiers, deps, sender.DefaultSecretResolver)
 	if !ok {
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "notifier could not be built")
 		return nil, nil
@@ -80,6 +89,12 @@ func buildAccessRequestServer(ctx context.Context, rw *db.Db, k *kms.Kms, ar *co
 		event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "expiry sweeper could not be built")
 		return nil, nil
 	}
+	if cc != nil {
+		if err := cc.build(ctx, rw, repo, core, sender.DefaultSecretResolver); err != nil {
+			event.WriteSysEvent(ctx, op, "access request API not registered", "reason", "chat callback could not be built")
+			return nil, nil
+		}
+	}
 	return srv, sweeper
 }
 
@@ -98,6 +113,9 @@ func buildAccessRequestNotifier(ctx context.Context, dests []sender.Destination,
 	adapter, err := notify.NewAccessRequestNotifier(fanOut)
 	if err != nil {
 		return nil, false
+	}
+	if len(deps.Approvers) > 0 {
+		adapter.ShowApprovalDetails()
 	}
 	return adapter, true
 }

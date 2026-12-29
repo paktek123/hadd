@@ -7,4 +7,9 @@
   @model={{@model}}
   @submit={{fn this.authenticate @model}}
   @disabled={{(is-loading)}}
+  @challenge={{if
+    (eq this.secondFactor.authMethodId @model.id)
+    this.secondFactor.challenge
+  }}
+  @cancelSecondFactor={{this.cancelSecondFactor}}
 />

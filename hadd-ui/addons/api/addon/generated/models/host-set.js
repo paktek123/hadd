@@ -65,7 +65,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('number', {
     for: {
       type: 'plugin',
-      name: ['aws', 'azure', 'gcp'],
+      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds', 'kubernetes'],
     },
     description:
       "The number of seconds between the time boundary syncs the hosts in this set using this host set's plugin. If not provided a system determined default is used",
@@ -85,7 +85,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('string-array', {
     for: {
       type: 'plugin',
-      name: ['aws', 'azure', 'gcp'],
+      name: ['aws', 'azure', 'gcp', 'oci', 'alicloud', 'awsrds', 'kubernetes'],
     },
     emptyArrayIfMissing: true,
     trimWhitespace: true,
@@ -113,4 +113,92 @@ export default class GeneratedHostSetModel extends BaseModel {
     isNestedAttribute: true,
   })
   filter_string;
+
+  // OCI and Alibaba Cloud specific
+  @attr('string-array', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedAttribute: true,
+    emptyArrayIfMissing: true,
+    trimWhitespace: true,
+  })
+  freeform_tags;
+
+  @attr('string-array', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedAttribute: true,
+    emptyArrayIfMissing: true,
+    trimWhitespace: true,
+  })
+  defined_tags;
+
+  @attr('string-array', {
+    for: {
+      type: 'plugin',
+      name: ['alicloud', 'awsrds'],
+    },
+    isNestedAttribute: true,
+    emptyArrayIfMissing: true,
+    trimWhitespace: true,
+  })
+  tags;
+
+  // AWS RDS specific
+  @attr('string-array', {
+    for: {
+      type: 'plugin',
+      name: ['awsrds'],
+    },
+    isNestedAttribute: true,
+    emptyArrayIfMissing: true,
+    trimWhitespace: true,
+  })
+  resource_types;
+
+  @attr('string-array', {
+    for: {
+      type: 'plugin',
+      name: ['awsrds'],
+    },
+    isNestedAttribute: true,
+    emptyArrayIfMissing: true,
+    trimWhitespace: true,
+  })
+  engines;
+
+  // Kubernetes specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  label_selector;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  resource;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  namespace;
 }

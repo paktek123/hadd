@@ -181,6 +181,48 @@ module('Acceptance | authentication', function (hooks) {
     assert.notOk(currentSession().isAuthenticated);
   });
 
+  test('a second factor is asked for before the session starts', async function (assert) {
+    await visit(urls.authenticate.methods.global);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+
+    assert.notOk(currentSession().isAuthenticated);
+
+    await fillIn('[name="code"]', '000000');
+    await click('[type="submit"]');
+
+    assert.notOk(currentSession().isAuthenticated);
+
+    await fillIn('[name="code"]', '123456');
+    await click('[type="submit"]');
+
+    assert.ok(currentSession().isAuthenticated);
+  });
+
+  test('a recovery code finishes the second step', async function (assert) {
+    await visit(urls.authenticate.methods.global);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+    await click('[data-test-toggle-recovery-code]');
+    await fillIn('[name="code"]', 'recovery');
+    await click('[type="submit"]');
+
+    assert.ok(currentSession().isAuthenticated);
+  });
+
+  test('going back from the second step asks for the password again', async function (assert) {
+    await visit(urls.authenticate.methods.global);
+    await fillIn('[name="identification"]', 'mfa');
+    await fillIn('[name="password"]', 'password');
+    await click('[type="submit"]');
+    await click('[data-test-second-factor-back]');
+
+    assert.dom('[name="password"]').exists();
+    assert.dom('[name="code"]').doesNotExist();
+  });
+
   test('can reset clusterUrl before authentication', async function (assert) {
     assert.expect(1);
     await visit(urls.authenticate.methods.global);
@@ -288,7 +330,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await click(MODAL_CANCEL_BTN);
 
@@ -320,7 +362,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await click(MODAL_CONFIRM_BTN);
 
@@ -370,7 +412,7 @@ module('Acceptance | authentication', function (hooks) {
     await click(SIGNOUT_BTN);
 
     assert.dom(MODAL_CLOSE_SESSIONS).isVisible();
-    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of Boundary?');
+    assert.dom(MODAL_CLOSE_SESSIONS).includesText('Sign out of hadd?');
 
     await triggerEvent(window, 'onAppQuit');
 

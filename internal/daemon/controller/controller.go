@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,6 +25,8 @@ import (
 	_ "github.com/paktek123/hadd/internal/auth/mfa/mfastore" // registers its KMS rewrap function
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlflow"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
 	"github.com/paktek123/hadd/internal/authtoken"
 	"github.com/paktek123/hadd/internal/billing"
 	"github.com/paktek123/hadd/internal/census"
@@ -43,6 +46,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/host"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	pluginhost "github.com/paktek123/hadd/internal/host/plugin"
 	"github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -115,7 +119,12 @@ type Controller struct {
 	downstreamWorkers downstream.Graph
 	downstreamConns   downstreamReceiver
 
-	apiListeners    []*base.ServerListener
+	apiListeners []*base.ServerListener
+	// chatCallbackHandlers are the configured chat approval callbacks by path,
+	// built once so each keeps one replay memory.
+	chatCallbackHandlers map[string]http.Handler
+	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
+	scimHandler     http.Handler
 	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
@@ -136,6 +145,8 @@ type Controller struct {
 
 	// Repo factory methods
 	AuthTokenRepoFn           common.AuthTokenRepoFactory
+	samlLogin                 *samlhttp.Handler
+	samlState                 *samlflow.Store
 	VaultCredentialRepoFn     common.VaultCredentialRepoFactory
 	StaticCredentialRepoFn    common.StaticCredentialRepoFactory
 	CredentialStoreRepoFn     common.CredentialStoreRepoFactory
@@ -170,8 +181,8 @@ type Controller struct {
 
 	downstreamConnManager *cluster.DownstreamManager
 
-	// ruleSetHolder holds the masking and guardrail rule sets. It stays nil
-	// until the masking_rules and guardrail_rules stanzas are accepted (#411).
+	// ruleSetHolder holds the masking and guardrail rule sets. It is empty
+	// when the configuration has none.
 	ruleSetHolder *rulesource.Holder
 
 	// ControllerExtension defines a std way to extend the controller
@@ -309,7 +320,9 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			if _, err = conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...); err != nil {
 				return nil, err
 			}
-		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins:
+		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginOci && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
 			client, cleanup, err := external_plugins.CreateHostPlugin(
 				ctx,
@@ -324,6 +337,14 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 				return nil, fmt.Errorf("error creating %s host plugin: %w", pluginType, err)
 			}
 			conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
+			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
+		case enabledPlugin == base.EnabledPluginKubernetes && !c.conf.SkipPlugins:
+			// It runs in this process, so that it takes the operator's allowed
+			// ranges straight from the configuration.
+			pluginType := strings.ToLower(enabledPlugin.String())
+			client := loopback.NewWrappingPluginHostClient(kubecatalog.New(conf.RawConfig.Controller.KubernetesDiscoveryAllowedCIDRs))
 			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
 			}
@@ -464,8 +485,15 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	c.PasswordAuthRepoFn = func() (*password.Repository, error) {
 		return password.NewRepository(ctx, dbase, dbase, c.kms, password.WithRandomReader(c.conf.SecureRandomReader))
 	}
+	if c.scimHandler, err = newScimHandler(ctx, c, dbase); err != nil {
+		return nil, fmt.Errorf("error setting up SCIM: %w", err)
+	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
+	}
+	c.samlLogin, c.samlState, err = c.newSamlLogin(ctx, dbase)
+	if err != nil {
+		return nil, fmt.Errorf("error creating saml login: %w", err)
 	}
 	c.TargetRepoFn = func(o ...target.Option) (*target.Repository, error) {
 		o = append(o, target.WithRandomReader(c.conf.SecureRandomReader))
@@ -528,6 +556,13 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		if c.ControllerExtension, err = extControllerFactory(ctx, c, dbase, dbase, c.kms); err != nil {
 			return nil, fmt.Errorf("unable to extend controller: %w", err)
 		}
+	}
+
+	if c.ruleSetHolder, err = rulesource.NewHolder(rulesource.WireCompiler); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if err := c.loadRuleSets(ctx, conf.RawConfig.RuleSets); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return c, nil
@@ -658,6 +693,9 @@ func (c *Controller) registerJobs() error {
 		return err
 	}
 	if err := census.RegisterJob(c.baseContext, c.scheduler, c.conf.RawConfig.Reporting.License.Enabled, rw, rw, c.conf.SecureRandomReader); err != nil {
+		return err
+	}
+	if err := samlflow.RegisterJob(c.baseContext, c.scheduler, c.samlState); err != nil {
 		return err
 	}
 	if err := purge.RegisterJobs(c.baseContext, c.scheduler, rw, rw); err != nil {

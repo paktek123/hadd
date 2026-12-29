@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"reflect"
 	"strconv"
@@ -32,6 +33,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/ratelimit"
@@ -235,6 +237,14 @@ type Config struct {
 	// stanza is present). The controller builds the fan-out from them at startup.
 	Notifiers []sender.Destination `hcl:"-"`
 
+	// ChatCallbacks let approvers decide access requests from a chat service
+	// (nil when no chat_callback block is configured).
+	ChatCallbacks []ChatCallback `hcl:"-"`
+
+	// RuleSets are the masking_rules and guardrail_rules blocks (nil when
+	// neither is present).
+	RuleSets *RuleSetsConfig `hcl:"-"`
+
 	// Plugin-related options
 	Plugins Plugins `hcl:"plugins"`
 
@@ -258,6 +268,10 @@ type Controller struct {
 	Database          *Database `hcl:"database"`
 	PublicClusterAddr string    `hcl:"public_cluster_addr"`
 	Scheduler         Scheduler `hcl:"scheduler"`
+
+	// ScimPublicUrl is the https address at which identity providers reach the
+	// API listener. SCIM is served only when it is set.
+	ScimPublicUrl string `hcl:"scim_public_url"`
 
 	// AuthTokenTimeToLive is the total valid lifetime of a token denoted by time.Duration
 	AuthTokenTimeToLive         any           `hcl:"auth_token_time_to_live"`
@@ -315,6 +329,11 @@ type Controller struct {
 
 	// License is the license used by HCP builds
 	License string `hcl:"license"`
+
+	// KubernetesDiscoveryAllowedCIDRsRaw lists the private ranges that
+	// kubernetes host catalogs may reach. Empty refuses private API servers.
+	KubernetesDiscoveryAllowedCIDRsRaw []string       `hcl:"kubernetes_discovery_allowed_cidrs"`
+	KubernetesDiscoveryAllowedCIDRs    []netip.Prefix `hcl:"-"`
 
 	// MaxPageSize overrides the default and max page size.
 	// The default page size is what is used when the page size
@@ -688,12 +707,12 @@ func Load(ctx context.Context, paths []string, wrapperPath string) (*Config, err
 }
 
 // unsupportedRuleStanzas are top-level blocks that parse but are refused until
-// the code that enforces them exists (#411).
-var unsupportedRuleStanzas = []string{"masking_rules", "guardrail_rules"}
+// the code that enforces them exists (#1029).
+var unsupportedRuleStanzas = []string{"analyzer_rules"}
 
 // topLevelOnlyBlocks are blocks that are silently ignored anywhere but at the
 // top level of the configuration.
-var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier"}
+var topLevelOnlyBlocks = []string{"policy_engine", "access_requests", "notifier", "chat_callback", "masking_rules", "guardrail_rules"}
 
 // refuseNestedBlocks refuses a top-level-only block written inside the
 // controller, worker or events block.
@@ -711,7 +730,7 @@ func refuseNestedBlocks(list *ast.ObjectList) error {
 			}
 			for _, key := range unsupportedRuleStanzas {
 				if len(obj.List.Filter(key).Items) > 0 {
-					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
+					return fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #1029); remove the block", key)
 				}
 			}
 		}
@@ -730,13 +749,13 @@ func Parse(d string) (*Config, error) {
 		return nil, err
 	}
 
-	// Enforcement-first: the rule set stanzas are not enforced yet (#411). An
+	// Enforcement-first: some rule stanzas are not enforced yet (#1029). An
 	// unknown block is otherwise ignored, which would look configured while
 	// nothing masks or guards, so refuse them explicitly.
 	if list, ok := obj.Node.(*ast.ObjectList); ok {
 		for _, key := range unsupportedRuleStanzas {
 			if len(list.Filter(key).Items) > 0 {
-				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #411); remove the block", key)
+				return nil, fmt.Errorf("%s: not yet supported (no enforcement exists yet, see #1029); remove the block", key)
 			}
 		}
 		// These blocks are read only at the top level. Written inside another
@@ -850,6 +869,11 @@ func Parse(d string) (*Config, error) {
 		}
 		if result.Controller.GetDownstreamWorkersTimeoutDuration < 0 {
 			return nil, errors.New("get downstream workers timeout must be greater than 0")
+		}
+
+		result.Controller.KubernetesDiscoveryAllowedCIDRs, err = kubecatalog.ParseAllowedCIDRs(result.Controller.KubernetesDiscoveryAllowedCIDRsRaw)
+		if err != nil {
+			return nil, fmt.Errorf("Error parsing kubernetes_discovery_allowed_cidrs: %w", err)
 		}
 
 		if result.Controller.MaxPageSizeRaw != nil {
@@ -1246,6 +1270,14 @@ func Parse(d string) (*Config, error) {
 		return nil, fmt.Errorf(`too many "events" nodes (max 1, got %d)`, len(eventList.Items))
 	}
 
+	if result.RuleSets, err = parseRuleSets(list); err != nil {
+		return nil, err
+	}
+	// Only a controller delivers rule sets.
+	if result.RuleSets != nil && result.Controller == nil {
+		return nil, errors.New("masking_rules and guardrail_rules require a controller block")
+	}
+
 	if result.PolicyEngine, err = parsePolicyEngine(list); err != nil {
 		return nil, fmt.Errorf(`error parsing "policy_engine": %w`, err)
 	}
@@ -1267,6 +1299,12 @@ func Parse(d string) (*Config, error) {
 			return nil, errors.New(`notifier: requires an enabled access_requests stanza`)
 		}
 		result.Notifiers = dests
+	}
+
+	// A chat_callback names a notifier, so it inherits the access_requests
+	// requirement above.
+	if result.ChatCallbacks, err = parseChatCallbacks(list, result.Notifiers); err != nil {
+		return nil, fmt.Errorf(`error parsing "chat_callback": %w`, err)
 	}
 
 	if result.Plugins.ExecutionDir != "" {

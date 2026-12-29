@@ -20,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/ldap"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/errors"
@@ -30,6 +31,7 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
+	"github.com/paktek123/hadd/internal/scim/scimtoken"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
@@ -594,6 +596,10 @@ func (v verifier) performAuthCheck(ctx context.Context, resourceType []resource.
 				return aclResults, userData, scopeInfo, retAcl, grantTuples, retErr
 			}
 			acct, err = repo.LookupAccount(ctx, *userData.Account.Id)
+		case samlstore.Subtype:
+			var subject, email string
+			subject, email, _, err = iamRepo.LookupSamlAccountClaims(ctx, *userData.Account.Id)
+			acct = samlAccount{subject: subject, email: email}
 		default:
 			retErr = errors.Wrap(ctx, err, op, errors.WithMsg("unrecognized account id type"))
 			return aclResults, userData, scopeInfo, retAcl, grantTuples, retErr
@@ -820,6 +826,12 @@ func GetTokenFromRequest(ctx context.Context, kmsCache *kms.Kms, req *http.Reque
 		// We didn't find auth info or a client screwed up and put in a blank
 		// header instead of nothing at all, so return blank which will indicate
 		// the anonymous user
+		return "", "", uint32(AuthTokenTypeUnknown)
+	}
+
+	// A SCIM token is not an auth token. It can contain underscores, so reading
+	// it as one would put part of the secret into events as a token id.
+	if strings.HasPrefix(fullToken, scimtoken.Prefix) {
 		return "", "", uint32(AuthTokenTypeUnknown)
 	}
 

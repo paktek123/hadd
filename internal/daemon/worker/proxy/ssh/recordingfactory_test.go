@@ -78,15 +78,17 @@ type factoryHarness struct {
 	specs *fakeSpecs
 	deps  RecordingFactoryDeps
 	check *fakeBucketCheck
+
+	registrar *fakeRegistrar
 }
 
 func newFactoryHarness(t *testing.T, quota, capacity int64) *factoryHarness {
 	t.Helper()
 	store, err := scratch.New(t.TempDir(), quota)
 	require.NoError(t, err)
-	h := &factoryHarness{store: store, fin: &fakeFinalizer{}, rep: &fakeFinalizeReporter{}, check: &fakeBucketCheck{}}
+	h := &factoryHarness{store: store, fin: &fakeFinalizer{}, rep: &fakeFinalizeReporter{}, check: &fakeBucketCheck{}, registrar: &fakeRegistrar{}}
 	h.specs = &fakeSpecs{t: t, capacity: capacity, term: &fakeTerminator{}, mark: &fakeMarker{}}
-	h.deps = RecordingFactoryDeps{Scratch: store, Finalizer: h.fin, Specs: h.specs, Reporter: h.rep, Bucket: h.check}
+	h.deps = RecordingFactoryDeps{Scratch: store, Finalizer: h.fin, Specs: h.specs, Reporter: h.rep, Bucket: h.check, Registrar: h.registrar}
 	return h
 }
 
@@ -98,6 +100,7 @@ func TestNewRecordingFactory_NilDependency(t *testing.T) {
 		"specs":     func(d *RecordingFactoryDeps) { d.Specs = nil },
 		"reporter":  func(d *RecordingFactoryDeps) { d.Reporter = nil },
 		"bucket":    func(d *RecordingFactoryDeps) { d.Bucket = nil },
+		"registrar": func(d *RecordingFactoryDeps) { d.Registrar = nil },
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := h.deps
@@ -275,4 +278,29 @@ func TestRecordingFactory_SecondConnectionOfASessionIsRefused(t *testing.T) {
 	_, err = f.Wrap(ctx, okAuth(), ft)
 	require.ErrorContains(t, err, "session already has a recording")
 	assert.EqualValues(t, 0, ft.dials.Load())
+}
+
+type fakeRegistrar struct {
+	sessions []string
+	err      error
+}
+
+func (f *fakeRegistrar) RegisterRecording(_ context.Context, sessionId string) error {
+	f.sessions = append(f.sessions, sessionId)
+	return f.err
+}
+
+func TestRecordingFactory_RegistrationFailureRejectsBeforeDial(t *testing.T) {
+	ctx := context.Background()
+	h := newFactoryHarness(t, 4<<20, 1<<20)
+	h.registrar.err = errors.New("refused")
+	f, err := NewRecordingFactory(h.deps)
+	require.NoError(t, err)
+	ft := newFakeTarget(t)
+	up, err := f.Wrap(ctx, okAuth(), ft)
+	require.ErrorIs(t, err, h.registrar.err)
+	assert.Nil(t, up)
+	assert.Equal(t, []string{okAuth().SessionId}, h.registrar.sessions)
+	assert.Zero(t, ft.dials.Load())
+	assert.Zero(t, h.store.Used(), "the reservation is dropped")
 }

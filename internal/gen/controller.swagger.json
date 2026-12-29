@@ -5201,6 +5201,46 @@
         ]
       }
     },
+    "/v1/sessions/{id}:observe": {
+      "post": {
+        "summary": "Observes a live Session (not yet supported).",
+        "operationId": "SessionService_ObserveSession",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ObserveSessionResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.SessionService.ObserveSessionBody"
+            }
+          }
+        ],
+        "tags": [
+          "Session service"
+        ]
+      }
+    },
     "/v1/storage-buckets": {
       "get": {
         "summary": "Gets a list of Storage Buckets.",
@@ -11877,6 +11917,10 @@
         }
       }
     },
+    "controller.api.services.v1.ObserveSessionResponse": {
+      "type": "object",
+      "description": "ObserveSessionResponse gets its fields when the worker can serve observers."
+    },
     "controller.api.services.v1.ReApplyStoragePolicyResponse": {
       "type": "object",
       "properties": {
@@ -12231,6 +12275,9 @@
           "title": ""
         }
       }
+    },
+    "controller.api.services.v1.SessionService.ObserveSessionBody": {
+      "type": "object"
     },
     "controller.api.services.v1.SetAliasSuffixResponse": {
       "type": "object",

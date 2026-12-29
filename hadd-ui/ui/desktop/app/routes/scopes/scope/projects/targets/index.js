@@ -122,11 +122,12 @@ export default class ScopesScopeProjectsTargetsIndexRoute extends Route {
 
       const sessions = await this.getSessions(orgScope, scopes, orgFilter);
       this.addActiveSessionFilters(filters, availableSessions, sessions);
+      const searchIds = await this.getAliasedTargetIds(search);
 
       const query = {
         recursive: true,
         scope_id: orgScope.id,
-        query: { search, filters },
+        query: { search, searchIds, filters },
         page,
         pageSize,
         force_refresh: true,
@@ -215,6 +216,36 @@ export default class ScopesScopeProjectsTargetsIndexRoute extends Route {
       };
     },
   );
+
+  /**
+   * Returns the ids of the targets that have an alias matching the search, so
+   * that the target search finds them too.
+   * @param {string} search
+   * @returns {Promise<string[]>} empty if aliases cannot be read
+   */
+  async getAliasedTargetIds(search) {
+    if (!search) {
+      return [];
+    }
+    try {
+      const aliases = await this.store.query(
+        'alias',
+        {
+          scope_id: 'global',
+          force_refresh: true,
+          query: { filters: { value: [{ contains: search }] } },
+        },
+        { pushToStore: false },
+      );
+      const targetIds = aliases
+        .map(({ destination_id }) => destination_id)
+        .filter(Boolean);
+      return [...new Set(targetIds)];
+    } catch (e) {
+      __electronLog?.warn('Could not search aliases', e.message);
+      return [];
+    }
+  }
 
   async getSessions(orgScope, scopes, orgFilter) {
     const sessionQuery = {

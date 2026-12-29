@@ -184,6 +184,130 @@ fork, which is independent of HashiCorp.
 * runbooks: add the gate for a session that carries a run: one session channel and one exec request, after which only the approved parameters and script are sent to the target. Not used by any worker yet. Closes #965.
 * runbooks: add a Git fetcher that reads one pinned commit of an operator-listed repository over verified HTTPS through the guarded dialer, with size and file limits and no checkout. SSH is refused. Not wired. Adds the go-git dependency and raises several golang.org/x modules. Closes #964.
 * guardrails: add the schema for stored rules (migration 133). Nothing reads or writes it, and `require_review` is rejected. Closes #979.
+* fix: the admin UI can add another alias from the page of a target that already has one. Refs #671.
+* web UI: create, edit and filter `kubernetes` targets, with the CA certificate and TLS server name fields (#992).
+* feat: searching the target list of the desktop client for an alias finds the target. Refs #671.
+* web UI: the light theme uses the hadd indigo colors. The dark theme is unchanged. Refs #670. Closes #984.
+* Add the database schema of the `postgres` and `mysql` target types. Nothing creates these targets yet.
+* web UI: list, view, create, approve, deny, cancel and revoke access requests in a project (#993, #994).
+* feat: the admin UI target list shows each target's aliases, and searching it for an alias finds the target. Refs #671.
+* ui: the web UI uses hadd artwork in place of the upstream logos, icons and product screenshot. Refs #670.
+* fix: the new worker page of the web UI installs a checksum-verified hadd release instead of the upstream `boundary` package. Refs #670.
+* ui: the web UI calls the product hadd, and its support link goes to the hadd issue tracker. Refs #670.
+* Add a library that rewrites the RDP client's connect request: it removes redirection channels and the UDP transport offer. Nothing uses it yet.
+* Fix the host certificate test that stopped building its input with `golang.org/x/crypto` 0.60.0.
+* web UI: list and revoke auth tokens (#1016).
+* CI runs the full Go test suite on every push to `main`.
+* CI bounds the grants fuzz run by executions, so it no longer fails at the time limit.
+* web UI: list, view, create, edit and delete runbooks (#995, #996).
+* host catalogs: groundwork for an Oracle Cloud Infrastructure host plugin (`internal/host/ocicompute`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/oracle/oci-go-sdk/v65` dependency (Refs #871, #982).
+* web UI: a monthly active users page in the global scope (#1019).
+* ui: the desktop client is named hadd with its own icons, bundles a checksum-verified hadd CLI, and no longer downloads or offers upstream software. Refs #670.
+* web UI: list, rotate and destroy scope encryption keys (#1024).
+* host catalogs: groundwork for an Alibaba Cloud ECS host plugin (`internal/host/alicloudecs`): attribute validation, instance discovery and tag filters. It is not registered, accepts no credentials and cannot be used yet. Adds the `github.com/alibabacloud-go/ecs-20140526/v7` dependency (Refs #871, #983).
+* The MySQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
+* The PostgreSQL session relay records a statement before it reaches the database, so nothing runs unrecorded while the audit sink is down. The relay is not used yet.
+* security: a runbook target selector now accepts only well-formed target ids; a name or alias is refused as an invalid argument. Closes #1033.
+* feat: release binaries include the web UI, built from `hadd-ui/`. Until now they had none. Refs #670.
+* Security: host catalogs refuse a `role_external_id` that starts with `hadd:`, which is reserved for external ids that hadd derives. A catalog already stored with such a value must change it in order to be updated.
+* host catalogs: new `oci` and `alicloud` host plugins list running OCI Compute and Alibaba Cloud ECS instances, filtered by tags. Each catalog uses its own API signing key or access key, stored as plugin secrets; Alibaba Cloud can also assume a role with an external id derived from the project. Controllers and workers run them with the other host plugins, so builds contain two more plugin binaries. Alibaba Cloud uses `github.com/aliyun/alibaba-cloud-sdk-go`, replacing the SDK added earlier. See `docs/oci-and-alicloud-host-plugins.md`. Refs #871, #985.
+* docs: the target aliases page lists `hadd access-requests create -target` and says runbook target selectors take ids. Refs #671.
+* Vault support policy: the newest patch of each release line HashiCorp still supports. Vault 1.21.4 and 1.19.5 are tested alongside 2.2.3 (#1057, #1058).
+* notifications: add Slack and Teams formatters that show an approver the requester, targets, scope and duration of a new access request. No destination uses them yet. Closes #1041.
+* web UI: the dark theme uses the hadd indigo colors. Refs #670. Closes #1036.
+* Add the message that will carry a database session to the worker, and its checks. Nothing sends it yet.
+* feat: request handling for SCIM Groups and discovery, not served on any listener yet. Refs #40.
+* ui: the navigation home link shows the hadd mark. Refs #670.
+* web UI: view and reinitialize the worker certificate authority (#1020).
+* access requests: add a test that repointing a target alias after a request is filed changes nothing on it. Closes #1051.
+* web UI: in the desktop client, Targets, Sessions and Settings move from the sidebar to a navigation row above the content. Refs #670. Closes #1043.
+* Add the writer of database query audit events, which refuses when audit events are disabled unless unaudited sessions are allowed. Nothing uses it yet.
+* Keep the audit classification of the database protocol messages when the code is regenerated.
+* feat: workers can serve the sessions of an `http` target: each request is an audit event, and a session is refused when audit events are disabled. The controller does not create such sessions yet. Refs #68, #69.
+* The README has a sponsor button.
+* test: two UI tests no longer fail at random: the time-remaining helper test pins the clock, and tests no longer query their database after closing it (#1103).
+* web UI: create a controller-led worker and copy its activation token (#1044).
+* ci: `build.yml` builds the web UI in its own read-only job without stored credentials, and the Go builds use that output (#1113).
+* docs: the README lists what differs from Boundary CE as of now, with unfinished work marked as such.
+* access requests: chat decisions can check a mapped user's explicit approve or deny grant. Nothing calls it yet. Closes #1070.
+* feat: the checks of a SAML login, not reachable from any endpoint yet. Refs #45.
+* docs: the target aliases page describes finding and managing aliases in the admin UI and desktop client. Refs #671.
+* Add the worker handlers of database sessions. They refuse a session when audit events are disabled unless unaudited sessions are allowed, and end it when a query cannot be recorded. Nothing uses them yet.
+* web UI and desktop: sign-in asks for the second factor, a code or a recovery code (#1076).
+* Worker: fix a proxy connection failing when the client's first message arrived before the websocket upgrade finished. The worker dropped its first byte and closed the connection with "unexpected rsv bits set".
+* ci: the kubernetes end to end test waits for the dev worker to report before it authorizes a session, which failed at random.
+* docs: the README says that the web UI in release binaries and signed checksums start with the next release.
+* notifications: the chat user mapping refuses the reserved ids u_anon, u_auth and u_recovery. Closes #1069.
+* feat: `hadd authenticate password` prompts for the second factor. Refs #52.
+* web UI: a top bar and a navigation row replace the dark sidebar. The current scope is shown beside the logo, and Targets and Sessions come first in a project. Refs #670. Closes #986.
+* web UI: a light, dark and follow-system theme switcher is shown on every screen of the admin and desktop UIs. Refs #670. Closes #1037.
+* AI analyzer: the `analyzer_rules` configuration block is refused as not yet supported instead of being ignored, and its validator and hashed encoding are added. Nothing is enabled (part of #1029).
+* fix: the web UI no longer keeps a worker activation token that arrives after you leave the page (#1118).
+* The http proxy sends the target's port in `Host` when it is not the default for the scheme.
+* notifications: add the HTTP handler for chat approve and deny callbacks. It is not registered and has no configuration. Closes #1074.
+* feat: the SAML login endpoints and confirmation page, not yet served. Refs #45.
+* web UI: targets are shown as cards with filter chips for their types, and Cmd/Ctrl K moves focus to the target search. The target ID is on the target's page. Refs #670. Closes #988.
+* Vault release watch: a new patch on an older tested release line now opens an issue (#1061).
+* `hadd connect http -style browser` opens the local listener in the default browser and keeps the proxy running until the session ends.
+* runbooks: add database storage for run approvals (migration 135), where the database refuses self-approval and reuse. Nothing creates an approval yet. Closes #1077.
+* web UI: the worker certificate authority link and its Reinitialize button show only with the matching permission (#1105).
+* ssh recording: the worker registers each recording with the controller at session start, authenticated by its node credentials, and the session is refused if that fails. Recording still can not be enabled (#977).
+* feat: the `http` target type has its domain subtype, store messages and repository support. The API and CLI still refuse to create one. Refs #67.
+* access requests: chat decisions can check that a mapped user exists and is not deactivated. Nothing calls it yet. Closes #1080.
+* web UI: create, edit and view OCI and Alibaba Cloud host catalogs, host sets and discovered hosts. Refs #871. Closes #987.
+* feat: SCIM Groups request handling supports replacing a group. It is not served on any listener yet. Refs #43.
+* feat: SAML auth methods have active and inactive states, and only an active one can log in. SAML login is not served yet. Refs #45.
+* `hadd connect ssh` works when the temporary directory path has a space.
+* Fix a flaky controller test that could fail while shutting down its test server.
+* security: live session observers get the output of a shell or of a command with a pty only, never of `sftp`, `scp` or other commands without a pty. Nothing enables observation yet. Closes #975.
+* Guardrails: added a database repository for stored rules (internal/guardrails/ruledb). Nothing uses it yet, so no rule can be stored or enforced. (#1099)
+* feat: request handling for SCIM Users, not served on any listener yet. Refs #42.
+* The AI analyzer refuses a model response over 1 MiB.
+* Test helper: `WorkerRPCInterval` now applies to a test worker that is given its own config, so `TestIPv6Listener` no longer depends on which controller a 10 second report lands on (#1132).
+* A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
+* fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
+* **On upgrade, review grants on sessions:** there are two new grant actions, `observe` and `moderate`, and a grant with `actions=*` on sessions includes both. Neither does anything yet: `POST /v1/sessions/{id}:observe` checks the `observe` grant and then answers that observing is not yet supported. Refs #70.
+* Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
+* feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
+* fix: the client cache database is now `~/.hadd/cache.db`, not `~/.boundary/cache.db`, which Boundary CE also uses. The new cache starts empty and refills from the controller. The old file is not read, copied or deleted. Delete it yourself only if you do not use Boundary CE. Closes #1143.
+* fix: in the SCIM storage, which nothing serves yet, a member change that runs while a user is deleted can no longer add the user back. Refs #43.
+* web UI: pin targets and show only the pinned ones. Pins are kept in the browser. Refs #670. Closes #1156.
+* fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
+* Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
+* fix: the web UI tells screen readers which section of the navigation is current. Refs #1169.
+* feat: the controller serves SAML logins for an active SAML auth method. No API or CLI creates or activates one yet. Refs #45.
+* `ssh` targets accept an injected application credential (username and password, SSH private key, or Vault SSH certificate) once they have a host key policy (`host_key_policy_keys`, `host_key_policy_cas`, now accepted by the API). See [SSH credential injection](docs/ssh-credential-injection.md).
+* fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
+* Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
+* feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
+* docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
+* Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
+* CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
+* web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
+* `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
+* The `kubernetes` host plugin now ends a catalog sync after one minute, stops at 10,000 objects however the API server pages them, and does not let the operator ranges include the Oracle Cloud IPv6 metadata address.
+* ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
+* feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
+* feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
+* Every change of an `ssh` target's host key policy writes an audit event with the actor, the target and SHA-256 fingerprints only (#446).
+* The Vault release watch now limits only the versions that have no issue yet, so filed but untested releases no longer stop it from reporting newer ones.
+* test: the client cache search test no longer hangs at random while cleaning up (#1189).
+* feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
+* RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
+* RDP worker library: the server's Connect Response is rewritten to match what the client asked for, giving removed channels IDs that only the worker answers for, and CI runs FreeRDP 2 and 3 against the client leg (Refs #37).
+* `postgres` and `mysql` target domain types (`tpg_` and `tmy_` ids) with repository support and stored CA and server name. Not reachable yet: no binary imports them, so the API has no such target types (Refs #30, #33).
+* ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
+* RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
+* targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
+* security: a CA certificate value that contains a private key is refused by `-upstream-ca-certificate` and `-kube-ca-certificate` before it is sent, and the controller redacts it from the request in audit and observation events.
+* test: an end to end test of an `http` target covers credential injection, the refusal of requests from other web pages and the audit event of each request, and `docs/connect-http.md` describes those events. Closes #69.
+* cli: `hadd auth-methods update ldap` no longer resets settings you did not
+  pass. Before, any update turned off `start-tls`, `discover-dn`,
+  `anon-group-search`, `enable-groups`, `use-token-groups` and `insecure-tls`,
+  and reset `max-page-size`. Check your LDAP auth methods if you have updated
+  them with the CLI, especially `start_tls` on `ldap://` URLs.
+* http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 * feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
 * feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
 

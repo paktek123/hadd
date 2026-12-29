@@ -5,6 +5,7 @@ package registry_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/paktek123/hadd/internal/db"
@@ -105,4 +106,34 @@ func TestRegister(t *testing.T) {
 
 	_, err = registry.Register(ctx, rw, sid, "")
 	assert.Error(t, err)
+
+	// A canceling or terminated session is refused, whether or not it already
+	// has a record.
+	for i, state := range []string{"canceling", "terminated"} {
+		ending := newSession(state, recorded...)
+		connect(fmt.Sprintf("sc_444444444%d", i), ending, worker)
+		late := newSession(state+" later", recorded...)
+		connect(fmt.Sprintf("sc_555555555%d", i), late, worker)
+		_, err := registry.Register(ctx, rw, late, worker)
+		require.NoError(t, err)
+		for _, id := range []string{ending, late} {
+			exec(`insert into session_state (session_id, state) values (?, ?)`, id, state)
+			refused(id, worker)
+		}
+	}
+
+	// The bucket of the target changed during the session, even if it was
+	// changed back: the worker may have been given another one.
+	moved := newSession("moved", recorded...)
+	connect("sc_6666666666", moved, worker)
+	var targetId string
+	rows, err = rw.Query(ctx, `select target_id from session where public_id = ?`, []any{moved})
+	require.NoError(t, err)
+	defer rows.Close()
+	require.True(t, rows.Next())
+	require.NoError(t, rows.Scan(&targetId))
+	require.NoError(t, rows.Close())
+	exec(`update target_ssh set enable_session_recording = false, storage_bucket_id = null where public_id = ?`, targetId)
+	exec(`update target_ssh set storage_bucket_id = 'sb_registry001', enable_session_recording = true where public_id = ?`, targetId)
+	refused(moved, worker)
 }

@@ -7,7 +7,7 @@
 //
 // A signature proves who wrote an assertion, not that it may be used now:
 // the caller must still check its conditions, the outstanding request and
-// replay. No login flow calls this package.
+// replay. samllogin does that.
 package verify
 
 import (

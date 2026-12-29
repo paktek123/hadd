@@ -2893,6 +2893,32 @@
               "unlimited": false
             }
           ],
+          "moderate": [
+            {
+              "action": "moderate",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
           "no-op": [
             {
               "action": "no-op",
@@ -2914,6 +2940,32 @@
               "action": "no-op",
               "limit": 3000,
               "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
+          "observe": [
+            {
+              "action": "observe",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 30000,
+              "per": "total",
               "period": "30s",
               "resource": "session",
               "unlimited": false

@@ -63,7 +63,7 @@ func Test_newRateLimiterConfig(t *testing.T) {
 			ratelimit.DefaultLimiterMaxQuotas(),
 			false,
 			&rateLimiterConfig{
-				maxSize:  372186,
+				maxSize:  376188,
 				configs:  nil,
 				disabled: false,
 				limits:   defaultLimits,

@@ -10,6 +10,10 @@
 package targets
 
 import (
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
+
 	scopes "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	_ "github.com/hashicorp/boundary/sdk/pbs/controller/protooptions"
 	_ "google.golang.org/genproto/googleapis/api/visibility"
@@ -18,9 +22,6 @@ import (
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
 )
 
 const (
@@ -515,6 +516,7 @@ type Target struct {
 	//	*Target_SshTargetAttributes
 	//	*Target_RdpTargetAttributes
 	//	*Target_KubernetesTargetAttributes
+	//	*Target_HttpTargetAttributes
 	Attrs isTarget_Attrs `protobuf_oneof:"attrs"`
 	// Output only. The available actions on this resource for this user.
 	AuthorizedActions []string `protobuf:"bytes,300,rep,name=authorized_actions,proto3" json:"authorized_actions,omitempty" class:"public"` // @gotags: `class:"public"`
@@ -752,6 +754,15 @@ func (x *Target) GetKubernetesTargetAttributes() *KubernetesTargetAttributes {
 	return nil
 }
 
+func (x *Target) GetHttpTargetAttributes() *HttpTargetAttributes {
+	if x != nil {
+		if x, ok := x.Attrs.(*Target_HttpTargetAttributes); ok {
+			return x.HttpTargetAttributes
+		}
+	}
+	return nil
+}
+
 func (x *Target) GetAuthorizedActions() []string {
 	if x != nil {
 		return x.AuthorizedActions
@@ -805,6 +816,10 @@ type Target_KubernetesTargetAttributes struct {
 	KubernetesTargetAttributes *KubernetesTargetAttributes `protobuf:"bytes,204,opt,name=kubernetes_target_attributes,json=kubernetesTargetAttributes,proto3,oneof"`
 }
 
+type Target_HttpTargetAttributes struct {
+	HttpTargetAttributes *HttpTargetAttributes `protobuf:"bytes,205,opt,name=http_target_attributes,json=httpTargetAttributes,proto3,oneof"`
+}
+
 func (*Target_Attributes) isTarget_Attrs() {}
 
 func (*Target_TcpTargetAttributes) isTarget_Attrs() {}
@@ -814,6 +829,8 @@ func (*Target_SshTargetAttributes) isTarget_Attrs() {}
 func (*Target_RdpTargetAttributes) isTarget_Attrs() {}
 
 func (*Target_KubernetesTargetAttributes) isTarget_Attrs() {}
+
+func (*Target_HttpTargetAttributes) isTarget_Attrs() {}
 
 // TcpTargetAttributes contains attributes relevant to Targets of type "tcp"
 type TcpTargetAttributes struct {
@@ -883,12 +900,10 @@ type SshTargetAttributes struct {
 	// A boolean indicating if session recording has been enabled
 	EnableSessionRecording *wrapperspb.BoolValue `protobuf:"bytes,40,opt,name=enable_session_recording,proto3" json:"enable_session_recording,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
 	// Pinned upstream host public keys in authorized_keys format, one per entry.
-	// Not yet supported: the handler refuses this attribute until validation
-	// and enforcement land.
+	// Needed, with host_key_policy_cas or alone, before a credential can be
+	// injected.
 	HostKeyPolicyKeys []string `protobuf:"bytes,50,rep,name=host_key_policy_keys,proto3" json:"host_key_policy_keys,omitempty" class:"public"` // @gotags: `class:"public"`
 	// Public keys of host certificate authorities in authorized_keys format.
-	// Not yet supported: the handler refuses this attribute until validation
-	// and enforcement land.
 	HostKeyPolicyCas []string `protobuf:"bytes,60,rep,name=host_key_policy_cas,proto3" json:"host_key_policy_cas,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -1040,6 +1055,92 @@ func (x *RdpTargetAttributes) GetEnableSessionRecording() *wrapperspb.BoolValue 
 	return nil
 }
 
+// HttpTargetAttributes contains attributes relevant to Targets of type "http"
+type HttpTargetAttributes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The port of the application, unless overridden by a Host Set or Host.
+	// If this is not specified on create it is 443 for https and 80 for http.
+	DefaultPort *wrapperspb.UInt32Value `protobuf:"bytes,10,opt,name=default_port,proto3" json:"default_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The default port that will be listened on by the client's local proxy.
+	DefaultClientPort *wrapperspb.UInt32Value `protobuf:"bytes,20,opt,name=default_client_port,proto3" json:"default_client_port,omitempty" class:"public"` // @gotags: `class:"public"`
+	// How the worker reaches the application: "https", the default, or "http".
+	// An http application gets no injected credential.
+	Scheme *wrapperspb.StringValue `protobuf:"bytes,30,opt,name=scheme,proto3" json:"scheme,omitempty" class:"public"` // @gotags: `class:"public"`
+	// PEM encoded CA certificates used to verify the application, in place of the
+	// worker's system roots. Private keys are refused. Only for https.
+	CaCertificate *wrapperspb.StringValue `protobuf:"bytes,40,opt,name=ca_certificate,proto3" json:"ca_certificate,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The server name verified in the application's certificate and sent as the
+	// Host header. Only for https.
+	TlsServerName *wrapperspb.StringValue `protobuf:"bytes,50,opt,name=tls_server_name,proto3" json:"tls_server_name,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HttpTargetAttributes) Reset() {
+	*x = HttpTargetAttributes{}
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HttpTargetAttributes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HttpTargetAttributes) ProtoMessage() {}
+
+func (x *HttpTargetAttributes) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HttpTargetAttributes.ProtoReflect.Descriptor instead.
+func (*HttpTargetAttributes) Descriptor() ([]byte, []int) {
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *HttpTargetAttributes) GetDefaultPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultPort
+	}
+	return nil
+}
+
+func (x *HttpTargetAttributes) GetDefaultClientPort() *wrapperspb.UInt32Value {
+	if x != nil {
+		return x.DefaultClientPort
+	}
+	return nil
+}
+
+func (x *HttpTargetAttributes) GetScheme() *wrapperspb.StringValue {
+	if x != nil {
+		return x.Scheme
+	}
+	return nil
+}
+
+func (x *HttpTargetAttributes) GetCaCertificate() *wrapperspb.StringValue {
+	if x != nil {
+		return x.CaCertificate
+	}
+	return nil
+}
+
+func (x *HttpTargetAttributes) GetTlsServerName() *wrapperspb.StringValue {
+	if x != nil {
+		return x.TlsServerName
+	}
+	return nil
+}
+
 // KubernetesTargetAttributes contains attributes relevant to Targets of type "kubernetes"
 type KubernetesTargetAttributes struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1059,7 +1160,7 @@ type KubernetesTargetAttributes struct {
 
 func (x *KubernetesTargetAttributes) Reset() {
 	*x = KubernetesTargetAttributes{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[11]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1071,7 +1172,7 @@ func (x *KubernetesTargetAttributes) String() string {
 func (*KubernetesTargetAttributes) ProtoMessage() {}
 
 func (x *KubernetesTargetAttributes) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[11]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1084,7 +1185,7 @@ func (x *KubernetesTargetAttributes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesTargetAttributes.ProtoReflect.Descriptor instead.
 func (*KubernetesTargetAttributes) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{11}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *KubernetesTargetAttributes) GetDefaultPort() *wrapperspb.UInt32Value {
@@ -1126,7 +1227,7 @@ type WorkerInfo struct {
 
 func (x *WorkerInfo) Reset() {
 	*x = WorkerInfo{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[12]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1239,7 @@ func (x *WorkerInfo) String() string {
 func (*WorkerInfo) ProtoMessage() {}
 
 func (x *WorkerInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[12]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1252,7 @@ func (x *WorkerInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkerInfo.ProtoReflect.Descriptor instead.
 func (*WorkerInfo) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{12}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *WorkerInfo) GetAddress() string {
@@ -1209,7 +1310,7 @@ type SessionAuthorizationData struct {
 
 func (x *SessionAuthorizationData) Reset() {
 	*x = SessionAuthorizationData{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[13]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1221,7 +1322,7 @@ func (x *SessionAuthorizationData) String() string {
 func (*SessionAuthorizationData) ProtoMessage() {}
 
 func (x *SessionAuthorizationData) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[13]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1234,7 +1335,7 @@ func (x *SessionAuthorizationData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAuthorizationData.ProtoReflect.Descriptor instead.
 func (*SessionAuthorizationData) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{13}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SessionAuthorizationData) GetSessionId() string {
@@ -1396,7 +1497,7 @@ type SessionAuthorization struct {
 
 func (x *SessionAuthorization) Reset() {
 	*x = SessionAuthorization{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[14]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1408,7 +1509,7 @@ func (x *SessionAuthorization) String() string {
 func (*SessionAuthorization) ProtoMessage() {}
 
 func (x *SessionAuthorization) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[14]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1522,7 @@ func (x *SessionAuthorization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAuthorization.ProtoReflect.Descriptor instead.
 func (*SessionAuthorization) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{14}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SessionAuthorization) GetSessionId() string {
@@ -1542,7 +1643,7 @@ type UsernamePasswordCredential struct {
 
 func (x *UsernamePasswordCredential) Reset() {
 	*x = UsernamePasswordCredential{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[15]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1554,7 +1655,7 @@ func (x *UsernamePasswordCredential) String() string {
 func (*UsernamePasswordCredential) ProtoMessage() {}
 
 func (x *UsernamePasswordCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[15]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1567,7 +1668,7 @@ func (x *UsernamePasswordCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsernamePasswordCredential.ProtoReflect.Descriptor instead.
 func (*UsernamePasswordCredential) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{15}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UsernamePasswordCredential) GetUsername() string {
@@ -1599,7 +1700,7 @@ type UsernamePasswordDomainCredential struct {
 
 func (x *UsernamePasswordDomainCredential) Reset() {
 	*x = UsernamePasswordDomainCredential{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[16]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1611,7 +1712,7 @@ func (x *UsernamePasswordDomainCredential) String() string {
 func (*UsernamePasswordDomainCredential) ProtoMessage() {}
 
 func (x *UsernamePasswordDomainCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[16]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1624,7 +1725,7 @@ func (x *UsernamePasswordDomainCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsernamePasswordDomainCredential.ProtoReflect.Descriptor instead.
 func (*UsernamePasswordDomainCredential) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{16}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UsernamePasswordDomainCredential) GetUsername() string {
@@ -1659,7 +1760,7 @@ type PasswordCredential struct {
 
 func (x *PasswordCredential) Reset() {
 	*x = PasswordCredential{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[17]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1671,7 +1772,7 @@ func (x *PasswordCredential) String() string {
 func (*PasswordCredential) ProtoMessage() {}
 
 func (x *PasswordCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[17]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1684,7 +1785,7 @@ func (x *PasswordCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasswordCredential.ProtoReflect.Descriptor instead.
 func (*PasswordCredential) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{17}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PasswordCredential) GetPassword() string {
@@ -1709,7 +1810,7 @@ type SshPrivateKeyCredential struct {
 
 func (x *SshPrivateKeyCredential) Reset() {
 	*x = SshPrivateKeyCredential{}
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[18]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1721,7 +1822,7 @@ func (x *SshPrivateKeyCredential) String() string {
 func (*SshPrivateKeyCredential) ProtoMessage() {}
 
 func (x *SshPrivateKeyCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[18]
+	mi := &file_controller_api_resources_targets_v1_target_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1734,7 +1835,7 @@ func (x *SshPrivateKeyCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SshPrivateKeyCredential.ProtoReflect.Descriptor instead.
 func (*SshPrivateKeyCredential) Descriptor() ([]byte, []int) {
-	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{18}
+	return file_controller_api_resources_targets_v1_target_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SshPrivateKeyCredential) GetUsername() string {
@@ -1798,7 +1899,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\n" +
 	"credential\x18( \x01(\v2\x17.google.protobuf.StructR\n" +
 	"credentialJ\x04\b\n" +
-	"\x10\vR\x12credential_library\"\x8a\x17\n" +
+	"\x10\vR\x12credential_library\"\x9d\x18\n" +
 	"\x06Target\x12\x0e\n" +
 	"\x02id\x18\n" +
 	" \x01(\tR\x02id\x12\x1a\n" +
@@ -1839,7 +1940,9 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x12\bINTERNALH\x00R\x13rdpTargetAttributes\x12\xa8\x01\n" +
 	"\x1ckubernetes_target_attributes\x18\xcc\x01 \x01(\v2?.controller.api.resources.targets.v1.KubernetesTargetAttributesB\"\xa0\xda)\x01\x9a\xe3)\n" +
 	"kubernetes\xfa\xd2\xe4\x93\x02\n" +
-	"\x12\bINTERNALH\x00R\x1akubernetesTargetAttributes\x12/\n" +
+	"\x12\bINTERNALH\x00R\x1akubernetesTargetAttributes\x12\x90\x01\n" +
+	"\x16http_target_attributes\x18\xcd\x01 \x01(\v29.controller.api.resources.targets.v1.HttpTargetAttributesB\x1c\xa0\xda)\x01\x9a\xe3)\x04http\xfa\xd2\xe4\x93\x02\n" +
+	"\x12\bINTERNALH\x00R\x14httpTargetAttributes\x12/\n" +
 	"\x12authorized_actions\x18\xac\x02 \x03(\tR\x12authorized_actions\x12S\n" +
 	"\aaddress\x18\x9c\x04 \x01(\v2\x1c.google.protobuf.StringValueB\x1a\xa0\xda)\x01\xc2\xdd)\x12\n" +
 	"\aaddress\x12\aaddressR\aaddress\x12E\n" +
@@ -1851,7 +1954,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
 	"\x17attributes.default_port\x12\vDefaultPortR\fdefault_port\x12\x8b\x01\n" +
 	"\x13default_client_port\x18\x14 \x01(\v2\x1c.google.protobuf.UInt32ValueB;\xa0\xda)\x01\xc2\xdd)3\n" +
-	"\x1eattributes.default_client_port\x12\x11DefaultClientPortR\x13default_client_port\"\xad\x05\n" +
+	"\x1eattributes.default_client_port\x12\x11DefaultClientPortR\x13default_client_port\"\x9b\x06\n" +
 	"\x13SshTargetAttributes\x12p\n" +
 	"\fdefault_port\x18\n" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
@@ -1861,9 +1964,11 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x11storage_bucket_id\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB7\xa0\xda)\x01\xc2\xdd)/\n" +
 	"\x1cattributes.storage_bucket_id\x12\x0fStorageBucketIdR\x11storage_bucket_id\x12\x9d\x01\n" +
 	"\x18enable_session_recording\x18( \x01(\v2\x1a.google.protobuf.BoolValueBE\xa0\xda)\x01\xc2\xdd)=\n" +
-	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\x128\n" +
-	"\x14host_key_policy_keys\x182 \x03(\tB\x04\xa0\xda)\x01R\x14host_key_policy_keys\x126\n" +
-	"\x13host_key_policy_cas\x18< \x03(\tB\x04\xa0\xda)\x01R\x13host_key_policy_cas\"\xbb\x04\n" +
+	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\x12p\n" +
+	"\x14host_key_policy_keys\x182 \x03(\tB<\xa0\xda)\x01\xc2\xdd)4\n" +
+	"\x1fattributes.host_key_policy_keys\x12\x11HostKeyPolicyKeysR\x14host_key_policy_keys\x12l\n" +
+	"\x13host_key_policy_cas\x18< \x03(\tB:\xa0\xda)\x01\xc2\xdd)2\n" +
+	"\x1eattributes.host_key_policy_cas\x12\x10HostKeyPolicyCasR\x13host_key_policy_cas\"\xbb\x04\n" +
 	"\x13RdpTargetAttributes\x12p\n" +
 	"\fdefault_port\x18\n" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
@@ -1873,7 +1978,19 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x11storage_bucket_id\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB7\xa0\xda)\x01\xc2\xdd)/\n" +
 	"\x1cattributes.storage_bucket_id\x12\x0fStorageBucketIdR\x11storage_bucket_id\x12\x9d\x01\n" +
 	"\x18enable_session_recording\x18( \x01(\v2\x1a.google.protobuf.BoolValueBE\xa0\xda)\x01\xc2\xdd)=\n" +
-	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\"\x93\x04\n" +
+	"#attributes.enable_session_recording\x12\x16EnableSessionRecordingR\x18enable_session_recording\"\xf0\x04\n" +
+	"\x14HttpTargetAttributes\x12p\n" +
+	"\fdefault_port\x18\n" +
+	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
+	"\x17attributes.default_port\x12\vDefaultPortR\fdefault_port\x12\x8b\x01\n" +
+	"\x13default_client_port\x18\x14 \x01(\v2\x1c.google.protobuf.UInt32ValueB;\xa0\xda)\x01\xc2\xdd)3\n" +
+	"\x1eattributes.default_client_port\x12\x11DefaultClientPortR\x13default_client_port\x12a\n" +
+	"\x06scheme\x18\x1e \x01(\v2\x1c.google.protobuf.StringValueB+\xa0\xda)\x01\xc2\xdd)#\n" +
+	"\x11attributes.scheme\x12\x0eUpstreamSchemeR\x06scheme\x12x\n" +
+	"\x0eca_certificate\x18( \x01(\v2\x1c.google.protobuf.StringValueB2\xa0\xda)\x01\xc2\xdd)*\n" +
+	"\x19attributes.ca_certificate\x12\rCaCertificateR\x0eca_certificate\x12{\n" +
+	"\x0ftls_server_name\x182 \x01(\v2\x1c.google.protobuf.StringValueB3\xa0\xda)\x01\xc2\xdd)+\n" +
+	"\x1aattributes.tls_server_name\x12\rTlsServerNameR\x0ftls_server_name\"\x93\x04\n" +
 	"\x1aKubernetesTargetAttributes\x12p\n" +
 	"\fdefault_port\x18\n" +
 	" \x01(\v2\x1c.google.protobuf.UInt32ValueB.\xa0\xda)\x01\xc2\xdd)&\n" +
@@ -1959,90 +2076,100 @@ func file_controller_api_resources_targets_v1_target_proto_rawDescGZIP() []byte 
 	return file_controller_api_resources_targets_v1_target_proto_rawDescData
 }
 
-var file_controller_api_resources_targets_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
-var file_controller_api_resources_targets_v1_target_proto_goTypes = []any{
-	(*Alias)(nil),                            // 0: controller.api.resources.targets.v1.Alias
-	(*TargetAliasAttributes)(nil),            // 1: controller.api.resources.targets.v1.TargetAliasAttributes
-	(*AuthorizeSessionArguments)(nil),        // 2: controller.api.resources.targets.v1.AuthorizeSessionArguments
-	(*HostSource)(nil),                       // 3: controller.api.resources.targets.v1.HostSource
-	(*CredentialSource)(nil),                 // 4: controller.api.resources.targets.v1.CredentialSource
-	(*SessionSecret)(nil),                    // 5: controller.api.resources.targets.v1.SessionSecret
-	(*SessionCredential)(nil),                // 6: controller.api.resources.targets.v1.SessionCredential
-	(*Target)(nil),                           // 7: controller.api.resources.targets.v1.Target
-	(*TcpTargetAttributes)(nil),              // 8: controller.api.resources.targets.v1.TcpTargetAttributes
-	(*SshTargetAttributes)(nil),              // 9: controller.api.resources.targets.v1.SshTargetAttributes
-	(*RdpTargetAttributes)(nil),              // 10: controller.api.resources.targets.v1.RdpTargetAttributes
-	(*KubernetesTargetAttributes)(nil),       // 11: controller.api.resources.targets.v1.KubernetesTargetAttributes
-	(*WorkerInfo)(nil),                       // 12: controller.api.resources.targets.v1.WorkerInfo
-	(*SessionAuthorizationData)(nil),         // 13: controller.api.resources.targets.v1.SessionAuthorizationData
-	(*SessionAuthorization)(nil),             // 14: controller.api.resources.targets.v1.SessionAuthorization
-	(*UsernamePasswordCredential)(nil),       // 15: controller.api.resources.targets.v1.UsernamePasswordCredential
-	(*UsernamePasswordDomainCredential)(nil), // 16: controller.api.resources.targets.v1.UsernamePasswordDomainCredential
-	(*PasswordCredential)(nil),               // 17: controller.api.resources.targets.v1.PasswordCredential
-	(*SshPrivateKeyCredential)(nil),          // 18: controller.api.resources.targets.v1.SshPrivateKeyCredential
-	(*structpb.Struct)(nil),                  // 19: google.protobuf.Struct
-	(*scopes.ScopeInfo)(nil),                 // 20: controller.api.resources.scopes.v1.ScopeInfo
-	(*wrapperspb.StringValue)(nil),           // 21: google.protobuf.StringValue
-	(*timestamppb.Timestamp)(nil),            // 22: google.protobuf.Timestamp
-	(*wrapperspb.UInt32Value)(nil),           // 23: google.protobuf.UInt32Value
-	(*wrapperspb.Int32Value)(nil),            // 24: google.protobuf.Int32Value
-	(*wrapperspb.BoolValue)(nil),             // 25: google.protobuf.BoolValue
-}
+var (
+	file_controller_api_resources_targets_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+	file_controller_api_resources_targets_v1_target_proto_goTypes  = []any{
+		(*Alias)(nil),                            // 0: controller.api.resources.targets.v1.Alias
+		(*TargetAliasAttributes)(nil),            // 1: controller.api.resources.targets.v1.TargetAliasAttributes
+		(*AuthorizeSessionArguments)(nil),        // 2: controller.api.resources.targets.v1.AuthorizeSessionArguments
+		(*HostSource)(nil),                       // 3: controller.api.resources.targets.v1.HostSource
+		(*CredentialSource)(nil),                 // 4: controller.api.resources.targets.v1.CredentialSource
+		(*SessionSecret)(nil),                    // 5: controller.api.resources.targets.v1.SessionSecret
+		(*SessionCredential)(nil),                // 6: controller.api.resources.targets.v1.SessionCredential
+		(*Target)(nil),                           // 7: controller.api.resources.targets.v1.Target
+		(*TcpTargetAttributes)(nil),              // 8: controller.api.resources.targets.v1.TcpTargetAttributes
+		(*SshTargetAttributes)(nil),              // 9: controller.api.resources.targets.v1.SshTargetAttributes
+		(*RdpTargetAttributes)(nil),              // 10: controller.api.resources.targets.v1.RdpTargetAttributes
+		(*HttpTargetAttributes)(nil),             // 11: controller.api.resources.targets.v1.HttpTargetAttributes
+		(*KubernetesTargetAttributes)(nil),       // 12: controller.api.resources.targets.v1.KubernetesTargetAttributes
+		(*WorkerInfo)(nil),                       // 13: controller.api.resources.targets.v1.WorkerInfo
+		(*SessionAuthorizationData)(nil),         // 14: controller.api.resources.targets.v1.SessionAuthorizationData
+		(*SessionAuthorization)(nil),             // 15: controller.api.resources.targets.v1.SessionAuthorization
+		(*UsernamePasswordCredential)(nil),       // 16: controller.api.resources.targets.v1.UsernamePasswordCredential
+		(*UsernamePasswordDomainCredential)(nil), // 17: controller.api.resources.targets.v1.UsernamePasswordDomainCredential
+		(*PasswordCredential)(nil),               // 18: controller.api.resources.targets.v1.PasswordCredential
+		(*SshPrivateKeyCredential)(nil),          // 19: controller.api.resources.targets.v1.SshPrivateKeyCredential
+		(*structpb.Struct)(nil),                  // 20: google.protobuf.Struct
+		(*scopes.ScopeInfo)(nil),                 // 21: controller.api.resources.scopes.v1.ScopeInfo
+		(*wrapperspb.StringValue)(nil),           // 22: google.protobuf.StringValue
+		(*timestamppb.Timestamp)(nil),            // 23: google.protobuf.Timestamp
+		(*wrapperspb.UInt32Value)(nil),           // 24: google.protobuf.UInt32Value
+		(*wrapperspb.Int32Value)(nil),            // 25: google.protobuf.Int32Value
+		(*wrapperspb.BoolValue)(nil),             // 26: google.protobuf.BoolValue
+	}
+)
+
 var file_controller_api_resources_targets_v1_target_proto_depIdxs = []int32{
 	1,  // 0: controller.api.resources.targets.v1.Alias.attributes:type_name -> controller.api.resources.targets.v1.TargetAliasAttributes
 	2,  // 1: controller.api.resources.targets.v1.TargetAliasAttributes.authorize_session_arguments:type_name -> controller.api.resources.targets.v1.AuthorizeSessionArguments
-	19, // 2: controller.api.resources.targets.v1.SessionSecret.decoded:type_name -> google.protobuf.Struct
+	20, // 2: controller.api.resources.targets.v1.SessionSecret.decoded:type_name -> google.protobuf.Struct
 	4,  // 3: controller.api.resources.targets.v1.SessionCredential.credential_source:type_name -> controller.api.resources.targets.v1.CredentialSource
 	5,  // 4: controller.api.resources.targets.v1.SessionCredential.secret:type_name -> controller.api.resources.targets.v1.SessionSecret
-	19, // 5: controller.api.resources.targets.v1.SessionCredential.credential:type_name -> google.protobuf.Struct
-	20, // 6: controller.api.resources.targets.v1.Target.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	21, // 7: controller.api.resources.targets.v1.Target.name:type_name -> google.protobuf.StringValue
-	21, // 8: controller.api.resources.targets.v1.Target.description:type_name -> google.protobuf.StringValue
-	22, // 9: controller.api.resources.targets.v1.Target.created_time:type_name -> google.protobuf.Timestamp
-	22, // 10: controller.api.resources.targets.v1.Target.updated_time:type_name -> google.protobuf.Timestamp
+	20, // 5: controller.api.resources.targets.v1.SessionCredential.credential:type_name -> google.protobuf.Struct
+	21, // 6: controller.api.resources.targets.v1.Target.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	22, // 7: controller.api.resources.targets.v1.Target.name:type_name -> google.protobuf.StringValue
+	22, // 8: controller.api.resources.targets.v1.Target.description:type_name -> google.protobuf.StringValue
+	23, // 9: controller.api.resources.targets.v1.Target.created_time:type_name -> google.protobuf.Timestamp
+	23, // 10: controller.api.resources.targets.v1.Target.updated_time:type_name -> google.protobuf.Timestamp
 	3,  // 11: controller.api.resources.targets.v1.Target.host_sources:type_name -> controller.api.resources.targets.v1.HostSource
-	23, // 12: controller.api.resources.targets.v1.Target.session_max_seconds:type_name -> google.protobuf.UInt32Value
-	24, // 13: controller.api.resources.targets.v1.Target.session_connection_limit:type_name -> google.protobuf.Int32Value
-	21, // 14: controller.api.resources.targets.v1.Target.worker_filter:type_name -> google.protobuf.StringValue
-	21, // 15: controller.api.resources.targets.v1.Target.egress_worker_filter:type_name -> google.protobuf.StringValue
-	21, // 16: controller.api.resources.targets.v1.Target.ingress_worker_filter:type_name -> google.protobuf.StringValue
+	24, // 12: controller.api.resources.targets.v1.Target.session_max_seconds:type_name -> google.protobuf.UInt32Value
+	25, // 13: controller.api.resources.targets.v1.Target.session_connection_limit:type_name -> google.protobuf.Int32Value
+	22, // 14: controller.api.resources.targets.v1.Target.worker_filter:type_name -> google.protobuf.StringValue
+	22, // 15: controller.api.resources.targets.v1.Target.egress_worker_filter:type_name -> google.protobuf.StringValue
+	22, // 16: controller.api.resources.targets.v1.Target.ingress_worker_filter:type_name -> google.protobuf.StringValue
 	4,  // 17: controller.api.resources.targets.v1.Target.brokered_credential_sources:type_name -> controller.api.resources.targets.v1.CredentialSource
 	4,  // 18: controller.api.resources.targets.v1.Target.injected_application_credential_sources:type_name -> controller.api.resources.targets.v1.CredentialSource
-	19, // 19: controller.api.resources.targets.v1.Target.attributes:type_name -> google.protobuf.Struct
+	20, // 19: controller.api.resources.targets.v1.Target.attributes:type_name -> google.protobuf.Struct
 	8,  // 20: controller.api.resources.targets.v1.Target.tcp_target_attributes:type_name -> controller.api.resources.targets.v1.TcpTargetAttributes
 	9,  // 21: controller.api.resources.targets.v1.Target.ssh_target_attributes:type_name -> controller.api.resources.targets.v1.SshTargetAttributes
 	10, // 22: controller.api.resources.targets.v1.Target.rdp_target_attributes:type_name -> controller.api.resources.targets.v1.RdpTargetAttributes
-	11, // 23: controller.api.resources.targets.v1.Target.kubernetes_target_attributes:type_name -> controller.api.resources.targets.v1.KubernetesTargetAttributes
-	21, // 24: controller.api.resources.targets.v1.Target.address:type_name -> google.protobuf.StringValue
-	0,  // 25: controller.api.resources.targets.v1.Target.aliases:type_name -> controller.api.resources.targets.v1.Alias
-	0,  // 26: controller.api.resources.targets.v1.Target.with_aliases:type_name -> controller.api.resources.targets.v1.Alias
-	23, // 27: controller.api.resources.targets.v1.TcpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	23, // 28: controller.api.resources.targets.v1.TcpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	23, // 29: controller.api.resources.targets.v1.SshTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	23, // 30: controller.api.resources.targets.v1.SshTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	21, // 31: controller.api.resources.targets.v1.SshTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
-	25, // 32: controller.api.resources.targets.v1.SshTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
-	23, // 33: controller.api.resources.targets.v1.RdpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	23, // 34: controller.api.resources.targets.v1.RdpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	21, // 35: controller.api.resources.targets.v1.RdpTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
-	25, // 36: controller.api.resources.targets.v1.RdpTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
-	23, // 37: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
-	23, // 38: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
-	21, // 39: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
-	21, // 40: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
-	20, // 41: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	22, // 42: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
-	22, // 43: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
-	12, // 44: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
-	20, // 45: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	22, // 46: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
-	22, // 47: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
-	6,  // 48: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	12, // 23: controller.api.resources.targets.v1.Target.kubernetes_target_attributes:type_name -> controller.api.resources.targets.v1.KubernetesTargetAttributes
+	11, // 24: controller.api.resources.targets.v1.Target.http_target_attributes:type_name -> controller.api.resources.targets.v1.HttpTargetAttributes
+	22, // 25: controller.api.resources.targets.v1.Target.address:type_name -> google.protobuf.StringValue
+	0,  // 26: controller.api.resources.targets.v1.Target.aliases:type_name -> controller.api.resources.targets.v1.Alias
+	0,  // 27: controller.api.resources.targets.v1.Target.with_aliases:type_name -> controller.api.resources.targets.v1.Alias
+	24, // 28: controller.api.resources.targets.v1.TcpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	24, // 29: controller.api.resources.targets.v1.TcpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	24, // 30: controller.api.resources.targets.v1.SshTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	24, // 31: controller.api.resources.targets.v1.SshTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	22, // 32: controller.api.resources.targets.v1.SshTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
+	26, // 33: controller.api.resources.targets.v1.SshTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
+	24, // 34: controller.api.resources.targets.v1.RdpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	24, // 35: controller.api.resources.targets.v1.RdpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	22, // 36: controller.api.resources.targets.v1.RdpTargetAttributes.storage_bucket_id:type_name -> google.protobuf.StringValue
+	26, // 37: controller.api.resources.targets.v1.RdpTargetAttributes.enable_session_recording:type_name -> google.protobuf.BoolValue
+	24, // 38: controller.api.resources.targets.v1.HttpTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	24, // 39: controller.api.resources.targets.v1.HttpTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	22, // 40: controller.api.resources.targets.v1.HttpTargetAttributes.scheme:type_name -> google.protobuf.StringValue
+	22, // 41: controller.api.resources.targets.v1.HttpTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	22, // 42: controller.api.resources.targets.v1.HttpTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	24, // 43: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_port:type_name -> google.protobuf.UInt32Value
+	24, // 44: controller.api.resources.targets.v1.KubernetesTargetAttributes.default_client_port:type_name -> google.protobuf.UInt32Value
+	22, // 45: controller.api.resources.targets.v1.KubernetesTargetAttributes.ca_certificate:type_name -> google.protobuf.StringValue
+	22, // 46: controller.api.resources.targets.v1.KubernetesTargetAttributes.tls_server_name:type_name -> google.protobuf.StringValue
+	21, // 47: controller.api.resources.targets.v1.SessionAuthorizationData.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	23, // 48: controller.api.resources.targets.v1.SessionAuthorizationData.created_time:type_name -> google.protobuf.Timestamp
+	23, // 49: controller.api.resources.targets.v1.SessionAuthorizationData.expiration:type_name -> google.protobuf.Timestamp
+	13, // 50: controller.api.resources.targets.v1.SessionAuthorizationData.worker_info:type_name -> controller.api.resources.targets.v1.WorkerInfo
+	21, // 51: controller.api.resources.targets.v1.SessionAuthorization.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	23, // 52: controller.api.resources.targets.v1.SessionAuthorization.created_time:type_name -> google.protobuf.Timestamp
+	23, // 53: controller.api.resources.targets.v1.SessionAuthorization.expiration:type_name -> google.protobuf.Timestamp
+	6,  // 54: controller.api.resources.targets.v1.SessionAuthorization.credentials:type_name -> controller.api.resources.targets.v1.SessionCredential
+	55, // [55:55] is the sub-list for method output_type
+	55, // [55:55] is the sub-list for method input_type
+	55, // [55:55] is the sub-list for extension type_name
+	55, // [55:55] is the sub-list for extension extendee
+	0,  // [0:55] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_resources_targets_v1_target_proto_init() }
@@ -2056,6 +2183,7 @@ func file_controller_api_resources_targets_v1_target_proto_init() {
 		(*Target_SshTargetAttributes)(nil),
 		(*Target_RdpTargetAttributes)(nil),
 		(*Target_KubernetesTargetAttributes)(nil),
+		(*Target_HttpTargetAttributes)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2063,7 +2191,7 @@ func file_controller_api_resources_targets_v1_target_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_resources_targets_v1_target_proto_rawDesc), len(file_controller_api_resources_targets_v1_target_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

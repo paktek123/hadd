@@ -38,6 +38,11 @@ observation is refused.
 The controller rechecks observers when grants change and when the session ends,
 and the worker drops an observer whose authorization has expired.
 
+Only terminal output is shown: that of a shell, or of a command run with a pty.
+File transfers (the `sftp` subsystem, `scp`), other commands run without a pty
+and forwarded connections are not shown, so an observer does not see what they
+read or print. The documentation must say so.
+
 ### Grant actions
 
 - `observe` on `session`: watch a session.
