@@ -279,6 +279,7 @@ fork, which is independent of HashiCorp.
 * fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
 * Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
 * feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
+* docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
 * feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 
 ## 0.22.5 (2026/12/26)
