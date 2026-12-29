@@ -36,9 +36,17 @@ func (f *fakeModel) Classify(_ context.Context, s string) (aianalyzer.Level, err
 	return aianalyzer.LevelLow, nil
 }
 
-type fakeAudit struct{}
+type fakeAudit struct {
+	mu     sync.Mutex
+	events []aianalyzer.Event
+}
 
-func (fakeAudit) Audit(context.Context, aianalyzer.Event) error { return nil }
+func (f *fakeAudit) Audit(_ context.Context, e aianalyzer.Event) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.events = append(f.events, e)
+	return nil
+}
 
 func analyzerPolicySets(t *testing.T, high aianalyzer.Action, targetId string) (*services.SessionRuleSets, aianalyzer.Policy) {
 	t.Helper()
@@ -79,7 +87,10 @@ func TestAnalyzerInputFromRuleSets(t *testing.T) {
 	good, _ := analyzerPolicySets(t, aianalyzer.ActionBlock, "tssh_1")
 	cfg := SessionConfig{TargetId: "tssh_1"}
 	require.NoError(t, applySessionRuleSets(ctx, &cfg, good, "u_1"))
-	assert.NotNil(t, cfg.Analyzer)
+	require.NotNil(t, cfg.Analyzer)
+	assert.Equal(t, "u_1", cfg.Analyzer.PrincipalId)
+	assert.Equal(t, "r", cfg.Analyzer.RuleId)
+	assert.Equal(t, good.RuleSets[0].SetHash, cfg.Analyzer.RuleSetHash)
 	assert.Nil(t, cfg.Masking)
 	assert.Nil(t, cfg.Guardrails)
 }
@@ -88,10 +99,12 @@ func TestAnalyzerSession(t *testing.T) {
 	ctx := context.Background()
 	t.Cleanup(func() { InstallAnalyzer(nil, nil) })
 
+	var audit *fakeAudit
 	start := func(t *testing.T, sessionId string, high aianalyzer.Action) (*fakeTarget, *fakeModel, func(name string, payload []byte) bool) {
 		t.Helper()
 		model := &fakeModel{}
-		InstallAnalyzer(model, fakeAudit{})
+		audit = &fakeAudit{}
+		InstallAnalyzer(model, audit)
 		sets, _ := analyzerPolicySets(t, high, "tssh_1")
 		in, err := analyzerInputFromRuleSets(ctx, sets, "tssh_1")
 		require.NoError(t, err)
@@ -117,6 +130,14 @@ func TestAnalyzerSession(t *testing.T) {
 		assert.False(t, send("exec", execPayload("drop table x")))
 		assert.False(t, send("exec", execPayload("broken")), "a failed classification blocks")
 		assert.False(t, send("shell", nil))
+		assert.False(t, send("subsystem", execPayload("sftp")))
+		assert.False(t, send("exec", []byte("bad")))
+		require.Len(t, audit.events, 5)
+		for _, e := range audit.events[2:] {
+			assert.Equal(t, aianalyzer.ActionBlock, e.Action)
+			assert.Equal(t, aianalyzer.ReasonNotInspectable, e.Reason)
+			assert.Empty(t, e.Level)
+		}
 		assert.Empty(t, reqTypes(ft), "nothing may reach the target")
 		assert.True(t, send("exec", execPayload("ls")))
 		assert.Equal(t, []string{"exec"}, reqTypes(ft))

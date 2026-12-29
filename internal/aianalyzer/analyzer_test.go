@@ -38,8 +38,10 @@ func TestAnalyzerEvaluate(t *testing.T) {
 				return answer, answerErr
 			})
 		}
-		a, err := NewAnalyzer(Config{Classifier: c, Trigger: trigger, Table: table, Cache: cache, Timeout: time.Second, MaxCalls: maxCalls,
-			Auditor: &fakeAuditor{}, SessionId: "s_1", TargetId: "tssh_1"})
+		a, err := NewAnalyzer(Config{
+			Classifier: c, Trigger: trigger, Table: table, Cache: cache, Timeout: time.Second, MaxCalls: maxCalls,
+			Auditor: &fakeAuditor{}, SessionId: "s_1", TargetId: "tssh_1",
+		})
 		require.NoError(t, err)
 		return a
 	}
