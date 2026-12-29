@@ -109,6 +109,7 @@ fork, which is independent of HashiCorp.
   and refuses what it can not scan. Such a target used to get no session when it
   was named in `required_for`
   ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
 
 ## 0.23.0 (2026/12/29)
 
