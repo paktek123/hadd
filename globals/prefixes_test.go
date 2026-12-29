@@ -20,6 +20,8 @@ func TestResourceInfoFromPrefix(t *testing.T) {
 		JsonCredentialPrefix:         resource.Credential,
 		KubernetesTargetPrefix:       resource.Target,
 		HttpTargetPrefix:             resource.Target,
+		PostgresTargetPrefix:         resource.Target,
+		MysqlTargetPrefix:            resource.Target,
 	}
 
 	for prefix, typ := range vals {
