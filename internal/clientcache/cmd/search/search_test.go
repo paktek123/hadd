@@ -79,8 +79,13 @@ func TestSearch(t *testing.T) {
 			t.Error("Failed to serve daemon:", err)
 		}
 	}()
-	t.Cleanup(wg.Wait)
 	<-readyNotificationCh
+	// Serve registers its own Shutdown cleanup from the goroutine above, so the
+	// order of the two is not fixed. Stop the server here before waiting for it.
+	t.Cleanup(func() {
+		assert.NoError(t, srv.Shutdown(context.Background()))
+		wg.Wait()
+	})
 	srv.AddKeyringToken(t, "address", "keyringtype", "tokenname", at.Id, boundaryTokenReaderFn)
 	srv.AddKeyringToken(t, "address", "keyringtype", "unsupported", unsupportedAt.Id, boundaryTokenReaderFn)
 
