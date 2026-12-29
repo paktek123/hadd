@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 	"github.com/paktek123/hadd/internal/errors"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -32,6 +33,9 @@ type Input struct {
 	User       string
 	Password   string
 	Expiration time.Time
+	// Mask masks what the server sends. The handler sets it when the session
+	// has masking rules; Decode leaves it nil.
+	Mask *sessionmask.Masker
 }
 
 // Decode reads and checks pb for the handler of protocol, which is

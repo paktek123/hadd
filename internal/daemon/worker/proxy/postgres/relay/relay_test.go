@@ -108,7 +108,7 @@ func failed(code string) *pgproto3.ErrorResponse {
 
 // start runs Serve against a fake server and returns the client after the
 // greeting.
-func start(t *testing.T, rec *records, script func(pgproto3.FrontendMessage) []pgproto3.BackendMessage) (*pgproto3.Frontend, net.Conn, chan error) {
+func start(t *testing.T, rec *records, script func(pgproto3.FrontendMessage) []pgproto3.BackendMessage, change ...func(*Config)) (*pgproto3.Frontend, net.Conn, chan error) {
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
 	t.Cleanup(srv.Close)
 	client, inner := net.Pipe()
@@ -123,6 +123,9 @@ func start(t *testing.T, rec *records, script func(pgproto3.FrontendMessage) []p
 			go fakeServer(t, b, srv.TLS, script)
 			return a, nil
 		},
+	}
+	for _, c := range change {
+		c(&cfg)
 	}
 	done := make(chan error, 1)
 	go func() { done <- Serve(context.Background(), inner, cfg) }()

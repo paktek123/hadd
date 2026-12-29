@@ -93,7 +93,7 @@ func TestService(t *testing.T) {
 	assert.NotEmpty(t, grant.Certificate)
 	assert.Equal(t, []string{"127.0.0.1:9202"}, grant.Addresses)
 
-	confirmed, err := svc.Confirm(ctx, grant.Token, worker.PublicId)
+	confirmed, err := svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	require.NoError(t, err)
 	assert.Equal(t, sess.PublicId, confirmed.SessionId)
 	assert.Equal(t, watcher.GetIamUserId(), confirmed.UserId)
@@ -104,7 +104,7 @@ func TestService(t *testing.T) {
 		"no token":                         {"", worker.PublicId},
 		"no worker":                        {grant.Token, ""},
 	} {
-		_, err := svc.Confirm(ctx, tc.token, tc.worker)
+		_, err := svc.Confirm(ctx, tc.token, tc.worker, false)
 		assert.ErrorIs(t, err, observation.ErrRefused, name)
 	}
 
@@ -113,13 +113,13 @@ func TestService(t *testing.T) {
 	require.NoError(t, err)
 	_, err = rw.Exec(ctx, "update session_observation_token set create_time = create_time - interval '2 minutes' where token_hash = decode(?, 'hex')", []any{hashToken(unused.Token)})
 	require.NoError(t, err)
-	_, err = svc.Confirm(ctx, unused.Token, worker.PublicId)
+	_, err = svc.Confirm(ctx, unused.Token, worker.PublicId, false)
 	assert.ErrorIs(t, err, observation.ErrRefused)
 
 	// Removing the grant ends an observation at its next confirmation.
 	_, err = rw.Exec(ctx, "delete from iam_role_grant where role_id = ?", []any{role.GetPublicId()})
 	require.NoError(t, err)
-	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
+	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	assert.ErrorIs(t, err, observation.ErrRefused)
 
 	// Moderating needs its own grant, and a token keeps the role it was issued
@@ -141,22 +141,22 @@ func TestService(t *testing.T) {
 
 	moderating, _, err := svc.Issue(ctx, observation.Moderator, sess.PublicId, asWatcher)
 	require.NoError(t, err)
-	confirmed, err = svc.Confirm(ctx, moderating.Token, worker.PublicId)
+	confirmed, err = svc.Confirm(ctx, moderating.Token, worker.PublicId, false)
 	require.NoError(t, err)
 	assert.Equal(t, observation.Moderator, confirmed.Role)
 	_, err = rw.Exec(ctx, "delete from iam_role_grant where role_id = ? and canonical_grant like '%actions=moderate%'", []any{role.GetPublicId()})
 	require.NoError(t, err)
-	_, err = svc.Confirm(ctx, moderating.Token, worker.PublicId)
+	_, err = svc.Confirm(ctx, moderating.Token, worker.PublicId, false)
 	assert.ErrorIs(t, err, observation.ErrRefused, "observe does not keep a moderator")
-	confirmed, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
+	confirmed, err = svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	require.NoError(t, err)
 	assert.Equal(t, observation.Observer, confirmed.Role)
 
 	// So does logging out.
-	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
+	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	require.NoError(t, err)
 	_, err = rw.Exec(ctx, "delete from auth_token where public_id = ?", []any{watcher.GetPublicId()})
 	require.NoError(t, err)
-	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId)
+	_, err = svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	assert.ErrorIs(t, err, observation.ErrRefused)
 }
