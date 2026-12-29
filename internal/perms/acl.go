@@ -247,6 +247,11 @@ func (a ACL) Allowed(r Resource, aType action.Type, userId string, opt ...Option
 		// Access requests are opt-in too: a wildcard type grant (type=*) never
 		// covers them, so read, cancel and approve access to access requests
 		// is always a deliberate grant on type=access-request.
+		// Guardrail rules are opt-in too (docs/rfc/guardrails.md, security
+		// decision 1): a wildcard type grant never covers them.
+		if r.Type == resource.GuardrailRule && grant.Type == resource.All {
+			continue
+		}
 		if r.Type == resource.AccessRequest && grant.Type == resource.All {
 			continue
 		}
@@ -583,6 +588,9 @@ func (a ACL) buildPermission(
 		}
 		// Runbooks are opt-in: wildcard type grants never cover them.
 		if requestedType == resource.Runbook && grant.Type == resource.All {
+			continue
+		}
+		if requestedType == resource.GuardrailRule && grant.Type == resource.All {
 			continue
 		}
 		if requestedType == resource.AccessRequest && grant.Type == resource.All {

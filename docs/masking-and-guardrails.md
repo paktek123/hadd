@@ -104,6 +104,48 @@ An unknown key, a rule that does not compile or reaches beyond
 `required_for`, or a block without `required_for` stops the controller from
 starting. Each rule label has to be unique within its block.
 
+## Guardrail rules stored through the API
+
+Guardrail rules can also be stored through the API and managed with
+`hadd guardrail-rules`, without a restart or reload. They apply together with the
+rules of the configuration, to sessions created after the change.
+
+```bash
+hadd guardrail-rules create -scope-id p_1234567890 -name no-reboot \
+  -match-kind prefix -pattern reboot -target-id tssh_1234567890
+hadd guardrail-rules list -scope-id p_1234567890
+hadd guardrail-rules update -id grr_1234567890 -version 1 -enabled=false
+hadd guardrail-rules delete -id grr_1234567890 -version 2
+```
+
+Masking rules cannot be stored this way. A stored rule is narrower than a
+configured one:
+
+- `action` is `deny`. `require_review` is refused.
+- It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
+  an injected credential, in the scope that owns the rule or below it. Selecting
+  all targets, a scope, a role or a user is refused.
+- A target with a stored rule gets no session unless the worker can apply it.
+
+Nobody has access to these rules by default. A grant has to name the type:
+`type=*` does not cover it.
+
+```
+type=guardrail-rule;actions=create,list
+ids=*;type=guardrail-rule;actions=read,update,delete
+```
+
+**Separation of duties.** Disabling or deleting an enabled rule, or changing
+what it matches or which targets it names, is refused for a user who could
+connect to one of its targets (their roles allow `authorize-session`, or they
+have a session on it). It is also refused while the user has an approved access
+request, whatever it covers. Another administrator has to make the change. The
+role that hadd gives to the creator of a project allows `authorize-session` on
+every target in it, so that user cannot weaken rules there.
+
+Each change writes an audit event with the rule id, the scope, the user and the
+versions, never the pattern or the message.
+
 ## What guardrails do not do
 
 Guardrails check the command of an `exec` request (`ssh host command`). A shell
