@@ -113,6 +113,14 @@ func (e *trackingListener) Accept() (net.Conn, error) {
 		return conn, nil
 	}
 
+	// Every worker connection passes here, so one with a certificate that does
+	// not name its own key is closed.
+	if !subjectKeyIsOwnKey(tlsConn.ConnectionState().PeerCertificates[0]) {
+		event.WriteError(e.ctx, op, stderrors.New("peer certificate subject key id is not its public key"), event.WithInfo(eventingOpts...))
+		conn.Close()
+		return conn, nil
+	}
+
 	keyId, err := nodee.KeyIdFromPkix(tlsConn.ConnectionState().PeerCertificates[0].SubjectKeyId)
 	if err != nil {
 		event.WriteError(e.ctx, op, err, event.WithInfo(sourceEventInfoString, e.source))
