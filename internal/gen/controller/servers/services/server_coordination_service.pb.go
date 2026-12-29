@@ -944,8 +944,12 @@ type AuthorizedDownstreamWorkerList struct {
 	// the public id of workers that were reported as being connected and which
 	// are known by the controller.
 	WorkerPublicIds []string `protobuf:"bytes,2,rep,name=worker_public_ids,json=workerPublicIds,proto3" json:"worker_public_ids,omitempty" class:"public" eventstream:"observation"` // @gotags: class:"public" eventstream:"observation"
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// the worker id of each authorized key id in unmapped_worker_key_identifiers,
+	// as the controller knows it. The requester tracks the connections of those
+	// keys by worker id from then on.
+	WorkerIdsByKeyIdentifier map[string]string `protobuf:"bytes,3,rep,name=worker_ids_by_key_identifier,json=workerIdsByKeyIdentifier,proto3" json:"worker_ids_by_key_identifier,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" class:"public" eventstream:"observation"` // @gotags: class:"public" eventstream:"observation"
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *AuthorizedDownstreamWorkerList) Reset() {
@@ -988,6 +992,13 @@ func (x *AuthorizedDownstreamWorkerList) GetUnmappedWorkerKeyIdentifiers() []str
 func (x *AuthorizedDownstreamWorkerList) GetWorkerPublicIds() []string {
 	if x != nil {
 		return x.WorkerPublicIds
+	}
+	return nil
+}
+
+func (x *AuthorizedDownstreamWorkerList) GetWorkerIdsByKeyIdentifier() map[string]string {
+	if x != nil {
+		return x.WorkerIdsByKeyIdentifier
 	}
 	return nil
 }
@@ -1726,10 +1737,14 @@ const file_controller_servers_services_v1_server_coordination_service_proto_rawD
 	"\x10\vJ\x04\b2\x103R\x06workerR connected_worker_key_identifiers\"\x9c\x01\n" +
 	"\x10JobChangeRequest\x125\n" +
 	"\x03job\x18\x01 \x01(\v2#.controller.servers.services.v1.JobR\x03job\x12M\n" +
-	"\frequest_type\x18\x02 \x01(\x0e2*.controller.servers.services.v1.CHANGETYPER\vrequestType:\x02\x18\x01\"\x93\x01\n" +
+	"\frequest_type\x18\x02 \x01(\x0e2*.controller.servers.services.v1.CHANGETYPER\vrequestType:\x02\x18\x01\"\xff\x02\n" +
 	"\x1eAuthorizedDownstreamWorkerList\x12E\n" +
 	"\x1funmapped_worker_key_identifiers\x18\x01 \x03(\tR\x1cunmappedWorkerKeyIdentifiers\x12*\n" +
-	"\x11worker_public_ids\x18\x02 \x03(\tR\x0fworkerPublicIds\"\x9d\x03\n" +
+	"\x11worker_public_ids\x18\x02 \x03(\tR\x0fworkerPublicIds\x12\x9c\x01\n" +
+	"\x1cworker_ids_by_key_identifier\x18\x03 \x03(\v2\\.controller.servers.services.v1.AuthorizedDownstreamWorkerList.WorkerIdsByKeyIdentifierEntryR\x18workerIdsByKeyIdentifier\x1aK\n" +
+	"\x1dWorkerIdsByKeyIdentifierEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x9d\x03\n" +
 	"\x0eStatusResponse\x12U\n" +
 	"\rjobs_requests\x18\x14 \x03(\v20.controller.servers.services.v1.JobChangeRequestR\fjobsRequests\x12a\n" +
 	"\x14calculated_upstreams\x18\x1e \x03(\v2..controller.servers.services.v1.UpstreamServerR\x13calculatedUpstreams\x12\x1b\n" +
@@ -1820,7 +1835,7 @@ func file_controller_servers_services_v1_server_coordination_service_proto_rawDe
 }
 
 var file_controller_servers_services_v1_server_coordination_service_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_controller_servers_services_v1_server_coordination_service_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_controller_servers_services_v1_server_coordination_service_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_controller_servers_services_v1_server_coordination_service_proto_goTypes = []any{
 	(CONNECTIONSTATUS)(0),                  // 0: controller.servers.services.v1.CONNECTIONSTATUS
 	(SESSIONSTATUS)(0),                     // 1: controller.servers.services.v1.SESSIONSTATUS
@@ -1850,7 +1865,8 @@ var file_controller_servers_services_v1_server_coordination_service_proto_goType
 	(*Session)(nil),                        // 25: controller.servers.services.v1.Session
 	(*SessionInfoRequest)(nil),             // 26: controller.servers.services.v1.SessionInfoRequest
 	(*SessionInfoResponse)(nil),            // 27: controller.servers.services.v1.SessionInfoResponse
-	(*servers.ServerWorkerStatus)(nil),     // 28: controller.servers.v1.ServerWorkerStatus
+	nil,                                    // 28: controller.servers.services.v1.AuthorizedDownstreamWorkerList.WorkerIdsByKeyIdentifierEntry
+	(*servers.ServerWorkerStatus)(nil),     // 29: controller.servers.v1.ServerWorkerStatus
 }
 var file_controller_servers_services_v1_server_coordination_service_proto_depIdxs = []int32{
 	0,  // 0: controller.servers.services.v1.Connection.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
@@ -1865,37 +1881,38 @@ var file_controller_servers_services_v1_server_coordination_service_proto_depIdx
 	10, // 9: controller.servers.services.v1.JobStatus.job:type_name -> controller.servers.services.v1.Job
 	6,  // 10: controller.servers.services.v1.UpstreamServer.type:type_name -> controller.servers.services.v1.UpstreamServer.TYPE
 	11, // 11: controller.servers.services.v1.StatusRequest.jobs:type_name -> controller.servers.services.v1.JobStatus
-	28, // 12: controller.servers.services.v1.StatusRequest.worker_status:type_name -> controller.servers.v1.ServerWorkerStatus
+	29, // 12: controller.servers.services.v1.StatusRequest.worker_status:type_name -> controller.servers.v1.ServerWorkerStatus
 	10, // 13: controller.servers.services.v1.JobChangeRequest.job:type_name -> controller.servers.services.v1.Job
 	4,  // 14: controller.servers.services.v1.JobChangeRequest.request_type:type_name -> controller.servers.services.v1.CHANGETYPE
-	14, // 15: controller.servers.services.v1.StatusResponse.jobs_requests:type_name -> controller.servers.services.v1.JobChangeRequest
-	12, // 16: controller.servers.services.v1.StatusResponse.calculated_upstreams:type_name -> controller.servers.services.v1.UpstreamServer
-	15, // 17: controller.servers.services.v1.StatusResponse.authorized_downstream_workers:type_name -> controller.servers.services.v1.AuthorizedDownstreamWorkerList
-	17, // 18: controller.servers.services.v1.ListHcpbWorkersResponse.workers:type_name -> controller.servers.services.v1.WorkerInfo
-	7,  // 19: controller.servers.services.v1.SessionStatistics.connections:type_name -> controller.servers.services.v1.Connection
-	20, // 20: controller.servers.services.v1.StatisticsRequest.sessions:type_name -> controller.servers.services.v1.SessionStatistics
-	28, // 21: controller.servers.services.v1.RoutingInfoRequest.worker_status:type_name -> controller.servers.v1.ServerWorkerStatus
-	15, // 22: controller.servers.services.v1.RoutingInfoResponse.authorized_downstream_workers:type_name -> controller.servers.services.v1.AuthorizedDownstreamWorkerList
-	1,  // 23: controller.servers.services.v1.Session.session_status:type_name -> controller.servers.services.v1.SESSIONSTATUS
-	5,  // 24: controller.servers.services.v1.Session.session_type:type_name -> controller.servers.services.v1.SessionType
-	7,  // 25: controller.servers.services.v1.Session.connections:type_name -> controller.servers.services.v1.Connection
-	25, // 26: controller.servers.services.v1.SessionInfoRequest.sessions:type_name -> controller.servers.services.v1.Session
-	25, // 27: controller.servers.services.v1.SessionInfoResponse.non_active_sessions:type_name -> controller.servers.services.v1.Session
-	13, // 28: controller.servers.services.v1.ServerCoordinationService.Status:input_type -> controller.servers.services.v1.StatusRequest
-	18, // 29: controller.servers.services.v1.ServerCoordinationService.ListHcpbWorkers:input_type -> controller.servers.services.v1.ListHcpbWorkersRequest
-	21, // 30: controller.servers.services.v1.ServerCoordinationService.Statistics:input_type -> controller.servers.services.v1.StatisticsRequest
-	23, // 31: controller.servers.services.v1.ServerCoordinationService.RoutingInfo:input_type -> controller.servers.services.v1.RoutingInfoRequest
-	26, // 32: controller.servers.services.v1.ServerCoordinationService.SessionInfo:input_type -> controller.servers.services.v1.SessionInfoRequest
-	16, // 33: controller.servers.services.v1.ServerCoordinationService.Status:output_type -> controller.servers.services.v1.StatusResponse
-	19, // 34: controller.servers.services.v1.ServerCoordinationService.ListHcpbWorkers:output_type -> controller.servers.services.v1.ListHcpbWorkersResponse
-	22, // 35: controller.servers.services.v1.ServerCoordinationService.Statistics:output_type -> controller.servers.services.v1.StatisticsResponse
-	24, // 36: controller.servers.services.v1.ServerCoordinationService.RoutingInfo:output_type -> controller.servers.services.v1.RoutingInfoResponse
-	27, // 37: controller.servers.services.v1.ServerCoordinationService.SessionInfo:output_type -> controller.servers.services.v1.SessionInfoResponse
-	33, // [33:38] is the sub-list for method output_type
-	28, // [28:33] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	28, // 15: controller.servers.services.v1.AuthorizedDownstreamWorkerList.worker_ids_by_key_identifier:type_name -> controller.servers.services.v1.AuthorizedDownstreamWorkerList.WorkerIdsByKeyIdentifierEntry
+	14, // 16: controller.servers.services.v1.StatusResponse.jobs_requests:type_name -> controller.servers.services.v1.JobChangeRequest
+	12, // 17: controller.servers.services.v1.StatusResponse.calculated_upstreams:type_name -> controller.servers.services.v1.UpstreamServer
+	15, // 18: controller.servers.services.v1.StatusResponse.authorized_downstream_workers:type_name -> controller.servers.services.v1.AuthorizedDownstreamWorkerList
+	17, // 19: controller.servers.services.v1.ListHcpbWorkersResponse.workers:type_name -> controller.servers.services.v1.WorkerInfo
+	7,  // 20: controller.servers.services.v1.SessionStatistics.connections:type_name -> controller.servers.services.v1.Connection
+	20, // 21: controller.servers.services.v1.StatisticsRequest.sessions:type_name -> controller.servers.services.v1.SessionStatistics
+	29, // 22: controller.servers.services.v1.RoutingInfoRequest.worker_status:type_name -> controller.servers.v1.ServerWorkerStatus
+	15, // 23: controller.servers.services.v1.RoutingInfoResponse.authorized_downstream_workers:type_name -> controller.servers.services.v1.AuthorizedDownstreamWorkerList
+	1,  // 24: controller.servers.services.v1.Session.session_status:type_name -> controller.servers.services.v1.SESSIONSTATUS
+	5,  // 25: controller.servers.services.v1.Session.session_type:type_name -> controller.servers.services.v1.SessionType
+	7,  // 26: controller.servers.services.v1.Session.connections:type_name -> controller.servers.services.v1.Connection
+	25, // 27: controller.servers.services.v1.SessionInfoRequest.sessions:type_name -> controller.servers.services.v1.Session
+	25, // 28: controller.servers.services.v1.SessionInfoResponse.non_active_sessions:type_name -> controller.servers.services.v1.Session
+	13, // 29: controller.servers.services.v1.ServerCoordinationService.Status:input_type -> controller.servers.services.v1.StatusRequest
+	18, // 30: controller.servers.services.v1.ServerCoordinationService.ListHcpbWorkers:input_type -> controller.servers.services.v1.ListHcpbWorkersRequest
+	21, // 31: controller.servers.services.v1.ServerCoordinationService.Statistics:input_type -> controller.servers.services.v1.StatisticsRequest
+	23, // 32: controller.servers.services.v1.ServerCoordinationService.RoutingInfo:input_type -> controller.servers.services.v1.RoutingInfoRequest
+	26, // 33: controller.servers.services.v1.ServerCoordinationService.SessionInfo:input_type -> controller.servers.services.v1.SessionInfoRequest
+	16, // 34: controller.servers.services.v1.ServerCoordinationService.Status:output_type -> controller.servers.services.v1.StatusResponse
+	19, // 35: controller.servers.services.v1.ServerCoordinationService.ListHcpbWorkers:output_type -> controller.servers.services.v1.ListHcpbWorkersResponse
+	22, // 36: controller.servers.services.v1.ServerCoordinationService.Statistics:output_type -> controller.servers.services.v1.StatisticsResponse
+	24, // 37: controller.servers.services.v1.ServerCoordinationService.RoutingInfo:output_type -> controller.servers.services.v1.RoutingInfoResponse
+	27, // 38: controller.servers.services.v1.ServerCoordinationService.SessionInfo:output_type -> controller.servers.services.v1.SessionInfoResponse
+	34, // [34:39] is the sub-list for method output_type
+	29, // [29:34] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_server_coordination_service_proto_init() }
@@ -1913,7 +1930,7 @@ func file_controller_servers_services_v1_server_coordination_service_proto_init(
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_server_coordination_service_proto_rawDesc), len(file_controller_servers_services_v1_server_coordination_service_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

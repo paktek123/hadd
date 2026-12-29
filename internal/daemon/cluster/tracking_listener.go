@@ -124,8 +124,8 @@ func (e *trackingListener) Accept() (net.Conn, error) {
 	}
 	eventingOpts = append(eventingOpts, "key_id", keyId)
 	// The worker id in the state map is what the worker says it is, so it is
-	// only logged. Connections are tracked by key id, which the controller
-	// resolves to the workers it has authorized.
+	// only logged. Connections are tracked by key id until the controller says
+	// which worker the key belongs to.
 	e.dsm.addConnection(keyId, conn)
 	event.WriteSysEvent(e.ctx, op, "tracking worker connection", eventingOpts...)
 

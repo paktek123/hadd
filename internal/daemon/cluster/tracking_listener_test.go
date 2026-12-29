@@ -81,3 +81,24 @@ func TestTrackingListenerTracksByKey(t *testing.T) {
 	assert.Empty(t, dsm.Connected().WorkerIds())
 	assert.Equal(t, []string{keyId}, dsm.Connected().UnmappedKeyIds())
 }
+
+// A key is tracked by the worker id that the controller gives for it.
+func TestMapUnmappedKeyIds(t *testing.T) {
+	dsm := NewDownstreamManager()
+	a, b := net.Pipe()
+	t.Cleanup(func() { a.Close(); b.Close() })
+	dsm.addConnection("key", a)
+
+	dsm.Connected().MapUnmappedKeyIds(map[string]string{"key": "w_1", "not-connected": "w_2"})
+	st := dsm.Connected()
+	assert.Equal(t, []string{"w_1"}, st.WorkerIds())
+	assert.Empty(t, st.UnmappedKeyIds())
+	assert.NotContains(t, dsm.keyToWorkerId, "not-connected")
+
+	// The connection stays when its key is no longer known.
+	st.DisconnectMissingUnmappedKeyIds(nil)
+	assert.Equal(t, []string{"w_1"}, dsm.Connected().WorkerIds())
+	// It is closed when the worker is gone.
+	st.DisconnectMissingWorkers(nil)
+	assert.Empty(t, dsm.Connected().WorkerIds())
+}
