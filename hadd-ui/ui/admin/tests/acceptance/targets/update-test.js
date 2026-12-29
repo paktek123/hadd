@@ -394,6 +394,63 @@ module('Acceptance | targets | update', function (hooks) {
     );
   });
 
+  test('ssh targets without a host key policy show no injected credentials alert', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-26
+          enabled: false,
+        },
+      },
+    });
+
+    featuresService.enable('ssh-target');
+
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.sshTarget));
+
+    assert.dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL).doesNotExist();
+  });
+
+  test('can set and clear the host key policy of an ssh target', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-26
+          enabled: false,
+        },
+      },
+    });
+    const id = urls.sshTarget.split('/').pop();
+    const storedKeys = () =>
+      this.server.schema.targets.find(id).attributes.host_key_policy_keys;
+
+    featuresService.enable('ssh-target');
+
+    await visit(urls.targets);
+    await click(commonSelectors.HREF(urls.sshTarget));
+    await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+    await fillIn(
+      '[name="host_key_policy_keys"]',
+      'ssh-ed25519 AAAA one\n\nssh-ed25519 BBBB two\n',
+    );
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.deepEqual(storedKeys(), [
+      'ssh-ed25519 AAAA one',
+      'ssh-ed25519 BBBB two',
+    ]);
+    assert.dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL).exists();
+
+    await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+    await fillIn('[name="host_key_policy_keys"]', '');
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.notOk(storedKeys());
+    assert.dom(selectors.ALERT_INJECTED_APPLICATION_CREDENTIAL).doesNotExist();
+  });
+
   test('displays add injected credentials alert for ssh target', async function (assert) {
     setRunOptions({
       rules: {
@@ -405,6 +462,12 @@ module('Acceptance | targets | update', function (hooks) {
     });
 
     featuresService.enable('ssh-target');
+
+    this.server.schema.targets
+      .find(urls.sshTarget.split('/').pop())
+      .update({
+        attributes: { host_key_policy_keys: ['ssh-ed25519 AAAA one'] },
+      });
 
     await visit(urls.targets);
 

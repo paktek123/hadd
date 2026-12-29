@@ -33,6 +33,10 @@ fork, which is independent of HashiCorp.
   `postgres` and `mysql` targets refuse to inject it. Needs a database
   migration. Closes #1196.
 * test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138).
+* ui: `ssh` targets can be created in the web UI, with their host key policy.
+  The injected credentials warning now shows on an `ssh` target only when it has
+  a policy, because a target without one connects without injection
+  ([#1215](https://github.com/paktek123/hadd/issues/1215)).
 
 ## 0.23.0 (2026/12/29)
 
