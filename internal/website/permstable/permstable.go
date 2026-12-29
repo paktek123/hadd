@@ -401,11 +401,12 @@ var resources = map[resource.Type]info{
 	resource.AuthMethod: {
 		scopes: iamScopes,
 		actionDescOverrides: map[action.Type]string{
-			action.Authenticate:    "Authenticate to an auth method",
-			action.ChangeState:     "Change the active and visibility state of an OIDC-type auth method",
-			action.CreateScimToken: "Create a SCIM token for an OIDC or LDAP auth method; `actions=*` does not include it",
-			action.ListScimTokens:  "List the SCIM tokens of an auth method; `actions=*` does not include it",
-			action.RevokeScimToken: "Revoke a SCIM token; `actions=*` does not include it",
+			action.Authenticate:     "Authenticate to an auth method",
+			action.ChangeState:      "Change the active and visibility state of an OIDC-type auth method",
+			action.CreateScimToken:  "Create a SCIM token for an OIDC or LDAP auth method; `actions=*` does not include it",
+			action.ListScimTokens:   "List the SCIM tokens of an auth method; `actions=*` does not include it",
+			action.RevokeScimToken:  "Revoke a SCIM token; `actions=*` does not include it",
+			action.UpdateScimSource: "Change who may sign in to an auth method with SCIM; `actions=*` does not include it",
 		},
 	},
 	resource.AuthToken: {

@@ -52,6 +52,7 @@ func TestScimTokens(t *testing.T) {
 	_, err = methods.ListScimTokens(ctx, am.PublicId)
 	require.ErrorContains(t, err, "PermissionDenied")
 	require.ErrorContains(t, methods.RevokeScimToken(ctx, am.PublicId, "scimt_1234567890"), "PermissionDenied")
+	require.ErrorContains(t, methods.UpdateScimSource(ctx, am.PublicId, false), "PermissionDenied")
 
 	rolesClient := roles.NewClient(admin)
 	role, err := rolesClient.Create(ctx, "global")
@@ -61,7 +62,7 @@ func TestScimTokens(t *testing.T) {
 	withPrincipal, err := rolesClient.AddPrincipals(ctx, role.Item.Id, role.Item.Version, []string{me.Item.UserId})
 	require.NoError(t, err)
 	_, err = rolesClient.AddGrants(ctx, role.Item.Id, withPrincipal.Item.Version,
-		[]string{"ids=*;type=auth-method;actions=create-scim-token,list-scim-tokens,revoke-scim-token"})
+		[]string{"ids=*;type=auth-method;actions=create-scim-token,list-scim-tokens,revoke-scim-token,update-scim-source"})
 	require.NoError(t, err)
 
 	empty, err := methods.ListScimTokens(ctx, am.PublicId)
@@ -114,10 +115,28 @@ func TestScimTokens(t *testing.T) {
 	}
 	assert.NotContains(t, list.GetResponse().Body.String(), "hscim_")
 
+	// Refusing users SCIM did not provision is on by default. It can be turned
+	// off, before there is a token too, and revoking tokens does not change it.
+	assert.True(t, list.RequireProvisionedUsers)
+	require.NoError(t, methods.UpdateScimSource(ctx, am.PublicId, false))
+	list, err = methods.ListScimTokens(ctx, am.PublicId)
+	require.NoError(t, err)
+	assert.False(t, list.RequireProvisionedUsers)
+	require.NoError(t, methods.UpdateScimSource(ctx, am.PublicId, true))
+	list, err = methods.ListScimTokens(ctx, am.PublicId)
+	require.NoError(t, err)
+	assert.True(t, list.RequireProvisionedUsers)
+	require.NoError(t, methods.UpdateScimSource(ctx, other.PublicId, false))
+	list, err = methods.ListScimTokens(ctx, other.PublicId)
+	require.NoError(t, err)
+	assert.False(t, list.RequireProvisionedUsers)
+	assert.Empty(t, list.Tokens)
+
 	audit, err := os.ReadFile(eventConfig.AuditEvents.Name())
 	require.NoError(t, err)
 	assert.Contains(t, string(audit), "create-scim-token")
 	assert.Contains(t, string(audit), "revoke-scim-token")
+	assert.Contains(t, string(audit), "update-scim-source")
 	assert.Contains(t, string(audit), first.TokenId)
 	all, err := os.ReadFile(eventConfig.AllEvents.Name())
 	require.NoError(t, err)

@@ -84,8 +84,6 @@ func (r *analyzerRegistry) get(sessionId string, until time.Time, create func() 
 type sessionAnalyzer struct {
 	*aianalyzer.Analyzer
 	refuseUnseen bool
-	// runbookEnv allows the parameter variables of a runbook run.
-	runbookEnv bool
 }
 
 // AnalyzerInput is the analyzer configuration of one session.
@@ -182,6 +180,9 @@ func withAnalyzer(a *sessionAnalyzer) HandleOption {
 type analyzerUpstream struct {
 	inner    Upstream
 	analyzer *sessionAnalyzer
+	// runbookEnv allows the parameter variables of a runbook run. It is kept
+	// here and not on the analyzer, which the connections of a session share.
+	runbookEnv bool
 }
 
 func (u *analyzerUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
@@ -189,13 +190,14 @@ func (u *analyzerUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &analyzerConn{UpstreamConn: c, analyzer: u.analyzer, ctx: ctx}, nil
+	return &analyzerConn{UpstreamConn: c, analyzer: u.analyzer, ctx: ctx, runbookEnv: u.runbookEnv}, nil
 }
 
 type analyzerConn struct {
 	UpstreamConn
-	analyzer *sessionAnalyzer
-	ctx      context.Context
+	analyzer   *sessionAnalyzer
+	ctx        context.Context
+	runbookEnv bool
 }
 
 func (c *analyzerConn) OpenChannel(name string, data []byte) (ssh.Channel, <-chan *ssh.Request, error) {
@@ -233,7 +235,7 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 		}
 	case "env":
 		// A variable such as PATH changes what a command runs.
-		if a.refuseUnseen && !allowedEnv(payload, a.runbookEnv) {
+		if a.refuseUnseen && !allowedEnv(payload, c.conn.runbookEnv) {
 			return false, nil
 		}
 	}

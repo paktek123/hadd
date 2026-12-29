@@ -76,6 +76,10 @@ func (r *Repository) upsertAccount(ctx context.Context, am *AuthMethod, IdTokenC
 		return nil, errors.Wrap(ctx, err, op)
 	}
 
+	if err := r.refuseUnprovisioned(ctx, am.GetPublicId(), iss, sub); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+
 	columns := []string{"public_id", "auth_method_id", "issuer", "subject"}
 	values := []any{
 		sql.Named("1", pubId),

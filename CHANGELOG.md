@@ -149,6 +149,23 @@ fork, which is independent of HashiCorp.
   `mysql`, `COPY ... TO STDOUT` and function calls are refused
   ([#1260](https://github.com/paktek123/hadd/issues/1260)).
 * security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
+* controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
+* fix: `database init`, `database migrate` and `hadd dev` no longer print the
+  database password. Connection errors show the URL with the password replaced,
+  or no URL if it cannot be read safely. A connection string the PostgreSQL
+  driver cannot parse is now refused without repeating it.
+* Controller and worker listeners accept a worker connection only with a certificate issued for client use.
+* A connection of a session that requires a moderator now waits for one instead
+  of being refused. Such a session carries only what the moderator is shown:
+  commands without a terminal, file transfers, forwarding and session types that
+  can not be observed are refused. No API sets the requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
 * **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
 
 ## 0.23.0 (2026/12/29)
