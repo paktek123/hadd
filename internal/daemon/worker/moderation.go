@@ -5,6 +5,7 @@ package worker
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"io"
 	"net"
@@ -33,6 +34,16 @@ func (c *heldConn) Read(p []byte) (int, error) { return c.r.Read(p) }
 func (c *heldConn) Close() error {
 	_ = c.r.Close()
 	return c.Conn.Close()
+}
+
+// mayProxy says whether a client with this token could be served by the
+// session as it is now: it holds the token the session was activated with, or
+// the session is still to be activated.
+func mayProxy(sess session.Session, tofu string) bool {
+	if have := sess.GetTofuToken(); have != "" {
+		return subtle.ConstantTimeCompare([]byte(have), []byte(tofu)) == 1
+	}
+	return sess.GetStatus() == pbs.SESSIONSTATUS_SESSIONSTATUS_PENDING
 }
 
 // awaitModerator holds a client's connection until a moderator of the session

@@ -137,7 +137,9 @@ func TestModeratedSession(t *testing.T) {
 	type live struct {
 		id string
 		// leave ends the client of the session.
-		leave    func()
+		leave func()
+		// other connects as a second client of the same session.
+		other    func() (net.Conn, error)
 		connect  func() (net.Conn, error)
 		moderate func() (stop func())
 	}
@@ -158,27 +160,35 @@ func TestModeratedSession(t *testing.T) {
 		require.NoError(t, err)
 		sid := authz.SessionId
 
-		ctx, stopProxy := context.WithCancel(t.Context())
-		pxy, err := proxy.New(ctx, authz.AuthorizationToken)
-		require.NoError(t, err)
-		done := make(chan error, 1)
-		go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
-		t.Cleanup(func() { stopProxy(); <-done })
-		lctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-		defer cancel()
-		local := pxy.ListenerAddress(lctx)
-		require.NotEmpty(t, local)
-
-		return live{
-			id:    sid,
-			leave: stopProxy,
-			connect: func() (net.Conn, error) {
+		client := func() (func() (net.Conn, error), func()) {
+			ctx, stopProxy := context.WithCancel(t.Context())
+			pxy, err := proxy.New(ctx, authz.AuthorizationToken)
+			require.NoError(t, err)
+			done := make(chan error, 1)
+			go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
+			t.Cleanup(func() { stopProxy(); <-done })
+			lctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			local := pxy.ListenerAddress(lctx)
+			require.NotEmpty(t, local)
+			return func() (net.Conn, error) {
 				c, err := net.Dial("tcp", local)
 				if err != nil {
 					return nil, err
 				}
 				t.Cleanup(func() { _ = c.Close() })
 				return c, echoes(c)
+			}, stopProxy
+		}
+		connect, leave := client()
+
+		return live{
+			id:      sid,
+			leave:   leave,
+			connect: connect,
+			other: func() (net.Conn, error) {
+				c, _ := client()
+				return c()
 			},
 			moderate: func() func() {
 				grant, reason, err := svc.Issue(t.Context(), observation.Moderator, sid, observing.Observer{
@@ -304,6 +314,12 @@ func TestModeratedSession(t *testing.T) {
 	require.NoError(t, err)
 	stop()
 	ends(conn)
+	// A client without the token the session was activated with is turned away
+	// at once, not held for a moderator.
+	started := time.Now()
+	_, err = s.other()
+	require.Error(t, err)
+	assert.Less(t, time.Since(started), 5*time.Second, "another client was held")
 
 	// The controller ends the connections too, should a worker not: the
 	// moderator is still attached, but the controller no longer counts them.
