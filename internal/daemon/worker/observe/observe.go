@@ -65,6 +65,9 @@ type Broadcaster struct {
 	max       int
 	queue     int
 	closed    bool
+	// joins counts the subscriptions ever made, so that a writer can tell
+	// that someone new is watching.
+	joins uint64
 }
 
 // New returns a Broadcaster with the default limits.
@@ -88,6 +91,7 @@ func (b *Broadcaster) Subscribe() (*Observer, error) {
 	}
 	o := &Observer{b: b, ch: make(chan []byte, b.queue)}
 	b.observers[o] = struct{}{}
+	b.joins++
 	return o, nil
 }
 
@@ -106,8 +110,31 @@ func (b *Broadcaster) remove(o *Observer) {
 func (b *Broadcaster) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.write(p)
+	return len(p), nil
+}
+
+// WriteTold is Write for a writer that tells the watched user about observers.
+// told is what it last returned, or zero. When someone has subscribed since,
+// nothing is written and ok is false: the writer tells the user and calls again
+// with the returned count. So no observer gets output before the user was told.
+func (b *Broadcaster) WriteTold(told uint64, p []byte) (joins uint64, ok bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	if len(b.observers) == 0 {
-		return len(p), nil
+		return told, true
+	}
+	if b.joins != told {
+		return b.joins, false
+	}
+	b.write(p)
+	return told, true
+}
+
+// write offers p to the observers. b.mu must be held.
+func (b *Broadcaster) write(p []byte) {
+	if len(b.observers) == 0 {
+		return
 	}
 	for rest := p; len(rest) > 0; {
 		n := min(len(rest), maxChunk)
@@ -123,7 +150,6 @@ func (b *Broadcaster) Write(p []byte) (int, error) {
 			}
 		}
 	}
-	return len(p), nil
 }
 
 // Close ends the session for all observers. Queued output can still be read.

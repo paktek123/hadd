@@ -232,3 +232,25 @@ func TestHandler_Relay(t *testing.T) {
 		}
 	}
 }
+
+// The registered handlers refuse unaudited sessions until the operator allows
+// them.
+func TestConfigure(t *testing.T) {
+	t.Cleanup(func() { Configure(Config{}) })
+	ctx, _ := testContext(t, false)
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName} {
+		handler, err := proxy.LookupHandler(name)
+		require.NoError(t, err)
+		protocol := name
+
+		Configure(Config{})
+		pd, dials := testDialer(t)
+		_, _, err = call(t, ctx, handler, pd, "s_1234567890", protocol)
+		assert.ErrorIs(t, err, queryevent.ErrAuditDisabled)
+		assert.Zero(t, *dials)
+
+		Configure(Config{AllowUnaudited: true})
+		_, _, err = call(t, ctx, handler, pd, "s_1234567890", protocol)
+		assert.NoError(t, err)
+	}
+}

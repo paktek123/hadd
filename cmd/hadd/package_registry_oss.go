@@ -5,6 +5,7 @@ package main
 
 import (
 	// Enable tcp, ssh and rdp target support.
+	_ "github.com/paktek123/hadd/internal/daemon/controller/handlers/targets/database"
 	_ "github.com/paktek123/hadd/internal/daemon/controller/handlers/targets/http"
 	_ "github.com/paktek123/hadd/internal/daemon/controller/handlers/targets/kubernetes"
 	_ "github.com/paktek123/hadd/internal/daemon/controller/handlers/targets/rdp"

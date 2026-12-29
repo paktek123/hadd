@@ -3,7 +3,7 @@
 
 // Package upstreamauth logs in to a PostgreSQL server with a credential the
 // client never sees. It is the upstream half of credential injection for a
-// PostgreSQL proxy. Nothing calls it yet.
+// PostgreSQL proxy.
 //
 // It fails closed. A password is only proven with SCRAM-SHA-256, or with MD5
 // when the caller opts in. A cleartext password request is refused, and so is

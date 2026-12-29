@@ -63,7 +63,7 @@ func (w *Worker) handler(props HandlerProperties, sm session.Manager) (http.Hand
 	h = proxyHandlers.ProxyHandlerCounter(h)
 	mux.Handle("/v1/proxy", metric.InstrumentWebsocketWrapper(h))
 	mux.Handle(observe.Path, metric.InstrumentWebsocketWrapper(
-		observe.Handler(&w.observers, w.confirmer, observerTokenWait, observerRecheck)))
+		observe.Handler(&w.observers, w.confirmer, recordObservation, observerTokenWait, observerRecheck)))
 
 	genericWrappedHandler := w.wrapGenericHandler(mux, props)
 	metricHandler := metric.InstrumentHttpHandler(genericWrappedHandler)
