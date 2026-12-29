@@ -35,26 +35,6 @@ const (
 	secretsField      = "Secrets"
 )
 
-// ListStorageBuckets returns the storage buckets of the scopes, newest first,
-// without their secrets. WithLimit is honoured.
-//
-// Nothing calls this yet: the storage bucket API is not implemented.
-func (r *Repository) ListStorageBuckets(ctx context.Context, scopeIds []string, opt ...Option) ([]*StorageBucket, error) {
-	const op = "plugin.(Repository).ListStorageBuckets"
-	if len(scopeIds) == 0 {
-		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing scope ids")
-	}
-	var buckets []*StorageBucket
-	dbOpts := []db.Option{db.WithOrder("create_time desc, public_id desc")}
-	if l := getOpts(opt...).withLimit; l != 0 {
-		dbOpts = append(dbOpts, db.WithLimit(l))
-	}
-	if err := r.reader.SearchWhere(ctx, &buckets, "scope_id in (?)", []any{scopeIds}, dbOpts...); err != nil {
-		return nil, errors.Wrap(ctx, err, op)
-	}
-	return buckets, nil
-}
-
 // UpdateStorageBucket changes the fields of fieldMask (Name, Description,
 // WorkerFilter, Attributes, Secrets) of the bucket sb.PublicId, which has to be
 // at version. Attributes are patched: a null value removes a key. plugins holds
@@ -64,8 +44,6 @@ func (r *Repository) ListStorageBuckets(ctx context.Context, scopeIds []string, 
 // a secret it returns that differs from the stored one replaces it under a new
 // credential id, which is how workers learn of a change. The returned bucket
 // carries no secret. Errors from the plugin are not passed on.
-//
-// Nothing calls this yet: the storage bucket API is not implemented.
 func (r *Repository) UpdateStorageBucket(ctx context.Context, sb *StorageBucket, version uint32, fieldMask []string, plugins map[string]plgpb.StoragePluginServiceClient) (*StorageBucket, error) {
 	const op = "plugin.(Repository).UpdateStorageBucket"
 	switch {
@@ -171,7 +149,7 @@ func (r *Repository) UpdateStorageBucket(ctx context.Context, sb *StorageBucket,
 			Persisted:     &storagebuckets.StorageBucketPersisted{Data: stored},
 		})
 		if err != nil {
-			return nil, errors.New(ctx, errors.Unknown, op, "the storage plugin refused the change")
+			return nil, errors.New(ctx, errors.InvalidParameter, op, "the storage plugin refused the change")
 		}
 		persisted := resp.GetPersisted().GetData()
 		switch {
@@ -244,8 +222,6 @@ func (r *Repository) UpdateStorageBucket(ctx context.Context, sb *StorageBucket,
 // or a session recording uses is refused. The plugin is told before the delete
 // is committed, so a plugin that can not be called or that fails keeps the
 // bucket.
-//
-// Nothing calls this yet: the storage bucket API is not implemented.
 func (r *Repository) DeleteStorageBucket(ctx context.Context, id string, plugins map[string]plgpb.StoragePluginServiceClient) error {
 	const op = "plugin.(Repository).DeleteStorageBucket"
 	current, err := r.LookupStorageBucket(ctx, id)
@@ -305,7 +281,7 @@ func (r *Repository) DeleteStorageBucket(ctx context.Context, id string, plugins
 				Bucket:    pluginBucket(current, attrs),
 				Persisted: &storagebuckets.StorageBucketPersisted{Data: stored},
 			}); err != nil {
-				return errors.New(ctx, errors.Unknown, op, "the storage plugin refused the delete")
+				return errors.New(ctx, errors.InvalidParameter, op, "the storage plugin refused the delete")
 			}
 			pluginCalled = true
 		}
