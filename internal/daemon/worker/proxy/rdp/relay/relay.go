@@ -25,8 +25,9 @@ var ErrRefused = errors.New("rdp packet refused")
 // The first byte of the MCS PDUs that matter here (T.125).
 const (
 	erectDomainRequest  = 0x04
-	disconnectUltimatum = 0x20 // the low two bits are part of the reason
+	disconnectUltimatum = 0x20 // up to 0x22: the low bits are part of the reason
 	attachUserRequest   = 0x28
+	attachUserConfirm   = 0x2e
 	channelJoinRequest  = 0x38
 	channelJoinConfirm  = 0x3e
 	sendDataRequest     = 0x64
@@ -42,6 +43,10 @@ const (
 	channelAt = mcsAt + 3
 	// serverRedirect is the share control PDU type of a server redirection.
 	serverRedirect = 0x0a
+	// flowControl in place of a share control length marks a flow control PDU,
+	// of flowControlLen bytes.
+	flowControl    = 0x8000
+	flowControlLen = 8
 )
 
 // Channels says which MCS channels the client may use.
@@ -190,7 +195,8 @@ func fromClient(pdu []byte, channels Channels) (forward, answer []byte, _ error)
 		return nil, nil, err
 	}
 	switch kind {
-	case erectDomainRequest, attachUserRequest, disconnectUltimatum, disconnectUltimatum + 1:
+	case erectDomainRequest, attachUserRequest,
+		disconnectUltimatum, disconnectUltimatum + 1, disconnectUltimatum + 2:
 		return pdu, nil, nil
 	case channelJoinRequest:
 		if len(pdu) != channelAt+2 {
@@ -220,17 +226,25 @@ func fromClient(pdu []byte, channels Channels) (forward, answer []byte, _ error)
 	return nil, nil, ErrRefused
 }
 
-// checkServer refuses a server redirection.
+// checkServer refuses a server redirection, and any MCS PDU a server has no
+// reason to send. The whole first byte is compared: a client ignores its low two
+// bits, so another value can mean the same to it.
 func checkServer(pdu []byte) error {
 	if pdu[0] != 3 {
+		// Fast-path output carries no redirection.
 		return nil
 	}
 	kind, err := mcs(pdu)
 	if err != nil {
 		return err
 	}
-	if kind != sendDataIndication {
+	switch kind {
+	case attachUserConfirm, channelJoinConfirm,
+		disconnectUltimatum, disconnectUltimatum + 1, disconnectUltimatum + 2:
 		return nil
+	case sendDataIndication:
+	default:
+		return ErrRefused
 	}
 	// Initiator, channel, priority, then a PER length of one or two bytes.
 	at := channelAt + 4
@@ -243,16 +257,22 @@ func checkServer(pdu []byte) error {
 	if len(pdu) < at {
 		return ErrRefused
 	}
-	// Share control headers: total length, then the type. Licensing packets
-	// start with other headers whose type field is zero.
-	for data := pdu[at:]; len(data) >= 4; {
-		size := int(binary.LittleEndian.Uint16(data))
-		kind := binary.LittleEndian.Uint16(data[2:])
+	// Walk the share control PDUs as FreeRDP does: whatever their version, and
+	// while more than three bytes remain. Where it would give up, so does the
+	// walk. Licensing packets are walked too, since a client that has finished
+	// licensing reads one as share control PDUs.
+	for data := pdu[at:]; len(data) > 3; {
+		size, kind := int(binary.LittleEndian.Uint16(data)), data[2]
+		if size == flowControl {
+			size = flowControlLen
+		}
+		// The length is checked first, as a client does: a license request has
+		// certificate bytes here whose type can look like a redirection.
+		if size < 4 || size > len(data) {
+			break
+		}
 		if kind&0x0f == serverRedirect {
 			return ErrRefused
-		}
-		if kind&0xfff0 != 0x10 || size < 6 || size > len(data) {
-			break
 		}
 		data = data[size:]
 	}

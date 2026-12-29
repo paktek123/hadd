@@ -38,6 +38,41 @@ func share(kind byte) []byte {
 	return []byte{6, 0, 0x10 | kind, 0, 0xea, 0x03}
 }
 
+// redirect is a server redirection after the bytes before it, in a send data
+// indication that starts with kind.
+func redirect(kind byte, before ...byte) []byte {
+	return data(kind, 1003, append(before, share(serverRedirect)...)...)
+}
+
+// licenseRequest is the start of a license request up to the server's X.509
+// certificate chain, with the two byte length such a packet has.
+func licenseRequest() []byte {
+	payload := make([]byte, 300)
+	copy(payload, []byte{0x80, 0, 0, 0, 0x01, 0x03, 0x2c, 0x01})
+	// A certificate starts 128 bytes in, where a walk of the flags as a share
+	// control length lands.
+	copy(payload[128:], []byte{0x30, 0x82, 0x0a, 0x0a})
+	return tpkt(append([]byte{sendDataIndication, 0, 6, 0x03, 0xeb, 0x70, 0x81, 0x2c}, payload...)...)
+}
+
+func TestRun_ServerPasses(t *testing.T) {
+	t.Parallel()
+	l := start(t, context.Background(), testChannels)
+	for _, pdu := range [][]byte{
+		tpkt(attachUserConfirm, 0, 0, 6),
+		tpkt(channelJoinConfirm, 0, 0, 6, 0x03, 0xeb, 0x03, 0xeb),
+		// Licensing: the error alert that says the client is valid, and a
+		// license request.
+		data(sendDataIndication, 1003, 0x80, 0, 0, 0, 0xff, 0x03, 0x10, 0, 7, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0),
+		licenseRequest(),
+		// A flow control PDU, a short one and another.
+		data(sendDataIndication, 1003, append([]byte{0, 0x80, 0x41, 0, 0, 0, 0xea, 0x03, 4, 0, 0x16, 0}, share(7)...)...),
+		tpkt(disconnectUltimatum+2, 0),
+	} {
+		pass(t, l.server, l.client, pdu)
+	}
+}
+
 type legs struct {
 	client, server net.Conn
 	done           chan error
@@ -112,7 +147,16 @@ func TestRun_Refused(t *testing.T) {
 		"encrypted fast-path":        {pdu: []byte{0x80, 0x03, 0}},
 		"long join":                  {pdu: tpkt(channelJoinRequest, 0, 6, 0xff, 0, 0)},
 		"redirection":                {fromServer: true, pdu: data(sendDataIndication, 1003, share(serverRedirect)...)},
-		"redirection after a pdu":    {fromServer: true, pdu: data(sendDataIndication, 1003, append(share(7), share(serverRedirect)...)...)},
+		"redirection after a pdu":    {fromServer: true, pdu: redirect(sendDataIndication, share(7)...)},
+		"redirection with mcs 0x69":  {fromServer: true, pdu: redirect(0x69)},
+		"redirection with mcs 0x6a":  {fromServer: true, pdu: redirect(0x6a)},
+		"redirection with mcs 0x6b":  {fromServer: true, pdu: redirect(0x6b)},
+		"redirection after 4 bytes":  {fromServer: true, pdu: redirect(sendDataIndication, 4, 0, 0, 0)},
+		"redirection after 5 bytes":  {fromServer: true, pdu: redirect(sendDataIndication, 5, 0, 0x17, 0, 0)},
+		"redirection after flow":     {fromServer: true, pdu: redirect(sendDataIndication, 0, 0x80, 0x41, 0, 0, 0, 0xea, 0x03)},
+		"redirection after version":  {fromServer: true, pdu: redirect(sendDataIndication, 6, 0, 0x27, 0, 0, 0)},
+		"redirection as flow":        {fromServer: true, pdu: data(sendDataIndication, 1003, 0, 0x80, serverRedirect, 0, 0, 0, 0xea, 0x03)},
+		"server sends a request":     {fromServer: true, pdu: tpkt(sendDataRequest, 0, 6, 3, 0xeb, 0x70, 0)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -144,6 +188,7 @@ func FuzzPacket(f *testing.F) {
 	f.Add(data(sendDataRequest, 1003, 1))
 	f.Add(data(sendDataIndication, 1003, share(serverRedirect)...))
 	f.Add(join(0xff00))
+	f.Add(licenseRequest())
 	f.Add([]byte{0, 0x80, 4, 1})
 	f.Fuzz(func(t *testing.T, in []byte) {
 		pdu, err := readPacket(bufio.NewReader(bytes.NewReader(in)))
