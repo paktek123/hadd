@@ -12,7 +12,6 @@ import {
   TYPE_HOST_CATALOG_PLUGIN_OCI,
   TYPE_HOST_CATALOG_PLUGIN_ALICLOUD,
   TYPE_HOST_CATALOG_PLUGIN_AWSRDS,
-  TYPE_HOST_CATALOG_PLUGIN_KUBERNETES,
   TYPE_HOST_CATALOG_STATIC,
 } from 'api/models/host-catalog';
 import awsHostFormComponent from './aws';
@@ -28,7 +27,6 @@ const modelCompositeTypeToComponent = {
   [TYPE_HOST_CATALOG_PLUGIN_OCI]: cloudHostFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_ALICLOUD]: cloudHostFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_AWSRDS]: cloudHostFormComponent,
-  [TYPE_HOST_CATALOG_PLUGIN_KUBERNETES]: cloudHostFormComponent,
   [TYPE_HOST_CATALOG_STATIC]: staticHostFormComponent,
 };
 

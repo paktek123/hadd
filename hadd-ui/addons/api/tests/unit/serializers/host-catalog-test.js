@@ -633,22 +633,4 @@ module('Unit | Serializer | host catalog', function (hooks) {
     });
     assert.notOk(result.secrets);
   });
-
-  test('it serializes a new kubernetes plugin', function (assert) {
-    const store = this.owner.lookup('service:store');
-    const record = store.createRecord('host-catalog', {
-      compositeType: 'kubernetes',
-      name: 'Kubernetes',
-      api_server: 'server',
-      ca_certificate: 'ca',
-      token: 'token',
-      region: 'ignored',
-    });
-    const result = record.serialize();
-    assert.deepEqual(result.attributes, {
-      api_server: 'server',
-      ca_certificate: 'ca',
-    });
-    assert.deepEqual(result.secrets, { token: 'token' });
-  });
 });

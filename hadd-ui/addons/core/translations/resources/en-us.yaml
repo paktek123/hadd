@@ -281,7 +281,7 @@ host-catalog:
     delete: Delete Host Catalog
   help:
     static: Provide a list of hosts and host sets with static addresses
-    plugin: Automate discovery of target hosts and services on Azure, AWS, AWS RDS, GCP, OCI, Alibaba Cloud, or Kubernetes
+    plugin: Automate discovery of target hosts and services on Azure, AWS, AWS RDS, GCP, OCI, or Alibaba Cloud
     role_arn: The ARN (Amazon Resource Name) used by this instance.
     disable_credential_rotation: Credential rotation is automatically disabled when you use dynamic credentials.
   types:
@@ -294,7 +294,6 @@ host-catalog:
     oci: OCI
     alicloud: Alibaba Cloud
     awsrds: AWS RDS
-    kubernetes: Kubernetes
     credential:
       label: Credential type
       help: Select the credential type that you want to use.
@@ -351,15 +350,6 @@ host-catalog:
       help: 'Set together with the secret access key, or leave both empty to assume the role with the credentials of hadd itself.'
     awsrds_secret_access_key:
       help: 'Set together with the access key ID.'
-    api_server:
-      label: API server
-      help: 'https URL of the Kubernetes API server. Private addresses also have to be allowed in the controller configuration.'
-    ca_certificate:
-      label: CA certificate
-      help: PEM certificate that signed the API server certificate. System roots are not used.
-    token:
-      label: Service account token
-      help: 'Required. It has to be entered again when the API server or CA certificate changes.'
     alicloud_role_arn:
       label: Role ARN
       help: 'RAM role to assume with the access key. Its trust policy must require the external id hadd: followed by the project ID.'
@@ -417,15 +407,6 @@ host-set:
     engines:
       label: Engines
       help: 'Only these engines, for example postgres or aurora-mysql.'
-    label_selector:
-      label: Label selector
-      help: 'Kubernetes label selector, for example app=web.'
-    resource:
-      label: Resource
-      help: 'services (default) or pods.'
-    namespace:
-      label: Namespace
-      help: One namespace. Without it every namespace is listed.
     preferred_endpoints:
       label: Preferred Endpoints
       help: Preferred address at which the host should be accessed when multiple options are present, in cidr:<valid IPv4/6 CIDR> or dns:<globbed name> format.

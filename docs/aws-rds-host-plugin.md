@@ -92,4 +92,3 @@ kept.
 In a project, create a host catalog, choose **Dynamic** and then **AWS RDS**.
 The form asks for the region and a role ARN or access keys. Its host sets have
 the resource types, engines and tags fields.
-

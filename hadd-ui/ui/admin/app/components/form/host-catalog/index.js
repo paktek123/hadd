@@ -15,7 +15,6 @@ import {
   TYPE_HOST_CATALOG_PLUGIN_OCI,
   TYPE_HOST_CATALOG_PLUGIN_ALICLOUD,
   TYPE_HOST_CATALOG_PLUGIN_AWSRDS,
-  TYPE_HOST_CATALOG_PLUGIN_KUBERNETES,
   TYPE_HOST_CATALOG_STATIC,
 } from 'api/models/host-catalog';
 import awsHostCatalogFormComponent from './aws';
@@ -24,7 +23,6 @@ import gcpHostCatalogFormComponent from './gcp';
 import ociHostCatalogFormComponent from './oci';
 import alicloudHostCatalogFormComponent from './alicloud';
 import awsrdsHostCatalogFormComponent from './awsrds';
-import kubernetesHostCatalogFormComponent from './kubernetes';
 import staticHostCatalogFormComponent from './static';
 
 const modelCompositeTypeToComponent = {
@@ -34,7 +32,6 @@ const modelCompositeTypeToComponent = {
   [TYPE_HOST_CATALOG_PLUGIN_OCI]: ociHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_ALICLOUD]: alicloudHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_AWSRDS]: awsrdsHostCatalogFormComponent,
-  [TYPE_HOST_CATALOG_PLUGIN_KUBERNETES]: kubernetesHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_STATIC]: staticHostCatalogFormComponent,
 };
 
@@ -46,7 +43,6 @@ const icons = [
   'server',
   'server',
   'aws-color',
-  'kubernetes-color',
 ];
 
 export default class FormHostCatalogIndexComponent extends Component {
