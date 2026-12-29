@@ -65,6 +65,7 @@ fork, which is independent of HashiCorp.
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
 * SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
   `observe` grant action a token for the worker that serves the session, and
   workers confirm it with the controller every 15 seconds. The watched user sees
