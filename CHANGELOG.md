@@ -282,6 +282,7 @@ fork, which is independent of HashiCorp.
 * docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
 * Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
 * CLI: `connect http` requests the local listener over plain HTTP for sessions of an `http` target, which can not be created yet, and refuses `-host`, `-scheme https` and a non-loopback `-listen-addr` for them. Adds a documentation page for `connect http`. Refs #69.
+* web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
 
 ## 0.22.5 (2026/12/26)
 
