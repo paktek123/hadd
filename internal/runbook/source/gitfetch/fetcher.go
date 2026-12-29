@@ -7,8 +7,7 @@
 // the guarded dialer. Nothing is checked out, so no hook, filter or submodule
 // ever runs and no link is followed. SSH is not supported.
 //
-// It is a library: nothing outside tests imports it, so the controller fetches
-// nothing.
+// The controller uses it to verify runbook scripts.
 package gitfetch
 
 import (
@@ -47,18 +46,23 @@ const (
 
 // Errors. None contains a URL, a credential or anything the server sent.
 var (
-	ErrConfig     = errors.New("gitfetch: invalid repository configuration")
-	ErrRepository = errors.New("gitfetch: repository is not allowed")
-	ErrCredential = errors.New("gitfetch: the credential reference cannot be read")
-	ErrFetch      = errors.New("gitfetch: could not fetch the commit")
-	ErrTooLarge   = errors.New("gitfetch: the repository exceeds a size limit")
-	ErrContent    = errors.New("gitfetch: the commit cannot be used (submodule, link, missing file or too many files)")
+	ErrConfig      = errors.New("gitfetch: invalid repository configuration")
+	ErrRepository  = errors.New("gitfetch: repository is not allowed")
+	ErrCredential  = errors.New("gitfetch: the credential reference cannot be read")
+	ErrFetch       = errors.New("gitfetch: could not fetch the commit")
+	ErrTooLarge    = errors.New("gitfetch: the repository exceeds a size limit")
+	ErrContent     = errors.New("gitfetch: the commit cannot be used (submodule, link, missing file or too many files)")
+	ErrUnreachable = errors.New("gitfetch: the commit is not in the history of the configured ref")
 )
 
 // Repository is one entry of the operator's allow-list.
 type Repository struct {
 	// URL is an https URL with no user, query or fragment.
 	URL string
+	// Ref is the full name of a branch or tag, such as refs/heads/main. Only a
+	// commit in its history can be fetched: a server can serve commits that
+	// were never merged, such as those of a fork.
+	Ref string
 	// Username and PasswordRef are optional and go together. PasswordRef is an
 	// env:// or file:// reference, read at each fetch.
 	Username    string
@@ -90,6 +94,9 @@ func New(repos map[string]Repository) (*Fetcher, error) {
 			u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 			return nil, ErrConfig
 		}
+		if !validRef(r.Ref) {
+			return nil, ErrConfig
+		}
 		if (r.Username == "") != (r.PasswordRef == "") {
 			return nil, ErrConfig
 		}
@@ -99,6 +106,11 @@ func New(repos map[string]Repository) (*Fetcher, error) {
 		f.repos[id] = r
 	}
 	return f, nil
+}
+
+func validRef(ref string) bool {
+	return (strings.HasPrefix(ref, "refs/heads/") || strings.HasPrefix(ref, "refs/tags/")) &&
+		plumbing.ReferenceName(ref).Validate() == nil
 }
 
 // Fetch returns the bytes of the regular file at path in commit sha.
@@ -176,6 +188,10 @@ func (f *Fetcher) commit(ctx context.Context, repository, sha string) (*commit, 
 	}
 
 	want := plumbing.NewHash(sha)
+	if err := checkReachable(ctx, client, endpoint, auth, refs, repo.Ref, want); err != nil {
+		return nil, limited.err(err)
+	}
+
 	req := packp.NewUploadPackRequest()
 	req.Wants = []plumbing.Hash{want}
 	req.Depth = packp.DepthCommits(1)
@@ -203,4 +219,52 @@ func (f *Fetcher) commit(ctx context.Context, repository, sha string) (*commit, 
 		return nil, limited.err(fmt.Errorf("%w: unusable response", ErrFetch))
 	}
 	return c, nil
+}
+
+// checkReachable refuses a commit that is not in the history of ref. It
+// downloads that history as commits only, so the server has to allow object
+// filters (git's uploadpack.allowFilter). A history past the size limits, or
+// that the server holds only in part, refuses the commit.
+func checkReachable(ctx context.Context, client transport.Transport, endpoint *transport.Endpoint, auth transport.AuthMethod,
+	refs *packp.AdvRefs, ref string, want plumbing.Hash,
+) error {
+	tip, ok := refs.Peeled[ref]
+	if !ok {
+		tip, ok = refs.References[ref]
+	}
+	if !ok {
+		return ErrUnreachable
+	}
+	if tip == want {
+		return nil
+	}
+	if !refs.Capabilities.Supports(capability.Filter) {
+		return ErrFetch
+	}
+	session, err := client.NewUploadPackSession(endpoint, auth)
+	if err != nil {
+		return ErrFetch
+	}
+	defer session.Close()
+	if _, err := session.AdvertisedReferencesContext(ctx); err != nil {
+		return ErrFetch
+	}
+	req := packp.NewUploadPackRequest()
+	// The advertised id of the ref, which is a tag object for an annotated tag.
+	req.Wants = []plumbing.Hash{refs.References[ref]}
+	req.Filter = packp.FilterTreeDepth(0)
+	for _, c := range []capability.Capability{capability.Filter, capability.OFSDelta} {
+		if !refs.Capabilities.Supports(c) {
+			continue
+		}
+		if err := req.Capabilities.Set(c); err != nil {
+			return ErrFetch
+		}
+	}
+	res, err := session.UploadPack(ctx, req)
+	if err != nil {
+		return ErrFetch
+	}
+	defer res.Close()
+	return walkHistory(res, tip, want)
 }
