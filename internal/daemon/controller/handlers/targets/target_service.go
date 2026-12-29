@@ -2148,8 +2148,16 @@ func validateRemoveHostSourcesRequest(req *pbs.RemoveTargetHostSourcesRequest) e
 
 // injectableCredentialPrefixes returns the credential sources that can be
 // added to the target as injected application credentials. A static json
-// credential carries a bearer token, which only an http target can use.
+// credential carries a bearer token, which only an http target can use. A
+// database target takes a user name and password only.
 func injectableCredentialPrefixes(targetId string) []string {
+	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") {
+		return []string{
+			globals.VaultCredentialLibraryPrefix,
+			globals.UsernamePasswordCredentialPrefix,
+			globals.UsernamePasswordCredentialPreviousPrefix,
+		}
+	}
 	prefixes := []string{
 		globals.VaultCredentialLibraryPrefix,
 		globals.VaultSshCertificateCredentialLibraryPrefix,
