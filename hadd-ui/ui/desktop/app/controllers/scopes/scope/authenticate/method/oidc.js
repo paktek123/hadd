@@ -23,7 +23,7 @@ export default class ScopesScopeAuthenticateMethodOidcController extends Control
   @action
   async retryAuthentication() {
     const scope = this.authMethod.scope;
-    const authenticatorName = `authenticator:${this.authMethod.type}`;
+    const authenticatorName = 'authenticator:oidc';
     await this.authenticateMethod.startOIDCAuthentication(authenticatorName, {
       scope,
       authMethod: this.authMethod,

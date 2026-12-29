@@ -121,4 +121,12 @@ module('Unit | Model | auth method', function (hooks) {
     assert.false(modelC.isUnknown);
     assert.true(modelD.isUnknown);
   });
+
+  test('it has isSAML property and knows the type', function (assert) {
+    const model = store.createRecord('auth-method', { type: 'saml' });
+
+    assert.true(model.isSAML);
+    assert.false(model.isOIDC);
+    assert.false(model.isUnknown);
+  });
 });
