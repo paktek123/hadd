@@ -87,6 +87,10 @@ func createMuxWithEndpoints(c *Controller, props HandlerProperties) (http.Handle
 	mux := http.NewServeMux()
 	mux.Handle("/v1/", c.apiWithSaml(grpcGwMux))
 	mux.Handle(uiPath, handleUi(c))
+	// Only configured callbacks have a path; any other name is an unknown path.
+	for path, h := range c.chatCallbackHandlers {
+		mux.Handle(path, h)
+	}
 
 	isUiRequest := func(req *http.Request) bool {
 		_, p := mux.Handler(req)
@@ -258,7 +262,9 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	if !accessRequestAPI {
 		// Registered only when access_requests is enabled and valid; otherwise it
 		// stays unregistered (fail closed). Each RPC needs an access_requests:* grant.
-		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); as != nil {
+		chat := &chatCallbacks{configs: c.conf.RawConfig.ChatCallbacks, iamRepoFn: c.IamRepoFn}
+		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers, chat); as != nil {
+			c.chatCallbackHandlers = chat.handlers
 			services.RegisterAccessRequestServiceServer(s, as)
 			accessRequestAPI = true
 			c.tickerWg.Add(1)
