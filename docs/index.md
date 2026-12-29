@@ -29,6 +29,10 @@ to contribute.
 - **Added features.** Each page below says what works and what is not built yet.
   Read it before relying on a feature.
 
+## Deploy
+
+[Run hadd with Docker Compose](docker-compose.md).
+
 ## Added features
 
 | Feature | Page |

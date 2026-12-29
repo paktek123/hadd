@@ -110,6 +110,7 @@ fork, which is independent of HashiCorp.
   and refuses what it can not scan. Such a target used to get no session when it
   was named in `required_for`
   ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
 * Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
 * New command `hadd sessions watch -id <session>` shows the terminal output of
   another user's live session. Only text, colors, cursor movement and screen
