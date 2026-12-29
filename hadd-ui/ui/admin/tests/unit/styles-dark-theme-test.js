@@ -74,6 +74,33 @@ module('Unit | Styles | dark theme', function (hooks) {
     });
   });
 
+  test('text colors meet WCAG AA on the light backgrounds', function (assert) {
+    element.classList.add('rose-theme-light');
+    const texts = [
+      '--token-color-foreground-primary',
+      '--token-color-foreground-faint',
+      '--token-color-foreground-action',
+      '--token-color-foreground-success',
+    ];
+    const backgrounds = [
+      '--token-color-page-primary',
+      '--token-color-surface-primary',
+      '--token-color-surface-strong',
+      '--token-color-surface-interactive-active',
+    ];
+
+    assert.expect(texts.length * backgrounds.length);
+
+    texts.forEach((text) => {
+      backgrounds.forEach((background) => {
+        assert.true(
+          contrast(token(text), token(background)) >= 4.5,
+          `${text} on ${background}`,
+        );
+      });
+    });
+  });
+
   test('the light theme does not use them', function (assert) {
     element.classList.add('rose-theme-light');
 
