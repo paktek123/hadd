@@ -78,6 +78,12 @@ fork, which is independent of HashiCorp.
   deployment for now. New database migration
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
+* Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
+  with the `moderate` grant action watch a live session as its moderator, and
+  such a user can cancel it without the `cancel` action, never their own. Both
+  need a recorded session, so neither works in a deployment until ssh targets
+  accept recording. Targets can not require a moderator yet. New database
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 
