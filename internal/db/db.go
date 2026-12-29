@@ -12,6 +12,7 @@ import (
 
 	"github.com/hashicorp/go-dbw"
 	_ "github.com/jackc/pgx/v5"
+	"github.com/paktek123/hadd/internal/db/common"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 
@@ -155,6 +156,11 @@ func Open(ctx context.Context, dbType DbType, connectionUrl string, opt ...Optio
 	var dialect dbw.Dialector
 	switch dbType {
 	case Postgres:
+		// Checked here because the driver's parse error, which gorm also logs,
+		// can repeat the password.
+		if err := common.CheckDSN(connectionUrl); err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
 		dialect = postgres.New(postgres.Config{
 			DSN: connectionUrl,
 		},

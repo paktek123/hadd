@@ -137,14 +137,23 @@ func TestMigrateDatabase(t *testing.T) {
 			initialized:   true,
 			urlProvider:   func() string { return "badurl" },
 			expectedCode:  2,
-			expectedError: "Unable to connect to the database at \"badurl\"\n",
+			expectedError: "Error establishing db connection: invalid database connection string: (database URL not shown)\n",
 		},
 		{
 			name:          "bad_url_not_intialized",
 			initialized:   false,
 			urlProvider:   func() string { return "badurl" },
 			expectedCode:  2,
-			expectedError: "Unable to connect to the database at \"badurl\"\n",
+			expectedError: "Error establishing db connection: invalid database connection string: (database URL not shown)\n",
+		},
+		{
+			name:        "unreachable_url_hides_password",
+			initialized: true,
+			urlProvider: func() string {
+				return "postgresql://user:sekret-value@127.0.0.1:1/db?sslmode=disable"
+			},
+			expectedCode:  2,
+			expectedError: "Unable to connect to the database at \"postgresql://user:xxxxx@127.0.0.1:1/db?sslmode=disable\"\n",
 		},
 		{
 			name:        "cant_get_lock_initialized",

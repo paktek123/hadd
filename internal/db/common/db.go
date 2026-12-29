@@ -13,6 +13,9 @@ func SqlOpen(driverName, dataSourceName string) (*sql.DB, error) {
 	switch driverName {
 	case "postgres", "pgx":
 		driverName = "pgx"
+		if err := CheckDSN(dataSourceName); err != nil {
+			return nil, err
+		}
 	}
 	return sql.Open(driverName, dataSourceName)
 }
