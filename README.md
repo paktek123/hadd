@@ -53,7 +53,7 @@ Documentation: <https://paktek123.github.io/hadd/>
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- SSH session recording
+- SSH session recording (storage buckets can be managed through the API, but nothing records into them yet)
 - RDP credential injection and session recording
 - Database (PostgreSQL, MySQL) target types
 - Approval of commands the AI analyzer flags, and masking, guardrail or analyzer rules managed through the API

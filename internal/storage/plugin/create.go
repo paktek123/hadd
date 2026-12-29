@@ -32,8 +32,6 @@ const secretIdPrefix = "sbc"
 // persist, which is stored encrypted with the scope's database key. Only static
 // secrets are supported. Errors from the plugin are not passed on, since they
 // can repeat the request, which holds the secret.
-//
-// Nothing calls this yet: the storage bucket API is not implemented.
 func (r *Repository) CreateStorageBucket(ctx context.Context, sb *StorageBucket, plugins map[string]plgpb.StoragePluginServiceClient) (*StorageBucket, error) {
 	const op = "plugin.(Repository).CreateStorageBucket"
 	switch {
@@ -91,7 +89,7 @@ func (r *Repository) CreateStorageBucket(ctx context.Context, sb *StorageBucket,
 	}
 	resp, err := plg.OnCreateStorageBucket(ctx, &plgpb.OnCreateStorageBucketRequest{Bucket: bucket})
 	if err != nil {
-		return nil, errors.New(ctx, errors.Unknown, op, "the storage plugin refused the bucket")
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "the storage plugin refused the bucket")
 	}
 	persisted := resp.GetPersisted().GetData()
 	if len(persisted.GetFields()) == 0 {

@@ -237,6 +237,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.PluginStorageBucketRepoFn,
 			c.IamRepoFn,
 			c.PluginRepoFn,
+			c.storagePlugins,
 			c.conf.RawConfig.Controller.MaxPageSize,
 			c.ControllerExtension)
 		if err != nil {

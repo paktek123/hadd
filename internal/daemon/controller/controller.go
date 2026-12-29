@@ -163,11 +163,14 @@ type Controller struct {
 	PluginHostRepoFn          common.PluginHostRepoFactory
 	PluginStorageBucketRepoFn common.PluginStorageBucketRepoFactory
 	PluginRepoFn              common.PluginRepoFactory
-	TargetRepoFn              target.RepositoryFactory
-	WorkerAuthRepoStorageFn   common.WorkerAuthRepoStorageFactory
-	BillingRepoFn             common.BillingRepoFactory
-	AliasRepoFn               common.AliasRepoFactory
-	TargetAliasRepoFn         common.TargetAliasRepoFactory
+	// storagePlugins holds the storage plugins the controller can call, by
+	// plugin id.
+	storagePlugins          map[string]plgpb.StoragePluginServiceClient
+	TargetRepoFn            target.RepositoryFactory
+	WorkerAuthRepoStorageFn common.WorkerAuthRepoStorageFactory
+	BillingRepoFn           common.BillingRepoFactory
+	AliasRepoFn             common.AliasRepoFactory
+	TargetAliasRepoFn       common.TargetAliasRepoFactory
 
 	scheduler *scheduler.Scheduler
 
@@ -202,6 +205,7 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		workerAuthCache:              new(sync.Map),
 		workerRoutingInfoUpdateTimes: new(sync.Map),
 		enabledPlugins:               conf.Server.EnabledPlugins,
+		storagePlugins:               map[string]plgpb.StoragePluginServiceClient{},
 		apiListeners:                 make([]*base.ServerListener, 0),
 		downstreamConnManager:        cluster.NewDownstreamManager(),
 		workerRPCGracePeriod:         new(atomic.Int64),
@@ -312,14 +316,17 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			if err != nil {
 				return nil, fmt.Errorf("error creating loopback plugin: %w", err)
 			}
+			storageClient := loopback.NewWrappingPluginStorageClient(lp)
 			plg := loopback.NewWrappingPluginHostClient(lp)
 			opts := []plugin.Option{
 				plugin.WithDescription("Provides an initial loopback storage and host plugin in Boundary"),
 				plugin.WithPublicId(conf.DevLoopbackPluginId),
 			}
-			if _, err = conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...); err != nil {
+			registered, err := conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...)
+			if err != nil {
 				return nil, err
 			}
+			c.storagePlugins[registered.GetPublicId()] = storageClient
 		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins,
 			enabledPlugin == base.EnabledPluginOci && !c.conf.SkipPlugins,
 			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins:
@@ -367,8 +374,27 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 				return nil, fmt.Errorf("error creating %s host plugin: %w", pluginType, err)
 			}
 			conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
-			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+			registered, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String())))
+			if err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
+			// Storage buckets can use the aws plugin, which also serves
+			// S3-compatible stores.
+			if enabledPlugin == base.EnabledPluginAws {
+				storageClient, cleanup, err := external_plugins.CreateStoragePlugin(
+					ctx,
+					pluginType,
+					external_plugins.WithPluginOptions(
+						pluginutil.WithPluginExecutionDirectory(conf.RawConfig.Plugins.ExecutionDir),
+						pluginutil.WithPluginsFilesystem(boundary_plugin_assets.PluginPrefix, boundary_plugin_assets.FileSystem()),
+					),
+					external_plugins.WithLogger(pluginLogger.Named(pluginType+"-storage")),
+				)
+				if err != nil {
+					return nil, fmt.Errorf("error creating %s storage plugin: %w", pluginType, err)
+				}
+				conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
+				c.storagePlugins[registered.GetPublicId()] = storageClient
 			}
 		case enabledPlugin == base.EnabledPluginMinio && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())

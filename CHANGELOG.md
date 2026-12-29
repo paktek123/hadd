@@ -23,6 +23,7 @@ fork, which is independent of HashiCorp.
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
 * RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
 * Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
+* Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 
 ## 0.23.0 (2026/12/29)
 
