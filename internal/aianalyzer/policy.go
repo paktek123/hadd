@@ -133,6 +133,15 @@ func NewPolicy(rules []PolicyRule) (Policy, error) {
 	return p, nil
 }
 
+// RuleIds returns the ids of the rules, in order.
+func (p Policy) RuleIds() []string {
+	ids := make([]string, 0, len(p.rules))
+	for _, r := range p.rules {
+		ids = append(ids, r.Id)
+	}
+	return ids
+}
+
 // Encode returns the canonical versioned JSON encoding of the policy. The
 // output does not depend on the order the rules were given in.
 func (p Policy) Encode() ([]byte, error) {
