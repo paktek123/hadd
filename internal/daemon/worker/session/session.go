@@ -127,14 +127,16 @@ type Session interface {
 }
 
 type sess struct {
-	lock        sync.RWMutex
-	client      pbs.SessionServiceClient
-	connInfoMap map[string]*ConnInfo
-	resp        *pbs.LookupSessionResponse
-	status      pbs.SESSIONSTATUS
-	cert        *x509.Certificate
-	sessionId   string
-	tofuToken   string
+	lock   sync.RWMutex
+	client pbs.SessionServiceClient
+	// analyzerSupported is set once, before the session is shared.
+	analyzerSupported bool
+	connInfoMap       map[string]*ConnInfo
+	resp              *pbs.LookupSessionResponse
+	status            pbs.SESSIONSTATUS
+	cert              *x509.Certificate
+	sessionId         string
+	tofuToken         string
 }
 
 func newSess(client pbs.SessionServiceClient, resp *pbs.LookupSessionResponse) (*sess, error) {
@@ -361,6 +363,7 @@ func (s *sess) RequestAuthorizeConnection(ctx context.Context, workerId string, 
 
 		SshCredentialInjectionSupported: true,
 		SessionRuleSetsSupported:        true,
+		SessionAnalyzerSupported:        s.analyzerSupported,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("error authorizing connection: %w", err)

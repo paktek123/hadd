@@ -24,6 +24,8 @@ message SessionRuleSet {
     KIND_MASKING = 1;
     // KIND_GUARDRAILS is the guardrails rule set.
     KIND_GUARDRAILS = 2;
+    // KIND_ANALYZER is the statement analyzer policy.
+    KIND_ANALYZER = 3;
   }
   // kind says which evaluator the set belongs to.
   Kind kind = 10;

@@ -62,7 +62,12 @@ type Manager interface {
 type manager struct {
 	controllerSessionConn pbs.SessionServiceClient
 	sessionMap            *sync.Map
+	analyzerSupported     bool
 }
+
+// SupportStatementAnalyzer makes the sessions loaded from now on tell the
+// controller that this worker can run the statement analyzer.
+func (m *manager) SupportStatementAnalyzer() { m.analyzerSupported = true }
 
 var _ Manager = (*manager)(nil)
 
@@ -120,6 +125,7 @@ func (m *manager) LoadLocalSession(ctx context.Context, id string, workerId stri
 	if err != nil {
 		return nil, err
 	}
+	s.analyzerSupported = m.analyzerSupported
 
 	actualSessRaw, loaded := m.sessionMap.LoadOrStore(s.GetId(), s)
 	if !loaded {

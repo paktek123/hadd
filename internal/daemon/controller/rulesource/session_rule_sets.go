@@ -51,7 +51,7 @@ func WithRequiredFor(kind services.SessionRuleSet_Kind, sel RequiredFor) ReloadO
 
 func knownKind(kind services.SessionRuleSet_Kind) bool {
 	switch kind {
-	case services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS:
+	case services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS, services.SessionRuleSet_KIND_ANALYZER:
 		return true
 	}
 	return false
@@ -71,7 +71,7 @@ func (v View) RequiredKinds(targetId string) []services.SessionRuleSet_Kind {
 		return nil
 	}
 	var out []services.SessionRuleSet_Kind
-	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS} {
+	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS, services.SessionRuleSet_KIND_ANALYZER} {
 		if sel, ok := v.s.required[kind]; ok && sel.Matches(targetId) {
 			out = append(out, kind)
 		}
