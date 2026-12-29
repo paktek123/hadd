@@ -23,7 +23,7 @@ Documentation: <https://paktek123.github.io/hadd/>
 - **Names.** The binary is `hadd` instead of `boundary`. Environment variables start with `HADD_` instead of `BOUNDARY_`, and the CLI warns when it sees an old one. The client cache directory is `~/.hadd`. Saved logins from `boundary` are not reused, so authenticate again.
 - **Database.** The schema version table is `hadd_schema_version`. A database initialized by Boundary CE is not recognized, so initialize a new one.
 - **Go module.** The main and `api` modules are under `github.com/paktek123/hadd`. The `sdk` module keeps `github.com/hashicorp/boundary/sdk`, because the external host and storage plugin libraries import it.
-- **Target types.** hadd has `ssh`, `rdp`, `kubernetes` and `http` targets next to `tcp`. `ssh` and `rdp` sessions are relayed as plain TCP and take brokered credentials; hadd does not inject credentials into them or record them. On an `http` target the worker reads each request, can add a username and password or a bearer token the user never sees, and writes an audit event for each one. For `kubernetes` and `http` see the pages below.
+- **Target types.** hadd has `ssh`, `rdp`, `kubernetes` and `http` targets next to `tcp`. `ssh` and `rdp` sessions are relayed as plain TCP and take brokered credentials; hadd does not inject credentials into them or record them. On an `http` target the worker reads each request, can add a username and password or a bearer token (stored in hadd or issued by Vault) the user never sees, and writes an audit event for each one. For `kubernetes` and `http` see the pages below.
 - **Added features.** Each page below says what is working and what is not built yet, so read it before relying on a feature.
 
   | Feature | Page |

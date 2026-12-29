@@ -364,6 +364,7 @@ type listLookupLibrary struct {
 	UsernameAttribute             string
 	PasswordAttribute             string
 	DomainAttribute               string
+	TokenAttribute                string
 	PrivateKeyAttribute           string
 	PrivateKeyPassphraseAttribute string
 }
@@ -413,6 +414,14 @@ func (pl *listLookupLibrary) toCredentialLibrary() *CredentialLibrary {
 			p.PasswordAttribute = pl.PasswordAttribute
 			p.sanitize()
 			cl.MappingOverride = p
+		}
+	case string(globals.BearerTokenCredentialType):
+		if pl.TokenAttribute != "" {
+			b := allocBearerTokenOverride()
+			b.LibraryId = pl.PublicId
+			b.TokenAttribute = pl.TokenAttribute
+			b.sanitize()
+			cl.MappingOverride = b
 		}
 	case string(globals.SshPrivateKeyCredentialType):
 		if pl.UsernameAttribute != "" || pl.PrivateKeyAttribute != "" || pl.PrivateKeyPassphraseAttribute != "" {

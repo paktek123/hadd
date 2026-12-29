@@ -68,6 +68,8 @@ func convert(ctx context.Context, bc *baseCred) (dynamicCred, error) {
 		return baseToUsrPassDomain(ctx, bc)
 	case globals.PasswordCredentialType:
 		return baseToPass(ctx, bc)
+	case globals.BearerTokenCredentialType:
+		return baseToBearerToken(ctx, bc)
 	}
 	return bc, nil
 }
@@ -309,6 +311,7 @@ type genericIssuingCredentialLibrary struct {
 	DomainAttribute               string
 	PrivateKeyAttribute           string
 	PrivateKeyPassphraseAttribute string
+	TokenAttribute                string
 	Purpose                       credential.Purpose
 	AdditionalValidPrincipals     string
 }
@@ -325,6 +328,7 @@ func (pl *genericIssuingCredentialLibrary) clone() *genericIssuingCredentialLibr
 		DomainAttribute:               pl.DomainAttribute,
 		PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 		PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+		TokenAttribute:                pl.TokenAttribute,
 		Name:                          pl.Name,
 		Description:                   pl.Description,
 		CreateTime:                    proto.Clone(pl.CreateTime).(*timestamp.Timestamp),
@@ -352,14 +356,19 @@ func (pl *genericIssuingCredentialLibrary) clone() *genericIssuingCredentialLibr
 	}
 }
 
-func (pl *genericIssuingCredentialLibrary) GetPublicId() string                 { return pl.PublicId }
-func (pl *genericIssuingCredentialLibrary) GetStoreId() string                  { return pl.StoreId }
-func (pl *genericIssuingCredentialLibrary) GetName() string                     { return pl.Name }
-func (pl *genericIssuingCredentialLibrary) GetDescription() string              { return pl.Description }
-func (pl *genericIssuingCredentialLibrary) GetVersion() uint32                  { return pl.Version }
+func (pl *genericIssuingCredentialLibrary) GetPublicId() string { return pl.PublicId }
+
+func (pl *genericIssuingCredentialLibrary) GetStoreId() string { return pl.StoreId }
+func (pl *genericIssuingCredentialLibrary) GetName() string    { return pl.Name }
+func (pl *genericIssuingCredentialLibrary) GetDescription() string { return pl.Description }
+
+func (pl *genericIssuingCredentialLibrary) GetVersion() uint32 { return pl.Version }
+
 func (pl *genericIssuingCredentialLibrary) GetCreateTime() *timestamp.Timestamp { return pl.CreateTime }
+
 func (pl *genericIssuingCredentialLibrary) GetUpdateTime() *timestamp.Timestamp { return pl.UpdateTime }
-func (pl *genericIssuingCredentialLibrary) GetPurpose() credential.Purpose      { return pl.Purpose }
+
+func (pl *genericIssuingCredentialLibrary) GetPurpose() credential.Purpose { return pl.Purpose }
 
 func (pl *genericIssuingCredentialLibrary) CredentialType() globals.CredentialType {
 	switch ct := pl.CredType; ct {
@@ -588,6 +597,7 @@ type privateCredentialLibraryAllTypes struct {
 	DomainAttribute               string
 	PrivateKeyAttribute           string
 	PrivateKeyPassphraseAttribute string
+	TokenAttribute                string
 	Purpose                       credential.Purpose `gorm:"-"`
 	KeyType                       string
 	KeyBits                       int
@@ -652,6 +662,7 @@ func (pl *privateCredentialLibraryAllTypes) clone() *privateCredentialLibraryAll
 		DomainAttribute:               pl.DomainAttribute,
 		PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 		PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+		TokenAttribute:                pl.TokenAttribute,
 		Name:                          pl.Name,
 		Description:                   pl.Description,
 		CreateTime:                    proto.Clone(pl.CreateTime).(*timestamp.Timestamp),
@@ -772,6 +783,7 @@ func (pl *privateCredentialLibraryAllTypes) toTypedIssuingCredentialLibrary() is
 			DomainAttribute:               pl.DomainAttribute,
 			PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 			PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+			TokenAttribute:                pl.TokenAttribute,
 			Name:                          pl.Name,
 			Description:                   pl.Description,
 			CreateTime:                    pl.CreateTime,
