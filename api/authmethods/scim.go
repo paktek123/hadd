@@ -33,9 +33,12 @@ func (r *ScimTokenCreateResult) GetResponse() *api.Response { return r.response 
 
 // ScimTokenListResult holds the SCIM tokens of an auth method.
 type ScimTokenListResult struct {
-	BaseUrl  string       `json:"base_url,omitempty"`
-	Tokens   []*ScimToken `json:"tokens,omitempty"`
-	response *api.Response
+	BaseUrl string       `json:"base_url,omitempty"`
+	Tokens  []*ScimToken `json:"tokens,omitempty"`
+	// RequireProvisionedUsers is whether only the users SCIM provisioned can
+	// sign in with the auth method.
+	RequireProvisionedUsers bool `json:"require_provisioned_users,omitempty"`
+	response                *api.Response
 }
 
 func (r *ScimTokenListResult) GetResponse() *api.Response { return r.response }
@@ -79,6 +82,13 @@ func (c *Client) RevokeScimToken(ctx context.Context, authMethodId, tokenId stri
 		return fmt.Errorf("empty tokenId value passed into revoke-scim-token request")
 	}
 	_, err := c.scim(ctx, "POST", authMethodId, "revoke-scim-token", map[string]any{"token_id": tokenId}, &struct{}{}, opt...)
+	return err
+}
+
+// UpdateScimSource sets whether only the users SCIM provisioned can sign in
+// with an auth method. The caller needs a grant that names update-scim-source.
+func (c *Client) UpdateScimSource(ctx context.Context, authMethodId string, requireProvisionedUsers bool, opt ...Option) error {
+	_, err := c.scim(ctx, "POST", authMethodId, "update-scim-source", map[string]any{"require_provisioned_users": requireProvisionedUsers}, &struct{}{}, opt...)
 	return err
 }
 
