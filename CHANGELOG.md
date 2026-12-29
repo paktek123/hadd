@@ -324,6 +324,9 @@ fork, which is independent of HashiCorp.
   and reset `max-page-size`. Check your LDAP auth methods if you have updated
   them with the CLI, especially `start_tls` on `ldap://` URLs.
 * http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* cli: `hadd credential-stores update vault -vault-tls-skip-verify=false` now
+  turns TLS verification back on. Before, `false` was never sent, so the stored
+  setting stayed. If you tried to turn it off with the CLI, check the store.
 * feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
 
