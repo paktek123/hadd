@@ -76,6 +76,12 @@ func runbookVariable(payload []byte) bool {
 	return ssh.Unmarshal(payload, &req) == nil && strings.HasPrefix(req.Name, runbook.EnvPrefix)
 }
 
+// allowedEnv reports whether an env request may pass a command check: a locale
+// variable, or a runbook parameter on a runbook session.
+func allowedEnv(payload []byte, runbookEnv bool) bool {
+	return localeEnv(payload) || (runbookEnv && runbookVariable(payload))
+}
+
 // runbookClaims records the sessions that have started their run on this
 // worker, so that another connection of the session cannot run it again. A
 // claim is dropped only after its session has expired.
