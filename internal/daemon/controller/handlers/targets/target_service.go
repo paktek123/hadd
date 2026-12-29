@@ -404,6 +404,16 @@ func (s Service) CreateTarget(ctx context.Context, req *pbs.CreateTargetRequest)
 	if err != nil {
 		return nil, err
 	}
+	if t.GetType() == sshSubtype {
+		// The id exists only now. A policy that can not be audited is not kept.
+		keys, cas := storedHostKeyPolicy(ctx, t)
+		if err := auditSshHostKeyPolicy(ctx, authResults.UserId, t.GetPublicId(), nil, nil, keys, cas); err != nil {
+			if _, delErr := s.deleteFromRepo(ctx, t.GetPublicId()); delErr != nil {
+				return nil, errors.Wrap(ctx, delErr, op, errors.WithMsg("unable to remove the unaudited target"))
+			}
+			return nil, err
+		}
+	}
 
 	outputFields, ok := requests.OutputFields(ctx)
 	if !ok {
@@ -440,7 +450,7 @@ func (s Service) UpdateTarget(ctx context.Context, req *pbs.UpdateTargetRequest)
 	if authResults.Error != nil {
 		return nil, authResults.Error
 	}
-	t, ts, cl, err := s.updateInRepo(ctx, authResults.Scope.GetId(), req.GetId(), req.GetUpdateMask().GetPaths(), req.GetItem())
+	t, ts, cl, err := s.updateInRepo(ctx, authResults.UserId, authResults.Scope.GetId(), req.GetId(), req.GetUpdateMask().GetPaths(), req.GetItem())
 	if err != nil {
 		return nil, err
 	}
@@ -1329,7 +1339,7 @@ func (s Service) createInRepo(ctx context.Context, item *pb.Target) (target.Targ
 	return out, hs, cl, nil
 }
 
-func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []string, item *pb.Target) (target.Target, []target.HostSource, []target.CredentialSource, error) {
+func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, mask []string, item *pb.Target) (target.Target, []target.HostSource, []target.CredentialSource, error) {
 	const op = "targets.(Service).updateInRepo"
 	var dbMask []string
 	var opts []target.Option
@@ -1396,8 +1406,18 @@ func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []st
 			return nil, nil, nil, errors.Wrap(ctx, err, op)
 		}
 		if current != nil {
+			prevKeys, prevCas := storedHostKeyPolicy(ctx, current)
+			// This sets the policy the update leaves on current.
 			if err := checkSshPolicyUpdate(ctx, current, current.GetCredentialSources(), u, dbMask); err != nil {
 				return nil, nil, nil, err
+			}
+			if policyMasked(dbMask) {
+				// Audited before the change, so that a change that can not
+				// be audited is not made.
+				keys, cas := storedHostKeyPolicy(ctx, current)
+				if err := auditSshHostKeyPolicy(ctx, actorId, id, prevKeys, prevCas, keys, cas); err != nil {
+					return nil, nil, nil, err
+				}
 			}
 		}
 	}
