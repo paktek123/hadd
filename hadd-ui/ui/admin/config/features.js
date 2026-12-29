@@ -36,6 +36,7 @@ featureEditions.oss = {
   'static-credentials': true,
   'target-network-address': true,
   'ldap-auth-methods': true,
+  'ssh-target': true,
 };
 featureEditions.enterprise = {
   ...featureEditions.oss,

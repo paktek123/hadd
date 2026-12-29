@@ -11,6 +11,8 @@ import (
 const (
 	scCore = 0x0c01
 	scNet  = 0x0c03
+	// scMessageChannel holds the ID of the MCS message channel.
+	scMessageChannel = 0x0c04
 
 	// firstRefusedID is the first of the channel IDs given to removed
 	// channels. Servers number their channels upwards from 1001, so these do
@@ -34,6 +36,11 @@ type Response struct {
 	// does not know them: the worker must answer the client's requests to
 	// join them itself and drop whatever the client sends on them.
 	Refused []uint16
+	// IOChannel is the server's I/O channel.
+	IOChannel uint16
+	// MessageChannel is the server's message channel, or zero when it gave
+	// none.
+	MessageChannel uint16
 }
 
 // RewriteResponse rewrites pdu, the server's MCS Connect Response
@@ -135,6 +142,14 @@ func (res *Response) rewriteBlocks(in []byte, clientProtocols uint32, kept []boo
 			if size >= 16 {
 				block[12] &^= skipChannelJoin
 			}
+		case scMessageChannel:
+			if size < 6 {
+				return nil, ErrMalformed
+			}
+			res.MessageChannel = binary.LittleEndian.Uint16(block[4:])
+			if res.MessageChannel == 0 || res.MessageChannel >= firstRefusedID {
+				return nil, ErrMalformed
+			}
 		case scNet:
 			var err error
 			if block, err = res.restore(block, kept); err != nil {
@@ -154,6 +169,10 @@ func (res *Response) rewriteBlocks(in []byte, clientProtocols uint32, kept []boo
 func (res *Response) restore(block []byte, kept []bool) ([]byte, error) {
 	// Header, I/O channel ID, count, then the IDs, padded to four bytes.
 	if len(block) < 8 {
+		return nil, ErrMalformed
+	}
+	res.IOChannel = binary.LittleEndian.Uint16(block[4:])
+	if res.IOChannel == 0 || res.IOChannel >= firstRefusedID {
 		return nil, ErrMalformed
 	}
 	count := int(binary.LittleEndian.Uint16(block[6:]))
