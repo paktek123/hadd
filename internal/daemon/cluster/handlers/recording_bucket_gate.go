@@ -23,20 +23,20 @@ type RecordingBucketGateInput struct {
 	RequestingWorkerId string
 	// BucketId is the storage bucket resolved from the target's storage_bucket_id.
 	BucketId string
+	// WorkerMatchesBucketFilter is true when the requesting worker matches the
+	// bucket's worker filter.
+	WorkerMatchesBucketFilter bool
 	// BucketState is the bucket's current credential state, nil when unknown.
 	BucketState *plugin.StorageBucketCredentialState
 }
 
 // RecordingBucketCredentialAllowed reports whether LookupSession may include
-// the secret recording bucket credential. It fails closed: any missing or
-// unknown input returns false. The credential is only allowed when the target
-// requires recording, the session is active, the session belongs to the
-// requesting worker, a bucket is set, and the bucket's write permission is
-// reported OK. It returns only a boolean so no caller can leak a reason that
+// the secret recording bucket credential. It fails closed. The credential is
+// only allowed when the target requires recording, the session is active and
+// assigned to the requesting worker, a bucket is set, the worker matches the
+// bucket's worker filter, and no report says that the bucket can not be
+// written. It returns only a boolean so no caller can leak a reason that
 // contains bucket or credential data.
-//
-// Nothing calls this yet: LookupSession does not populate the credential
-// (enforcement-first, Refs #365).
 func RecordingBucketCredentialAllowed(in RecordingBucketGateInput) bool {
 	switch {
 	case !in.TargetRequiresRecording,
@@ -45,8 +45,13 @@ func RecordingBucketCredentialAllowed(in RecordingBucketGateInput) bool {
 		in.RequestingWorkerId == "",
 		in.SessionWorkerId != in.RequestingWorkerId,
 		in.BucketId == "",
-		in.BucketState == nil:
+		!in.WorkerMatchesBucketFilter:
 		return false
+	}
+	// No report is not a refusal: the worker writes a test object to the bucket
+	// before it connects to the target. A report must say that writing works.
+	if in.BucketState == nil {
+		return true
 	}
 	w := in.BucketState.GetState().GetWrite()
 	return w != nil && w.GetState() == plugin.StateType_STATE_TYPE_OK

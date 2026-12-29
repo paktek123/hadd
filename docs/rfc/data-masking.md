@@ -2,8 +2,7 @@
 
 Status: Approved for building (owner decision, 2026-12-27, on epic #87); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #87, issue #148  
-Implemented by: #147 (redactor library, standalone); rule storage, API and
-wiring slices are not filed yet
+Implemented: see "Rule set delivery status" below
 
 ## Summary
 
@@ -213,30 +212,14 @@ Not resisted (residual risks):
 
 ## Rule set delivery status
 
-What exists on main today. No session receives a masking rule set yet, because
-the controller installs no rule set holder and no target requires a set.
+What is built. Rules come from the `masking_rules` stanza of the controller
+configuration ([masking and guardrails](../masking-and-guardrails.md)). The
+controller delivers the sets a target requires to the worker, which verifies
+them. The `ssh` handler applies masking to sessions with an injected credential,
+and the `http` handler to response bodies (#1251). Every other handler refuses a
+session with a rule set.
 
-- Wire format: `masking.EncodeRules`, `DecodeRules` and `HashRules`
-  (`internal/masking/wire.go`), versioned, bounded and strict.
-- Controller holder: `internal/daemon/controller/rulesource` keeps the compiled
-  snapshot, and `SessionRuleSets` builds the payload for the required kinds,
-  failing closed.
-- Controller delivery: `LookupSession` fills `session_rule_sets` through a seam
-  (`internal/daemon/cluster/handlers/session_rule_sets.go`). The default source
-  is nil and the default requirement is empty, so the field stays unset.
-- Worker: **no session reaches the ssh handler today.** `proxy.GetHandler`
-  (`internal/daemon/worker/proxy/proxy.go`) returns only the tcp handler, so
-  nothing below runs for any session, and the tcp handler does not apply rule
-  sets.
-- Worker handler: the worker passes delivered sets to the proxy handler, and
-  the ssh handler verifies them and applies them before dialing
-  (`internal/daemon/worker/proxy/ssh/session_rulesets.go`). A bad set refuses
-  the session. The handler cannot yet tell whether a set is required, so an
-  absent set means no masking.
-- Config: a `masking_rules` stanza is rejected with "not yet supported".
-
-Not done: installing the holder in the controller, deriving the requirement from
-stored state, telling the worker that a set is required, and accepting the
-configuration stanza. Selecting the ssh handler for ssh sessions, and refusing
-a required set that the selected handler cannot apply, must land before the
-stanza is accepted.
+Not built: stored rules with an API (needs the separate security review of the
+schema and grant names), masking of `postgres` and `mysql` results, scope, role
+and principal selectors, and a masking flag and rule-set hash on recording
+records.

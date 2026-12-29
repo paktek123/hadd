@@ -49,6 +49,7 @@ func HelpMap(resType string) map[string]func() string {
 		resource.Policy.String():           "p",
 		resource.Alias.String():            "alt",
 		resource.Runbook.String():          "rb",
+		resource.GuardrailRule.String():    "grr",
 		// access request commands pass the type with a space.
 		"access request": "ar",
 	}

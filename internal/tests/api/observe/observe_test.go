@@ -154,9 +154,9 @@ func TestObserverListener(t *testing.T) {
 	w1.SetObserveConfirmer(func(_ context.Context, presented string) (observe.Authorization, error) {
 		switch presented {
 		case token:
-			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Expiry: until}, nil
+			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Role: observation.Observer, Expiry: until}, nil
 		case "other-session":
-			return observe.Authorization{SessionId: "s_0000000000", UserId: "u_1234567890", Expiry: until}, nil
+			return observe.Authorization{SessionId: "s_0000000000", UserId: "u_1234567890", Role: observation.Observer, Expiry: until}, nil
 		}
 		return observe.Authorization{}, fmt.Errorf("%w: unknown token", observation.ErrRefused)
 	})

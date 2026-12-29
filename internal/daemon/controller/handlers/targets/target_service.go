@@ -1561,6 +1561,9 @@ func (s Service) addCredentialSourcesInRepo(ctx context.Context, targetId string
 		if err := checkSshInjectedSources(ctx, t, all); err != nil {
 			return nil, nil, nil, err
 		}
+		if err := checkSingleInjectedSource(t, all); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 
 	out, err := repo.AddTargetCredentialSources(ctx, targetId, version, creds)
@@ -1601,6 +1604,9 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 			return nil, nil, nil, handlers.NotFoundErrorf("Target %q not found.", targetId)
 		}
 		if err := checkSshInjectedSources(ctx, t, ids.InjectedApplicationCredentialIds); err != nil {
+			return nil, nil, nil, err
+		}
+		if err := checkSingleInjectedSource(t, ids.InjectedApplicationCredentialIds); err != nil {
 			return nil, nil, nil, err
 		}
 	}

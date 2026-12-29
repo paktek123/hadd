@@ -37,17 +37,25 @@ export default class TargetAbility extends ModelAbility {
    */
   get canAddBrokeredCredentialSources() {
     return (
-      !this.model.isHTTP && this.hasAuthorizedAction('add-credential-sources')
+      !this.model.isHTTP &&
+      !this.model.isDatabase &&
+      this.hasAuthorizedAction('add-credential-sources')
     );
   }
 
   /**
-   * The server injects credentials into ssh and http sessions, not into rdp ones.
+   * The server injects credentials into ssh, http and database sessions, not
+   * into rdp ones. A database session is refused unless the target has exactly
+   * one injected credential, so a second one is not offered.
    * @type {boolean}
    */
   get canAddInjectedApplicationCredentialSources() {
+    const { isSSH, isHTTP, isDatabase } = this.model;
+    const isFreeDatabase =
+      isDatabase &&
+      !this.model.injected_application_credential_source_ids?.length;
     return (
-      (this.model.isSSH || this.model.isHTTP) &&
+      (isSSH || isHTTP || isFreeDatabase) &&
       this.hasAuthorizedAction('add-credential-sources')
     );
   }

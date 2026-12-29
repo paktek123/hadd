@@ -131,7 +131,7 @@ type Controller struct {
 	// served at, empty when it is not. scimLimiter limits the SCIM requests.
 	scimStore       *scimstore.Repository
 	scimURL         string
-	scimLimiter     ratelimit.Limiter
+	scimLimiter     *scimRateLimit
 	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
