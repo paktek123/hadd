@@ -2,9 +2,7 @@
 
 Status: Draft, revised after an independent security review; the revision awaits review
 Tracking: epic #90, issue #935
-Implemented by: rollout steps 1 to 5 for Microsoft Teams (see
-[../notifier.md](../notifier.md)). Slack buttons do not exist yet, so a Slack
-callback is refused.
+Implemented by: rollout steps 1 to 6 (see [../notifier.md](../notifier.md)).
 
 ## Summary
 
