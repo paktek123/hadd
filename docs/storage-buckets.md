@@ -18,9 +18,11 @@ and that is all. See [the design](rfc/ssh-session-recording.md).
 
 ## The controller connects to the endpoint you give
 
-The controller itself calls the store when you create, change or delete a
-bucket. It does not go through a worker, whatever the bucket's worker filter
-says.
+The controller itself calls the store when you create a bucket, or change its
+keys or attributes. It does not go through a worker, whatever the bucket's
+worker filter says. Changing the name, description or worker filter does not
+call the plugin. Deleting a bucket makes no call to the endpoint: if the plugin
+replaced the key, it deletes that key through AWS IAM.
 
 It connects to the `endpoint_url` of the bucket, and **hadd does not restrict
 that address**. Anyone who may create or update a storage bucket can make the
@@ -53,6 +55,11 @@ can not be changed later.
 To accept the bucket, the plugin writes a test object, reads it, lists it and
 deletes it, so the key needs permission for all four.
 
+**A refused create can leave the key you gave deleted.** The plugin replaces the
+key before it runs this test (see [Key rotation](#key-rotation)). For a first
+attempt, add `-bool-attr disable_credential_rotation=true`: your key is then
+kept, whether or not the bucket is accepted.
+
 | Attribute | Meaning |
 |---|---|
 | `region` | Required. |
@@ -72,9 +79,14 @@ manage its own access keys.
 
 - The key you gave stops working.
 - Deleting the bucket then deletes the new key at AWS.
-- If a request fails after the key was replaced, for example because the name is
-  taken or someone else changed the bucket first, the new key can be lost. Make
-  a new key in AWS and send it again.
+- If a request fails after the key was replaced, the new key can be lost. This
+  happens when the access test fails, when the name is taken, or when someone
+  else changed the bucket first. Make a new key in AWS and send it again.
+- An update can do this too. New keys that you send are tested before anything
+  is replaced, but the plugin then rotates them and tests again. Turning
+  rotation on for an existing bucket also rotates the key before the test.
+- Once the key has been rotated, you can turn rotation off only by sending a new
+  key pair in the same update.
 
 ## Read, change and delete
 

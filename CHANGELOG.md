@@ -61,6 +61,7 @@ fork, which is independent of HashiCorp.
   fetches the pinned script, checks it and records its SHA-256. Running runbooks
   is still not supported.
 * Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 
 ## 0.23.0 (2026/12/29)
 
