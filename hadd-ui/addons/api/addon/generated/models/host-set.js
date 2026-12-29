@@ -152,7 +152,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('string-array', {
     for: {
       type: 'plugin',
-      name: 'awsrds',
+      name: ['awsrds'],
     },
     isNestedAttribute: true,
     emptyArrayIfMissing: true,
@@ -163,7 +163,7 @@ export default class GeneratedHostSetModel extends BaseModel {
   @attr('string-array', {
     for: {
       type: 'plugin',
-      name: 'awsrds',
+      name: ['awsrds'],
     },
     isNestedAttribute: true,
     emptyArrayIfMissing: true,
