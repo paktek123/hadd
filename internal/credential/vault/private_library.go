@@ -356,19 +356,14 @@ func (pl *genericIssuingCredentialLibrary) clone() *genericIssuingCredentialLibr
 	}
 }
 
-func (pl *genericIssuingCredentialLibrary) GetPublicId() string { return pl.PublicId }
-
-func (pl *genericIssuingCredentialLibrary) GetStoreId() string { return pl.StoreId }
-func (pl *genericIssuingCredentialLibrary) GetName() string    { return pl.Name }
-func (pl *genericIssuingCredentialLibrary) GetDescription() string { return pl.Description }
-
-func (pl *genericIssuingCredentialLibrary) GetVersion() uint32 { return pl.Version }
-
+func (pl *genericIssuingCredentialLibrary) GetPublicId() string                 { return pl.PublicId }
+func (pl *genericIssuingCredentialLibrary) GetStoreId() string                  { return pl.StoreId }
+func (pl *genericIssuingCredentialLibrary) GetName() string                     { return pl.Name }
+func (pl *genericIssuingCredentialLibrary) GetDescription() string              { return pl.Description }
+func (pl *genericIssuingCredentialLibrary) GetVersion() uint32                  { return pl.Version }
 func (pl *genericIssuingCredentialLibrary) GetCreateTime() *timestamp.Timestamp { return pl.CreateTime }
-
 func (pl *genericIssuingCredentialLibrary) GetUpdateTime() *timestamp.Timestamp { return pl.UpdateTime }
-
-func (pl *genericIssuingCredentialLibrary) GetPurpose() credential.Purpose { return pl.Purpose }
+func (pl *genericIssuingCredentialLibrary) GetPurpose() credential.Purpose      { return pl.Purpose }
 
 func (pl *genericIssuingCredentialLibrary) CredentialType() globals.CredentialType {
 	switch ct := pl.CredType; ct {

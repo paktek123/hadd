@@ -132,6 +132,10 @@ message AuthorizeConnectionRequest {
   // session. The controller refuses a connection to a target that requires a
   // rule set without it.
   bool session_rule_sets_supported = 40; // @gotags: `class:"public"`
+  // Set by a worker that has a statement analyzer model configured. The
+  // controller refuses a connection to a target that requires the analyzer
+  // without it.
+  bool session_analyzer_supported = 50; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

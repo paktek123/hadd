@@ -129,6 +129,24 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "change-password",
 			}
 		}),
+		"accounts enrol-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "enrol-mfa",
+			}
+		}),
+		"accounts remove-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "remove-mfa",
+			}
+		}),
+		"accounts reset-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "reset-mfa",
+			}
+		}),
 		"accounts create": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &accountscmd.Command{
 				Command: base.NewCommand(ui, opts...),

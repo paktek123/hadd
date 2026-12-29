@@ -22,13 +22,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AccountService_GetAccount_FullMethodName     = "/controller.api.services.v1.AccountService/GetAccount"
-	AccountService_ListAccounts_FullMethodName   = "/controller.api.services.v1.AccountService/ListAccounts"
-	AccountService_CreateAccount_FullMethodName  = "/controller.api.services.v1.AccountService/CreateAccount"
-	AccountService_UpdateAccount_FullMethodName  = "/controller.api.services.v1.AccountService/UpdateAccount"
-	AccountService_DeleteAccount_FullMethodName  = "/controller.api.services.v1.AccountService/DeleteAccount"
-	AccountService_SetPassword_FullMethodName    = "/controller.api.services.v1.AccountService/SetPassword"
-	AccountService_ChangePassword_FullMethodName = "/controller.api.services.v1.AccountService/ChangePassword"
+	AccountService_GetAccount_FullMethodName          = "/controller.api.services.v1.AccountService/GetAccount"
+	AccountService_ListAccounts_FullMethodName        = "/controller.api.services.v1.AccountService/ListAccounts"
+	AccountService_CreateAccount_FullMethodName       = "/controller.api.services.v1.AccountService/CreateAccount"
+	AccountService_UpdateAccount_FullMethodName       = "/controller.api.services.v1.AccountService/UpdateAccount"
+	AccountService_DeleteAccount_FullMethodName       = "/controller.api.services.v1.AccountService/DeleteAccount"
+	AccountService_SetPassword_FullMethodName         = "/controller.api.services.v1.AccountService/SetPassword"
+	AccountService_ChangePassword_FullMethodName      = "/controller.api.services.v1.AccountService/ChangePassword"
+	AccountService_StartMfaEnrolment_FullMethodName   = "/controller.api.services.v1.AccountService/StartMfaEnrolment"
+	AccountService_ConfirmMfaEnrolment_FullMethodName = "/controller.api.services.v1.AccountService/ConfirmMfaEnrolment"
+	AccountService_RemoveMfa_FullMethodName           = "/controller.api.services.v1.AccountService/RemoveMfa"
+	AccountService_ResetMfa_FullMethodName            = "/controller.api.services.v1.AccountService/ResetMfa"
 )
 
 // AccountServiceClient is the client API for AccountService service.
@@ -71,6 +75,14 @@ type AccountServiceClient interface {
 	// request. This method is intended for end users and requires the existing
 	// password to be provided for authentication purposes.
 	ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*ChangePasswordResponse, error)
+	// StartMfaEnrolment: starts enrolling a second factor for the Account of the caller.
+	StartMfaEnrolment(ctx context.Context, in *StartMfaEnrolmentRequest, opts ...grpc.CallOption) (*StartMfaEnrolmentResponse, error)
+	// ConfirmMfaEnrolment: activates the second factor with a first code.
+	ConfirmMfaEnrolment(ctx context.Context, in *ConfirmMfaEnrolmentRequest, opts ...grpc.CallOption) (*ConfirmMfaEnrolmentResponse, error)
+	// RemoveMfa: removes the second factor of the Account of the caller.
+	RemoveMfa(ctx context.Context, in *RemoveMfaRequest, opts ...grpc.CallOption) (*RemoveMfaResponse, error)
+	// ResetMfa removes the second factor of another user's Account.
+	ResetMfa(ctx context.Context, in *ResetMfaRequest, opts ...grpc.CallOption) (*ResetMfaResponse, error)
 }
 
 type accountServiceClient struct {
@@ -151,6 +163,46 @@ func (c *accountServiceClient) ChangePassword(ctx context.Context, in *ChangePas
 	return out, nil
 }
 
+func (c *accountServiceClient) StartMfaEnrolment(ctx context.Context, in *StartMfaEnrolmentRequest, opts ...grpc.CallOption) (*StartMfaEnrolmentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartMfaEnrolmentResponse)
+	err := c.cc.Invoke(ctx, AccountService_StartMfaEnrolment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ConfirmMfaEnrolment(ctx context.Context, in *ConfirmMfaEnrolmentRequest, opts ...grpc.CallOption) (*ConfirmMfaEnrolmentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmMfaEnrolmentResponse)
+	err := c.cc.Invoke(ctx, AccountService_ConfirmMfaEnrolment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) RemoveMfa(ctx context.Context, in *RemoveMfaRequest, opts ...grpc.CallOption) (*RemoveMfaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveMfaResponse)
+	err := c.cc.Invoke(ctx, AccountService_RemoveMfa_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountServiceClient) ResetMfa(ctx context.Context, in *ResetMfaRequest, opts ...grpc.CallOption) (*ResetMfaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResetMfaResponse)
+	err := c.cc.Invoke(ctx, AccountService_ResetMfa_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountServiceServer is the server API for AccountService service.
 // All implementations must embed UnimplementedAccountServiceServer
 // for forward compatibility.
@@ -191,6 +243,14 @@ type AccountServiceServer interface {
 	// request. This method is intended for end users and requires the existing
 	// password to be provided for authentication purposes.
 	ChangePassword(context.Context, *ChangePasswordRequest) (*ChangePasswordResponse, error)
+	// StartMfaEnrolment: starts enrolling a second factor for the Account of the caller.
+	StartMfaEnrolment(context.Context, *StartMfaEnrolmentRequest) (*StartMfaEnrolmentResponse, error)
+	// ConfirmMfaEnrolment: activates the second factor with a first code.
+	ConfirmMfaEnrolment(context.Context, *ConfirmMfaEnrolmentRequest) (*ConfirmMfaEnrolmentResponse, error)
+	// RemoveMfa: removes the second factor of the Account of the caller.
+	RemoveMfa(context.Context, *RemoveMfaRequest) (*RemoveMfaResponse, error)
+	// ResetMfa removes the second factor of another user's Account.
+	ResetMfa(context.Context, *ResetMfaRequest) (*ResetMfaResponse, error)
 	mustEmbedUnimplementedAccountServiceServer()
 }
 
@@ -221,6 +281,18 @@ func (UnimplementedAccountServiceServer) SetPassword(context.Context, *SetPasswo
 }
 func (UnimplementedAccountServiceServer) ChangePassword(context.Context, *ChangePasswordRequest) (*ChangePasswordResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
+}
+func (UnimplementedAccountServiceServer) StartMfaEnrolment(context.Context, *StartMfaEnrolmentRequest) (*StartMfaEnrolmentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartMfaEnrolment not implemented")
+}
+func (UnimplementedAccountServiceServer) ConfirmMfaEnrolment(context.Context, *ConfirmMfaEnrolmentRequest) (*ConfirmMfaEnrolmentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmMfaEnrolment not implemented")
+}
+func (UnimplementedAccountServiceServer) RemoveMfa(context.Context, *RemoveMfaRequest) (*RemoveMfaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveMfa not implemented")
+}
+func (UnimplementedAccountServiceServer) ResetMfa(context.Context, *ResetMfaRequest) (*ResetMfaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetMfa not implemented")
 }
 func (UnimplementedAccountServiceServer) mustEmbedUnimplementedAccountServiceServer() {}
 func (UnimplementedAccountServiceServer) testEmbeddedByValue()                        {}
@@ -369,6 +441,78 @@ func _AccountService_ChangePassword_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountService_StartMfaEnrolment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartMfaEnrolmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).StartMfaEnrolment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_StartMfaEnrolment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).StartMfaEnrolment(ctx, req.(*StartMfaEnrolmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ConfirmMfaEnrolment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmMfaEnrolmentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ConfirmMfaEnrolment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ConfirmMfaEnrolment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ConfirmMfaEnrolment(ctx, req.(*ConfirmMfaEnrolmentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_RemoveMfa_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveMfaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).RemoveMfa(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_RemoveMfa_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).RemoveMfa(ctx, req.(*RemoveMfaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountService_ResetMfa_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetMfaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountServiceServer).ResetMfa(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountService_ResetMfa_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountServiceServer).ResetMfa(ctx, req.(*ResetMfaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountService_ServiceDesc is the grpc.ServiceDesc for AccountService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -403,6 +547,22 @@ var AccountService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ChangePassword",
 			Handler:    _AccountService_ChangePassword_Handler,
+		},
+		{
+			MethodName: "StartMfaEnrolment",
+			Handler:    _AccountService_StartMfaEnrolment_Handler,
+		},
+		{
+			MethodName: "ConfirmMfaEnrolment",
+			Handler:    _AccountService_ConfirmMfaEnrolment_Handler,
+		},
+		{
+			MethodName: "RemoveMfa",
+			Handler:    _AccountService_RemoveMfa_Handler,
+		},
+		{
+			MethodName: "ResetMfa",
+			Handler:    _AccountService_ResetMfa_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
