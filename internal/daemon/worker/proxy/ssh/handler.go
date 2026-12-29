@@ -98,6 +98,7 @@ type handleOptions struct {
 	shareBlocks       bool
 	shareBlocksUntil  time.Time
 	observers         *observe.Registry
+	moderated         bool
 }
 
 // WithObservers makes HandleSession copy the terminal output of the session,
@@ -164,6 +165,14 @@ func WithMaskingAudit(em masking.Emitter, principalID string, window time.Durati
 	return func(o *handleOptions) {
 		o.maskingAudit = &maskingAuditConfig{emitter: em, principalID: principalID, window: window}
 	}
+}
+
+// WithModerated makes HandleSession carry only what a moderator is shown:
+// shells and commands with a terminal. File transfers, commands without a
+// terminal and forwarding are refused. A session with no observers to show it
+// to, or with a runbook, is refused.
+func WithModerated() HandleOption {
+	return func(o *handleOptions) { o.moderated = true }
 }
 
 // WithMaskingRequired makes HandleSession refuse the session, before the
@@ -267,6 +276,12 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		}
 		return err
 	}
+	// A moderated session is one a moderator can be shown. The commands of a
+	// runbook are sent by the worker without a terminal.
+	if opts.moderated && (opts.observers == nil || cfg.Runbook != nil) {
+		rejected(ReasonUnmoderatable)
+		return errors.New(ctx, errors.InvalidParameter, op, "the session can not be moderated")
+	}
 	up, err := NewClientUpstream(ctx, cfg.UpstreamAddr, cred, reportingCb, hostKeyAlgorithms(hk)...)
 	if err != nil {
 		rejected(ReasonInvalidCredential)
@@ -322,7 +337,7 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 	if opts.analyzer != nil {
 		// Below the guardrails, so that a command they refuse is never sent to
 		// the model, and above recording.
-		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer}
+		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer, runbookEnv: cfg.Runbook != nil}
 	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.
@@ -339,9 +354,6 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		if g, ok := upstream.(*guardUpstream); ok {
 			g.runbookEnv = true
 		}
-		if opts.analyzer != nil {
-			opts.analyzer.runbookEnv = true
-		}
 		upstream = &runbookUpstream{
 			inner: upstream, gate: cfg.Runbook,
 			sessionId: cfg.Authorization.SessionId, expiry: cfg.Authorization.Expiry,
@@ -352,6 +364,9 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		b, release := opts.observers.Join(cfg.Authorization.SessionId)
 		defer release()
 		serveOpts = append(serveOpts, withOutputTee(b))
+	}
+	if opts.moderated {
+		serveOpts = append(serveOpts, withModerated())
 	}
 	return Serve(ctx, conn, cfg.ClientHostKey, cfg.Authorization, upstream, serveOpts...)
 }

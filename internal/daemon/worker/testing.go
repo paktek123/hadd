@@ -566,3 +566,10 @@ func (tw *TestWorker) SetObserveConfirmer(c observe.Confirmer) {
 func (tw *TestWorker) Observers() *observe.Registry {
 	return &tw.w.observers
 }
+
+// RelayModeratedSessions makes the worker carry moderated sessions of any
+// kind, so that tests can use a plain tcp target. A moderator sees nothing of
+// such a session.
+func (tw *TestWorker) RelayModeratedSessions() {
+	tw.w.relayModerated.Store(true)
+}

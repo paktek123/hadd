@@ -212,6 +212,7 @@ func (w *Worker) configureForWorker(ln *base.ServerListener, logger *log.Logger,
 				nodee.WithStorageWrapper(w.conf.WorkerAuthStorageKms),
 				nodee.WithRegistrationWrapper(wrapperToUse),
 				nodee.WithLogger(eventLogger),
+				cluster.ClientCertificatesOnly(),
 			},
 		})
 	if err != nil {

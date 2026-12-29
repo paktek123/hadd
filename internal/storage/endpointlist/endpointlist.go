@@ -1,8 +1,9 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package endpointlist restricts the storage endpoints the controller calls to
-// the ones the operator lists in its configuration file.
+// Package endpointlist restricts the storage endpoints the controller calls, and
+// gives workers the key of, to the ones the operator lists in its
+// configuration file.
 package endpointlist
 
 import (
@@ -74,8 +75,8 @@ func origin(s string) (string, bool) {
 	return u.Scheme + "://" + net.JoinHostPort(host, port), true
 }
 
-// check refuses a bucket whose attributes name an endpoint that is not listed.
-func (l List) check(attrs *structpb.Struct) error {
+// Check refuses a bucket whose attributes name an endpoint that is not listed.
+func (l List) Check(attrs *structpb.Struct) error {
 	v, ok := attrs.GetFields()[attribute]
 	if !ok {
 		return nil
@@ -101,5 +102,5 @@ func (l List) checkBucket(present bool, bucket attributed) error {
 	if !present {
 		return ErrNotAllowed
 	}
-	return l.check(bucket.GetAttributes())
+	return l.Check(bucket.GetAttributes())
 }
