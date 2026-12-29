@@ -58,6 +58,8 @@ type workerServiceServer struct {
 	ruleSetSource *rulesource.Holder
 	// storedRules is nil unless the controller installed the rule store.
 	storedRules storedRuleSource
+	// storedMaskingRules is nil unless the controller installed the store.
+	storedMaskingRules storedMaskingRuleSource
 	// observing confirms the tokens of observers. Without it they are all
 	// refused.
 	observing *observing.Service
@@ -774,6 +776,11 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
 
+	ruleSets, err = ws.addStoredMaskingRules(ctx, ruleSets, sessionInfo.TargetId, sessionInfo.ProjectId, sessionInfo.UserId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "Error building session rule sets.")
+	}
+
 	bucketFn := sessionRecordingBucketFn
 	if ws.recordingBucketFn != nil {
 		bucketFn = ws.recordingBucketFn
@@ -918,6 +925,9 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		return nil, err
 	}
 	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
+		return nil, err
+	}
+	if err := ws.requireStoredMaskingRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
 		return nil, err
 	}
 

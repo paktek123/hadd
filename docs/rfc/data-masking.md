@@ -219,7 +219,10 @@ them. The `ssh` handler applies masking to sessions with an injected credential,
 and the `http` handler to response bodies (#1251). Every other handler refuses a
 session with a rule set.
 
-Not built: stored rules with an API (needs the separate security review of the
+The controller also adds stored rules from the `masking_rule` table to a
+session's set (#1261). Nothing writes that table yet.
+
+Not built: an API for stored rules (needs the separate security review of the
 schema and grant names), masking of `postgres` and `mysql` results, scope, role
 and principal selectors, and a masking flag and rule-set hash on recording
 records.
