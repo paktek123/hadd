@@ -233,7 +233,7 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 		}
 	case "env":
 		// A variable such as PATH changes what a command runs.
-		if a.refuseUnseen && !localeEnv(payload) && !(a.runbookEnv && runbookVariable(payload)) {
+		if a.refuseUnseen && !(localeEnv(payload) || a.runbookEnv && runbookVariable(payload)) {
 			return false, nil
 		}
 	}

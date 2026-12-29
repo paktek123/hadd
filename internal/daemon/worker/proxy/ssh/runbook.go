@@ -166,7 +166,7 @@ func (c *runbookChannel) SendRequest(name string, _ bool, payload []byte) (bool,
 		// The channel stays usable: clients send other requests first.
 		return false, nil
 	case err != nil:
-		_ = c.Channel.Close()
+		_ = c.Close()
 		return false, errRunbook
 	}
 	// The script gets no input.

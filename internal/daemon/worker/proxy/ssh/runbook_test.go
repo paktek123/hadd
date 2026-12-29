@@ -105,7 +105,7 @@ func (rt *runbookTarget) serve(ch ssh.Channel, reqs <-chan *ssh.Request) {
 		rt.mu.Lock()
 		rt.reqs = append(rt.reqs, rec)
 		rt.mu.Unlock()
-		_ = r.Reply(!(rt.rejectEnv && r.Type == "env"), nil)
+		_ = r.Reply(!rt.rejectEnv || r.Type != "env", nil)
 		if r.Type == "exec" {
 			go func() {
 				in, _ := io.ReadAll(ch)
