@@ -128,6 +128,10 @@ message AuthorizeConnectionRequest {
   // input and sends the client its host key. The controller refuses a
   // connection that needs an injected credential without it.
   bool ssh_credential_injection_supported = 30; // @gotags: `class:"public"`
+  // Set by a worker that enforces the masking and guardrail rule sets of the
+  // session. The controller refuses a connection to a target that requires a
+  // rule set without it.
+  bool session_rule_sets_supported = 40; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

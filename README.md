@@ -38,6 +38,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
+  | Data masking and command guardrails for `ssh` sessions with injected credentials, set in the controller configuration | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
@@ -51,7 +52,7 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 - SSH credential injection and session recording
 - RDP credential injection and session recording
 - HTTP and database (PostgreSQL, MySQL) target types
-- Data masking, guardrails and the AI statement analyzer
+- The AI statement analyzer, and masking or guardrail rules managed through the API
 - Watching and moderating live sessions
 - Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication

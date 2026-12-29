@@ -277,6 +277,8 @@ fork, which is independent of HashiCorp.
 * feat: the controller serves SAML logins for an active SAML auth method. No API or CLI creates or activates one yet. Refs #45.
 * `ssh` targets accept an injected application credential (username and password, SSH private key, or Vault SSH certificate) once they have a host key policy (`host_key_policy_keys`, `host_key_policy_cas`, now accepted by the API). See [SSH credential injection](docs/ssh-credential-injection.md).
 * fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
+* feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
+* feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 
 ## 0.22.5 (2026/12/26)
 

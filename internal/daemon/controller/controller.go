@@ -179,8 +179,8 @@ type Controller struct {
 
 	downstreamConnManager *cluster.DownstreamManager
 
-	// ruleSetHolder holds the masking and guardrail rule sets. It stays nil
-	// until the masking_rules and guardrail_rules stanzas are accepted (#411).
+	// ruleSetHolder holds the masking and guardrail rule sets. It is empty
+	// when the configuration has none.
 	ruleSetHolder *rulesource.Holder
 
 	// ControllerExtension defines a std way to extend the controller
@@ -551,6 +551,13 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		if c.ControllerExtension, err = extControllerFactory(ctx, c, dbase, dbase, c.kms); err != nil {
 			return nil, fmt.Errorf("unable to extend controller: %w", err)
 		}
+	}
+
+	if c.ruleSetHolder, err = rulesource.NewHolder(rulesource.WireCompiler); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if err := c.loadRuleSets(ctx, conf.RawConfig.RuleSets); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return c, nil

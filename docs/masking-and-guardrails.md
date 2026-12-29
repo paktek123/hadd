@@ -1,0 +1,97 @@
+# Data masking and guardrails
+
+The controller configuration can set two kinds of rules for `ssh` sessions:
+
+- **Masking** replaces sensitive text in what the target sends back.
+- **Guardrails** refuse commands before they reach the target.
+
+The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
+[rfc/guardrails.md](rfc/guardrails.md). They describe more than is built.
+
+## Which sessions the rules work on
+
+The rules are applied by the worker to `ssh` sessions that use an
+[injected credential](ssh-credential-injection.md). A target that requires a
+rule set gets no other kind of session:
+
+- A `tcp`, `rdp` or `kubernetes` target is refused.
+- An `ssh` target without an injected credential is relayed as plain TCP
+  otherwise, so its connections are refused.
+- A worker that does not support rule sets gets no connection to the target.
+  Upgrade every worker that serves it.
+
+`required_for = "all-targets"` therefore stops every session that is not an
+`ssh` session with an injected credential.
+
+## Configuration
+
+Both blocks are top-level blocks of the controller configuration. Neither is
+present by default.
+
+```hcl
+masking_rules {
+  required_for = ["tssh_1234567890"]
+
+  rule "ssn" {
+    detector = "us_ssn"
+    applies_to { target_ids = ["tssh_1234567890"] }
+  }
+
+  rule "internal-key" {
+    detector    = "regex"
+    regex       = "key-[0-9a-f]{32}"
+    replacement = "[key]"
+    applies_to { all_targets = true }
+  }
+}
+
+guardrail_rules {
+  required_for = ["tssh_1234567890"]
+
+  rule "no-recursive-delete" {
+    match   = "regexp"
+    pattern = "rm\\s+-[a-z]*r"
+    action  = "deny"
+    message = "Recursive delete is not allowed."
+    applies_to { all_targets = true }
+  }
+}
+```
+
+- `required_for` says which targets must have the rules: `"all-targets"` or a
+  list of target ids. A target named here gets no session unless the worker can
+  apply the rules. It has to be set.
+- `applies_to` says which sessions one rule is part of: `all_targets = true` or
+  `target_ids`. A target in `required_for` that no rule applies to gets no
+  session. Selecting by scope, role or principal is not supported.
+- Masking detectors: `credit_card`, `iban`, `email`, `aws_access_key`, `jwt`,
+  `private_key`, `github_token`, `slack_token`, `us_ssn` and `regex`. `regex`
+  takes an RE2 pattern. At most 32 rules.
+- Guardrail `match` is `prefix` or `regexp` (RE2). `action` is `deny`;
+  `require_review` is not supported. At most 64 rules.
+
+An unknown key, a rule that does not compile, or a block without
+`required_for` stops the controller from starting. Each rule label has
+to be unique within its block.
+
+## What guardrails do not do
+
+Guardrails check the command of an `exec` request (`ssh host command`). A shell
+or subsystem (such as SFTP) cannot be checked, so sessions with guardrails
+refuse both. They read the command text only: they do not stop a script that the
+command runs from doing what a rule forbids.
+
+## Reload and audit
+
+`SIGHUP` reloads the rules. If the new rules are refused, the controller keeps
+the previous ones and reports the error. Removing both blocks is refused too:
+restart the controller to turn the last rules off. A change reaches sessions
+that a worker loads after the reload.
+
+Each load writes an audit event with the rule ids, a hash of each rule set, the
+number of targets in `required_for`, and how many of those ids name no target.
+Check that last number after editing: a mistyped id protects nothing. The event
+never holds a pattern, a replacement or a message.
+
+Each controller reads its own configuration, so give all of them the same
+rules.
