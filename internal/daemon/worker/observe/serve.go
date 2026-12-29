@@ -1,0 +1,143 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+package observe
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/paktek123/hadd/internal/session/observation"
+)
+
+// Authorization is what the controller vouches for about one observer.
+type Authorization struct {
+	// SessionId is the only session the observer may watch.
+	SessionId string
+	// Expiry is when the authorization stops being valid.
+	Expiry time.Time
+}
+
+// Confirmer asks the controller, over the authenticated channel of the worker,
+// whether what an observer presented still allows watching. It returns an error
+// wrapping observation.ErrRefused when the controller says no, and any other
+// error when the controller could not be asked.
+type Confirmer func(ctx context.Context, presented string) (Authorization, error)
+
+// Sender delivers output to an observer. It must give up when ctx is done.
+type Sender func(ctx context.Context, p []byte) error
+
+// Serve sends the output of one session to one observer until it has to stop,
+// and returns why. Nothing is sent before the controller has confirmed the
+// observer, and the controller is asked again every recheck: an observer it no
+// longer confirms, for whatever reason, is dropped.
+//
+// attached reports whether the observer was ever subscribed, so that a caller
+// can tell a refusal from a departure.
+func Serve(ctx context.Context, r *Registry, confirm Confirmer, presented string, recheck time.Duration, send Sender) (reason observation.Reason, attached bool) {
+	if r == nil || confirm == nil || send == nil || presented == "" || recheck <= 0 {
+		return observation.ReasonInvalidRequest, false
+	}
+	var auth Authorization
+	var confirmed time.Time
+	// check asks the controller and returns why the observer must go, or
+	// ReasonNone.
+	check := func() observation.Reason {
+		asked := time.Now()
+		cctx, cancel := context.WithTimeout(ctx, recheck)
+		defer cancel()
+		a, err := confirm(cctx, presented)
+		switch {
+		case ctx.Err() != nil:
+			return observation.ReasonLeft
+		case errors.Is(err, observation.ErrRefused) && confirmed.IsZero():
+			return observation.ReasonNotGranted
+		case errors.Is(err, observation.ErrRefused):
+			return observation.ReasonGrantRemoved
+		case err != nil:
+			return observation.ReasonWorkerLost
+		case a.SessionId == "" || (!confirmed.IsZero() && a.SessionId != auth.SessionId):
+			return observation.ReasonNotGranted
+		case !a.Expiry.After(time.Now()):
+			return observation.ReasonExpired
+		}
+		auth, confirmed = a, asked
+		return observation.ReasonNone
+	}
+	if reason := check(); reason != observation.ReasonNone {
+		return reason, false
+	}
+	b, ok := r.Lookup(auth.SessionId)
+	if !ok {
+		return observation.ReasonNotLive, false
+	}
+	o, err := b.Subscribe()
+	switch {
+	case errors.Is(err, ErrTooManyObservers):
+		return observation.ReasonTooManyObservers, false
+	case err != nil:
+		return observation.ReasonNotLive, false
+	}
+	defer o.Close()
+
+	tick := time.NewTicker(recheck)
+	defer tick.Stop()
+	expired := time.NewTimer(time.Until(auth.Expiry))
+	defer expired.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return observation.ReasonLeft, true
+		case <-expired.C:
+			return observation.ReasonExpired, true
+		case <-tick.C:
+			if reason := check(); reason != observation.ReasonNone {
+				return reason, true
+			}
+			expired.Reset(time.Until(auth.Expiry))
+		case p, open := <-o.C():
+			if !open {
+				if o.Lagged() {
+					return observation.ReasonLagged, true
+				}
+				return observation.ReasonSessionEnded, true
+			}
+			// select picks at random among ready cases, so both limits are
+			// checked again before anything leaves the worker.
+			if time.Since(confirmed) >= recheck {
+				if reason := check(); reason != observation.ReasonNone {
+					return reason, true
+				}
+				expired.Reset(time.Until(auth.Expiry))
+			}
+			if !auth.Expiry.After(time.Now()) {
+				return observation.ReasonExpired, true
+			}
+			if reason := deliver(ctx, send, p, recheck, auth.Expiry); reason != observation.ReasonNone {
+				return reason, true
+			}
+		}
+	}
+}
+
+// deliver sends one piece of output. A send that blocks is cut off, so that a
+// stuck observer can not outlive the checks in Serve.
+func deliver(ctx context.Context, send Sender, p []byte, limit time.Duration, expiry time.Time) observation.Reason {
+	sctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	sctx, cancelExpiry := context.WithDeadline(sctx, expiry)
+	defer cancelExpiry()
+	err := send(sctx, p)
+	switch {
+	case ctx.Err() != nil:
+		return observation.ReasonLeft
+	case !expiry.After(time.Now()):
+		return observation.ReasonExpired
+	case sctx.Err() != nil:
+		return observation.ReasonLagged
+	case err != nil:
+		return observation.ReasonLeft
+	}
+	return observation.ReasonNone
+}

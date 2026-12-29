@@ -37,6 +37,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/cluster/handlers"
 	"github.com/paktek123/hadd/internal/daemon/worker/common"
 	"github.com/paktek123/hadd/internal/daemon/worker/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
@@ -159,6 +160,9 @@ type Worker struct {
 	analyzerEnabled bool
 
 	recorderManager recorderManager
+
+	// observers holds the output of the live sessions that can be observed.
+	observers observe.Registry
 
 	everAuthenticated      *ua.Uint32
 	lastSessionInfoSuccess *atomic.Value

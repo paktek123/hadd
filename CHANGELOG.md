@@ -43,6 +43,9 @@ fork, which is independent of HashiCorp.
   tokens of an OIDC or LDAP auth method. The grant must name the action;
   `actions=*` does not include them. SCIM requests are limited per client
   address and in total. See `docs/scim.md`.
+* Workers now copy the terminal output of recorded ssh sessions to a bounded
+  in-memory broadcaster, ready for live observation (part of #72). Nobody can
+  watch a session yet: the worker serves no observer endpoint.
 
 ## 0.23.0 (2026/12/29)
 
