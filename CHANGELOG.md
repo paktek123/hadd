@@ -133,6 +133,7 @@ fork, which is independent of HashiCorp.
   Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
 
 ## 0.23.0 (2026/12/29)
 
