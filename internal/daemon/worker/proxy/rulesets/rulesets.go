@@ -16,7 +16,7 @@ import (
 
 const (
 	// MaxSets is the most rule sets one session may carry (one per kind).
-	MaxSets = 2
+	MaxSets = 3
 	// MaxSetBytes caps one compiled rule set (64 KiB).
 	MaxSetBytes = 64 * 1024
 	// MaxRuleIDs caps the rule ids carried for one set.
@@ -67,7 +67,7 @@ func Verify(ctx context.Context, in *services.SessionRuleSets, required map[serv
 	for _, s := range sets {
 		kind := s.GetKind()
 		switch kind {
-		case services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS:
+		case services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS, services.SessionRuleSet_KIND_ANALYZER:
 		default:
 			return nil, fail("unknown session rule set kind")
 		}

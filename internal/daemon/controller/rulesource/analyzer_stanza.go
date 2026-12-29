@@ -18,8 +18,7 @@ type AnalyzerStanza struct {
 }
 
 // AnalyzerPolicy validates the analyzer_rules blocks. Any invalid block
-// refuses the whole set. Configuration does not call it: the stanza is refused
-// until the worker enforces the analyzer (#1029).
+// refuses the whole set.
 func AnalyzerPolicy(stanzas []AnalyzerStanza) (aianalyzer.Policy, error) {
 	rules := make([]aianalyzer.PolicyRule, 0, len(stanzas))
 	for _, s := range stanzas {
@@ -48,4 +47,37 @@ func AnalyzerPolicy(stanzas []AnalyzerStanza) (aianalyzer.Policy, error) {
 		})
 	}
 	return aianalyzer.NewPolicy(rules)
+}
+
+// maxAnalyzerSetBytes is the largest rule set a worker accepts
+// (rulesets.MaxSetBytes).
+const maxAnalyzerSetBytes = 64 * 1024
+
+// AnalyzerSource validates the analyzer_rules blocks and returns the source
+// Holder.Reload takes, with the targets that require the analyzer: exactly
+// those the rules name.
+func AnalyzerSource(stanzas []AnalyzerStanza) ([]byte, RequiredFor, error) {
+	policy, err := AnalyzerPolicy(stanzas)
+	if err != nil {
+		return nil, RequiredFor{}, err
+	}
+	var all bool
+	var ids []string
+	for _, s := range stanzas {
+		all = all || s.AllTargets
+		ids = append(ids, s.TargetIds...)
+	}
+	var required any = ids
+	if all {
+		required = "all-targets"
+	}
+	sel, err := ParseRequiredFor(required, len(stanzas))
+	if err != nil {
+		return nil, RequiredFor{}, err
+	}
+	b, err := policy.Encode()
+	if err != nil || len(b) > maxAnalyzerSetBytes {
+		return nil, RequiredFor{}, ErrInvalidStanza
+	}
+	return b, sel, nil
 }

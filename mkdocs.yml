@@ -57,6 +57,8 @@ nav:
       - Kubernetes host catalogs: kubernetes-host-plugin.md
       - Connect to ClickHouse: connect-clickhouse.md
       - Connect to SQL Server: connect-mssql.md
+      - Masking and guardrails: masking-and-guardrails.md
+      - AI statement analyzer: ai-analyzer.md
   - Controller configuration:
       - Notifier: notifier.md
       - Policy engine: policy-engine.md
