@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
 	"github.com/stretchr/testify/assert"
@@ -205,6 +206,6 @@ func TestWorkerMatchesBucketFilter(t *testing.T) {
 func TestSetRecordingBucketReposMissingFactory(t *testing.T) {
 	t.Parallel()
 	ws := &workerServiceServer{}
-	ws.SetRecordingBucketRepos(nil, nil, nil)
+	ws.SetRecordingBucketRepos(nil, nil, nil, endpointlist.List{})
 	assert.Nil(t, ws.recordingBucketFn)
 }
