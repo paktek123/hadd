@@ -175,6 +175,7 @@ fork, which is independent of HashiCorp.
   recording, and it refused a storage bucket without a prefix. A finished
   recording could also never be uploaded. The settings are still not accepted
   on a target.
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
 
 ## 0.23.0 (2026/12/29)
 

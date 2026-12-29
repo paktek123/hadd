@@ -42,7 +42,7 @@ func fakeHostKey(t *testing.T) string {
 func validSshInfo(t *testing.T) SshTargetInfo {
 	return SshTargetInfo{
 		TargetId: "tssh_1234567890", UpstreamAddress: "10.0.0.1:22",
-		Features: SshFeaturesEnabled, RecordingEnabled: true,
+		Features:       SshFeaturesEnabled,
 		PinnedHostKeys: []string{fakeHostKey(t)}, Expiration: time.Now().Add(time.Hour),
 	}
 }
@@ -73,13 +73,26 @@ func TestNewSshProtocolContext(t *testing.T) {
 		assert.Equal(t, "s_1234567890", in.GetSessionId())
 		assert.Equal(t, "sc_1234567890", in.GetConnectionId())
 		assert.Equal(t, l.info.PinnedHostKeys, in.GetPinnedHostKeys())
-		assert.True(t, in.GetRecordingEnabled())
+		assert.False(t, in.GetRecordingEnabled())
 	})
 	t.Run("policy comes from the lookup, not the request", func(t *testing.T) {
 		l := &fakeSshLookup{info: validSshInfo(t)}
 		in, err := callSshHook(t, l, &pbs.AuthorizeConnectionRequest{SessionId: "s_1234567890"})
 		require.NoError(t, err)
 		assert.Equal(t, l.info.PinnedHostKeys, in.GetPinnedHostKeys())
+	})
+	// Only a session with an injected credential can be recorded, and a worker
+	// too old to take one would relay it unrecorded. The worker here says it
+	// takes one, but the session has none.
+	t.Run("recording without an injected credential is refused", func(t *testing.T) {
+		info := validSshInfo(t)
+		info.RecordingEnabled = true
+		for _, supported := range []bool{false, true} {
+			_, err := callSshHook(t, &fakeSshLookup{info: info}, &pbs.AuthorizeConnectionRequest{
+				SessionId: "s_1234567890", WorkerId: "w_1234567890", SshCredentialInjectionSupported: supported,
+			})
+			require.Error(t, err)
+		}
 	})
 	t.Run("features explicitly off get no ssh input", func(t *testing.T) {
 		info := validSshInfo(t)
@@ -103,11 +116,13 @@ func TestNewSshProtocolContext(t *testing.T) {
 	})
 	const canary = "ssh-ed25519 CANARYKEYMATERIAL"
 	for name, mod := range map[string]func(*SshTargetInfo){
-		"empty policy":                  func(i *SshTargetInfo) { i.PinnedHostKeys = nil },
-		"invalid policy":                func(i *SshTargetInfo) { i.PinnedHostKeys = []string{canary} },
-		"unknown features":              func(i *SshTargetInfo) { i.Features = SshFeaturesUnknown; i.PinnedHostKeys = nil },
-		"missing target id":             func(i *SshTargetInfo) { i.TargetId = "" },
-		"features off but recording on": func(i *SshTargetInfo) { i.Features = SshFeaturesDisabled; i.PinnedHostKeys = nil },
+		"empty policy":      func(i *SshTargetInfo) { i.PinnedHostKeys = nil },
+		"invalid policy":    func(i *SshTargetInfo) { i.PinnedHostKeys = []string{canary} },
+		"unknown features":  func(i *SshTargetInfo) { i.Features = SshFeaturesUnknown; i.PinnedHostKeys = nil },
+		"missing target id": func(i *SshTargetInfo) { i.TargetId = "" },
+		"features off but recording on": func(i *SshTargetInfo) {
+			i.Features, i.RecordingEnabled, i.PinnedHostKeys = SshFeaturesDisabled, true, nil
+		},
 	} {
 		t.Run("refuses: "+name, func(t *testing.T) {
 			info := validSshInfo(t)
@@ -156,7 +171,9 @@ func TestNewSshProtocolContext_plainRelayInvariant(t *testing.T) {
 					assert.Equal(t, "sc_1234567890", plain.GetConnectionId(), name)
 					continue
 				}
-				if !policy {
+				// Recording without an injected credential is refused, and
+				// this lookup has no credential to give.
+				if !policy || recording {
 					require.Error(t, err, name)
 					assert.Nil(t, pc, name)
 					continue

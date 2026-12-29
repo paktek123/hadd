@@ -4,11 +4,9 @@
 `hadd sessions moderate` does the same for a moderator, who may also end the
 session.
 
-> **Not usable yet.** Only recorded sessions can be watched or moderated, and no
-> target accepts session recording yet
-> ([#11](https://github.com/paktek123/hadd/issues/11)). Until it does, the
-> controller refuses both commands for every session. This page describes what
-> they will do.
+> Only [recorded `ssh` sessions](ssh-session-recording.md) can be watched or
+> moderated; the controller refuses both commands for every other session.
+> They have not yet been tried end to end.
 
 ## Business case
 
