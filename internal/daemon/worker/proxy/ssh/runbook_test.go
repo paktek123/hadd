@@ -308,7 +308,7 @@ func TestRunbook_IsRecorded(t *testing.T) {
 	}
 
 	got := readBack(t, h)
-	assert.Subset(t, got.reqTypes[bsr.Inbound], []string{"env", "exec"})
+	assert.Subset(t, got.reqTypes[bsr.Inbound], []string{"ENVR", "EXEC"})
 	assert.Equal(t, "ran\n", string(got.data[bsr.Outbound]))
 	assert.Empty(t, got.data[bsr.Inbound], "discarded client input is not recorded")
 }
