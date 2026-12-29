@@ -285,6 +285,7 @@ fork, which is independent of HashiCorp.
 * web UI: create and edit Kubernetes host catalogs and their host sets (#1157).
 * `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
 * The `kubernetes` host plugin now ends a catalog sync after one minute, stops at 10,000 objects however the API server pages them, and does not let the operator ranges include the Oracle Cloud IPv6 metadata address.
+* ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
 
 ## 0.22.5 (2026/12/26)
 
