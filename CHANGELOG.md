@@ -148,6 +148,7 @@ fork, which is independent of HashiCorp.
   connection takes text results only: binary results, prepared statements on
   `mysql`, `COPY ... TO STDOUT` and function calls are refused
   ([#1260](https://github.com/paktek123/hadd/issues/1260)).
+* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
 * Masking: the controller adds stored masking rules to the rule sets of a
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
