@@ -6,16 +6,33 @@ package connect
 import (
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 
 	apiproxy "github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/targets"
 )
 
-// kubeCredentialMap returns the decoded json credential for a session
-// credential, or nil if it is not a json credential.
-func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
-	if c == nil || c.CredentialSource == nil || c.CredentialSource.CredentialType != "json" {
+// kubeCredentialKeys are the fields that mark a secret as one of the shapes
+// kubecreds.Parse reads.
+var kubeCredentialKeys = []string{
+	"token", "service_account_token",
+	"client-certificate-data", "client-key-data",
+	"kubeconfig", "clusters",
+}
+
+// kubeCredentialMap returns the decoded credential map of a session
+// credential, or nil if it is not a candidate for a kubeconfig. A json
+// credential is always one. With vaultGeneric set, so is the untyped reply of a
+// Vault generic library that carries one of kubeCredentialKeys: such a library
+// cannot be given the json type.
+func kubeCredentialMap(c *targets.SessionCredential, vaultGeneric bool) map[string]any {
+	if c == nil || c.CredentialSource == nil {
+		return nil
+	}
+	typ := c.CredentialSource.CredentialType
+	untyped := vaultGeneric && typ == "" && c.CredentialSource.Type == "vault-generic"
+	if typ != "json" && !untyped {
 		return nil
 	}
 	m := c.Credential
@@ -26,8 +43,11 @@ func kubeCredentialMap(c *targets.SessionCredential) map[string]any {
 	// here so that kubecreds.Parse never sees the wrapper.
 	if data, ok := m["data"].(map[string]any); ok && len(m) == 2 {
 		if _, ok := m["metadata"].(map[string]any); ok {
-			return data
+			m = data
 		}
+	}
+	if untyped && !slices.ContainsFunc(kubeCredentialKeys, func(k string) bool { _, ok := m[k]; return ok }) {
+		return nil
 	}
 	return m
 }
@@ -42,10 +62,11 @@ type kubeExecInputs struct {
 	Used *targets.SessionCredential
 }
 
-// prepareKubeconfig builds a private kubeconfig from the brokered json
-// credential of the session, if there is one. Without a json credential it
-// returns (nil, nil) and the caller keeps the flag-only behaviour. It fails
-// closed: more than one json credential, a non-https scheme, a missing server
+// prepareKubeconfig builds a private kubeconfig from the brokered kubernetes
+// credential of the session, if there is one. Without one it returns (nil, nil)
+// and the caller keeps the flag-only behaviour. A Vault generic library reply is
+// read only for a kubernetes target (f.trust set); other targets keep printing
+// it. It fails closed: more than one kubernetes credential, a non-https scheme, a missing server
 // name, an unsupported credential shape or an exec-plugin kubeconfig all
 // return an error and leave no file behind. Errors never contain credential
 // material.
@@ -53,12 +74,12 @@ func (f *kubeFlags) prepareKubeconfig(endpoint, localAddr string, sessionCreds [
 	var picked *targets.SessionCredential
 	var pickedMap map[string]any
 	for _, sc := range sessionCreds {
-		m := kubeCredentialMap(sc)
+		m := kubeCredentialMap(sc, f.trust != nil)
 		if m == nil {
 			continue
 		}
 		if picked != nil {
-			return nil, errors.New("more than one json credential was brokered; kubernetes targets accept exactly one")
+			return nil, errors.New("more than one kubernetes credential was brokered; kubernetes targets accept exactly one")
 		}
 		picked, pickedMap = sc, m
 	}
@@ -110,7 +131,7 @@ func requireKubeconfigForKubernetesTarget(targetType string, in *kubeExecInputs)
 	if targetType != "kubernetes" || in != nil {
 		return nil
 	}
-	return errors.New("the kubernetes target session carries no usable brokered json credential; refusing to connect without it")
+	return errors.New("the kubernetes target session carries no usable brokered kubernetes credential; refusing to connect without it")
 }
 
 // dropUsedCredential removes the credential that went into the kubeconfig, so
