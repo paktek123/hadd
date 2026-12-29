@@ -266,6 +266,7 @@ fork, which is independent of HashiCorp.
 * Test helper: `WorkerRPCInterval` now applies to a test worker that is given its own config, so `TestIPv6Listener` no longer depends on which controller a 10 second report lands on (#1132).
 * A `kubernetes` host plugin keeps a host catalog in step with the Services or Pods of a cluster that match a label selector. Private API server addresses are refused unless the operator names their range in the controller setting `kubernetes_discovery_allowed_cidrs`. See docs/kubernetes-host-plugin.md.
 * fix: in the SCIM request handling, which is not served yet, a deleted user leaves the source's groups, a deactivation applies even in an otherwise invalid request, a cancelled create leaves nothing behind and a lost rename is reported. Refs #42.
+* **On upgrade, review grants on sessions:** there are two new grant actions, `observe` and `moderate`, and a grant with `actions=*` on sessions includes both. Neither does anything yet: `POST /v1/sessions/{id}:observe` checks the `observe` grant and then answers that observing is not yet supported. Refs #70.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
 * feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
 * fix: the client cache database is now `~/.hadd/cache.db`, not `~/.boundary/cache.db`, which Boundary CE also uses. The new cache starts empty and refills from the controller. The old file is not read, copied or deleted. Delete it yourself only if you do not use Boundary CE. Closes #1143.
@@ -289,10 +290,23 @@ fork, which is independent of HashiCorp.
 * feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
 * feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
 * Every change of an `ssh` target's host key policy writes an audit event with the actor, the target and SHA-256 fingerprints only (#446).
+* The Vault release watch now limits only the versions that have no issue yet, so filed but untested releases no longer stop it from reporting newer ones.
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
 * `postgres` and `mysql` target domain types (`tpg_` and `tmy_` ids) with repository support and stored CA and server name. Not reachable yet: no binary imports them, so the API has no such target types (Refs #30, #33).
+* ui: add host catalog and host set forms for the `awsrds` host plugin, and show the DNS names of a plugin host that has them (#1160).
+* RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
+* targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
+* security: a CA certificate value that contains a private key is refused by `-upstream-ca-certificate` and `-kube-ca-certificate` before it is sent, and the controller redacts it from the request in audit and observation events.
+* test: an end to end test of an `http` target covers credential injection, the refusal of requests from other web pages and the audit event of each request, and `docs/connect-http.md` describes those events. Closes #69.
+* cli: `hadd auth-methods update ldap` no longer resets settings you did not
+  pass. Before, any update turned off `start-tls`, `discover-dn`,
+  `anon-group-search`, `enable-groups`, `use-token-groups` and `insecure-tls`,
+  and reset `max-page-size`. Check your LDAP auth methods if you have updated
+  them with the CLI, especially `start_tls` on `ldap://` URLs.
+* http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
+* feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
 
 ## 0.22.5 (2026/12/26)
 

@@ -4,7 +4,6 @@
 // Package rewrite changes the headers of an http target session so that the
 // application works through the loopback listener and its cookies stay apart
 // from those of other applications, as set out in docs/rfc/http-target.md.
-// Nothing calls it yet.
 //
 // Browsers do not keep cookies apart by port. Every cookie passed to the client
 // therefore gets a name prefix unique to the target, and only cookies with that

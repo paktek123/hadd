@@ -33,9 +33,6 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/session"
-	"github.com/paktek123/hadd/internal/target"
-	targethttp "github.com/paktek123/hadd/internal/target/http"
-	"github.com/paktek123/hadd/internal/target/http/store"
 )
 
 const (
@@ -65,18 +62,21 @@ func httpSession(address string) *session.Session {
 		TargetId:       "thttp_1234567890",
 		Endpoint:       "http://" + address,
 		ExpirationTime: &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))},
+		HttpUpstream:   session.HttpUpstream{Scheme: "https"},
 	}
 }
 
-func httpTarget(scheme, ca string) *targethttp.Target {
-	return &targethttp.Target{Target: &store.Target{UpstreamScheme: scheme, CaCertificate: ca}}
+// httpUpstream is a session of an application reached with the given settings.
+func httpUpstreamSession(up session.HttpUpstream) *session.Session {
+	sess := httpSession("app.internal:8443")
+	sess.HttpUpstream = up
+	return sess
 }
 
-// httpSource is a session with a stored password for an https application.
-func httpSource(t *testing.T, tgt target.Target, creds ...session.Credential) httpContext {
+// httpSource holds the credentials stored for a session.
+func httpSource(t *testing.T, creds ...session.Credential) httpContext {
 	t.Helper()
 	return httpContext{
-		target: func(context.Context, string) (target.Target, error) { return tgt, nil },
 		credentials: func(context.Context, string) ([]session.Credential, error) {
 			// The hook clears what it is given.
 			var out []session.Credential
@@ -105,7 +105,7 @@ func TestHttpProtocolContext(t *testing.T) {
 		return in
 	}
 
-	pc, err := httpInput(t, sess, httpSource(t, httpTarget("https", ""), httpPasswordCredential(t)), "w_1")
+	pc, err := httpInput(t, sess, httpSource(t, httpPasswordCredential(t)), "w_1")
 	require.NoError(t, err)
 	in := decode(pc)
 	assert.Equal(t, "app.internal:8443", in.GetUpstreamAddress())
@@ -113,26 +113,41 @@ func TestHttpProtocolContext(t *testing.T) {
 	assert.Equal(t, httpConnection, in.GetConnectionId())
 	assert.Equal(t, []byte("sealed"), in.GetInjectedCredential())
 
+	// A bearer token is injected like a password.
+	bearer := httpStoredCredential(t, &pbs.Credential{Credential: &pbs.Credential_BearerToken{
+		BearerToken: &pbs.BearerToken{Token: "canary-token"},
+	}})
+	src := httpSource(t, bearer)
+	var injected string
+	src.encrypt = func(_ context.Context, _ string, c *pbs.HttpInjectedCredential) ([]byte, error) {
+		injected = c.GetToken()
+		assert.Empty(t, c.GetPassword())
+		return []byte("sealed"), nil
+	}
+	pc, err = httpInput(t, sess, src, "w_1")
+	require.NoError(t, err)
+	assert.Equal(t, "canary-token", injected)
+	assert.Equal(t, []byte("sealed"), decode(pc).GetInjectedCredential())
+	_, err = httpInput(t, httpUpstreamSession(session.HttpUpstream{Scheme: "http"}), httpSource(t, bearer), "w_1")
+	require.Error(t, err, "a token is never sent over plain http")
+
 	// Without a credential source none is sent, also over plain http.
-	pc, err = httpInput(t, sess, httpSource(t, httpTarget("http", "")), "w_1")
+	plainHttp := session.HttpUpstream{Scheme: "http"}
+	pc, err = httpInput(t, httpUpstreamSession(plainHttp), httpSource(t), "w_1")
 	require.NoError(t, err)
 	assert.Empty(t, decode(pc).GetInjectedCredential())
 
 	password := httpPasswordCredential(t)
-	withSource := httpTarget("https", "")
-	withSource.CredentialSources = []target.CredentialSource{&target.TargetCredentialSource{}}
 	keyCredential := httpStoredCredential(t, &pbs.Credential{Credential: &pbs.Credential_SshPrivateKey{
 		SshPrivateKey: &pbs.SshPrivateKey{Username: httpUser, PrivateKey: "key"},
 	}})
 	failing := errors.New("boom")
 
-	noTarget := httpSource(t, httpTarget("https", ""))
-	noTarget.target = func(context.Context, string) (target.Target, error) { return nil, failing }
-	noCredentials := httpSource(t, httpTarget("https", ""))
+	noCredentials := httpSource(t)
 	noCredentials.credentials = func(context.Context, string) ([]session.Credential, error) { return nil, failing }
-	noEncryption := httpSource(t, httpTarget("https", ""), password)
+	noEncryption := httpSource(t, password)
 	noEncryption.encrypt = func(context.Context, string, *pbs.HttpInjectedCredential) ([]byte, error) { return nil, failing }
-	clearText := httpSource(t, httpTarget("https", ""), password)
+	clearText := httpSource(t, password)
 	clearText.encrypt = func(_ context.Context, _ string, c *pbs.HttpInjectedCredential) ([]byte, error) {
 		return proto.Marshal(c)
 	}
@@ -147,21 +162,20 @@ func TestHttpProtocolContext(t *testing.T) {
 		src    httpContext
 		worker string
 	}{
-		"no session":                {nil, httpSource(t, httpTarget("https", "")), "w_1"},
-		"another session":           {otherSession, httpSource(t, httpTarget("https", "")), "w_1"},
-		"not an http endpoint":      {tcpSession, httpSource(t, httpTarget("https", "")), "w_1"},
-		"target unreadable":         {sess, noTarget, "w_1"},
-		"not an http target":        {sess, httpSource(t, nil), "w_1"},
-		"bad scheme":                {sess, httpSource(t, httpTarget("", "")), "w_1"},
-		"bad trust":                 {sess, httpSource(t, httpTarget("https", "not a certificate")), "w_1"},
-		"credentials unreadable":    {sess, noCredentials, "w_1"},
-		"source without credential": {sess, httpSource(t, withSource), "w_1"},
-		"two credentials":           {sess, httpSource(t, httpTarget("https", ""), password, password), "w_1"},
-		"password over http":        {sess, httpSource(t, httpTarget("http", ""), password), "w_1"},
-		"no worker":                 {sess, httpSource(t, httpTarget("https", ""), password), ""},
-		"kind not injectable":       {sess, httpSource(t, httpTarget("https", ""), keyCredential), "w_1"},
-		"encryption failed":         {sess, noEncryption, "w_1"},
-		"not encrypted":             {sess, clearText, "w_1"},
+		"no session":             {nil, httpSource(t), "w_1"},
+		"another session":        {otherSession, httpSource(t), "w_1"},
+		"not an http endpoint":   {tcpSession, httpSource(t), "w_1"},
+		"no upstream settings":   {httpUpstreamSession(session.HttpUpstream{}), httpSource(t), "w_1"},
+		"bad CA certificate":     {httpUpstreamSession(session.HttpUpstream{Scheme: "https", CaCertificate: "not a certificate"}), httpSource(t), "w_1"},
+		"bad server name":        {httpUpstreamSession(session.HttpUpstream{Scheme: "https", TlsServerName: "not a name"}), httpSource(t), "w_1"},
+		"credentials unreadable": {sess, noCredentials, "w_1"},
+		"credential missing":     {httpUpstreamSession(session.HttpUpstream{Scheme: "https", InjectsCredential: true}), httpSource(t), "w_1"},
+		"two credentials":        {sess, httpSource(t, password, password), "w_1"},
+		"password over http":     {httpUpstreamSession(plainHttp), httpSource(t, password), "w_1"},
+		"no worker":              {sess, httpSource(t, password), ""},
+		"kind not injectable":    {sess, httpSource(t, keyCredential), "w_1"},
+		"encryption failed":      {sess, noEncryption, "w_1"},
+		"not encrypted":          {sess, clearText, "w_1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pc, err := httpInput(t, tc.sess, tc.src, tc.worker)
@@ -233,7 +247,8 @@ func TestHttpSessionEndToEnd(t *testing.T) {
 	ca := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: app.Certificate().Raw}))
 
 	sess := httpSession(address)
-	src := httpSource(t, httpTarget("https", ca), httpPasswordCredential(t))
+	sess.HttpUpstream.CaCertificate = ca
+	src := httpSource(t, httpPasswordCredential(t))
 	src.encrypt = func(ctx context.Context, _ string, c *pbs.HttpInjectedCredential) ([]byte, error) {
 		info, err := types.LoadNodeInformation(ctx, storage, keyId)
 		if err != nil {

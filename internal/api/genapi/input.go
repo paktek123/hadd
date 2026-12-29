@@ -1196,6 +1196,15 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &targets.HttpTargetAttributes{},
+		outFile:        "targets/http_target_attributes.gen.go",
+		subtypeName:    "HttpTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:        &targets.KubernetesTargetAttributes{},
 		outFile:        "targets/kubernetes_target_attributes.gen.go",
 		subtypeName:    "KubernetesTarget",

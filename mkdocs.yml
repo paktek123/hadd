@@ -51,7 +51,10 @@ nav:
       - Runbooks: runbooks.md
       - Target aliases: target-aliases.md
       - Connect to a web application: connect-http.md
+      - Kubernetes targets: kubernetes-targets.md
       - OCI and Alibaba Cloud host catalogs: oci-and-alicloud-host-plugins.md
+      - AWS RDS host catalogs: aws-rds-host-plugin.md
+      - Kubernetes host catalogs: kubernetes-host-plugin.md
       - Connect to ClickHouse: connect-clickhouse.md
       - Connect to SQL Server: connect-mssql.md
   - Controller configuration:

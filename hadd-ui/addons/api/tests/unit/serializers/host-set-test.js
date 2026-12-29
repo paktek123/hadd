@@ -182,6 +182,8 @@ module('Unit | Serializer | host set', function (hooks) {
           ],
           filters: [{ value: 'filter 1' }, { value: 'filter 2' }],
           freeform_tags: [],
+          resource_types: [],
+          engines: [],
           defined_tags: [],
           tags: [],
         },
@@ -217,6 +219,8 @@ module('Unit | Serializer | host set', function (hooks) {
           preferred_endpoints: [],
           filters: [],
           freeform_tags: [],
+          resource_types: [],
+          engines: [],
           defined_tags: [],
           tags: [],
         },
@@ -262,6 +266,8 @@ module('Unit | Serializer | host set', function (hooks) {
           filters: [],
           filter_string: 'filter',
           freeform_tags: [],
+          resource_types: [],
+          engines: [],
           defined_tags: [],
           tags: [],
         },
@@ -286,5 +292,17 @@ module('Unit | Serializer | host set', function (hooks) {
       base: ['Error in provided request.'],
       filter_string: ['This field is required.'],
     });
+  });
+
+  test('it serializes awsrds filters and clears empty lists', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-set', {
+      compositeType: 'awsrds',
+      engines: [{ value: 'postgres' }],
+      resource_types: [],
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes.engines, ['postgres']);
+    assert.strictEqual(result.attributes.resource_types, null);
   });
 });

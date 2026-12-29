@@ -25,9 +25,10 @@ the application with one command instead of copying a port number from
 
 ## Examples
 
-The target is a `tcp` target whose default port is the port of the application.
-The worker relays the bytes and does not read them, so it records no requests
-and adds no credential.
+These examples use a `tcp` target whose default port is the port of the
+application. The worker relays the bytes and does not read them, so it records
+no requests and adds no credential. For that, use an
+[`http` target](#http-targets).
 
 Call an application with `curl`:
 
@@ -53,8 +54,86 @@ and `-method` sets the request method.
 Any user on your machine can connect to the local listener while the session is
 open, as for other `hadd connect` commands.
 
-## Not available yet
+## HTTP targets
 
-The `http` target type, where the worker reads each request, adds a credential
-and records it, can not be created yet. Its design is in
-[the RFC](rfc/http-target.md).
+On an `http` target the worker reads each request, can add a credential and
+writes an audit event for it.
+
+```bash
+hadd targets create http -scope-id p_1234567890 -name wiki \
+  -address wiki.internal.example.com \
+  -upstream-ca-certificate file://wiki-ca.pem
+
+hadd targets add-credential-sources -id thttp_1234567890 \
+  -injected-application-credential-source credup_1234567890
+
+hadd connect http -target-id thttp_1234567890 -style browser
+```
+
+| Flag | Meaning |
+|---|---|
+| `-scheme` | `https` (the default) or `http`. |
+| `-upstream-ca-certificate` | PEM CA bundle that verifies the application. Without one the worker's system roots are used. A value containing a private key is refused. |
+| `-upstream-tls-server-name` | Name the certificate is verified against, also sent as the `Host` header. |
+| `-default-port` | Port of the application: 443 for `https`, 80 for `http`, when not given. |
+
+The same settings are the API attributes `scheme`, `ca_certificate`,
+`tls_server_name` and `default_port`.
+
+A session keeps the scheme, CA bundle, server name and credential injection the
+target had when the session was authorized. Editing the target changes new
+sessions only.
+
+What works and what does not:
+
+- A username with a password is injected as Basic authentication, and a token
+  as Bearer (see below). A session with any other kind of credential is refused.
+- No credential is sent over `http`. A session of an `http` application with a
+  credential source is refused.
+- Audit events must be enabled. Without them sessions are refused.
+- There is no session recording.
+- The local listener speaks plain HTTP on a loopback address. The worker
+  connects to the application.
+
+### Bearer tokens
+
+A static `json` credential with a `token` key is injected as
+`Authorization: Bearer`. Only `http` targets accept a `json` credential as an
+injected application credential.
+
+```bash
+hadd credentials create json -credential-store-id csst_1234567890 \
+  -string-kv token=env://API_TOKEN
+
+hadd targets add-credential-sources -id thttp_1234567890 \
+  -injected-application-credential-source credjson_1234567890
+```
+
+A `json` credential without a `token` string refuses the session. Vault
+credential libraries cannot supply a bearer token yet.
+
+The token must not contain white space. `-string-kv` trims it from a `file://`
+or `env://` value, but `-object` and the API keep it as sent: a token with a
+trailing newline, as read from a file, is accepted when the session is
+authorized and every connection is then refused.
+
+### Audit events
+
+The worker writes one audit event for each request it forwards, to the audit
+sinks in the worker's configuration. The operation is `http-request`, and the
+details hold the session id, connection id, method, first segment of the path,
+status and request and response byte counts. Headers, bodies, query values and
+later path segments are left out.
+
+Know these limits before you rely on it:
+
+- An application can echo a request header back in a response, credential
+  included. The worker cannot prevent that.
+- Cookie names are prefixed with a value of the target, so scripts that read a
+  cookie by name stop working. Other servers on the same loopback host receive
+  the cookies too, since browsers do not separate them by port.
+- A browser too old to send `Sec-Fetch-Site` lets another web page send `GET`
+  requests to the listener.
+- Other users of your machine can reach the listener while the session is open.
+
+The design is in [the RFC](rfc/http-target.md).
