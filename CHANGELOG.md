@@ -138,6 +138,10 @@ fork, which is independent of HashiCorp.
   ([#74](https://github.com/paktek123/hadd/issues/74)).
 * The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
 * worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
+* The controller and workers can now require an attached moderator for a
+  session: no connection is made until one is watching, and connections end when
+  the last one leaves. No API sets this requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
 
 ## 0.23.0 (2026/12/29)
 

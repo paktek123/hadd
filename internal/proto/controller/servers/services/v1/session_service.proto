@@ -101,6 +101,8 @@ message LookupSessionResponse {
   // populate it yet; a worker must treat an absent value as "no rule sets" only
   // when the target does not require them.
   SessionRuleSets session_rule_sets = 160; // @gotags: `class:"public"`
+  // The session needs an attached moderator for every connection.
+  bool moderated = 170; // @gotags: `class:"public"`
 }
 
 message ActivateSessionRequest {
@@ -195,6 +197,8 @@ message CloseConnectionResponse {
 message ConfirmObservationRequest {
   string observation_token = 1; // @gotags: `class:"secret"`
   string worker_id = 2; // @gotags: `class:"public" eventstream:"observation"`
+  // The holder of the token is watching now.
+  bool attached = 3; // @gotags: `class:"public" eventstream:"observation"`
 }
 
 message ConfirmObservationResponse {
@@ -203,4 +207,6 @@ message ConfirmObservationResponse {
   google.protobuf.Timestamp expiration_time = 3; // @gotags: `class:"public"`
   // "observe" or "moderate".
   string role = 4; // @gotags: `class:"public" eventstream:"observation"`
+  // The session needs an attached moderator for every connection.
+  bool moderation_required = 5; // @gotags: `class:"public" eventstream:"observation"`
 }
