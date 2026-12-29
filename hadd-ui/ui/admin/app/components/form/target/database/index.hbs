@@ -1,0 +1,13 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Form::Target::Details
+  @model={{@model}}
+  @defaultPort={{if (eq @model.type 'mysql') '3306' '5432'}}
+  @submit={{@submit}}
+  @cancel={{@cancel}}
+  @changeType={{@changeType}}
+  @globalScope={{@globalScope}}
+/>

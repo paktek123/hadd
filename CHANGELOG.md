@@ -78,6 +78,10 @@ fork, which is independent of HashiCorp.
   deployment for now. New database migration
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
 
 ## 0.23.0 (2026/12/29)
 

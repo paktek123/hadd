@@ -591,4 +591,20 @@ module('Unit | Serializer | target', function (hooks) {
     assert.deepEqual(attributes.host_key_policy_keys, []);
     assert.deepEqual(attributes.host_key_policy_cas, []);
   });
+
+  test('it sends TLS trust fields for database targets', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    ['postgres', 'mysql'].forEach((type) => {
+      const record = store.createRecord('target', {
+        type,
+        ca_certificate: 'certificate',
+        tls_server_name: 'db.example.com',
+      });
+      const { attributes } = serializer.serialize(record._createSnapshot());
+
+      assert.strictEqual(attributes.ca_certificate, 'certificate');
+      assert.strictEqual(attributes.tls_server_name, 'db.example.com');
+    });
+  });
 });
