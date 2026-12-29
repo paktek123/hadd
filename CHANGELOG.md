@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * cli: `-vault-client-certificate-key` on vault credential stores now sends the
   key. Before, it sent the value of `-vault-client-certificate` in its place.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
+* fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181.
 * Workers now copy the terminal output of recorded ssh sessions to a bounded
   in-memory broadcaster, ready for live observation (part of #72). Nobody can
   watch a session yet: the worker serves no observer endpoint.
