@@ -36,7 +36,9 @@ export default class TargetAbility extends ModelAbility {
    * @type {boolean}
    */
   get canAddBrokeredCredentialSources() {
-    return this.hasAuthorizedAction('add-credential-sources');
+    return (
+      !this.model.isHTTP && this.hasAuthorizedAction('add-credential-sources')
+    );
   }
 
   /**
@@ -44,7 +46,7 @@ export default class TargetAbility extends ModelAbility {
    */
   get canAddInjectedApplicationCredentialSources() {
     return (
-      (this.model.isSSH || this.model.isRDP) &&
+      (this.model.isSSH || this.model.isRDP || this.model.isHTTP) &&
       this.hasAuthorizedAction('add-credential-sources')
     );
   }

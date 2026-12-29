@@ -530,4 +530,32 @@ module('Unit | Serializer | target', function (hooks) {
     assert.notOk('ca_certificate' in tcp);
     assert.notOk('tls_server_name' in tcp);
   });
+
+  test('it serializes the scheme and TLS trust fields of http targets', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (type, scheme) => {
+      const record = store.createRecord('target', {
+        type,
+        scheme,
+        ca_certificate: 'certificate',
+        tls_server_name: 'app.example.com',
+      });
+      const snapshot = record._createSnapshot();
+      snapshot.adapterOptions = {};
+      return serializer.serialize(snapshot).attributes;
+    };
+
+    const https = serialize('http', 'https');
+    assert.strictEqual(https.scheme, 'https');
+    assert.strictEqual(https.ca_certificate, 'certificate');
+    assert.strictEqual(https.tls_server_name, 'app.example.com');
+
+    const http = serialize('http', 'http');
+    assert.strictEqual(http.scheme, 'http');
+    assert.strictEqual(http.ca_certificate, null);
+    assert.strictEqual(http.tls_server_name, null);
+
+    assert.notOk('scheme' in serialize('tcp', 'https'));
+  });
 });

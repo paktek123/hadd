@@ -193,7 +193,37 @@
     {{/if}}
   </Hds::Form::TextInput::Field>
 
-  {{#if @model.isKubernetes}}
+  {{#if @model.isHTTP}}
+    <Hds::Form::Select::Field
+      name='scheme'
+      disabled={{form.disabled}}
+      {{on 'change' this.changeScheme}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.target.form.scheme.label'}}</F.Label>
+      <F.HelperText>{{t 'resources.target.form.scheme.help'}}</F.HelperText>
+      {{#if @model.errors.scheme}}
+        <F.Error as |E|>
+          {{#each @model.errors.scheme as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+      <F.Options>
+        <option value='https' selected={{not (eq @model.scheme 'http')}}>
+          https
+        </option>
+        <option value='http' selected={{eq @model.scheme 'http'}}>http</option>
+      </F.Options>
+    </Hds::Form::Select::Field>
+  {{/if}}
+
+  {{#if
+    (or
+      @model.isKubernetes
+      (and @model.isHTTP (not (eq @model.scheme 'http')))
+    )
+  }}
     <Hds::Form::Textarea::Field
       @isOptional={{true}}
       @value={{@model.ca_certificate}}
@@ -205,7 +235,11 @@
     >
       <F.Label>{{t 'resources.target.form.ca_certificate.label'}}</F.Label>
       <F.HelperText>{{t
-          'resources.target.form.ca_certificate.help'
+          (if
+            @model.isHTTP
+            'resources.target.form.ca_certificate.http-help'
+            'resources.target.form.ca_certificate.help'
+          )
         }}</F.HelperText>
       {{#if @model.errors.ca_certificate}}
         <F.Error as |E|>
@@ -228,7 +262,11 @@
     >
       <F.Label>{{t 'resources.target.form.tls_server_name.label'}}</F.Label>
       <F.HelperText>{{t
-          'resources.target.form.tls_server_name.help'
+          (if
+            @model.isHTTP
+            'resources.target.form.tls_server_name.http-help'
+            'resources.target.form.tls_server_name.help'
+          )
         }}</F.HelperText>
       {{#if @model.errors.tls_server_name}}
         <F.Error as |E|>

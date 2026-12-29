@@ -15,6 +15,7 @@ import {
   TYPE_TARGET_RDP,
   TYPE_TARGET_TCP,
   TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexController extends Controller {
@@ -119,6 +120,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     if (this.isSSHEnabled) types.push(TYPE_TARGET_SSH);
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
     types.push(TYPE_TARGET_KUBERNETES);
+    types.push(TYPE_TARGET_HTTP);
     return types;
   }
 

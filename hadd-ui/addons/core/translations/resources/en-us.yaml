@@ -885,11 +885,13 @@ target:
     ssh: SSH
     rdp: RDP
     kubernetes: Kubernetes
+    http: HTTP
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
     kubernetes: Kubernetes API server access with hadd connect kube.
+    http: A web application, reached with hadd connect http.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -907,9 +909,14 @@ target:
     ca_certificate:
       label: CA Certificate
       help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+      http-help: PEM encoded CA certificates that verify the application. Without one the worker's system roots are used. Never paste a private key.
     tls_server_name:
       label: TLS Server Name
       help: The DNS name the API server certificate is verified against. Required before anyone can connect.
+      http-help: Name the application certificate is verified against, also sent as the Host header.
+    scheme:
+      label: Scheme
+      help: How the worker reaches the application. No credential is sent over http.
     default_client_port:
       label: Default Client Port
       help: The local proxy port on which to listen by default when a session is started on a client.
