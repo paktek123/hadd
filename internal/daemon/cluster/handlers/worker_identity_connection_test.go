@@ -83,4 +83,12 @@ func TestWorkerConnectionProvesWorker(t *testing.T) {
 		return proven(kmsWorker) == kmsId
 	}, 30*time.Second, 500*time.Millisecond, "kms worker")
 	require.NotEqual(t, pkiId, kmsId)
+
+	// A worker registers through another worker, and its requests arrive with
+	// that worker's key.
+	child, childId := worker.NewAuthorizedPkiTestWorker(t, tc.ServersRepo(), "child-worker", pkiWorker.ProxyAddrs())
+	require.NotEqual(t, pkiId, childId)
+	require.Eventually(t, func() bool {
+		return proven(child) == pkiId
+	}, 60*time.Second, 500*time.Millisecond, "relayed worker")
 }

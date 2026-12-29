@@ -4,8 +4,10 @@
 package cluster
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"net"
 
@@ -70,8 +72,20 @@ func connectionKeyId(c net.Conn) string {
 	return ""
 }
 
+// subjectKeyIsOwnKey reports whether the subject key id of a worker
+// certificate is the certificate's own public key, which is what names the
+// worker. The handshake proves possession of the public key only, so a
+// certificate whose subject key id holds anything else names nobody.
+func subjectKeyIsOwnKey(leaf *x509.Certificate) bool {
+	if leaf == nil {
+		return false
+	}
+	pkix, err := x509.MarshalPKIXPublicKey(leaf.PublicKey)
+	return err == nil && bytes.Equal(pkix, leaf.SubjectKeyId)
+}
+
 func peerKeyId(st tls.ConnectionState) string {
-	if !st.HandshakeComplete || len(st.PeerCertificates) == 0 {
+	if !st.HandshakeComplete || len(st.PeerCertificates) == 0 || !subjectKeyIsOwnKey(st.PeerCertificates[0]) {
 		return ""
 	}
 	keyId, err := nodee.KeyIdFromPkix(st.PeerCertificates[0].SubjectKeyId)
