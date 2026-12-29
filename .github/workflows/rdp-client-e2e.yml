@@ -1,0 +1,80 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs TestRealClient: whether real FreeRDP clients accept the RDP worker's
+# client leg (TLS without Network Level Authentication), joined to an xrdp
+# server. mstsc is not tested. Packages come from the runner's Ubuntu archive.
+# It uses no secrets.
+
+name: rdp-client-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/rdp-client-e2e.yml"
+      - "internal/daemon/worker/proxy/rdp/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/rdp-client-e2e.yml"
+      - "internal/daemon/worker/proxy/rdp/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rdp-client-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  xfreerdp:
+    name: rdp client leg against xfreerdp and xrdp
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Install xrdp, the FreeRDP clients and a display
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xrdp ssl-cert freerdp2-x11 freerdp3-x11 xvfb xauth
+      - name: Start xrdp with TLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo sed -i 's/^security_layer=.*/security_layer=tls/' /etc/xrdp/xrdp.ini
+          sudo adduser xrdp ssl-cert
+          sudo systemctl restart xrdp
+          timeout 30 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/3389) 2>/dev/null; do sleep 1; done'
+      - name: Test FreeRDP 2
+        shell: bash
+        env:
+          HADD_RDP_E2E_CLIENT: xfreerdp
+          HADD_RDP_E2E_SERVER: 127.0.0.1:3389
+        run: |
+          set -euo pipefail
+          xfreerdp /version
+          xvfb-run -a go test -count=1 -v -run '^TestRealClient$' ./internal/daemon/worker/proxy/rdp/handshake/
+      - name: Test FreeRDP 3
+        if: success() || failure()
+        shell: bash
+        env:
+          HADD_RDP_E2E_CLIENT: xfreerdp3
+          HADD_RDP_E2E_SERVER: 127.0.0.1:3389
+        run: |
+          set -euo pipefail
+          xfreerdp3 /version || true
+          xvfb-run -a go test -count=1 -v -run '^TestRealClient$' ./internal/daemon/worker/proxy/rdp/handshake/
+      - name: xrdp log
+        if: failure()
+        run: sudo tail -n 80 /var/log/xrdp.log
