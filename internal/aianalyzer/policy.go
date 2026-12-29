@@ -196,6 +196,19 @@ func DecodePolicy(b []byte) (Policy, error) {
 	return p, nil
 }
 
+// RuleFor returns the id of the rule that matches targetId, or "".
+func (p Policy) RuleFor(targetId string) string {
+	if targetId == "" {
+		return ""
+	}
+	for _, r := range p.rules {
+		if r.AllTargets || slices.Contains(r.TargetIds, targetId) {
+			return r.Id
+		}
+	}
+	return ""
+}
+
 // ForTarget returns the trigger and action table of the rule that matches
 // targetId. ok is false when no rule matches, which means the analyzer is not
 // configured for the target. targetId must come from stored session state,

@@ -69,8 +69,11 @@ are refused, and only locale environment variables are passed on. This does not
 stop input from reaching the target: see below.
 
 Each command sent through the analyzer produces a `statement_analyzed` system
-event on the worker, with the session, target, level, action and reason. It
-holds neither the command nor any text from the model.
+event on the worker, with the session, principal, target, rule, rule set hash,
+level, action and reason. A refused `shell` request, subsystem or malformed
+`exec` request produces one too, with the reason `not_inspectable`. Refused
+environment variables do not. No event holds the command or any text from the
+model.
 
 ## What it does not do
 
