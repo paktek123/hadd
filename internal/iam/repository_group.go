@@ -372,7 +372,9 @@ func (r *Repository) DeleteGroupMembers(ctx context.Context, groupId string, gro
 // SetGroupMembers will set the group's members.  If userIds is empty, the
 // members will be cleared. Zero is not a valid value for the WithVersion option
 // and will return an error.
-func (r *Repository) SetGroupMembers(ctx context.Context, groupId string, groupVersion uint32, userIds []string, _ ...Option) ([]*GroupMember, int, error) {
+// Supports the WithName option, which also renames the group in the same
+// transaction.
+func (r *Repository) SetGroupMembers(ctx context.Context, groupId string, groupVersion uint32, userIds []string, opt ...Option) ([]*GroupMember, int, error) {
 	const op = "iam.(Repository).SetGroupMembers"
 	if groupId == "" {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidParameter, op, "missing group id")
@@ -380,6 +382,7 @@ func (r *Repository) SetGroupMembers(ctx context.Context, groupId string, groupV
 	if groupVersion == 0 {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidParameter, op, "missing version")
 	}
+	name := getOpts(opt...).withName
 	group := allocGroup()
 	group.PublicId = groupId
 	scope, err := group.GetScope(ctx, r.reader)
@@ -412,7 +415,7 @@ func (r *Repository) SetGroupMembers(ctx context.Context, groupId string, groupV
 				return errors.Wrap(ctx, err, op)
 			}
 			// handle no change to existing group members
-			if len(addMembers) == 0 && len(deleteMembers) == 0 {
+			if len(addMembers) == 0 && len(deleteMembers) == 0 && name == "" {
 				currentMembers, err = txRepo.ListGroupMembers(ctx, groupId)
 				if err != nil {
 					return errors.Wrap(ctx, err, op, errors.WithMsg("unable to retrieve current group members after sets"))
@@ -437,13 +440,21 @@ func (r *Repository) SetGroupMembers(ctx context.Context, groupId string, groupV
 			updatedGroup := allocGroup()
 			updatedGroup.PublicId = groupId
 			updatedGroup.Version = groupVersion + 1
+			fields := []string{"Version"}
+			if name != "" {
+				updatedGroup.Name = name
+				fields = append(fields, "Name")
+			}
 			var groupOplogMsg oplog.Message
-			rowsUpdated, err := w.Update(ctx, &updatedGroup, []string{"Version"}, nil, db.NewOplogMsg(&groupOplogMsg), db.WithVersion(&groupVersion))
+			rowsUpdated, err := w.Update(ctx, &updatedGroup, fields, nil, db.NewOplogMsg(&groupOplogMsg), db.WithVersion(&groupVersion))
 			if err != nil {
 				return errors.Wrap(ctx, err, op, errors.WithMsg("unable to update group version"))
 			}
 			if rowsUpdated != 1 {
 				return errors.New(ctx, errors.MultipleRecords, op, fmt.Sprintf("updated group and %d rows updated", rowsUpdated))
+			}
+			if name != "" {
+				msgs = append(msgs, &groupOplogMsg)
 			}
 			if len(deleteMembers) > 0 {
 				userOplogMsgs := make([]*oplog.Message, 0, len(deleteMembers))
