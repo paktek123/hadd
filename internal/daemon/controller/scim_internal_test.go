@@ -91,8 +91,35 @@ func TestLimitScim(t *testing.T) {
 	now = now.Add(scimTokenRefresh)
 	assert.Equal(t, http.StatusOK, do("192.0.2.2", "hscim_added").Code)
 
+	// After a failed read the list is read again sooner.
+	later := sha256.Sum256([]byte("hscim_later"))
+	active = append(active, later[:])
+	listErr = nil
+	assert.Equal(t, http.StatusTooManyRequests, do("192.0.2.2", "hscim_later").Code)
+	now = now.Add(scimTokenRetry)
+	assert.Equal(t, http.StatusOK, do("192.0.2.2", "hscim_later").Code)
+
 	// Without a client address a request cannot be limited, so it is refused.
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/scim/v2/x/Users", nil))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+
+// The request that happens to read the list cannot cancel the read.
+func TestLimitScim_cancelledRequest(t *testing.T) {
+	const token = "hscim_active"
+	digest := sha256.Sum256([]byte(token))
+	s, err := newScimRateLimit(func(ctx context.Context) ([][]byte, error) {
+		if _, ok := ctx.Deadline(); !ok {
+			return nil, errors.New("the read has no timeout")
+		}
+		return [][]byte{digest[:]}, ctx.Err()
+	}, false)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Shutdown() })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, ok := s.activeToken(ctx, "Bearer "+token)
+	assert.True(t, ok)
 }

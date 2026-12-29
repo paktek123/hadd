@@ -34,6 +34,10 @@ const (
 	scimLimitName   = "scim"
 	// scimTokenRefresh is how old the list of active tokens may get.
 	scimTokenRefresh = 10 * time.Second
+	// After a failed read the list is read again this soon.
+	scimTokenRetry = time.Second
+	// scimTokenReadTimeout bounds one read of the list.
+	scimTokenReadTimeout = 5 * time.Second
 )
 
 // scimRateLimit limits SCIM requests before they are authenticated. Requests
@@ -48,7 +52,8 @@ type scimRateLimit struct {
 
 	mu     sync.Mutex
 	active map[[sha256.Size]byte]bool
-	loaded time.Time
+	// next is when the list is to be read again.
+	next time.Time
 }
 
 // newScimRateLimit returns the limits. digests lists the digests of the active
@@ -91,7 +96,6 @@ func (s *scimRateLimit) Shutdown() error {
 // activeToken returns the digest of the request's token if it is one of an
 // active token. The handler still authenticates the request.
 func (s *scimRateLimit) activeToken(ctx context.Context, header string) (string, bool) {
-	const op = "controller.(scimRateLimit).activeToken"
 	_, token, ok := strings.Cut(header, " ")
 	if !ok || token == "" {
 		return "", false
@@ -100,25 +104,36 @@ func (s *scimRateLimit) activeToken(ctx context.Context, header string) (string,
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if now := s.now(); s.loaded.IsZero() || now.Sub(s.loaded) >= scimTokenRefresh {
-		s.loaded = now
-		list, err := s.digests(ctx)
-		if err != nil {
-			// Keep the last list: the tokens in it are still authenticated.
-			event.WriteError(ctx, op, err)
-		} else {
-			s.active = make(map[[sha256.Size]byte]bool, len(list))
-			for _, d := range list {
-				if len(d) == sha256.Size {
-					s.active[[sha256.Size]byte(d)] = true
-				}
-			}
-		}
+	if !s.now().Before(s.next) {
+		s.load(ctx)
 	}
 	if !s.active[digest] {
 		return "", false
 	}
 	return string(digest[:]), true
+}
+
+// load reads the list of active tokens. s.mu must be held.
+func (s *scimRateLimit) load(ctx context.Context) {
+	const op = "controller.(scimRateLimit).load"
+	// The list serves every request, and no limit has applied yet to the one
+	// that happens to read it, so that request must not be able to cancel it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), scimTokenReadTimeout)
+	defer cancel()
+	list, err := s.digests(ctx)
+	if err != nil {
+		// Keep the last list: the tokens in it are still authenticated.
+		s.next = s.now().Add(scimTokenRetry)
+		event.WriteError(ctx, op, err)
+		return
+	}
+	s.next = s.now().Add(scimTokenRefresh)
+	s.active = make(map[[sha256.Size]byte]bool, len(list))
+	for _, d := range list {
+		if len(d) == sha256.Size {
+			s.active[[sha256.Size]byte(d)] = true
+		}
+	}
 }
 
 // limitScim limits SCIM requests before the handler authenticates them.
