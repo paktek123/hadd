@@ -81,6 +81,8 @@ func TestHandlerName(t *testing.T) {
 		{"http input with masking rules", web, "http://h:443", maskRules, proxy.HttpHandlerName, nil},
 		{"http input with guardrail rules", web, "http://h:443", guardRules, "", ErrUnenforced},
 		{"http input with an empty rule message", web, "http://h:443", rules, "", ErrUnenforced},
+		{"database input with masking rules", pg, "postgres://h:5432", maskRules, proxy.PostgresHandlerName, nil},
+		{"database input with guardrail rules", pg, "postgres://h:5432", guardRules, "", ErrUnenforced},
 		{"rules with tcp", plain, "tcp://h:1", rules, "", ErrUnenforced},
 		{"rules with kubernetes", kube, "kubernetes://h:6443", rules, "", ErrUnenforced},
 		{"plain relay tcp", plain, "tcp://h:1", nil, proxy.TcpHandlerName, nil},

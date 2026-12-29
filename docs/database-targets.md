@@ -91,3 +91,10 @@ failed write when audit events are enabled: that still ends the session.
 - Not yet tried against a real PostgreSQL or MySQL server, a managed database
   service, or with the `psql` or `mysql` clients. The tests use fake servers, so
   treat the connect commands above as untested.
+
+## Masking
+
+The controller configuration can require that the worker masks sensitive text in
+the results of a `postgres` or `mysql` target. A masked connection takes text
+results only. See
+[masking on database targets](masking-and-guardrails.md#masking-on-database-targets).

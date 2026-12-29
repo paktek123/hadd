@@ -50,6 +50,9 @@ type Config struct {
 	Dial func(context.Context) (net.Conn, error)
 	// Audit writes a record. An error ends the connection.
 	Audit func(context.Context, queryaudit.Record) error
+	// Mask masks what the server sends. It is nil when the session has no
+	// masking rules.
+	Mask Masker
 }
 
 // Serve handles the client connection until either side ends it or ctx is done.
