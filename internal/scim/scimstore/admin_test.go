@@ -55,6 +55,10 @@ func TestRepository_Admin(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 1, revoked)
+	// Only the digest of the token that still works is listed.
+	digests, err := r.ActiveTokenDigests(ctx)
+	require.NoError(t, err)
+	assert.Len(t, digests, 1)
 
 	assert.ErrorIs(t, r.DeleteSource(ctx, "global", source), ErrNotFound)
 	require.NoError(t, r.DeleteSource(ctx, org.PublicId, source))
