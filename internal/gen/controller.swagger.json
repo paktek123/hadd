@@ -79,6 +79,10 @@
       }
     },
     {
+      "name": "Guardrail rule service",
+      "description": "Stored guardrail rules deny matching commands on ssh sessions with injected credentials."
+    },
+    {
       "name": "Host catalog service",
       "description": "A host catalog serves as a central repository for managing and organizing the target hosts or resources that Boundary can access and control. The host catalog service provides endpoints for managing host catalogs in Boundary.",
       "externalDocs": {
@@ -2516,6 +2520,177 @@
         ],
         "tags": [
           "Group service"
+        ]
+      }
+    },
+    "/v1/guardrail-rules": {
+      "get": {
+        "summary": "Gets a list of guardrail rules.",
+        "operationId": "GuardrailRuleService_ListGuardrailRules",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ListGuardrailRulesResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope_id",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Guardrail rule service"
+        ]
+      },
+      "post": {
+        "summary": "Creates a guardrail rule.",
+        "operationId": "GuardrailRuleService_CreateGuardrailRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "item",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+            }
+          }
+        ],
+        "tags": [
+          "Guardrail rule service"
+        ]
+      }
+    },
+    "/v1/guardrail-rules/{id}": {
+      "get": {
+        "summary": "Gets a single guardrail rule.",
+        "operationId": "GuardrailRuleService_GetGuardrailRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Guardrail rule service"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes a guardrail rule.",
+        "operationId": "GuardrailRuleService_DeleteGuardrailRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.DeleteGuardrailRuleResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Guardrail rule service"
+        ]
+      },
+      "patch": {
+        "summary": "Updates a guardrail rule.",
+        "operationId": "GuardrailRuleService_UpdateGuardrailRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "item",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+            }
+          }
+        ],
+        "tags": [
+          "Guardrail rule service"
         ]
       }
     },
@@ -7468,6 +7643,85 @@
         }
       }
     },
+    "controller.api.resources.guardrailrules.v1.GuardrailRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "scope_id": {
+          "type": "string",
+          "description": "The scope that owns the rule. It cannot change."
+        },
+        "name": {
+          "type": "string",
+          "title": ""
+        },
+        "description": {
+          "type": "string",
+          "title": ""
+        },
+        "match_kind": {
+          "type": "string",
+          "description": "\"prefix\" or \"regexp\"."
+        },
+        "pattern": {
+          "type": "string",
+          "title": ""
+        },
+        "action": {
+          "type": "string",
+          "description": "\"deny\". \"require_review\" is not yet supported."
+        },
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The ssh targets, with injected credentials, that the rule applies to."
+        },
+        "all_targets": {
+          "type": "boolean",
+          "description": "The next four selectors are not yet supported and are refused."
+        },
+        "scope_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "role_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "principal_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "message": {
+          "type": "string",
+          "description": "Shown to a user whose command the rule blocks."
+        },
+        "enabled": {
+          "type": "boolean",
+          "title": ""
+        },
+        "version": {
+          "type": "integer",
+          "format": "int64",
+          "title": ""
+        }
+      },
+      "description": "GuardrailRule is a stored rule that denies matching commands on ssh sessions\nwith injected credentials."
+    },
     "controller.api.resources.hostcatalogs.v1.HostCatalog": {
       "type": "object",
       "properties": {
@@ -10494,6 +10748,18 @@
         }
       }
     },
+    "controller.api.services.v1.CreateGuardrailRuleResponse": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "title": ""
+        },
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+        }
+      }
+    },
     "controller.api.services.v1.CreateHostCatalogResponse": {
       "type": "object",
       "properties": {
@@ -10683,6 +10949,9 @@
     "controller.api.services.v1.DeleteGroupResponse": {
       "type": "object"
     },
+    "controller.api.services.v1.DeleteGuardrailRuleResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.DeleteHostCatalogResponse": {
       "type": "object"
     },
@@ -10838,6 +11107,14 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.groups.v1.Group"
+        }
+      }
+    },
+    "controller.api.services.v1.GetGuardrailRuleResponse": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
         }
       }
     },
@@ -11460,6 +11737,18 @@
           "type": "integer",
           "format": "int64",
           "description": "An estimate at the total items available. This may change during pagination."
+        }
+      }
+    },
+    "controller.api.services.v1.ListGuardrailRulesResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
+          }
         }
       }
     },
@@ -12806,6 +13095,14 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.groups.v1.Group"
+        }
+      }
+    },
+    "controller.api.services.v1.UpdateGuardrailRuleResponse": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.guardrailrules.v1.GuardrailRule"
         }
       }
     },
