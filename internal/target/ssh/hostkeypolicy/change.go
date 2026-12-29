@@ -14,8 +14,7 @@ import (
 // Change describes a host key policy change for an audit event. It carries the
 // target id and SHA-256 fingerprints only: never a key body, a comment or any
 // free text from the policy. The actor comes from the request context of the
-// caller that emits the event. Nothing emits it yet (#446 slice c is library
-// only); the API handler that accepts the policy is a separate slice.
+// caller that emits the event. The targets API handler emits it.
 type Change struct {
 	TargetID     string   `json:"target_id"`
 	PreviousKeys []string `json:"previous_host_key_fingerprints"`
