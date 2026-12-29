@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/nodeenrollment"
 	"github.com/hashicorp/nodeenrollment/multihop"
 	"github.com/hashicorp/nodeenrollment/protocol"
+	"github.com/hashicorp/nodeenrollment/types"
 	"github.com/hashicorp/nodeenrollment/util/toggledlogger"
 	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/daemon/cluster"
@@ -181,6 +182,9 @@ func (w *Worker) createClientConn(addr string) error {
 	}
 
 	dialOpts := createDefaultGRPCDialOptions(res, w.upstreamDialerFunc())
+	dialOpts = append(dialOpts, grpc.WithChainUnaryInterceptor(cluster.SignWorkerCalls(w.currentNodeCredentials, func(ctx context.Context, err error) {
+		event.WriteError(ctx, op, err, event.WithInfoMsg("unable to sign a call to the upstream"))
+	})))
 
 	cc, err := grpc.DialContext(w.baseContext,
 		fmt.Sprintf("%s:///%s", res.Scheme(), addr),
@@ -345,4 +349,11 @@ func monitorUpstreamConnectionState(ctx context.Context, cc *grpc.ClientConn, co
 			)
 		}
 	}
+}
+
+// currentNodeCredentials loads the credentials that the worker signs its calls
+// with.
+func (w *Worker) currentNodeCredentials(ctx context.Context) (*types.NodeCredentials, error) {
+	return types.LoadNodeCredentials(ctx, w.WorkerAuthStorage, nodeenrollment.CurrentId,
+		nodeenrollment.WithStorageWrapper(w.conf.WorkerAuthStorageKms))
 }
