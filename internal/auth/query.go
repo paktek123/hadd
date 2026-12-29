@@ -5,10 +5,12 @@ package auth
 
 const (
 	estimateCountAuthMethodsQuery = `
-select sum(reltuples::bigint) as estimate from pg_class where oid in (
+-- a table that was never analyzed estimates -1 rows
+select sum(greatest(reltuples::bigint, 0)) as estimate from pg_class where oid in (
     'auth_password_method'::regclass,
     'auth_ldap_method'::regclass,
-    'auth_oidc_method'::regclass
+    'auth_oidc_method'::regclass,
+    'auth_saml_method'::regclass
 )
 `
 
@@ -23,6 +25,10 @@ select public_id
  union
 select public_id
   from auth_ldap_method_deleted
+ where delete_time >= @since
+ union
+select public_id
+  from auth_saml_method_deleted
  where delete_time >= @since
 `
 
@@ -47,6 +53,11 @@ oidc as (
 password as (
     select *
       from auth_password_method_with_is_primary
+     where public_id in (select public_id from auth_methods)
+),
+saml as (
+    select *
+      from saml_auth_method_with_value_obj
      where public_id in (select public_id from auth_methods)
 ),
 final as (
@@ -214,6 +225,61 @@ final as (
            min_password_length,
            'password' as subtype
       from password
+     union
+    select public_id,
+           scope_id,
+           is_primary_auth_method,
+           name,
+           description,
+           create_time,
+           update_time,
+           version,
+           state,
+           null as start_tls,                    -- Add to make union uniform
+           null as insecure_tls,
+           null as discover_dn,
+           null as anon_group_search,
+           null as upn_domain,
+           null as enable_groups,
+           null as use_token_groups,
+           null as maximum_page_size,
+           idp_sso_url as urls,
+           convert_to(certs, 'UTF8') as certs,   -- ldap certs are bytea
+           null as account_attribute_map,
+           null as user_dn,
+           null as user_attr,
+           null as user_filter,
+           null as group_dn,
+           null as group_attr,
+           null as group_filter,
+           null as client_certificate_key,
+           null as client_certificate_key_hmac,
+           null as client_certificate_key_id,
+           null as client_certificate_cert,
+           null as bind_dn,
+           null as bind_password,
+           null as bind_password_hmac,
+           null as bind_password_key_id,
+           null as dereference_aliases,
+           null as disable_discovered_config_validation,
+           api_url,
+           idp_issuer as issuer,
+           null as client_id,
+           null as client_secret,
+           null as client_secret_hmac,
+           null as key_id,
+           null as max_age,
+           null as algs,
+           null as auds,
+           null as certs,
+           null as claims_scopes,
+           null as prompts,
+           null as account_claim_maps,
+           null as password_conf_id,
+           null::integer as min_login_name_length,
+           null::integer as min_password_length,
+           'saml' as subtype
+      from saml
 )
   select *
     from final
@@ -244,6 +310,11 @@ password as (
       from auth_password_method_with_is_primary
      where public_id in (select public_id from auth_methods)
 ),
+saml as (
+    select *
+      from saml_auth_method_with_value_obj
+     where public_id in (select public_id from auth_methods)
+),
 final as (
     select public_id,
            scope_id,
@@ -409,6 +480,61 @@ final as (
            min_password_length,
            'password' as subtype
       from password
+     union
+    select public_id,
+           scope_id,
+           is_primary_auth_method,
+           name,
+           description,
+           create_time,
+           update_time,
+           version,
+           state,
+           null as start_tls,                    -- Add to make union uniform
+           null as insecure_tls,
+           null as discover_dn,
+           null as anon_group_search,
+           null as upn_domain,
+           null as enable_groups,
+           null as use_token_groups,
+           null as maximum_page_size,
+           idp_sso_url as urls,
+           convert_to(certs, 'UTF8') as certs,   -- ldap certs are bytea
+           null as account_attribute_map,
+           null as user_dn,
+           null as user_attr,
+           null as user_filter,
+           null as group_dn,
+           null as group_attr,
+           null as group_filter,
+           null as client_certificate_key,
+           null as client_certificate_key_hmac,
+           null as client_certificate_key_id,
+           null as client_certificate_cert,
+           null as bind_dn,
+           null as bind_password,
+           null as bind_password_hmac,
+           null as bind_password_key_id,
+           null as dereference_aliases,
+           null as disable_discovered_config_validation,
+           api_url,
+           idp_issuer as issuer,
+           null as client_id,
+           null as client_secret,
+           null as client_secret_hmac,
+           null as key_id,
+           null as max_age,
+           null as algs,
+           null as auds,
+           null as certs,
+           null as claims_scopes,
+           null as prompts,
+           null as account_claim_maps,
+           null as password_conf_id,
+           null::integer as min_login_name_length,
+           null::integer as min_password_length,
+           'saml' as subtype
+      from saml
 )
   select *
     from final
@@ -439,6 +565,11 @@ password as (
       from auth_password_method_with_is_primary
      where public_id in (select public_id from auth_methods)
 ),
+saml as (
+    select *
+      from saml_auth_method_with_value_obj
+     where public_id in (select public_id from auth_methods)
+),
 final as (
     select public_id,
            scope_id,
@@ -604,6 +735,61 @@ final as (
            min_password_length,
            'password' as subtype
       from password
+     union
+    select public_id,
+           scope_id,
+           is_primary_auth_method,
+           name,
+           description,
+           create_time,
+           update_time,
+           version,
+           state,
+           null as start_tls,                    -- Add to make union uniform
+           null as insecure_tls,
+           null as discover_dn,
+           null as anon_group_search,
+           null as upn_domain,
+           null as enable_groups,
+           null as use_token_groups,
+           null as maximum_page_size,
+           idp_sso_url as urls,
+           convert_to(certs, 'UTF8') as certs,   -- ldap certs are bytea
+           null as account_attribute_map,
+           null as user_dn,
+           null as user_attr,
+           null as user_filter,
+           null as group_dn,
+           null as group_attr,
+           null as group_filter,
+           null as client_certificate_key,
+           null as client_certificate_key_hmac,
+           null as client_certificate_key_id,
+           null as client_certificate_cert,
+           null as bind_dn,
+           null as bind_password,
+           null as bind_password_hmac,
+           null as bind_password_key_id,
+           null as dereference_aliases,
+           null as disable_discovered_config_validation,
+           api_url,
+           idp_issuer as issuer,
+           null as client_id,
+           null as client_secret,
+           null as client_secret_hmac,
+           null as key_id,
+           null as max_age,
+           null as algs,
+           null as auds,
+           null as certs,
+           null as claims_scopes,
+           null as prompts,
+           null as account_claim_maps,
+           null as password_conf_id,
+           null::integer as min_login_name_length,
+           null::integer as min_password_length,
+           'saml' as subtype
+      from saml
 )
   select *
     from final
@@ -635,6 +821,11 @@ password as (
       from auth_password_method_with_is_primary
      where public_id in (select public_id from auth_methods)
 ),
+saml as (
+    select *
+      from saml_auth_method_with_value_obj
+     where public_id in (select public_id from auth_methods)
+),
 final as (
     select public_id,
            scope_id,
@@ -800,6 +991,61 @@ final as (
            min_password_length,
            'password' as subtype
       from password
+     union
+    select public_id,
+           scope_id,
+           is_primary_auth_method,
+           name,
+           description,
+           create_time,
+           update_time,
+           version,
+           state,
+           null as start_tls,                    -- Add to make union uniform
+           null as insecure_tls,
+           null as discover_dn,
+           null as anon_group_search,
+           null as upn_domain,
+           null as enable_groups,
+           null as use_token_groups,
+           null as maximum_page_size,
+           idp_sso_url as urls,
+           convert_to(certs, 'UTF8') as certs,   -- ldap certs are bytea
+           null as account_attribute_map,
+           null as user_dn,
+           null as user_attr,
+           null as user_filter,
+           null as group_dn,
+           null as group_attr,
+           null as group_filter,
+           null as client_certificate_key,
+           null as client_certificate_key_hmac,
+           null as client_certificate_key_id,
+           null as client_certificate_cert,
+           null as bind_dn,
+           null as bind_password,
+           null as bind_password_hmac,
+           null as bind_password_key_id,
+           null as dereference_aliases,
+           null as disable_discovered_config_validation,
+           api_url,
+           idp_issuer as issuer,
+           null as client_id,
+           null as client_secret,
+           null as client_secret_hmac,
+           null as key_id,
+           null as max_age,
+           null as algs,
+           null as auds,
+           null as certs,
+           null as claims_scopes,
+           null as prompts,
+           null as account_claim_maps,
+           null as password_conf_id,
+           null::integer as min_login_name_length,
+           null::integer as min_password_length,
+           'saml' as subtype
+      from saml
 )
   select *
     from final
