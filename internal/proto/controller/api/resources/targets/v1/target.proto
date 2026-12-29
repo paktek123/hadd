@@ -412,6 +412,28 @@ message RdpTargetAttributes {
       that: "EnableSessionRecording"
     }
   ]; // @gotags: `class:"public" eventstream:"observation"`
+
+  // PEM encoded CA certificates that verify the RDP server. Private keys are
+  // refused. Sessions with an injected credential are refused without it.
+  google.protobuf.StringValue ca_certificate = 50 [
+    json_name = "ca_certificate",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.ca_certificate"
+      that: "CaCertificate"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The DNS name the RDP server certificate must be valid for. Sessions with
+  // an injected credential are refused without it.
+  google.protobuf.StringValue tls_server_name = 60 [
+    json_name = "tls_server_name",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.tls_server_name"
+      that: "TlsServerName"
+    }
+  ]; // @gotags: `class:"public"`
 }
 
 // HttpTargetAttributes contains attributes relevant to Targets of type "http"

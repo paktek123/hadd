@@ -1,0 +1,127 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# A hadd controller, a hadd worker and PostgreSQL on one host.
+# See docs/docker-compose.md. Run generate-secrets.sh before the first start.
+
+name: hadd
+
+x-hadd: &hadd
+  # Built from this checkout by `docker compose build`, and never pulled. Only
+  # the controller service builds it, so that the tag is built once.
+  image: localhost/hadd:compose
+  pull_policy: never
+  # hadd locks its memory so that keys are not written to swap.
+  cap_add:
+    - IPC_LOCK
+  environment:
+    SKIP_CHOWN: "true"
+    SKIP_SETCAP: "true"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hadd
+      POSTGRES_DB: hadd
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    secrets:
+      - db-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hadd", "-d", "hadd"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Run by hand, once, before the first start: docker compose run --rm db-init
+  db-init:
+    <<: *hadd
+    profiles: ["setup"]
+    command: ["database", "init", "-config", "/etc/hadd/controller.hcl", "-config", "/run/secrets/controller-kms"]
+    volumes:
+      - ./controller.hcl:/etc/hadd/controller.hcl:ro
+    secrets:
+      - controller-kms
+      - db-url
+    networks:
+      - database
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  controller:
+    <<: *hadd
+    build:
+      context: ../..
+      target: dev
+    restart: unless-stopped
+    command: ["server", "-config", "/etc/hadd/controller.hcl", "-config", "/run/secrets/controller-kms"]
+    volumes:
+      - ./controller.hcl:/etc/hadd/controller.hcl:ro
+    secrets:
+      - controller-kms
+      - db-url
+      - tls-cert
+      - tls-key
+    ports:
+      - "${HADD_BIND_ADDR:-127.0.0.1}:9200:9200"
+    networks:
+      - database
+      - cluster
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9203/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    <<: *hadd
+    restart: unless-stopped
+    command: ["server", "-config", "/etc/hadd/worker.hcl", "-config", "/run/secrets/worker-kms"]
+    environment:
+      SKIP_CHOWN: "true"
+      SKIP_SETCAP: "true"
+      # The address clients use to reach this worker, as host:port.
+      HADD_WORKER_PUBLIC_ADDR: "${HADD_WORKER_PUBLIC_ADDR:?set HADD_WORKER_PUBLIC_ADDR, see docs/docker-compose.md}"
+    volumes:
+      - ./worker.hcl:/etc/hadd/worker.hcl:ro
+    secrets:
+      - worker-kms
+    ports:
+      - "${HADD_BIND_ADDR:-127.0.0.1}:9202:9202"
+    networks:
+      - cluster
+    depends_on:
+      controller:
+        condition: service_healthy
+
+secrets:
+  db-password:
+    file: ./secrets/db-password
+  db-url:
+    file: ./secrets/db-url
+  controller-kms:
+    file: ./secrets/controller-kms.hcl
+  worker-kms:
+    file: ./secrets/worker-kms.hcl
+  tls-cert:
+    file: ./secrets/tls.crt
+  tls-key:
+    file: ./secrets/tls.key
+
+networks:
+  # PostgreSQL and the controller only. No way out to other networks.
+  database:
+    internal: true
+  cluster:
+
+volumes:
+  postgres-data:

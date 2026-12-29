@@ -78,8 +78,16 @@ type Target struct {
 	// storage_bucket_id is the public id of the storage bucket used for session recordings
 	// @inject_tag: `gorm:"default:null"`
 	StorageBucketId string `protobuf:"bytes,160,opt,name=storage_bucket_id,json=storageBucketId,proto3" json:"storage_bucket_id,omitempty" gorm:"default:null"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// ca_certificate is the PEM bundle of PUBLIC CA certificates that verifies
+	// the RDP server. It never holds a key.
+	// @inject_tag: `gorm:"default:null"`
+	CaCertificate string `protobuf:"bytes,170,opt,name=ca_certificate,json=caCertificate,proto3" json:"ca_certificate,omitempty" gorm:"default:null"`
+	// tls_server_name is the DNS name the RDP server certificate must be valid
+	// for.
+	// @inject_tag: `gorm:"default:null"`
+	TlsServerName string `protobuf:"bytes,180,opt,name=tls_server_name,json=tlsServerName,proto3" json:"tls_server_name,omitempty" gorm:"default:null"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Target) Reset() {
@@ -224,11 +232,25 @@ func (x *Target) GetStorageBucketId() string {
 	return ""
 }
 
+func (x *Target) GetCaCertificate() string {
+	if x != nil {
+		return x.CaCertificate
+	}
+	return ""
+}
+
+func (x *Target) GetTlsServerName() string {
+	if x != nil {
+		return x.TlsServerName
+	}
+	return ""
+}
+
 var File_controller_storage_target_rdp_store_v1_target_proto protoreflect.FileDescriptor
 
 const file_controller_storage_target_rdp_store_v1_target_proto_rawDesc = "" +
 	"\n" +
-	"3controller/storage/target/rdp/store/v1/target.proto\x12&controller.storage.target.rdp.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\xda\t\n" +
+	"3controller/storage/target/rdp/store/v1/target.proto\x12&controller.storage.target.rdp.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\x8c\v\n" +
 	"\x06Target\x12\x1b\n" +
 	"\tpublic_id\x18\n" +
 	" \x01(\tR\bpublicId\x12\x1d\n" +
@@ -260,7 +282,11 @@ const file_controller_storage_target_rdp_store_v1_target_proto_rawDesc = "" +
 	"\x18enable_session_recording\x18\x96\x01 \x01(\bBA\xc2\xdd)=\n" +
 	"\x16EnableSessionRecording\x12#attributes.enable_session_recordingR\x16enableSessionRecording\x12`\n" +
 	"\x11storage_bucket_id\x18\xa0\x01 \x01(\tB3\xc2\xdd)/\n" +
-	"\x0fStorageBucketId\x12\x1cattributes.storage_bucket_idR\x0fstorageBucketIdB;Z9github.com/paktek123/hadd/internal/target/rdp/store;storeb\x06proto3"
+	"\x0fStorageBucketId\x12\x1cattributes.storage_bucket_idR\x0fstorageBucketId\x12V\n" +
+	"\x0eca_certificate\x18\xaa\x01 \x01(\tB.\xc2\xdd)*\n" +
+	"\rCaCertificate\x12\x19attributes.ca_certificateR\rcaCertificate\x12X\n" +
+	"\x0ftls_server_name\x18\xb4\x01 \x01(\tB/\xc2\xdd)+\n" +
+	"\rTlsServerName\x12\x1aattributes.tls_server_nameR\rtlsServerNameB;Z9github.com/paktek123/hadd/internal/target/rdp/store;storeb\x06proto3"
 
 var (
 	file_controller_storage_target_rdp_store_v1_target_proto_rawDescOnce sync.Once

@@ -31,6 +31,9 @@ const (
 	maxLifetime = 8 * time.Hour
 	// firstUseWithin is how long after its issue a token must reach a worker.
 	firstUseWithin = time.Minute
+	// moderatorLasts is how long a moderator counts as attached after the
+	// worker last said so. Workers say so every 15 seconds.
+	moderatorLasts = 30 * time.Second
 	// confirmationLasts is how long one confirmation is good for. The worker
 	// asks again well before.
 	confirmationLasts = 45 * time.Second
@@ -98,8 +101,9 @@ type servingWorker struct {
 }
 
 type facts struct {
-	session *session.Session
-	workers []servingWorker
+	moderated bool
+	session   *session.Session
+	workers   []servingWorker
 }
 
 // check says whether the user may watch the session now. A refusal wraps
@@ -136,12 +140,30 @@ select distinct w.public_id as worker_id, w.address as address
 	}); err != nil {
 		return f, observation.ReasonNone, err
 	}
+	// A moderated session is met on its one assigned worker, where a moderator
+	// attaches before there is any connection.
+	var moderation *servingWorker
+	if err := s.query(ctx, `
+select w.public_id as worker_id, w.address as address
+  from session_moderation m
+  join server_worker w on w.public_id = m.worker_id
+ where m.session_id = ?`, []any{sessionId}, func() any { return &servingWorker{} }, func(row any) {
+		moderation = row.(*servingWorker)
+	}); err != nil {
+		return f, observation.ReasonNone, err
+	}
+	f.moderated = moderation != nil
+	waiting := moderation != nil && role == observation.Moderator
+	if waiting {
+		f.workers = []servingWorker{*moderation}
+	}
 	recorded, err := s.recorded(ctx, sess.TargetId)
 	if err != nil {
 		return f, observation.ReasonNone, err
 	}
 	live := len(f.workers) > 0 && len(sess.States) > 0 &&
-		sess.States[0].Status == session.StatusActive &&
+		(sess.States[0].Status == session.StatusActive ||
+			(waiting && sess.States[0].Status == session.StatusPending)) &&
 		sess.ExpirationTime.GetTimestamp().AsTime().After(time.Now())
 
 	reason, err := observation.Allow(observation.Request{
@@ -271,10 +293,12 @@ values
 
 // Confirmation is what a worker is told about an observer.
 type Confirmation struct {
-	SessionId string
-	UserId    string
-	Role      observation.Role
-	Expiry    time.Time
+	// ModerationRequired is set when the session needs an attached moderator.
+	ModerationRequired bool
+	SessionId          string
+	UserId             string
+	Role               observation.Role
+	Expiry             time.Time
 }
 
 type tokenRow struct {
@@ -286,8 +310,10 @@ type tokenRow struct {
 }
 
 // Confirm says whether the token a worker was shown still allows watching. The
-// worker must be serving the session.
-func (s *Service) Confirm(ctx context.Context, token, workerId string) (*Confirmation, error) {
+// worker must be serving the session. attached says that the holder of the
+// token is watching now, which for a moderator of a moderated session lets
+// connections be made for a while.
+func (s *Service) Confirm(ctx context.Context, token, workerId string, attached bool) (*Confirmation, error) {
 	refused := func(reason observation.Reason) (*Confirmation, error) {
 		return nil, fmt.Errorf("%w: %s", observation.ErrRefused, reason)
 	}
@@ -327,7 +353,14 @@ returning t.session_id, t.user_id, a.auth_account_id, t.role, t.expiration_time`
 	if !serving {
 		return refused(observation.ReasonNotLive)
 	}
-	c := &Confirmation{SessionId: row.SessionId, UserId: row.UserId, Role: observation.Role(row.Role), Expiry: time.Now().Add(confirmationLasts)}
+	if attached && observation.Role(row.Role) == observation.Moderator {
+		if _, err := s.writer.Exec(ctx, `
+update session_moderation set moderator_until = now() + make_interval(secs => ?)
+ where session_id = ? and worker_id = ?`, []any{moderatorLasts.Seconds(), row.SessionId, workerId}); err != nil {
+			return nil, err
+		}
+	}
+	c := &Confirmation{SessionId: row.SessionId, UserId: row.UserId, Role: observation.Role(row.Role), Expiry: time.Now().Add(confirmationLasts), ModerationRequired: f.moderated}
 	if c.Expiry.After(row.ExpirationTime) {
 		c.Expiry = row.ExpirationTime
 	}

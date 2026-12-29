@@ -84,6 +84,8 @@ func (r *analyzerRegistry) get(sessionId string, until time.Time, create func() 
 type sessionAnalyzer struct {
 	*aianalyzer.Analyzer
 	refuseUnseen bool
+	// runbookEnv allows the parameter variables of a runbook run.
+	runbookEnv bool
 }
 
 // AnalyzerInput is the analyzer configuration of one session.
@@ -231,7 +233,7 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 		}
 	case "env":
 		// A variable such as PATH changes what a command runs.
-		if a.refuseUnseen && !localeEnv(payload) {
+		if a.refuseUnseen && !allowedEnv(payload, a.runbookEnv) {
 			return false, nil
 		}
 	}

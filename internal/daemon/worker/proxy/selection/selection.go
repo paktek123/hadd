@@ -91,6 +91,11 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.SshHandlerName, "ssh"
+	case pc.MessageIs(&services.SshRunbookSessionInput{}):
+		if pc.UnmarshalTo(&services.SshRunbookSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.SshHandlerName, "ssh"
 	case pc.MessageIs(&services.KubernetesSessionInput{}):
 		if pc.UnmarshalTo(&services.KubernetesSessionInput{}) != nil {
 			return "", ErrUnknownInput

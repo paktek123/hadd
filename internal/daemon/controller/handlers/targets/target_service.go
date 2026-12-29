@@ -1057,6 +1057,16 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		}
 	}()
 
+	// A moderated session has one worker, where the moderator and the user
+	// meet.
+	moderated, err := sessionRepo.AssignModerationWorker(ctx, sess.PublicId, selectedWorkers[0].PublicId)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if moderated {
+		selectedWorkers = selectedWorkers[:1]
+	}
+
 	subtype := target.SubtypeFromId(t.GetPublicId())
 	subtypeEntry, err := subtypeRegistry.get(subtype)
 	if err != nil {
@@ -2155,8 +2165,17 @@ func validateRemoveHostSourcesRequest(req *pbs.RemoveTargetHostSourcesRequest) e
 // injectableCredentialPrefixes returns the credential sources that can be
 // added to the target as injected application credentials. A static json
 // credential carries a bearer token, which only an http target can use. A
-// database target takes a user name and password only.
+// database target takes a user name and password only, and an rdp target one
+// with or without a domain.
 func injectableCredentialPrefixes(targetId string) []string {
+	if strings.HasPrefix(targetId, globals.RdpTargetPrefix+"_") {
+		return []string{
+			globals.VaultCredentialLibraryPrefix,
+			globals.UsernamePasswordCredentialPrefix,
+			globals.UsernamePasswordCredentialPreviousPrefix,
+			globals.UsernamePasswordDomainCredentialPrefix,
+		}
+	}
 	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") {
 		return []string{
 			globals.VaultCredentialLibraryPrefix,

@@ -233,6 +233,138 @@ func (x *SshInjectedCredential) GetCertificate() []byte {
 	return nil
 }
 
+// SshRunbookSessionInput is the ssh worker handler argument of a session that
+// carries one approved runbook run (docs/rfc/runbooks.md). It is a message of
+// its own, so that a worker which does not know it refuses the session instead
+// of serving it without the restriction.
+type SshRunbookSessionInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// session is the input of the ssh session.
+	Session *SshSessionInput `protobuf:"bytes,10,opt,name=session,proto3" json:"session,omitempty"`
+	// invocation is an SshRunbookInvocation encrypted to the assigned worker.
+	Invocation    []byte `protobuf:"bytes,20,opt,name=invocation,proto3" json:"invocation,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SshRunbookSessionInput) Reset() {
+	*x = SshRunbookSessionInput{}
+	mi := &file_controller_servers_services_v1_ssh_session_input_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SshRunbookSessionInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SshRunbookSessionInput) ProtoMessage() {}
+
+func (x *SshRunbookSessionInput) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_ssh_session_input_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SshRunbookSessionInput.ProtoReflect.Descriptor instead.
+func (*SshRunbookSessionInput) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_ssh_session_input_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SshRunbookSessionInput) GetSession() *SshSessionInput {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *SshRunbookSessionInput) GetInvocation() []byte {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+// SshRunbookInvocation is the plaintext of SshRunbookSessionInput.invocation.
+// It is only decrypted inside the worker and must never be logged.
+type SshRunbookInvocation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// session_id must equal the session_id of the session input.
+	SessionId string `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// approval_id is the approval that released the run.
+	ApprovalId string `protobuf:"bytes,20,opt,name=approval_id,json=approvalId,proto3" json:"approval_id,omitempty"`
+	// script is the pinned script, sent to the target as one exec request.
+	Script []byte `protobuf:"bytes,30,opt,name=script,proto3" json:"script,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// env holds the parameters as RB_<NAME>=<value>.
+	Env           []string `protobuf:"bytes,40,rep,name=env,proto3" json:"env,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SshRunbookInvocation) Reset() {
+	*x = SshRunbookInvocation{}
+	mi := &file_controller_servers_services_v1_ssh_session_input_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SshRunbookInvocation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SshRunbookInvocation) ProtoMessage() {}
+
+func (x *SshRunbookInvocation) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_ssh_session_input_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SshRunbookInvocation.ProtoReflect.Descriptor instead.
+func (*SshRunbookInvocation) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_ssh_session_input_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SshRunbookInvocation) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *SshRunbookInvocation) GetApprovalId() string {
+	if x != nil {
+		return x.ApprovalId
+	}
+	return ""
+}
+
+func (x *SshRunbookInvocation) GetScript() []byte {
+	if x != nil {
+		return x.Script
+	}
+	return nil
+}
+
+func (x *SshRunbookInvocation) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
 var File_controller_servers_services_v1_ssh_session_input_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_ssh_session_input_proto_rawDesc = "" +
@@ -261,7 +393,21 @@ const file_controller_servers_services_v1_ssh_session_input_proto_rawDesc = "" +
 	"\n" +
 	"passphrase\x18( \x01(\fR\n" +
 	"passphrase\x12 \n" +
-	"\vcertificate\x182 \x01(\fR\vcertificateBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\vcertificate\x182 \x01(\fR\vcertificate\"\x83\x01\n" +
+	"\x16SshRunbookSessionInput\x12I\n" +
+	"\asession\x18\n" +
+	" \x01(\v2/.controller.servers.services.v1.SshSessionInputR\asession\x12\x1e\n" +
+	"\n" +
+	"invocation\x18\x14 \x01(\fR\n" +
+	"invocation\"\x80\x01\n" +
+	"\x14SshRunbookInvocation\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\n" +
+	" \x01(\tR\tsessionId\x12\x1f\n" +
+	"\vapproval_id\x18\x14 \x01(\tR\n" +
+	"approvalId\x12\x16\n" +
+	"\x06script\x18\x1e \x01(\fR\x06script\x12\x10\n" +
+	"\x03env\x18( \x03(\tR\x03envBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_ssh_session_input_proto_rawDescOnce sync.Once
@@ -275,19 +421,22 @@ func file_controller_servers_services_v1_ssh_session_input_proto_rawDescGZIP() [
 	return file_controller_servers_services_v1_ssh_session_input_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_ssh_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_controller_servers_services_v1_ssh_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_controller_servers_services_v1_ssh_session_input_proto_goTypes = []any{
-	(*SshSessionInput)(nil),       // 0: controller.servers.services.v1.SshSessionInput
-	(*SshInjectedCredential)(nil), // 1: controller.servers.services.v1.SshInjectedCredential
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*SshSessionInput)(nil),        // 0: controller.servers.services.v1.SshSessionInput
+	(*SshInjectedCredential)(nil),  // 1: controller.servers.services.v1.SshInjectedCredential
+	(*SshRunbookSessionInput)(nil), // 2: controller.servers.services.v1.SshRunbookSessionInput
+	(*SshRunbookInvocation)(nil),   // 3: controller.servers.services.v1.SshRunbookInvocation
+	(*timestamppb.Timestamp)(nil),  // 4: google.protobuf.Timestamp
 }
 var file_controller_servers_services_v1_ssh_session_input_proto_depIdxs = []int32{
-	2, // 0: controller.servers.services.v1.SshSessionInput.expiration:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: controller.servers.services.v1.SshSessionInput.expiration:type_name -> google.protobuf.Timestamp
+	0, // 1: controller.servers.services.v1.SshRunbookSessionInput.session:type_name -> controller.servers.services.v1.SshSessionInput
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_ssh_session_input_proto_init() }
@@ -301,7 +450,7 @@ func file_controller_servers_services_v1_ssh_session_input_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_ssh_session_input_proto_rawDesc), len(file_controller_servers_services_v1_ssh_session_input_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
