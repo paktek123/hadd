@@ -18,7 +18,14 @@ fork, which is independent of HashiCorp.
   key. Before, it sent the value of `-vault-client-certificate` in its place.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
 * fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181.
+* `hadd connect kube` accepts the reply of a Vault generic credential library,
+  such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
+  to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
 * scim: identity providers can now be set up. `hadd auth-methods
+  create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
+  tokens of an OIDC or LDAP auth method. The grant must name the action;
+  `actions=*` does not include them. SCIM requests are limited per client
+  address and in total. See `docs/scim.md`.
 
 ## 0.23.0 (2026/12/29)
 

@@ -38,7 +38,7 @@ The role's grant scopes must include the scope of the auth method.
 ```bash
 hadd auth-methods create-scim-token -id amoidc_1234567890
 hadd auth-methods list-scim-tokens -id amoidc_1234567890
-hadd auth-methods revoke-scim-token -id amoidc_1234567890 -token-id scimtok_1234567890
+hadd auth-methods revoke-scim-token -id amoidc_1234567890 -token-id scimt_1234567890
 ```
 
 `create-scim-token` prints the token and the base URL. The token is shown once

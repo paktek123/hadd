@@ -51,7 +51,7 @@ func TestScimTokens(t *testing.T) {
 	require.ErrorContains(t, err, "PermissionDenied")
 	_, err = methods.ListScimTokens(ctx, am.PublicId)
 	require.ErrorContains(t, err, "PermissionDenied")
-	require.ErrorContains(t, methods.RevokeScimToken(ctx, am.PublicId, "scimtok_1234567890"), "PermissionDenied")
+	require.ErrorContains(t, methods.RevokeScimToken(ctx, am.PublicId, "scimt_1234567890"), "PermissionDenied")
 
 	rolesClient := roles.NewClient(admin)
 	role, err := rolesClient.Create(ctx, "global")
@@ -81,7 +81,7 @@ func TestScimTokens(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, first.BaseUrl, second.BaseUrl, "an auth method has one source")
 	assert.NotEqual(t, first.Token, second.Token)
-	assert.Contains(t, string(first.GetResponse().Body.Bytes()), first.Token)
+	assert.Contains(t, first.GetResponse().Body.String(), first.Token)
 
 	use := func(token string) int {
 		req, err := http.NewRequestWithContext(ctx, "GET",
@@ -112,7 +112,7 @@ func TestScimTokens(t *testing.T) {
 	for _, tok := range list.Tokens {
 		assert.Equal(t, tok.Id == first.TokenId, !tok.RevokedTime.IsZero(), tok.Id)
 	}
-	assert.NotContains(t, string(list.GetResponse().Body.Bytes()), "hscim_")
+	assert.NotContains(t, list.GetResponse().Body.String(), "hscim_")
 
 	audit, err := os.ReadFile(eventConfig.AuditEvents.Name())
 	require.NoError(t, err)

@@ -24,23 +24,23 @@ func TestScimCommand(t *testing.T) {
 		{
 			fn:          "create-scim-token",
 			args:        []string{"-lifetime", "1h"},
-			response:    `{"token_id":"scimtok_1","token":"hscim_fake","base_url":"https://hadd.example.com/scim/v2/s","expiration_time":"2030-01-01T00:00:00Z"}`,
+			response:    `{"token_id":"scimt_1","token":"hscim_fake","base_url":"https://hadd.example.com/scim/v2/s","expiration_time":"2030-01-01T00:00:00Z"}`,
 			wantRequest: "POST /v1/auth-methods/" + amId + ":create-scim-token",
 			wantBody:    `{"lifetime_seconds":3600}`,
 			wantOutput:  "Token:    hscim_fake",
 		},
 		{
 			fn:          "list-scim-tokens",
-			response:    `{"base_url":"https://hadd.example.com/scim/v2/s","tokens":[{"id":"scimtok_1","expiration_time":"2000-01-01T00:00:00Z"}]}`,
+			response:    `{"base_url":"https://hadd.example.com/scim/v2/s","tokens":[{"id":"scimt_1","expiration_time":"2000-01-01T00:00:00Z"}]}`,
 			wantRequest: "GET /v1/auth-methods/" + amId + ":list-scim-tokens",
 			wantOutput:  "State:   expired",
 		},
 		{
 			fn:          "revoke-scim-token",
-			args:        []string{"-token-id", "scimtok_1"},
+			args:        []string{"-token-id", "scimt_1"},
 			response:    `{}`,
 			wantRequest: "POST /v1/auth-methods/" + amId + ":revoke-scim-token",
-			wantBody:    `{"token_id":"scimtok_1"}`,
+			wantBody:    `{"token_id":"scimt_1"}`,
 			wantOutput:  "revoked",
 		},
 	}
