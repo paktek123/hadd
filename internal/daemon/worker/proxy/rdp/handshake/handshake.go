@@ -6,7 +6,6 @@
 // the client's connection request, signs in to the server with the injected
 // credential over verified TLS, and only then answers the client and passes on
 // the MCS connect exchange, rewritten. package relay takes over from there.
-// Nothing calls it yet.
 //
 // The client leg uses TLS without Network Level Authentication, which the RFC
 // allows only on a loopback listener and only once real RDP clients are shown
