@@ -88,6 +88,7 @@ export default class FormRunbookComponent extends Component {
   @tracked description;
   @tracked commitSha;
   @tracked scriptPath;
+  @tracked repository;
   @tracked allTargets;
   @tracked targetIds;
   @tracked scopeIds;
@@ -101,6 +102,7 @@ export default class FormRunbookComponent extends Component {
     this.description = model.description ?? '';
     this.commitSha = model.commit_sha ?? '';
     this.scriptPath = model.script_path ?? '';
+    this.repository = model.repository ?? '';
     this.allTargets = Boolean(selector.all_targets);
     this.targetIds = (selector.target_ids ?? []).join('\n');
     this.scopeIds = (selector.scope_ids ?? []).join('\n');
@@ -141,6 +143,7 @@ export default class FormRunbookComponent extends Component {
       interpreter: 'sh',
       commit_sha: this.commitSha.trim(),
       script_path: this.scriptPath.trim(),
+      repository: this.repository.trim(),
       selector,
       parameters: this.parameters.map((parameter) => parameter.toJSON()),
     });

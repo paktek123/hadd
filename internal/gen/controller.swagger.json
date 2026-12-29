@@ -8119,6 +8119,10 @@
           "format": "int64",
           "description": "Output only. The version of the runbook, required for updates.",
           "readOnly": true
+        },
+        "repository": {
+          "type": "string",
+          "description": "The identifier of the repository the script is fetched from, one of the\ncontroller configuration's runbook_repository blocks. With it, create and\nupdate fetch the pinned script, check it and set script_sha256. Without it\nthe definition is unverified."
         }
       },
       "description": "Runbook is a parameterised script definition pinned to a full commit. The\nscript body is never returned: only its path, pinned commit and SHA-256."

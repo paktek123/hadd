@@ -80,6 +80,12 @@ hadd connect http -target-id thttp_1234567890 -style browser
 The same settings are the API attributes `scheme`, `ca_certificate`,
 `tls_server_name` and `default_port`.
 
+In the admin UI, choose **HTTP** as the type of a new target. The form has the
+scheme, the default port and client port, and for `https` the CA certificate and
+TLS server name. Choosing `http` removes those two. Add a credential on the
+target's **Injected application credentials** tab; an `http` target has no
+brokered credentials tab.
+
 A session keeps the scheme, CA bundle, server name and credential injection the
 target had when the session was authorized. Editing the target changes new
 sessions only.
