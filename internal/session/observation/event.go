@@ -35,6 +35,11 @@ var reasons = []Reason{
 	ReasonTooManyObservers,
 }
 
+// Known reports whether r is one of the fixed reasons.
+func (r Reason) Known() bool {
+	return slices.Contains(reasons, r)
+}
+
 // Validate refuses an event that lacks what its type needs.
 func (e Event) Validate() error {
 	invalid := func(msg string) error { return errors.New("observation event: " + msg) }
