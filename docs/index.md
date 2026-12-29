@@ -44,6 +44,8 @@ to contribute.
 | AWS RDS host catalogs | [AWS RDS host catalogs](aws-rds-host-plugin.md) |
 | Connect to ClickHouse | [hadd connect clickhouse](connect-clickhouse.md) |
 | Connect to SQL Server | [hadd connect mssql](connect-mssql.md) |
+| Data masking and command guardrails | [Masking and guardrails](masking-and-guardrails.md) |
+| AI statement analyzer for `ssh` commands | [AI statement analyzer](ai-analyzer.md) |
 | Notifier configuration | [Notifier](notifier.md) |
 | Policy engine configuration | [Policy engine](policy-engine.md) |
 | SIEM event sinks | [Event sinks](event-sinks.md) |
