@@ -404,6 +404,16 @@ func (s Service) CreateTarget(ctx context.Context, req *pbs.CreateTargetRequest)
 	if err != nil {
 		return nil, err
 	}
+	if t.GetType() == sshSubtype {
+		// The id exists only now. A policy that can not be audited is not kept.
+		keys, cas := storedHostKeyPolicy(ctx, t)
+		if err := auditSshHostKeyPolicy(ctx, authResults.UserId, t.GetPublicId(), nil, nil, keys, cas); err != nil {
+			if _, delErr := s.deleteFromRepo(ctx, t.GetPublicId()); delErr != nil {
+				return nil, errors.Wrap(ctx, delErr, op, errors.WithMsg("unable to remove the unaudited target"))
+			}
+			return nil, err
+		}
+	}
 
 	outputFields, ok := requests.OutputFields(ctx)
 	if !ok {
@@ -440,7 +450,7 @@ func (s Service) UpdateTarget(ctx context.Context, req *pbs.UpdateTargetRequest)
 	if authResults.Error != nil {
 		return nil, authResults.Error
 	}
-	t, ts, cl, err := s.updateInRepo(ctx, authResults.Scope.GetId(), req.GetId(), req.GetUpdateMask().GetPaths(), req.GetItem())
+	t, ts, cl, err := s.updateInRepo(ctx, authResults.UserId, authResults.Scope.GetId(), req.GetId(), req.GetUpdateMask().GetPaths(), req.GetItem())
 	if err != nil {
 		return nil, err
 	}
@@ -836,7 +846,7 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	// Fail closed for ssh targets with injection or recording enabled and no
 	// valid host key policy (#347). No session exists yet at this point.
 	if err := requireSshHostKeyPolicy(ctx, t, credSources); err != nil {
-		return nil, handlers.ConflictErrorf("Target does not have a valid host key policy.")
+		return nil, handlers.ConflictErrorf("Target does not have a valid host key policy and a single injected credential source.")
 	}
 
 	// Instantiate some repos
@@ -1329,7 +1339,7 @@ func (s Service) createInRepo(ctx context.Context, item *pb.Target) (target.Targ
 	return out, hs, cl, nil
 }
 
-func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []string, item *pb.Target) (target.Target, []target.HostSource, []target.CredentialSource, error) {
+func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, mask []string, item *pb.Target) (target.Target, []target.HostSource, []target.CredentialSource, error) {
 	const op = "targets.(Service).updateInRepo"
 	var dbMask []string
 	var opts []target.Option
@@ -1389,6 +1399,27 @@ func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []st
 	repo, err := s.repoFn()
 	if err != nil {
 		return nil, nil, nil, err
+	}
+	if subtype == sshSubtype {
+		current, err := repo.LookupTarget(ctx, id)
+		if err != nil && !errors.IsNotFoundError(err) {
+			return nil, nil, nil, errors.Wrap(ctx, err, op)
+		}
+		if current != nil {
+			prevKeys, prevCas := storedHostKeyPolicy(ctx, current)
+			// This sets the policy the update leaves on current.
+			if err := checkSshPolicyUpdate(ctx, current, current.GetCredentialSources(), u, dbMask); err != nil {
+				return nil, nil, nil, err
+			}
+			if policyMasked(dbMask) {
+				// Audited before the change, so that a change that can not
+				// be audited is not made.
+				keys, cas := storedHostKeyPolicy(ctx, current)
+				if err := auditSshHostKeyPolicy(ctx, actorId, id, prevKeys, prevCas, keys, cas); err != nil {
+					return nil, nil, nil, err
+				}
+			}
+		}
 	}
 	out, rowsUpdated, err := repo.UpdateTarget(ctx, u, version, dbMask, opts...)
 	if err != nil {
@@ -1510,6 +1541,21 @@ func (s Service) addCredentialSourcesInRepo(ctx context.Context, targetId string
 		creds.InjectedApplicationCredentialIds = strutil.RemoveDuplicates(injectedAppIds, false)
 	}
 
+	if len(creds.InjectedApplicationCredentialIds) > 0 {
+		// A concurrent change bumps the version, so this check cannot be raced.
+		t, err := repo.LookupTarget(ctx, targetId)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if t == nil {
+			return nil, nil, nil, handlers.NotFoundErrorf("Target %q not found.", targetId)
+		}
+		all := strutil.RemoveDuplicates(append(injectedSourceIds(t.GetCredentialSources()), creds.InjectedApplicationCredentialIds...), false)
+		if err := checkSshInjectedSources(ctx, t, all); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+
 	out, err := repo.AddTargetCredentialSources(ctx, targetId, version, creds)
 	if err != nil {
 		// TODO: Figure out a way to surface more helpful error info beyond the Internal error.
@@ -1537,6 +1583,19 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 	}
 	if len(injectedAppIds) > 0 {
 		ids.InjectedApplicationCredentialIds = strutil.RemoveDuplicates(injectedAppIds, false)
+	}
+
+	if len(ids.InjectedApplicationCredentialIds) > 0 {
+		t, err := repo.LookupTarget(ctx, targetId)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if t == nil {
+			return nil, nil, nil, handlers.NotFoundErrorf("Target %q not found.", targetId)
+		}
+		if err := checkSshInjectedSources(ctx, t, ids.InjectedApplicationCredentialIds); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 
 	_, _, _, err = repo.SetTargetCredentialSources(ctx, targetId, version, ids)

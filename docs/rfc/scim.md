@@ -18,10 +18,16 @@ over SCIM 2.0 (RFC 7643 and 7644).
 | `User` | one `iam` user with one account on a chosen OIDC or LDAP auth method |
 | `userName` | the value matched against the account's login subject or name |
 | `externalId` | stored with the link and unique per provisioning source |
-| `displayName` | user name shown in hadd |
+| `displayName` | full name of the account |
 | `active` | whether the user may authenticate and use sessions |
 | `Group` | one `iam` group, owned by the provisioning source |
 | `members` | group members, only users owned by the same source |
+
+The hadd user is named after `userName`, not `displayName`: user names are
+unique in a scope and people can share a display name. A `userName` that another
+user of the scope already has as its name is refused with 409 `uniqueness`. The
+display name is kept as the account's full name, which a later sign-in replaces
+with the name the identity provider sends then.
 
 A provisioning source belongs to one scope and one auth method. It can change
 only the users and groups it created. It cannot adopt an existing user by
@@ -64,6 +70,13 @@ revoking needs a grant on the source and is audited.
 listener. Supported: create, read, replace, patch, delete and list with paging
 and the filters `userName eq`, `externalId eq` and, for groups,
 `displayName eq`.
+
+The controller serves these paths only when `scim_public_url` is set in its
+`controller` block, to the https address at which identity providers reach the
+API listener, with no path: `scim_public_url = "https://hadd.example.com"`. Any
+other value stops the controller from starting. Nothing creates a provisioning
+source or a token through the API or CLI yet, so no identity provider can use
+it.
 
 ## Errors and idempotency
 

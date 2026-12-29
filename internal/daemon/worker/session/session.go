@@ -358,6 +358,8 @@ func (s *sess) RequestAuthorizeConnection(ctx context.Context, workerId string, 
 	resp, err := s.client.AuthorizeConnection(ctx, &pbs.AuthorizeConnectionRequest{
 		SessionId: s.GetId(),
 		WorkerId:  workerId,
+
+		SshCredentialInjectionSupported: true,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("error authorizing connection: %w", err)

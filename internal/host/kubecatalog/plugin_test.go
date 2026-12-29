@@ -100,11 +100,34 @@ func TestParseAllowedCIDRs(t *testing.T) {
 	for _, v := range []string{
 		"127.0.0.0/8", "127.0.0.1/32", "::1/128", "169.254.169.254/32", "169.254.0.0/16", "fe80::/10",
 		"0.0.0.0/0", "::/0", "10.0.0.0/7", "100.100.100.200/32", "fd00:ec2::254/128", "fd20:ce::254/128",
-		"fc00::/7", "::ffff:10.0.0.0/104", "8.8.8.8/32", "10.0.0.1", "",
+		"fc00::/7", "fd00:c1::a9fe:a9fe/128", "::ffff:10.0.0.0/104", "8.8.8.8/32", "10.0.0.1", "",
 	} {
 		_, err := ParseAllowedCIDRs([]string{"10.0.0.0/8", v})
 		assert.Error(t, err, v)
 	}
+}
+
+func TestListHostsHasADeadline(t *testing.T) {
+	var deadlines []time.Time
+	p := &Plugin{list: func(ctx context.Context, _ kubediscovery.Config) ([]kubediscovery.Host, error) {
+		d, ok := ctx.Deadline()
+		require.True(t, ok)
+		deadlines = append(deadlines, d)
+		return nil, nil
+	}}
+	_, err := p.ListHosts(context.Background(), &plgpb.ListHostsRequest{
+		Catalog:   catalog(t, map[string]any{"api_server": "https://a.example.com", "ca_certificate": testCA(t)}, nil),
+		Persisted: &plgpb.HostCatalogPersisted{Secrets: st(t, map[string]any{"token": "tkn"})},
+		Sets: []*hostsets.HostSet{
+			set(t, "s1", map[string]any{"label_selector": "app=a"}),
+			set(t, "s2", map[string]any{"label_selector": "app=b"}),
+		},
+	})
+	require.NoError(t, err)
+	// One deadline covers every listing of the call.
+	require.Len(t, deadlines, 2)
+	assert.Equal(t, deadlines[0], deadlines[1])
+	assert.LessOrEqual(t, time.Until(deadlines[0]), listTimeout)
 }
 
 // The operator's ranges reach every listing, and a private server is refused at

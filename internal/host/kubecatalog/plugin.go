@@ -25,6 +25,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/host/kubediscovery"
@@ -59,10 +60,15 @@ var (
 	metadataPrefixes = []netip.Prefix{
 		netip.MustParsePrefix("fd00:ec2::/32"),
 		netip.MustParsePrefix("fd20:ce::/32"),
+		netip.MustParsePrefix("fd00:c1::/32"),
 	}
 
 	errListing = status.Error(codes.Unavailable, "cannot list the Kubernetes resources")
 )
+
+// listTimeout bounds all the listings of one ListHosts call. Catalogs are synced
+// one at a time, so a slow API server would otherwise hold up every project.
+const listTimeout = time.Minute
 
 // Plugin implements the host plugin service.
 type Plugin struct {
@@ -285,6 +291,9 @@ func (p *Plugin) ListHosts(ctx context.Context, req *plgpb.ListHostsRequest) (*p
 			return nil, err
 		}
 	}
+
+	ctx, cancel := context.WithTimeout(ctx, listTimeout)
+	defer cancel()
 
 	listed := map[filter][]kubediscovery.Host{}
 	byId := map[string]*plgpb.ListHostsResponseHost{}
