@@ -68,7 +68,7 @@ func TestObserverListener(t *testing.T) {
 		}},
 	}
 	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
-		Config:        workerConf,
+		Config:           workerConf,
 		WorkerAuthKms:    c1.Config().WorkerAuthKms,
 		InitialUpstreams: c1.ClusterAddrs(),
 		Logger:           logger.Named("w1"),
