@@ -110,6 +110,11 @@ fork, which is independent of HashiCorp.
   was named in `required_for`
   ([#1251](https://github.com/paktek123/hadd/issues/1251)).
 * Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
+* New command `hadd sessions watch -id <session>` shows the terminal output of
+  another user's live session. Only text, colors, cursor movement and screen
+  editing reach the watcher's terminal. No target accepts session recording yet,
+  so no session can be watched for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
 
 ## 0.23.0 (2026/12/29)
 
