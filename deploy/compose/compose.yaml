@@ -7,11 +7,9 @@
 name: hadd
 
 x-hadd: &hadd
-  # Built from this checkout: docker compose build. It is never pulled.
+  # Built from this checkout by `docker compose build`, and never pulled. Only
+  # the controller service builds it, so that the tag is built once.
   image: localhost/hadd:compose
-  build:
-    context: ../..
-    target: dev
   pull_policy: never
   # hadd locks its memory so that keys are not written to swap.
   cap_add:
@@ -58,6 +56,9 @@ services:
 
   controller:
     <<: *hadd
+    build:
+      context: ../..
+      target: dev
     restart: unless-stopped
     command: ["server", "-config", "/etc/hadd/controller.hcl", "-config", "/run/secrets/controller-kms"]
     volumes:

@@ -5,6 +5,9 @@ starts a controller, a worker and PostgreSQL on one host. It is a starting point
 for a small or trial installation. It has one copy of each service and no
 backups.
 
+**The image build and the Compose file have not yet been run with Docker.** The
+configuration files were tried with `hadd` run directly against PostgreSQL.
+
 hadd does not publish a container image that this file uses, so you build the
 image from your checkout.
 
@@ -56,8 +59,9 @@ The script does nothing if `secrets/` already exists.
 docker compose run --rm db-init
 ```
 
-The output includes an auth method ID, a login name, a password and a
-target ID. The password is shown only this once.
+The output includes an auth method ID, a login name, a password and two targets.
+Step 5 needs the ID of the one named **Generated target with a direct address**.
+The password is shown only this once.
 
 ## 4. Start and sign in
 
@@ -76,8 +80,9 @@ export HADD_CACERT="$PWD/secrets/tls.crt"
 
 ## 5. Open a session
 
-Point the target that step 3 created at the controller's own API, which the
-worker can reach, and connect to it:
+Point the target named **Generated target with a direct address** at the
+controller's own API, which the worker can reach, and connect to it. The other
+target uses host sources, so `-address` does not work on it.
 
 ```bash
 ../../bin/hadd targets update tcp -id <target ID> -address controller -default-port 9200
