@@ -142,6 +142,7 @@ fork, which is independent of HashiCorp.
   session: no connection is made until one is watching, and connections end when
   the last one leaves. No API sets this requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
 * Masking: the controller adds stored masking rules to the rule sets of a
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
