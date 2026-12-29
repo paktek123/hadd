@@ -94,6 +94,7 @@ What works and what does not:
 
 - A username with a password is injected as Basic authentication, and a token
   as Bearer (see below). A session with any other kind of credential is refused.
+- A target takes one injected credential source. Adding a second is refused.
 - No credential is sent over `http`. A session of an `http` application with a
   credential source is refused.
 - Audit events must be enabled. Without them sessions are refused.
