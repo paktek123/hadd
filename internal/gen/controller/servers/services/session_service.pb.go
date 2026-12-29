@@ -582,6 +582,10 @@ type AuthorizeConnectionRequest struct {
 	// session. The controller refuses a connection to a target that requires a
 	// rule set without it.
 	SessionRuleSetsSupported bool `protobuf:"varint,40,opt,name=session_rule_sets_supported,json=sessionRuleSetsSupported,proto3" json:"session_rule_sets_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Set by a worker that has a statement analyzer model configured. The
+	// controller refuses a connection to a target that requires the analyzer
+	// without it.
+	SessionAnalyzerSupported bool `protobuf:"varint,50,opt,name=session_analyzer_supported,json=sessionAnalyzerSupported,proto3" json:"session_analyzer_supported,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -640,6 +644,13 @@ func (x *AuthorizeConnectionRequest) GetSshCredentialInjectionSupported() bool {
 func (x *AuthorizeConnectionRequest) GetSessionRuleSetsSupported() bool {
 	if x != nil {
 		return x.SessionRuleSetsSupported
+	}
+	return false
+}
+
+func (x *AuthorizeConnectionRequest) GetSessionAnalyzerSupported() bool {
+	if x != nil {
+		return x.SessionAnalyzerSupported
 	}
 	return false
 }
@@ -1127,14 +1138,15 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x01(\tR\tsessionId\"^\n" +
 	"\x15CancelSessionResponse\x12E\n" +
 	"\x06status\x18\n" +
-	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xe4\x01\n" +
+	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xa2\x02\n" +
 	"\x1aAuthorizeConnectionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
 	" \x01(\tR\tsessionId\x12\x1b\n" +
 	"\tworker_id\x18\x14 \x01(\tR\bworkerId\x12K\n" +
 	"\"ssh_credential_injection_supported\x18\x1e \x01(\bR\x1fsshCredentialInjectionSupported\x12=\n" +
-	"\x1bsession_rule_sets_supported\x18( \x01(\bR\x18sessionRuleSetsSupported\"\x8e\x02\n" +
+	"\x1bsession_rule_sets_supported\x18( \x01(\bR\x18sessionRuleSetsSupported\x12<\n" +
+	"\x1asession_analyzer_supported\x182 \x01(\bR\x18sessionAnalyzerSupported\"\x8e\x02\n" +
 	"\x1bAuthorizeConnectionResponse\x12#\n" +
 	"\rconnection_id\x18\n" +
 	" \x01(\tR\fconnectionId\x12H\n" +

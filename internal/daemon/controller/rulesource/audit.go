@@ -8,6 +8,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/paktek123/hadd/internal/aianalyzer"
+
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/masking"
@@ -105,6 +107,12 @@ func ruleIds(kind services.SessionRuleSet_Kind, compiled []byte) ([]string, erro
 		for _, r := range rules {
 			ids = append(ids, r.ID)
 		}
+	case services.SessionRuleSet_KIND_ANALYZER:
+		policy, err := aianalyzer.DecodePolicy(compiled)
+		if err != nil {
+			return nil, ErrInvalidSource
+		}
+		ids = policy.RuleIds()
 	default:
 		return nil, ErrInvalidSource
 	}

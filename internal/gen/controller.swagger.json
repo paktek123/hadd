@@ -705,6 +705,126 @@
         ]
       }
     },
+    "/v1/accounts/{id}:confirm-mfa-enrolment": {
+      "post": {
+        "summary": "Activates the second factor with a first code.",
+        "operationId": "AccountService_ConfirmMfaEnrolment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ConfirmMfaEnrolmentResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the password account of the caller.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AccountService.ConfirmMfaEnrolmentBody"
+            }
+          }
+        ],
+        "tags": [
+          "Account service"
+        ]
+      }
+    },
+    "/v1/accounts/{id}:remove-mfa": {
+      "post": {
+        "summary": "Removes the second factor of the Account of the caller.",
+        "operationId": "AccountService_RemoveMfa",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RemoveMfaResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the password account of the caller.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AccountService.RemoveMfaBody"
+            }
+          }
+        ],
+        "tags": [
+          "Account service"
+        ]
+      }
+    },
+    "/v1/accounts/{id}:reset-mfa": {
+      "post": {
+        "summary": "Removes the second factor of an Account. The grant must name reset-mfa.",
+        "operationId": "AccountService_ResetMfa",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ResetMfaResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the password account whose second factor is removed.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AccountService.ResetMfaBody"
+            }
+          }
+        ],
+        "tags": [
+          "Account service"
+        ]
+      }
+    },
     "/v1/accounts/{id}:set-password": {
       "post": {
         "summary": "Sets the password for the provided account.",
@@ -737,6 +857,46 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/controller.api.services.v1.AccountService.SetPasswordBody"
+            }
+          }
+        ],
+        "tags": [
+          "Account service"
+        ]
+      }
+    },
+    "/v1/accounts/{id}:start-mfa-enrolment": {
+      "post": {
+        "summary": "Starts enrolling a second factor for the Account of the caller.",
+        "operationId": "AccountService_StartMfaEnrolment",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.StartMfaEnrolmentResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the password account of the caller.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AccountService.StartMfaEnrolmentBody"
             }
           }
         ],
@@ -9819,6 +9979,39 @@
         }
       }
     },
+    "controller.api.services.v1.AccountService.ConfirmMfaEnrolmentBody": {
+      "type": "object",
+      "properties": {
+        "password": {
+          "type": "string",
+          "description": "The current password for the account."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code from the authenticator app."
+        }
+      }
+    },
+    "controller.api.services.v1.AccountService.RemoveMfaBody": {
+      "type": "object",
+      "properties": {
+        "password": {
+          "type": "string",
+          "description": "The current password for the account."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code from the authenticator app."
+        },
+        "recovery_code": {
+          "type": "string",
+          "description": "A recovery code, instead of a code."
+        }
+      }
+    },
+    "controller.api.services.v1.AccountService.ResetMfaBody": {
+      "type": "object"
+    },
     "controller.api.services.v1.AccountService.SetPasswordBody": {
       "type": "object",
       "properties": {
@@ -9830,6 +10023,15 @@
         "password": {
           "type": "string",
           "description": "The password that should be set."
+        }
+      }
+    },
+    "controller.api.services.v1.AccountService.StartMfaEnrolmentBody": {
+      "type": "object",
+      "properties": {
+        "password": {
+          "type": "string",
+          "description": "The current password for the account."
         }
       }
     },
@@ -10025,6 +10227,18 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.authmethods.v1.AuthMethod"
+        }
+      }
+    },
+    "controller.api.services.v1.ConfirmMfaEnrolmentResponse": {
+      "type": "object",
+      "properties": {
+        "recovery_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Single use codes for when the authenticator is lost. They are only returned here."
         }
       }
     },
@@ -11756,6 +11970,9 @@
         }
       }
     },
+    "controller.api.services.v1.RemoveMfaResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.RemoveRoleGrantScopesResponse": {
       "type": "object",
       "properties": {
@@ -11811,6 +12028,9 @@
           "$ref": "#/definitions/controller.api.resources.workers.v1.Worker"
         }
       }
+    },
+    "controller.api.services.v1.ResetMfaResponse": {
+      "type": "object"
     },
     "controller.api.services.v1.RevokeAccessRequestResponse": {
       "type": "object",
@@ -12144,6 +12364,19 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.workers.v1.Worker"
+        }
+      }
+    },
+    "controller.api.services.v1.StartMfaEnrolmentResponse": {
+      "type": "object",
+      "properties": {
+        "secret": {
+          "type": "string",
+          "description": "The secret to add to an authenticator app, base32 encoded. It is only returned here."
+        },
+        "url": {
+          "type": "string",
+          "description": "The same secret as an otpauth URL."
         }
       }
     },
