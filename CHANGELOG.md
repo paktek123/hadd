@@ -17,6 +17,7 @@ fork, which is independent of HashiCorp.
 * cli: `-vault-client-certificate-key` on vault credential stores now sends the
   key. Before, it sent the value of `-vault-client-certificate` in its place.
 * feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
+* fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181.
 * security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
 
 ## 0.23.0 (2026/12/29)
