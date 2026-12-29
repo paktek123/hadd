@@ -74,6 +74,9 @@ func TestDatabaseProtocolContext(t *testing.T) {
 	}
 
 	password := httpPasswordCredential(t)
+	bearer := httpStoredCredential(t, &pbs.Credential{Credential: &pbs.Credential_BearerToken{
+		BearerToken: &pbs.BearerToken{Token: "canary-token"},
+	}})
 	failingRead := source(password)
 	failingRead.credentials = func(context.Context, string) ([]session.Credential, error) { return nil, errors.New("read") }
 	failingSeal := source(password)
@@ -103,6 +106,7 @@ func TestDatabaseProtocolContext(t *testing.T) {
 		"not a database target": {sess: with(func(s *session.Session) { s.TargetId = "ttcp_1234567890" })},
 		"no expiration":         {sess: with(func(s *session.Session) { s.ExpirationTime = nil })},
 		"no credential":         {sess: good(), src: source()},
+		"bearer token":          {sess: good(), src: source(bearer)},
 		"two credentials":       {sess: good(), src: source(password, password)},
 		"not a credential":      {sess: good(), src: source(session.Credential("junk"))},
 		"unreadable":            {sess: good(), src: failingRead},

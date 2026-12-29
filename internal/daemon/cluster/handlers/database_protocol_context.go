@@ -119,7 +119,8 @@ func newDatabaseProtocolContext(sess *session.Session, src databaseContext) Prot
 			return refuse("the session does not have exactly one injected credential")
 		}
 		basic, ok := httpInjectedCredential(stored[0])
-		if !ok {
+		// A bearer token converts too, with no username or password.
+		if !ok || basic.GetUsername() == "" || basic.GetPassword() == "" {
 			return refuse("the injected credential is not a username and password")
 		}
 		defer proto.Reset(basic)
