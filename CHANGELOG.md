@@ -24,6 +24,8 @@ fork, which is independent of HashiCorp.
 * RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
 * feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226.
 * Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
+* test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
+* docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127).
 * security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
 * Guardrails: sessions now enforce stored guardrail rules alongside the
   configured ones. Nothing can create a stored rule yet.
@@ -65,7 +67,17 @@ fork, which is independent of HashiCorp.
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
 * SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
+* feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before.
 * Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
+  `observe` grant action a token for the worker that serves the session, and
+  workers confirm it with the controller every 15 seconds. The watched user sees
+  a notice before any output reaches an observer, observations are audited, and
+  refused attempts are limited. Only recorded sessions can be observed, and ssh
+  targets do not accept recording yet, so no session can be observed in a
+  deployment for now. New database migration
+  ([#72](https://github.com/paktek123/hadd/issues/72)).
+* `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 
 ## 0.23.0 (2026/12/29)

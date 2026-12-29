@@ -1205,6 +1205,24 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &targets.PostgresTargetAttributes{},
+		outFile:        "targets/postgres_target_attributes.gen.go",
+		subtypeName:    "PostgresTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
+		inProto:        &targets.MysqlTargetAttributes{},
+		outFile:        "targets/mysql_target_attributes.gen.go",
+		subtypeName:    "MysqlTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:        &targets.HttpTargetAttributes{},
 		outFile:        "targets/http_target_attributes.gen.go",
 		subtypeName:    "HttpTarget",

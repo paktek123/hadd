@@ -28,6 +28,7 @@ files in:
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/dbinput`
+- `internal/daemon/controller/handlers/targets/database`
 - `internal/daemon/worker/proxy/database`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
 - `internal/daemon/worker/proxy/httpproxy/handler`
@@ -44,6 +45,7 @@ files in:
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/controller/observing`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`

@@ -139,7 +139,7 @@ func Serve(ctx context.Context, conn net.Conn, hostKey ssh.Signer, auth Authoriz
 		go func() {
 			defer wg.Done()
 			defer func() { <-slots }()
-			var tee io.Writer
+			var tee toldWriter
 			// Only terminal output is observed: other channel types, such as
 			// forwarded connections, carry data that is not shown to the user.
 			if nc.ChannelType() == "session" {
@@ -174,9 +174,9 @@ func forwardGlobal(reqs <-chan *ssh.Request, up UpstreamConn, p Policy) {
 }
 
 // bridgeChannel copies one channel both ways. When tee is not nil it is given
-// the output of a shell, or of a command with a pty, after the client has it;
-// its Write must not block.
-func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) {
+// the output of a shell, or of a command with a pty, after the client has it
+// and the client has been told of the observers; its WriteTold must not block.
+func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee toldWriter) {
 	upCh, upReqs, err := up.OpenChannel(nc.ChannelType(), nc.ExtraData())
 	if err != nil {
 		if oe, ok := err.(*ssh.OpenChannelError); ok {
@@ -203,7 +203,9 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee io.Writer) 
 	toClient, toClientErr := io.Writer(ch), io.Writer(ch.Stderr())
 	var gate *terminalGate
 	if tee != nil {
-		gate = &terminalGate{tee: tee}
+		stderr := &lockedWriter{w: toClientErr}
+		toClientErr = stderr
+		gate = &terminalGate{tee: tee, notice: stderr}
 		toClient, toClientErr = io.MultiWriter(toClient, gate), io.MultiWriter(toClientErr, gate)
 	}
 	go func() { defer output.Done(); _, _ = io.Copy(toClient, upCh) }()

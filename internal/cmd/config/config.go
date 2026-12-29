@@ -431,6 +431,11 @@ type Worker struct {
 	// they are sync'ed to the corresponding storage bucket. The path must already exist.
 	RecordingStoragePath string `hcl:"recording_storage_path"`
 
+	// AllowUnauditedDatabaseSessions lets postgres and mysql sessions run
+	// while audit events are disabled. Their statements are then not
+	// recorded. A failed write of an audit record still ends the session.
+	AllowUnauditedDatabaseSessions bool `hcl:"allow_unaudited_database_sessions"`
+
 	// SshKnownHostsPath represents the location of the known_hosts file to be used by the worker
 	// for SSH host key verification when connecting to ssh targets. The path must already exist.
 	// If not provided the worker will skip host key verification.

@@ -32,6 +32,10 @@ service SessionService {
   // ConnectConnection updates a connection to set it to connected
   rpc ConnectConnection(ConnectConnectionRequest) returns (ConnectConnectionResponse) {}
 
+  // ConfirmObservation asks whether the token an observer presented still
+  // allows watching a session this worker serves.
+  rpc ConfirmObservation(ConfirmObservationRequest) returns (ConfirmObservationResponse) {}
+
   // CloseConnections updates a connection to set it to closed
   rpc CloseConnection(CloseConnectionRequest) returns (CloseConnectionResponse) {}
 }
@@ -186,4 +190,15 @@ message CloseConnectionResponseData {
 
 message CloseConnectionResponse {
   repeated CloseConnectionResponseData close_response_data = 10; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ConfirmObservationRequest {
+  string observation_token = 1; // @gotags: `class:"secret"`
+  string worker_id = 2; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ConfirmObservationResponse {
+  string session_id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  string user_id = 2; // @gotags: `class:"public" eventstream:"observation"`
+  google.protobuf.Timestamp expiration_time = 3; // @gotags: `class:"public"`
 }

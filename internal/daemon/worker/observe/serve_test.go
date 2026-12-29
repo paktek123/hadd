@@ -17,12 +17,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const sid = "s_1234567890"
+const (
+	sid = "s_1234567890"
+	uid = "u_1234567890"
+)
+
+func noRecord(context.Context, observation.Event) error { return nil }
 
 func granted(expiry time.Duration) observe.Confirmer {
 	until := time.Now().Add(expiry)
 	return func(context.Context, string) (observe.Authorization, error) {
-		return observe.Authorization{SessionId: sid, Expiry: until}, nil
+		return observe.Authorization{SessionId: sid, UserId: uid, Expiry: until}, nil
 	}
 }
 
@@ -41,7 +46,7 @@ func serve(t *testing.T, ctx context.Context, r *observe.Registry, b *observe.Br
 	var once atomic.Bool
 	out := make(chan result, 1)
 	go func() {
-		reason, attached := observe.Serve(ctx, r, confirm, "presented", recheck, func(ctx context.Context, p []byte) error {
+		reason, attached := observe.Serve(ctx, r, confirm, noRecord, "presented", recheck, func(ctx context.Context, p []byte) error {
 			if string(p) == "ready" {
 				if once.CompareAndSwap(false, true) {
 					close(subscribed)
@@ -93,15 +98,15 @@ func TestServe_Refuses(t *testing.T) {
 	}{
 		"no confirmer":       {nil, "presented", observation.ReasonInvalidRequest},
 		"nothing presented":  {granted(time.Hour), "", observation.ReasonInvalidRequest},
-		"refused":            {answer(observe.Authorization{SessionId: sid, Expiry: later}, fmt.Errorf("%w: no", observation.ErrRefused)), "presented", observation.ReasonNotGranted},
-		"controller lost":    {answer(observe.Authorization{SessionId: sid, Expiry: later}, errors.New("unreachable")), "presented", observation.ReasonWorkerLost},
-		"no session named":   {answer(observe.Authorization{Expiry: later}, nil), "presented", observation.ReasonNotGranted},
-		"no expiry":          {answer(observe.Authorization{SessionId: sid}, nil), "presented", observation.ReasonExpired},
+		"refused":            {answer(observe.Authorization{SessionId: sid, UserId: uid, Expiry: later}, fmt.Errorf("%w: no", observation.ErrRefused)), "presented", observation.ReasonNotGranted},
+		"controller lost":    {answer(observe.Authorization{SessionId: sid, UserId: uid, Expiry: later}, errors.New("unreachable")), "presented", observation.ReasonWorkerLost},
+		"no session named":   {answer(observe.Authorization{UserId: uid, Expiry: later}, nil), "presented", observation.ReasonNotGranted},
+		"no expiry":          {answer(observe.Authorization{SessionId: sid, UserId: uid}, nil), "presented", observation.ReasonExpired},
 		"expired":            {granted(-time.Second), "presented", observation.ReasonExpired},
-		"session not served": {answer(observe.Authorization{SessionId: "s_other", Expiry: later}, nil), "presented", observation.ReasonNotLive},
+		"session not served": {answer(observe.Authorization{SessionId: "s_other", UserId: uid, Expiry: later}, nil), "presented", observation.ReasonNotLive},
 	} {
 		t.Run(name, func(t *testing.T) {
-			reason, attached := observe.Serve(context.Background(), &r, tc.confirm, tc.presented, time.Second, discard)
+			reason, attached := observe.Serve(context.Background(), &r, tc.confirm, noRecord, tc.presented, time.Second, discard)
 			assert.Equal(t, tc.want, reason)
 			assert.False(t, attached)
 		})
@@ -111,7 +116,7 @@ func TestServe_Refuses(t *testing.T) {
 		_, err := b.Subscribe()
 		require.NoError(t, err)
 	}
-	reason, attached := observe.Serve(context.Background(), &r, granted(time.Hour), "presented", time.Second, discard)
+	reason, attached := observe.Serve(context.Background(), &r, granted(time.Hour), noRecord, "presented", time.Second, discard)
 	assert.Equal(t, observation.ReasonTooManyObservers, reason)
 	assert.False(t, attached)
 }
@@ -175,7 +180,7 @@ func TestServe_Departures(t *testing.T) {
 	}{
 		"grant removed":   {err: observation.ErrRefused, want: observation.ReasonGrantRemoved},
 		"controller lost": {err: errors.New("unreachable"), want: observation.ReasonWorkerLost},
-		"session changes": {answer: observe.Authorization{SessionId: "s_other", Expiry: time.Now().Add(time.Hour)}, want: observation.ReasonNotGranted},
+		"session changes": {answer: observe.Authorization{SessionId: "s_other", UserId: uid, Expiry: time.Now().Add(time.Hour)}, want: observation.ReasonNotGranted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var r observe.Registry
@@ -203,4 +208,50 @@ func TestServe_Departures(t *testing.T) {
 			assert.Zero(t, after.Load(), "nothing is sent once the confirmation is stale")
 		})
 	}
+}
+
+// Every observation is on record, and an observer who can not be put on record
+// gets nothing.
+func TestServe_Records(t *testing.T) {
+	var r observe.Registry
+	b, release := r.Join(sid)
+	defer release()
+
+	var events []observation.Event
+	record := func(_ context.Context, e observation.Event) error {
+		require.NoError(t, e.Validate())
+		events = append(events, e)
+		if e.Type == observation.Attached {
+			_, _ = b.Write([]byte("output"))
+		}
+		return nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	reason, attached := observe.Serve(ctx, &r, granted(time.Hour), record, "presented", time.Second, func(context.Context, []byte) error {
+		cancel()
+		return nil
+	})
+	assert.True(t, attached)
+	assert.Equal(t, observation.ReasonLeft, reason)
+	assert.Equal(t, []observation.Event{
+		{Type: observation.Attached, SessionId: sid, UserId: uid, Role: observation.Observer},
+		{Type: observation.Detached, SessionId: sid, UserId: uid, Role: observation.Observer, Reason: observation.ReasonLeft},
+	}, events)
+
+	failing := func(context.Context, observation.Event) error {
+		_, _ = b.Write([]byte("secret"))
+		return errors.New("no audit")
+	}
+	sent := false
+	reason, attached = observe.Serve(context.Background(), &r, granted(time.Hour), failing, "presented", time.Second, func(context.Context, []byte) error {
+		sent = true
+		return nil
+	})
+	assert.False(t, attached)
+	assert.False(t, sent)
+	assert.Equal(t, observation.ReasonWorkerLost, reason)
+
+	reason, attached = observe.Serve(context.Background(), &r, granted(time.Hour), nil, "presented", time.Second, discard)
+	assert.False(t, attached)
+	assert.Equal(t, observation.ReasonInvalidRequest, reason)
 }

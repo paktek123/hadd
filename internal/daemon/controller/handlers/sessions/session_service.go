@@ -10,10 +10,14 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/sessions"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/errors"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/listtoken"
@@ -21,11 +25,11 @@ import (
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/session/observation"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
 	"github.com/paktek123/hadd/internal/types/scope"
-	"google.golang.org/grpc/codes"
 )
 
 var (
@@ -60,6 +64,8 @@ type Service struct {
 	repoFn      session.RepositoryFactory
 	iamRepoFn   common.IamRepoFactory
 	maxPageSize uint
+	// observing is nil unless the controller installed it.
+	observing *observing.Service
 }
 
 var _ pbs.SessionServiceServer = (*Service)(nil)
@@ -370,9 +376,15 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 	return &pbs.CancelSessionResponse{Item: item}, nil
 }
 
-// ObserveSession implements the interface pbs.SessionServiceServer. It checks
-// that the caller may observe the session and then refuses: no worker serves
-// observers yet (docs/rfc/live-sessions.md).
+// SetObserving lets the service issue observer tokens. Without it observing is
+// refused.
+func (s *Service) SetObserving(o *observing.Service) {
+	s.observing = o
+}
+
+// ObserveSession implements the interface pbs.SessionServiceServer. It gives a
+// caller who may watch the session a token for the worker that serves it
+// (docs/rfc/live-sessions.md).
 func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequest) (*pbs.ObserveSessionResponse, error) {
 	if err := validateObserveRequest(req); err != nil {
 		return nil, err
@@ -381,7 +393,27 @@ func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequ
 	if authResults.Error != nil {
 		return nil, authResults.Error
 	}
-	return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not yet supported.")
+	if s.observing == nil {
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not supported.")
+	}
+	observer := observing.Observer{UserId: authResults.UserId, AuthTokenId: authResults.AuthTokenId}
+	if id := authResults.UserData.Account.Id; id != nil {
+		observer.AccountId = *id
+	}
+	grant, reason, err := s.observing.Issue(ctx, req.GetId(), observer)
+	switch {
+	case errors.Is(err, observation.ErrRefused):
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.FailedPrecondition, "The session can not be observed: %s.", reason)
+	case err != nil:
+		return nil, err
+	}
+	return &pbs.ObserveSessionResponse{
+		SessionId:        req.GetId(),
+		ObservationToken: grant.Token,
+		Certificate:      grant.Certificate,
+		WorkerAddresses:  grant.Addresses,
+		ExpirationTime:   timestamppb.New(grant.Expiry),
+	}, nil
 }
 
 func (s Service) getFromRepo(ctx context.Context, id string) (*session.Session, error) {

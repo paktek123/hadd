@@ -31,6 +31,7 @@ project {
     # copywrite would otherwise rewrite these headers to the upstream license.
     "internal/accessrequest/**",
     "internal/aianalyzer/**",
+    "internal/daemon/controller/observing/**",
     "internal/daemon/worker/observe/**",
     "internal/daemon/worker/proxy/httpproxy/rewrite/**",
     "internal/proto/controller/api/resources/accessrequests/**",
@@ -72,6 +73,7 @@ project {
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/daemon/worker/proxy/dbinput/**",
+    "internal/daemon/controller/handlers/targets/database/**",
     "internal/daemon/worker/proxy/database/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",
     "internal/auth/mfa/**",
