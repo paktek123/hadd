@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/masking"
 	"github.com/stretchr/testify/assert"
@@ -39,9 +40,9 @@ func maskingSets(t *testing.T) *services.SessionRuleSets {
 
 func masked(t *testing.T, em masking.Emitter) func(*Config) {
 	t.Helper()
-	InstallMaskingEmitter(em)
-	t.Cleanup(func() { InstallMaskingEmitter(nil) })
-	m, err := maskingFromRuleSets(context.Background(), maskingSets(t), "thttp_1", "u_1")
+	sessionmask.InstallEmitter(em)
+	t.Cleanup(func() { sessionmask.InstallEmitter(nil) })
+	m, err := sessionmask.FromRuleSets(context.Background(), maskingSets(t), "thttp_1", "u_1")
 	require.NoError(t, err)
 	return func(c *Config) { c.Masking = m }
 }
@@ -149,15 +150,15 @@ func TestScannableType(t *testing.T) {
 
 // A rule the worker can not decide on refuses the session, and is not left out.
 func TestMaskingRefusesUndecidableSelectors(t *testing.T) {
-	InstallMaskingEmitter(&masking.RecordingEmitter{})
-	t.Cleanup(func() { InstallMaskingEmitter(nil) })
+	sessionmask.InstallEmitter(&masking.RecordingEmitter{})
+	t.Cleanup(func() { sessionmask.InstallEmitter(nil) })
 	rules := []masking.Rule{
 		{ID: "aws", Detector: masking.KindAWSAccessKey, Enabled: true, AppliesTo: masking.Selectors{AllTargets: true}},
 		{ID: "jwt", Detector: masking.KindJWT, Enabled: true, AppliesTo: masking.Selectors{ScopeIDs: []string{"p_1"}}},
 	}
 	b, err := masking.EncodeRules(rules)
 	require.NoError(t, err)
-	_, err = maskingFromRuleSets(context.Background(), &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{
+	_, err = sessionmask.FromRuleSets(context.Background(), &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{
 		Kind: services.SessionRuleSet_KIND_MASKING, CompiledSet: b,
 		SetHash: masking.HashRules(rules), RuleIds: []string{"aws", "jwt"},
 	}}}, "thttp_1", "u_1")
@@ -183,11 +184,11 @@ func TestMaskingRefusesRequests(t *testing.T) {
 
 func TestMaskingFromRuleSetsRefuses(t *testing.T) {
 	ctx := context.Background()
-	InstallMaskingEmitter(&masking.RecordingEmitter{})
-	t.Cleanup(func() { InstallMaskingEmitter(nil) })
+	sessionmask.InstallEmitter(&masking.RecordingEmitter{})
+	t.Cleanup(func() { sessionmask.InstallEmitter(nil) })
 	refused := func(sets *services.SessionRuleSets, principal string) {
 		t.Helper()
-		m, err := maskingFromRuleSets(ctx, sets, "thttp_1", principal)
+		m, err := sessionmask.FromRuleSets(ctx, sets, "thttp_1", principal)
 		require.Error(t, err)
 		assert.Nil(t, m)
 		assert.False(t, strings.Contains(err.Error(), "aws"))
@@ -200,6 +201,6 @@ func TestMaskingFromRuleSetsRefuses(t *testing.T) {
 	tampered.RuleSets[0].SetHash = strings.Repeat("0", 64)
 	refused(tampered, "u_1")
 	refused(maskingSets(t), "")
-	InstallMaskingEmitter(nil)
+	sessionmask.InstallEmitter(nil)
 	refused(maskingSets(t), "u_1")
 }

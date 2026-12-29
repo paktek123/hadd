@@ -401,6 +401,13 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			limit = size
 		case 'B':
 			limit = min(size, maxPrefix)
+			// The result formats of a Bind are at its end.
+			if t.cfg.Mask != nil {
+				if size > maxMasked {
+					return fmt.Errorf("%w: message is too large to check", ErrRefused)
+				}
+				limit = size
+			}
 		case 'D', 'H', 'S', 'X', 'd', 'c', 'f':
 		default:
 			return fmt.Errorf("%w: message type is not supported", ErrRefused)
@@ -408,6 +415,11 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 		body := make([]byte, limit)
 		if _, err := io.ReadFull(client, body); err != nil {
 			return err
+		}
+		if t.cfg.Mask != nil {
+			if err := checkMaskedRequest(h[0], body); err != nil {
+				return err
+			}
 		}
 		var o *op
 		switch h[0] {
@@ -509,6 +521,13 @@ func fromServer(ctx context.Context, server io.Reader, client io.Writer, t *trac
 		case 'W':
 			return fmt.Errorf("%w: replication is not supported", ErrRefused)
 		}
+		if t.cfg.Mask != nil {
+			// Every message is read whole, so that it can be masked.
+			if size > maxMasked {
+				return fmt.Errorf("%w: message from the server is too large to mask", ErrRefused)
+			}
+			limit = size
+		}
 		body := make([]byte, limit)
 		if _, err := io.ReadFull(server, body); err != nil {
 			return err
@@ -516,6 +535,19 @@ func fromServer(ctx context.Context, server io.Reader, client io.Writer, t *trac
 		end := t.answer(ctx, h[0], body)
 		if end != nil && !errors.Is(end, errCopyFailed) {
 			return end
+		}
+		if t.cfg.Mask != nil {
+			if body, err = maskMessage(t.cfg.Mask, h[0], body); err != nil {
+				return err
+			}
+			size = len(body)
+			binary.BigEndian.PutUint32(h[1:], uint32(size+4))
+			// The counts are written when an answer ends.
+			if h[0] == 'Z' {
+				if err := t.cfg.Mask.Flush(); err != nil {
+					return err
+				}
+			}
 		}
 		if err := forward(client, server, h, body, size); err != nil {
 			return err
