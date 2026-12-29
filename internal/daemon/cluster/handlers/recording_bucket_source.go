@@ -43,8 +43,7 @@ type recordingBucketSource interface {
 // source error, missing data or bucket mismatch returns nil and an error whose
 // text is fixed and never contains bucket or secret fields (fail closed).
 //
-// Nothing calls this yet: LookupSession does not populate the credential
-// (enforcement-first, Refs #365). The secret must never reach
+// The secret must never reach
 // AuthorizeSession or SessionAuthorizationData.
 func recordingBucketForWorker(ctx context.Context, in RecordingBucketGateInput, src recordingBucketSource) (*pbs.RecordingBucket, error) {
 	const op = "handlers.recordingBucketForWorker"

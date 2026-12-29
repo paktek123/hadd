@@ -19,6 +19,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/listtoken"
 	"github.com/paktek123/hadd/internal/pagination"
@@ -300,8 +301,14 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 	}
 	// Ignore decryption failures to ensure the user can always cancel a session.
 	authResults := s.authResult(ctx, req.GetId(), action.CancelSelf, true, false)
-	if authResults.Error != nil {
-		return nil, authResults.Error
+	// cancelErr is why the caller may not cancel by the cancel actions. They
+	// may still end the session as its moderator.
+	cancelErr := authResults.Error
+	if cancelErr != nil {
+		authResults = s.authResult(ctx, req.GetId(), action.Moderate, true, false)
+		if authResults.Error != nil {
+			return nil, cancelErr
+		}
 	}
 
 	// We'll verify it's not already canceled, but after checking auth so as not
@@ -326,10 +333,28 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 	authorizedActions := authResults.FetchActionSetForId(ctx, ses.GetPublicId(), IdActions)
 
 	// Check to see if we need to verify Cancel vs. just CancelSelf
-	if ses.UserId != authResults.UserId {
-		if !authorizedActions.HasAction(action.Cancel) {
+	asModerator := false
+	if cancelErr != nil || (ses.UserId != authResults.UserId && !authorizedActions.HasAction(action.Cancel)) {
+		// Only a user who may moderate the session right now, which is never
+		// their own, gets further.
+		if s.observing == nil || !authorizedActions.HasAction(action.Moderate) {
 			return nil, handlers.ForbiddenError()
 		}
+		_, err := s.observing.MayTerminate(ctx, ses.GetPublicId(), observerOf(authResults))
+		switch {
+		case errors.Is(err, observation.ErrRefused):
+			return nil, handlers.ForbiddenError()
+		case err != nil:
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		asModerator = true
+		outputFields = authResults.FetchOutputFields(perms.Resource{
+			Id:            ses.GetPublicId(),
+			ScopeId:       ses.ProjectId,
+			Type:          resource.Session,
+			ParentScopeId: authResults.Scope.ParentScopeId,
+		}, action.Moderate).SelfOrDefaults(authResults.UserId)
+	} else if ses.UserId != authResults.UserId {
 		outputFields = authResults.FetchOutputFields(perms.Resource{
 			Id:            ses.GetPublicId(),
 			ScopeId:       ses.ProjectId,
@@ -357,6 +382,13 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 		ses, err = repo.CancelSession(ctx, req.GetId(), req.GetVersion(), session.WithIgnoreDecryptionFailures(true))
 		if err != nil {
 			return nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to update session"))
+		}
+		if asModerator {
+			if err := observing.RecordTermination(ctx, req.GetId(), authResults.UserId); err != nil {
+				// The session is already ending, and the request is audited
+				// as any other.
+				event.WriteError(ctx, op, err, event.WithInfoMsg("unable to record the termination by a moderator"))
+			}
 		}
 	}
 
@@ -389,22 +421,8 @@ func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequ
 	if err := validateObserveRequest(req); err != nil {
 		return nil, err
 	}
-	authResults := s.authResult(ctx, req.GetId(), action.Observe, true, false)
-	if authResults.Error != nil {
-		return nil, authResults.Error
-	}
-	if s.observing == nil {
-		return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not supported.")
-	}
-	observer := observing.Observer{UserId: authResults.UserId, AuthTokenId: authResults.AuthTokenId}
-	if id := authResults.UserData.Account.Id; id != nil {
-		observer.AccountId = *id
-	}
-	grant, reason, err := s.observing.Issue(ctx, req.GetId(), observer)
-	switch {
-	case errors.Is(err, observation.ErrRefused):
-		return nil, handlers.ApiErrorWithCodeAndMessage(codes.FailedPrecondition, "The session can not be observed: %s.", reason)
-	case err != nil:
+	grant, err := s.issueToken(ctx, req.GetId(), action.Observe, observation.Observer)
+	if err != nil {
 		return nil, err
 	}
 	return &pbs.ObserveSessionResponse{
@@ -414,6 +432,53 @@ func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequ
 		WorkerAddresses:  grant.Addresses,
 		ExpirationTime:   timestamppb.New(grant.Expiry),
 	}, nil
+}
+
+// ModerateSession implements the interface pbs.SessionServiceServer. It is
+// ObserveSession for a caller who may moderate the session.
+func (s Service) ModerateSession(ctx context.Context, req *pbs.ModerateSessionRequest) (*pbs.ModerateSessionResponse, error) {
+	if err := validateModerateRequest(req); err != nil {
+		return nil, err
+	}
+	grant, err := s.issueToken(ctx, req.GetId(), action.Moderate, observation.Moderator)
+	if err != nil {
+		return nil, err
+	}
+	return &pbs.ModerateSessionResponse{
+		SessionId:        req.GetId(),
+		ObservationToken: grant.Token,
+		Certificate:      grant.Certificate,
+		WorkerAddresses:  grant.Addresses,
+		ExpirationTime:   timestamppb.New(grant.Expiry),
+	}, nil
+}
+
+// issueToken checks that the caller has the grant action on the session and
+// returns a token to watch it in the role.
+func (s Service) issueToken(ctx context.Context, id string, a action.Type, role observation.Role) (*observing.Grant, error) {
+	authResults := s.authResult(ctx, id, a, true, false)
+	if authResults.Error != nil {
+		return nil, authResults.Error
+	}
+	if s.observing == nil {
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not supported.")
+	}
+	grant, reason, err := s.observing.Issue(ctx, role, id, observerOf(authResults))
+	switch {
+	case errors.Is(err, observation.ErrRefused):
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.FailedPrecondition, "The session can not be %sd: %s.", role, reason)
+	case err != nil:
+		return nil, err
+	}
+	return grant, nil
+}
+
+func observerOf(r auth.VerifyResults) observing.Observer {
+	o := observing.Observer{UserId: r.UserId, AuthTokenId: r.AuthTokenId}
+	if id := r.UserData.Account.Id; id != nil {
+		o.AccountId = *id
+	}
+	return o
 }
 
 func (s Service) getFromRepo(ctx context.Context, id string) (*session.Session, error) {
@@ -456,7 +521,7 @@ func (s Service) authResult(ctx context.Context, id string, a action.Type, ignor
 			res.Error = handlers.NotFoundError()
 			return res
 		}
-	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf, action.Observe:
+	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf, action.Observe, action.Moderate:
 		repo, err := s.repoFn()
 		if err != nil {
 			res.Error = err
@@ -610,6 +675,13 @@ func validateListRequest(ctx context.Context, req *pbs.ListSessionsRequest) erro
 }
 
 func validateObserveRequest(req *pbs.ObserveSessionRequest) error {
+	if !handlers.ValidId(handlers.Id(req.GetId()), globals.SessionPrefix) {
+		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", map[string]string{"id": "Improperly formatted identifier."})
+	}
+	return nil
+}
+
+func validateModerateRequest(req *pbs.ModerateSessionRequest) error {
 	if !handlers.ValidId(handlers.Id(req.GetId()), globals.SessionPrefix) {
 		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", map[string]string{"id": "Improperly formatted identifier."})
 	}

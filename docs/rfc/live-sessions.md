@@ -99,7 +99,9 @@ carry ids and reasons, never session content.
    `internal/daemon/worker/observe`, is merged and not wired).
 2. Grant actions and the `:observe` authorization, refused until step 3.
 3. Worker observer endpoint.
-4. #73 `require_moderator`, enforcement before the option is accepted.
+4. #73 `require_moderator`, enforcement before the option is accepted. First
+   part: `POST /v1/sessions/{id}:moderate`, and a moderator may cancel the
+   session.
 5. #74 `hadd sessions watch` and `hadd sessions moderate`, documentation.
 
 ## Decided on approval
