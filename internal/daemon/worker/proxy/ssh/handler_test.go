@@ -46,11 +46,11 @@ func pinned(s ssh.Signer) hostkey.Policy {
 
 // startHandle runs HandleSession on one end of a TCP pair and returns a
 // client connected to the other end.
-func startHandle(t *testing.T, cfg SessionConfig) (*ssh.Client, <-chan error) {
+func startHandle(t *testing.T, cfg SessionConfig, opt ...HandleOption) (*ssh.Client, <-chan error) {
 	t.Helper()
 	c1, c2 := tcpPair(t)
 	done := make(chan error, 1)
-	go func() { done <- HandleSession(context.Background(), c2, cfg) }()
+	go func() { done <- HandleSession(context.Background(), c2, cfg, opt...) }()
 	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
 		User:            "anyone",
 		HostKeyCallback: ssh.FixedHostKey(cfg.ClientHostKey.PublicKey()),

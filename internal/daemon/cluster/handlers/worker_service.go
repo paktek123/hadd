@@ -203,6 +203,28 @@ func (ws *workerServiceServer) SessionInfo(ctx context.Context, req *pbs.Session
 		return &pbs.SessionInfoResponse{}, status.Errorf(codes.Internal,
 			"Error checking if sessions are no longer active: %v", err)
 	}
+	// Connections of a moderated session that no moderator watches any more are
+	// reported closed, which makes the worker end them.
+	unmoderated, err := sessRepo.UnmoderatedConnections(ctx, ingressedSessionIds)
+	if err != nil {
+		return &pbs.SessionInfoResponse{}, status.Errorf(codes.Internal,
+			"Error checking session moderation: %v", err)
+	}
+	for sessionId, connectionIds := range unmoderated {
+		var connChanges []*pbs.Connection
+		for _, connectionId := range connectionIds {
+			connChanges = append(connChanges, &pbs.Connection{
+				ConnectionId: connectionId,
+				Status:       session.StatusClosed.ProtoVal(),
+			})
+		}
+		result.NonActiveSessions = append(result.NonActiveSessions, &pbs.Session{
+			SessionId:     sessionId,
+			SessionStatus: pbs.SESSIONSTATUS_SESSIONSTATUS_ACTIVE,
+			SessionType:   pbs.SessionType_SESSION_TYPE_INGRESSED,
+			Connections:   connChanges,
+		})
+	}
 	for _, s := range nonActiveSessions {
 		switch sessionTypeCache[s.SessionId] {
 		case pbs.SessionType_SESSION_TYPE_INGRESSED:
@@ -789,7 +811,13 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		}
 	}
 
+	moderated, err := sessRepo.IsModerated(ctx, sessionInfo.GetPublicId())
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Error looking up session moderation: %v", err)
+	}
+
 	resp := &pbs.LookupSessionResponse{
+		Moderated:       moderated,
 		RecordingBucket: recordingBucket,
 		SessionRuleSets: ruleSets,
 		Authorization: &targets.SessionAuthorizationData{

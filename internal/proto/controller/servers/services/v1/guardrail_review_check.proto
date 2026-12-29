@@ -1,0 +1,46 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// CheckGuardrailReviewRequest is sent as an encrypted upstream message
+// (MSG_TYPE_CHECK_GUARDRAIL_REVIEW) when a command matched a require_review
+// guardrail rule. It has no worker, user or target field: the controller takes
+// the worker from the key that encrypted the message and reads the rest from
+// its database. The command is never sent, only its SHA-256.
+//
+// The request and the response are encrypted with the same key, and a relaying
+// worker sees both. They share no field number, so a request reflected back
+// does not read as a response, and the response repeats what it answers, so a
+// response to another request is not accepted.
+message CheckGuardrailReviewRequest {
+  string session_id = 10; // @gotags: `class:"public"`
+
+  // rule_id is the require_review rule the command matched.
+  string rule_id = 20; // @gotags: `class:"public"`
+
+  // command_sha256 is the SHA-256 of the exact command bytes.
+  bytes command_sha256 = 30; // @gotags: `class:"secret"`
+
+  // 32 random bytes, new for every request.
+  bytes nonce = 40; // @gotags: `class:"secret"`
+}
+
+message CheckGuardrailReviewResponse {
+  // approved is true when an approval covered the command. It is used up by
+  // this answer.
+  bool approved = 50; // @gotags: `class:"public"`
+
+  // review_id is the review that was used, or the one waiting for a decision.
+  string review_id = 60; // @gotags: `class:"public"`
+
+  // The session_id, rule_id, command_sha256 and nonce of the request.
+  string session_id = 70; // @gotags: `class:"public"`
+  string rule_id = 80; // @gotags: `class:"public"`
+  bytes command_sha256 = 90; // @gotags: `class:"secret"`
+  bytes nonce = 100; // @gotags: `class:"secret"`
+}
