@@ -119,6 +119,7 @@ fork, which is independent of HashiCorp.
 * ui: muted and success text in the light theme are darker, so that they meet
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
   scope navigation has an accent bar. Refs #670.
+* Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
 * New command `hadd sessions moderate -id <session>` joins another user's live
   session as its moderator and shows its output; `hadd sessions cancel` ends it.
   Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
