@@ -139,7 +139,13 @@ func Serve(ctx context.Context, conn net.Conn, hostKey ssh.Signer, auth Authoriz
 		go func() {
 			defer wg.Done()
 			defer func() { <-slots }()
-			bridgeChannel(nc, upConn, opts.policy)
+			var tee toldWriter
+			// Only terminal output is observed: other channel types, such as
+			// forwarded connections, carry data that is not shown to the user.
+			if nc.ChannelType() == "session" {
+				tee = opts.outputTee
+			}
+			bridgeChannel(nc, upConn, opts.policy, tee)
 		}()
 	}
 	// chans is closed once the client connection is gone.
@@ -167,7 +173,10 @@ func forwardGlobal(reqs <-chan *ssh.Request, up UpstreamConn, p Policy) {
 	}
 }
 
-func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
+// bridgeChannel copies one channel both ways. When tee is not nil it is given
+// the output of a shell, or of a command with a pty, after the client has it
+// and the client has been told of the observers; its WriteTold must not block.
+func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee toldWriter) {
 	upCh, upReqs, err := up.OpenChannel(nc.ChannelType(), nc.ExtraData())
 	if err != nil {
 		if oe, ok := err.(*ssh.OpenChannelError); ok {
@@ -191,8 +200,16 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
 	// not closed before the client has the reply to the request that ended it.
 	var replying sync.Mutex
 	output.Add(2)
-	go func() { defer output.Done(); _, _ = io.Copy(ch, upCh) }()
-	go func() { defer output.Done(); _, _ = io.Copy(ch.Stderr(), upCh.Stderr()) }()
+	toClient, toClientErr := io.Writer(ch), io.Writer(ch.Stderr())
+	var gate *terminalGate
+	if tee != nil {
+		stderr := &lockedWriter{w: toClientErr}
+		toClientErr = stderr
+		gate = &terminalGate{tee: tee, notice: stderr}
+		toClient, toClientErr = io.MultiWriter(toClient, gate), io.MultiWriter(toClientErr, gate)
+	}
+	go func() { defer output.Done(); _, _ = io.Copy(toClient, upCh) }()
+	go func() { defer output.Done(); _, _ = io.Copy(toClientErr, upCh.Stderr()) }()
 	fromTarget.Add(2)
 	go func() {
 		defer fromTarget.Done()
@@ -205,7 +222,11 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy) {
 		defer fromClient.Done()
 		for r := range reqs {
 			replying.Lock()
-			proxyRequest(r, upCh, p.allowChannelRequest)
+			if gate != nil && p.allowChannelRequest(r.Type) {
+				gate.forward(r, upCh)
+			} else {
+				proxyRequest(r, upCh, p.allowChannelRequest)
+			}
 			replying.Unlock()
 		}
 		// The client closed the channel.

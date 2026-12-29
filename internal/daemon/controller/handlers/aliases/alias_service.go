@@ -404,6 +404,9 @@ func (s Service) createInRepo(ctx context.Context, scopeId string, item *pb.Alia
 	}
 	out, err := repo.CreateAlias(ctx, a)
 	if err != nil {
+		if invalid := invalidValueArgument(err); invalid != nil {
+			return nil, invalid
+		}
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	if out == nil {
@@ -443,6 +446,9 @@ func (s Service) updateInRepo(ctx context.Context, scopeId, id string, mask []st
 	}
 	out, rowsUpdated, err := repo.UpdateAlias(ctx, g, version, dbMask)
 	if err != nil {
+		if invalid := invalidValueArgument(err); invalid != nil {
+			return nil, invalid
+		}
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	if rowsUpdated == 0 {
@@ -589,7 +595,7 @@ func validateCreateRequest(req *pbs.CreateAliasRequest) error {
 			badFields[globals.TypeField] = "This field is required. Current supported values are 'target'."
 		}
 		if req.GetItem().GetDestinationId().GetValue() != "" &&
-			!handlers.ValidId(handlers.Id(req.GetItem().GetDestinationId().GetValue()), globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix) {
+			!handlers.ValidId(handlers.Id(req.GetItem().GetDestinationId().GetValue()), globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix) {
 			badFields[globals.DestinationIdField] = "Incorrectly formatted identifier."
 		}
 		if req.GetItem().GetTargetAliasAttributes().GetAuthorizeSessionArguments().GetHostId() != "" {
@@ -611,7 +617,7 @@ func validateUpdateRequest(req *pbs.UpdateAliasRequest) error {
 			badFields["value"] = "This field is required."
 		}
 		if req.GetItem().GetDestinationId().GetValue() != "" &&
-			!handlers.ValidId(handlers.Id(req.GetItem().GetDestinationId().GetValue()), globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix) {
+			!handlers.ValidId(handlers.Id(req.GetItem().GetDestinationId().GetValue()), globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix) {
 			badFields[globals.DestinationIdField] = "Incorrectly formatted identifier."
 		}
 		if req.GetItem().GetTargetAliasAttributes().GetAuthorizeSessionArguments().GetHostId() != "" &&

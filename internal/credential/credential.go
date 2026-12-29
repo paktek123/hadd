@@ -150,6 +150,13 @@ type PasswordOnly interface {
 	Password() Password
 }
 
+// BearerToken is a credential containing a token that is presented as is, such
+// as in an HTTP Authorization header.
+type BearerToken interface {
+	Credential
+	Token() Password
+}
+
 // SshPrivateKey is a credential containing a username an SSH private key and
 // an optional private key passphrase.
 type SshPrivateKey interface {

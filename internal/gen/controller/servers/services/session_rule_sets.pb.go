@@ -32,6 +32,8 @@ const (
 	SessionRuleSet_KIND_MASKING SessionRuleSet_Kind = 1
 	// KIND_GUARDRAILS is the guardrails rule set.
 	SessionRuleSet_KIND_GUARDRAILS SessionRuleSet_Kind = 2
+	// KIND_ANALYZER is the statement analyzer policy.
+	SessionRuleSet_KIND_ANALYZER SessionRuleSet_Kind = 3
 )
 
 // Enum value maps for SessionRuleSet_Kind.
@@ -40,11 +42,13 @@ var (
 		0: "KIND_UNSPECIFIED",
 		1: "KIND_MASKING",
 		2: "KIND_GUARDRAILS",
+		3: "KIND_ANALYZER",
 	}
 	SessionRuleSet_Kind_value = map[string]int32{
 		"KIND_UNSPECIFIED": 0,
 		"KIND_MASKING":     1,
 		"KIND_GUARDRAILS":  2,
+		"KIND_ANALYZER":    3,
 	}
 )
 
@@ -207,17 +211,18 @@ const file_controller_servers_services_v1_session_rule_sets_proto_rawDesc = "" +
 	"6controller/servers/services/v1/session_rule_sets.proto\x12\x1econtroller.servers.services.v1\"^\n" +
 	"\x0fSessionRuleSets\x12K\n" +
 	"\trule_sets\x18\n" +
-	" \x03(\v2..controller.servers.services.v1.SessionRuleSetR\bruleSets\"\xf7\x01\n" +
+	" \x03(\v2..controller.servers.services.v1.SessionRuleSetR\bruleSets\"\x8a\x02\n" +
 	"\x0eSessionRuleSet\x12G\n" +
 	"\x04kind\x18\n" +
 	" \x01(\x0e23.controller.servers.services.v1.SessionRuleSet.KindR\x04kind\x12!\n" +
 	"\fcompiled_set\x18\x14 \x01(\fR\vcompiledSet\x12\x19\n" +
 	"\bset_hash\x18\x1e \x01(\tR\asetHash\x12\x19\n" +
-	"\brule_ids\x18( \x03(\tR\aruleIds\"C\n" +
+	"\brule_ids\x18( \x03(\tR\aruleIds\"V\n" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fKIND_MASKING\x10\x01\x12\x13\n" +
-	"\x0fKIND_GUARDRAILS\x10\x02BMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\x0fKIND_GUARDRAILS\x10\x02\x12\x11\n" +
+	"\rKIND_ANALYZER\x10\x03BMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_session_rule_sets_proto_rawDescOnce sync.Once

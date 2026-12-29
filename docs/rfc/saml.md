@@ -1,7 +1,10 @@
 # RFC: SAML authentication
 
-Status: Proposed. Needs technical and security approval before an auth method is
-accepted.  
+Status: Approved for building by the owner on 2026-12-27 (see the decision on
+#45). Where the security reviewer's safeguards on #45 differ from this
+design, the safeguards win. Nothing may accept a setting that is not yet
+enforced.
+The library is `github.com/russellhaering/gosaml2` with `goxmldsig` (#46).  
 Tracking: epic #45, issue #46
 
 ## Summary
@@ -16,6 +19,11 @@ redirect binding and receives the response on an ACS endpoint with the POST
 binding. It keeps the request id and the login attempt, so that the token goes
 to the client that started it, as with OIDC. IdP initiated responses are
 refused.
+
+The browser ends on a confirmation page that names the client. The token is
+created only when the user confirms there and types the code their client
+shows. The page does not show the code: somebody else who learns the client's
+login link must not be able to sign that client in as themselves.
 
 The auth method publishes SP metadata (entity id and ACS URL) for the identity
 provider. Both URLs come from the configured public address, never from the

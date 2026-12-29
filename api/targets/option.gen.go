@@ -173,6 +173,30 @@ func DefaultBrokeredCredentialSourceIds() Option {
 	}
 }
 
+func WithHttpTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetCaCertificate(inCaCertificate string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -197,6 +221,78 @@ func DefaultKubernetesTargetCaCertificate() Option {
 	}
 }
 
+func WithMysqlTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMysqlTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithPostgresTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultPostgresTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithHttpTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -210,6 +306,54 @@ func WithKubernetesTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 }
 
 func DefaultKubernetesTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithMysqlTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMysqlTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithPostgresTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultPostgresTargetDefaultClientPort() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {
@@ -293,6 +437,30 @@ func DefaultTcpTargetDefaultClientPort() Option {
 	}
 }
 
+func WithHttpTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetDefaultPort(inDefaultPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -306,6 +474,54 @@ func WithKubernetesTargetDefaultPort(inDefaultPort uint32) Option {
 }
 
 func DefaultKubernetesTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithMysqlTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMysqlTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithPostgresTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultPostgresTargetDefaultPort() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {
@@ -551,6 +767,30 @@ func DefaultName() Option {
 	}
 }
 
+func WithHttpTargetScheme(inScheme string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["scheme"] = inScheme
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetScheme() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["scheme"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithScopeId(inScopeId string) Option {
 	return func(o *options) {
 		o.postMap["scope_id"] = inScopeId
@@ -635,6 +875,30 @@ func DefaultSshTargetStorageBucketId() Option {
 	}
 }
 
+func WithHttpTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultHttpTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithKubernetesTargetTlsServerName(inTlsServerName string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -648,6 +912,54 @@ func WithKubernetesTargetTlsServerName(inTlsServerName string) Option {
 }
 
 func DefaultKubernetesTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithMysqlTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMysqlTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithPostgresTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultPostgresTargetTlsServerName() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {

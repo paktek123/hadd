@@ -2,8 +2,7 @@
 
 Status: Draft, revised after an independent security review; the revision awaits review
 Tracking: epic #90, issue #935
-Implemented by: nothing yet. No endpoint, option or button exists or may be
-accepted until the enforcing code exists (see Rollout slicing).
+Implemented by: rollout steps 1 to 6 (see [../notifier.md](../notifier.md)).
 
 ## Summary
 
@@ -127,15 +126,15 @@ user, with that user's grants read at the time of the call:
 A user who no longer exists is refused. Approval grants the requested duration.
 If the grants cannot be read, the call is refused.
 
-hadd does not yet store a deactivated state on users (`docs/rfc/scim.md`, order
-of work step 3). Until it does, removing the mapping or the grant is how chat
-approval is withdrawn. Once the state exists, the lookup must read it and refuse
-a deactivated user.
+A deactivated user (`docs/rfc/scim.md`) is refused: the state is read at the
+time of the call. Removing the mapping or the grant also withdraws chat
+approval.
 
 ## Audit
 
 The callback record is written with `event.WriteAudit` before the decision is
-applied. If it cannot be written, nothing changes. Refused calls with a valid
+applied. If it cannot be written, nothing changes. A callback is not registered
+while audit events are disabled. Refused calls with a valid
 signature are recorded too.
 
 Allowed fields: callback name, provider, request id, hadd user id (when mapped),

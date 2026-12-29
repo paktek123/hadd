@@ -265,6 +265,18 @@ func (r *Repository) LookupSession(ctx context.Context, sessionId string, opt ..
 			if err != nil {
 				return errors.Wrap(ctx, err, op)
 			}
+			session.HttpUpstream, err = fetchHttpUpstream(ctx, read, sessionId)
+			if err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
+			session.DatabaseUpstream, err = fetchDatabaseUpstream(ctx, read, sessionId)
+			if err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
+			session.RdpUpstream, err = fetchRdpUpstream(ctx, read, sessionId)
+			if err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
 			return nil
 		},
 	)

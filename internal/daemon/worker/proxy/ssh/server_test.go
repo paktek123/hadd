@@ -38,6 +38,9 @@ type fakeTarget struct {
 	dials    atomic.Int32
 	closed   chan struct{}
 	failDial bool
+	// acceptPrograms accepts pty-req, shell, exec and every subsystem except
+	// "refused".
+	acceptPrograms bool
 
 	mu         sync.Mutex
 	chanTypes  []string
@@ -125,7 +128,11 @@ func (f *fakeTarget) serve(c net.Conn) {
 			for r := range creqs {
 				f.record(&f.reqTypes, r.Type)
 				if r.WantReply {
-					_ = r.Reply(r.Type == "exec", nil)
+					ok := r.Type == "exec"
+					if f.acceptPrograms {
+						ok = r.Type != "subsystem" || !bytes.HasSuffix(r.Payload, []byte("refused"))
+					}
+					_ = r.Reply(ok, nil)
 				}
 				if r.Type == "exec" && string(r.Payload) == "report" {
 					_, _ = ch.Stderr().Write([]byte("oops"))
@@ -146,12 +153,12 @@ func okAuth() Authorization {
 }
 
 // startServe runs Serve on one end of a pipe and returns a connected client.
-func startServe(t *testing.T, ctx context.Context, auth Authorization, up Upstream) (*ssh.Client, <-chan error) {
+func startServe(t *testing.T, ctx context.Context, auth Authorization, up Upstream, opt ...Option) (*ssh.Client, <-chan error) {
 	t.Helper()
 	hostKey := newSigner(t)
 	c1, c2 := tcpPair(t)
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, c2, hostKey, auth, up) }()
+	go func() { done <- Serve(ctx, c2, hostKey, auth, up, opt...) }()
 	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
 		User:            "anyone",
 		HostKeyCallback: ssh.FixedHostKey(hostKey.PublicKey()),

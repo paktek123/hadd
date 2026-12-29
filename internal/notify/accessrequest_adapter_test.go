@@ -94,3 +94,21 @@ func TestAccessRequestNotifier_ServiceNeverBlockedOrChanged(t *testing.T) {
 		accessrequest.EventApprove, accessrequest.EventNotifyFailed,
 	}, types)
 }
+
+func TestAccessRequestNotifierApprovalDetails(t *testing.T) {
+	rec := &RecorderNotifier{}
+	a, err := NewAccessRequestNotifier(rec)
+	require.NoError(t, err)
+	r := accessrequest.Request{
+		Id: "ar_1234567890", ScopeId: "p_1234567890", RequesterId: "u_1234567890", Duration: time.Hour,
+		Grants: []string{"ids=ttcp_1234567890;actions=authorize-session"}, CreatedAt: time.Now(),
+	}
+	require.NoError(t, a.Notify(context.Background(), accessrequest.NotifyRequested, r))
+	a.ShowApprovalDetails()
+	require.NoError(t, a.Notify(context.Background(), accessrequest.NotifyRequested, r))
+	events := rec.Events()
+	require.Len(t, events, 2)
+	assert.Nil(t, events[0].Approval)
+	require.NotNil(t, events[1].Approval)
+	assert.Equal(t, []string{"ttcp_1234567890"}, events[1].Approval.TargetIDs)
+}

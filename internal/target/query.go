@@ -60,7 +60,7 @@ select public_id, project_id from target
 `
 
 	estimateCountTargets = `
-select sum(reltuples::bigint) as estimate from pg_class where oid in ('target_tcp'::regclass, 'target_ssh'::regclass,  'target_rdp'::regclass)
+select sum(reltuples::bigint) as estimate from pg_class where oid in ('target_tcp'::regclass, 'target_ssh'::regclass,  'target_rdp'::regclass, 'target_kubernetes'::regclass, 'target_http'::regclass)
 `
 
 	listTargetsTemplate = `
@@ -91,6 +91,21 @@ kubernetes_targets as (
     from target_kubernetes
    where public_id in (select public_id from targets)
 ),
+http_targets as (
+  select *
+    from target_http
+   where public_id in (select public_id from targets)
+),
+postgres_targets as (
+  select *
+    from target_postgres
+   where public_id in (select public_id from targets)
+),
+mysql_targets as (
+  select *
+    from target_mysql
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -112,6 +127,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'tcp' as type
     from tcp_targets
    union
@@ -135,6 +151,7 @@ final as (
          host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'ssh' as type
     from ssh_targets
    union
@@ -158,6 +175,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'rdp' as type
     from rdp_targets
    union
@@ -181,8 +199,81 @@ final as (
          '' as host_key_policy_cas,
          ca_certificate,
          tls_server_name,
+         '' as upstream_scheme,
          'kubernetes' as type
     from kubernetes_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         upstream_scheme,
+         'http' as type
+    from http_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'postgres' as type
+    from postgres_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'mysql' as type
+    from mysql_targets
 )
   select *
     from final
@@ -218,6 +309,21 @@ kubernetes_targets as (
     from target_kubernetes
    where public_id in (select public_id from targets)
 ),
+http_targets as (
+  select *
+    from target_http
+   where public_id in (select public_id from targets)
+),
+postgres_targets as (
+  select *
+    from target_postgres
+   where public_id in (select public_id from targets)
+),
+mysql_targets as (
+  select *
+    from target_mysql
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -239,6 +345,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'tcp' as type
     from tcp_targets
    union
@@ -262,6 +369,7 @@ final as (
          host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'ssh' as type
     from ssh_targets
    union
@@ -285,6 +393,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'rdp' as type
     from rdp_targets
    union
@@ -308,8 +417,81 @@ final as (
          '' as host_key_policy_cas,
          ca_certificate,
          tls_server_name,
+         '' as upstream_scheme,
          'kubernetes' as type
     from kubernetes_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         upstream_scheme,
+         'http' as type
+    from http_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'postgres' as type
+    from postgres_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'mysql' as type
+    from mysql_targets
 )
   select *
     from final
@@ -345,6 +527,21 @@ kubernetes_targets as (
     from target_kubernetes
    where public_id in (select public_id from targets)
 ),
+http_targets as (
+  select *
+    from target_http
+   where public_id in (select public_id from targets)
+),
+postgres_targets as (
+  select *
+    from target_postgres
+   where public_id in (select public_id from targets)
+),
+mysql_targets as (
+  select *
+    from target_mysql
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -366,6 +563,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'tcp' as type
     from tcp_targets
    union
@@ -389,6 +587,7 @@ final as (
          host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'ssh' as type
     from ssh_targets
    union
@@ -412,6 +611,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'rdp' as type
     from rdp_targets
    union
@@ -435,8 +635,81 @@ final as (
          '' as host_key_policy_cas,
          ca_certificate,
          tls_server_name,
+         '' as upstream_scheme,
          'kubernetes' as type
     from kubernetes_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         upstream_scheme,
+         'http' as type
+    from http_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'postgres' as type
+    from postgres_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'mysql' as type
+    from mysql_targets
 )
   select *
     from final
@@ -473,6 +746,21 @@ kubernetes_targets as (
     from target_kubernetes
    where public_id in (select public_id from targets)
 ),
+http_targets as (
+  select *
+    from target_http
+   where public_id in (select public_id from targets)
+),
+postgres_targets as (
+  select *
+    from target_postgres
+   where public_id in (select public_id from targets)
+),
+mysql_targets as (
+  select *
+    from target_mysql
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -494,6 +782,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'tcp' as type
     from tcp_targets
    union
@@ -517,6 +806,7 @@ final as (
          host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'ssh' as type
     from ssh_targets
    union
@@ -540,6 +830,7 @@ final as (
          '' as host_key_policy_cas,
          '' as ca_certificate,
          '' as tls_server_name,
+         '' as upstream_scheme,
          'rdp' as type
     from rdp_targets
    union
@@ -563,8 +854,81 @@ final as (
          '' as host_key_policy_cas,
          ca_certificate,
          tls_server_name,
+         '' as upstream_scheme,
          'kubernetes' as type
     from kubernetes_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         upstream_scheme,
+         'http' as type
+    from http_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'postgres' as type
+    from postgres_targets
+   union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'mysql' as type
+    from mysql_targets
 )
   select *
     from final

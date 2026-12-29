@@ -4,7 +4,8 @@ A runbook definition is a named, scoped pointer to one script in your source
 repository: the full commit SHA, the path of the script inside that commit and
 the interpreter. You manage definitions with the `hadd` CLI, the HTTP API or
 the Go SDK. Every action needs an explicit `runbook` grant and every write is
-audited. The controller stores the reference only, never the script text.
+audited. The controller stores the reference and the script hash, never the
+script text.
 
 ## Business case
 
@@ -233,6 +234,43 @@ _, err = rc.Create(ctx, &runbooks.Runbook{
 1. `delete -id rb_1234567890`. Result: the success line above.
 2. `read -id rb_1234567890`. Result: `forbidden`.
 
+## Verifying the script
+
+A definition is unverified until the controller has fetched its script. Name a
+repository from the controller configuration and every create and update
+fetches the pinned commit, checks the script (parameter use and lint) and
+records its SHA-256:
+
+```hcl
+runbook_repository "ops-scripts" {
+  url      = "https://git.example.com/ops/scripts.git"
+  scopes   = ["p_1234567890"]
+  username = "runbook-reader"
+  password = "env://RUNBOOK_GIT_TOKEN"
+  # allow_cidrs = ["10.20.0.0/16"]  # only for a repository on a private address
+}
+```
+
+```
+hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter sh \
+  -repository ops-scripts -commit-sha 0123456789abcdef0123456789abcdef01234567 \
+  -script-path scripts/restart.sh
+```
+
+- `scopes` lists the only scopes whose runbooks may name the repository. It is
+  required, and child scopes are not included. Anyone who may create or update
+  runbooks in a listed scope can learn whether a commit and path exist in the
+  repository and whether the script passes the checks.
+- The URL must be `https`, with a certificate the system trusts. The password
+  is an `env://` or `file://` reference, read at each fetch. Private addresses
+  are refused unless `allow_cidrs` lists them.
+- If the fetch or a check fails, nothing is stored. The error does not quote the
+  script.
+- An update without a repository (`-repository ""`) leaves the definition
+  unverified.
+
+A verified definition still cannot be run: running is not yet supported.
+
 ## Refusals
 
 | Situation | What you see |
@@ -284,8 +322,8 @@ at startup using its database and KMS.
 
 ## Limits
 
-- Definitions are references. hadd does not fetch or check the script, so a
-  definition carries no script hash.
+- Without `-repository`, a definition is a reference only: the script is not
+  fetched or checked and there is no script hash.
 - Runbooks cannot be run: there is no run command, and `execute` is never
   authorized by a grant.
 - The CLI has no flags to set parameters or a target selector. `update` sends

@@ -35,6 +35,7 @@ type PinCommand struct {
 	flagInterpreter string
 	flagCommitSha   string
 	flagScriptPath  string
+	flagRepository  string
 	flagVersion     uint64
 }
 
@@ -135,6 +136,11 @@ func (c *PinCommand) Flags() *base.FlagSets {
 		Target: &c.flagScriptPath,
 		Usage:  "The path of the script inside the pinned commit.",
 	})
+	f.StringVar(&base.StringVar{
+		Name:   "repository",
+		Target: &c.flagRepository,
+		Usage:  "A repository from the controller configuration. The controller fetches the script from it, checks it and records its hash. An empty value on update leaves the runbook unverified.",
+	})
 	return set
 }
 
@@ -180,6 +186,7 @@ func (c *PinCommand) Run(args []string) int {
 		Interpreter: c.flagInterpreter,
 		CommitSha:   c.flagCommitSha,
 		ScriptPath:  c.flagScriptPath,
+		Repository:  c.flagRepository,
 		Version:     uint32(c.flagVersion),
 	}
 
@@ -227,6 +234,7 @@ func (c *PinCommand) Run(args []string) int {
 			Interpreter: cur.Interpreter,
 			CommitSha:   cur.CommitSha,
 			ScriptPath:  cur.ScriptPath,
+			Repository:  cur.Repository,
 			Version:     uint32(c.flagVersion),
 			// No flag sets these; they are sent back unchanged.
 			Parameters: cur.Parameters,
@@ -246,6 +254,9 @@ func (c *PinCommand) Run(args []string) int {
 		}
 		if set["script-path"] {
 			item.ScriptPath = c.flagScriptPath
+		}
+		if set["repository"] {
+			item.Repository = c.flagRepository
 		}
 		result, err := runbooksClient.Update(c.Context, c.flagId, item)
 		if exitCode := c.checkPinError(err); exitCode > 0 {

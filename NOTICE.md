@@ -24,22 +24,33 @@ files in:
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
 - `internal/masking`
-- `internal/guardrails`
+- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133` and `137` and its sqltests `internal/db/sqltest/tests/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/dbinput`
+- `internal/daemon/controller/handlers/targets/database`
+- `internal/daemon/worker/proxy/database`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
+- `internal/daemon/worker/proxy/httpproxy/handler`
 - `internal/policyhook`
 - `internal/credential/vaultversions`
 - `internal/host/kubediscovery`
-- `internal/notify` (including `slack` and `teams`)
+- `internal/host/awsrds` and `plugins/boundary/mains/awsrds`
+- `internal/host/kubecatalog`
+- `internal/host/ocicompute` and `plugins/boundary/mains/oci`
+- `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
+- `internal/notify` (including `slack` and `teams`), and `chat_callback*.go` in `internal/cmd/config` and `internal/daemon/controller`
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
+- `internal/daemon/controller/observing`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`
+- `internal/session/observation`
+- `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`

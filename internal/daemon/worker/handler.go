@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/hashicorp/boundary/sdk/pbs/proxy"
@@ -24,6 +25,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/common"
 	"github.com/paktek123/hadd/internal/daemon/worker/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	proxyHandlers "github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/selection"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
@@ -41,6 +43,13 @@ type HandlerProperties struct {
 
 // Handler returns a http.Handler for the API. This can be used on
 // its own to mount the Worker API within another web server.
+const (
+	// observerTokenWait is how long an observer has to present its token.
+	observerTokenWait = 10 * time.Second
+	// observerRecheck is how often an observer is confirmed again.
+	observerRecheck = 15 * time.Second
+)
+
 func (w *Worker) handler(props HandlerProperties, sm session.Manager) (http.Handler, error) {
 	const op = "worker.(Worker).handler"
 	// Create the muxer to handle the actual endpoints
@@ -53,6 +62,8 @@ func (w *Worker) handler(props HandlerProperties, sm session.Manager) (http.Hand
 	}
 	h = proxyHandlers.ProxyHandlerCounter(h)
 	mux.Handle("/v1/proxy", metric.InstrumentWebsocketWrapper(h))
+	mux.Handle(observe.Path, metric.InstrumentWebsocketWrapper(
+		observe.Handler(&w.observers, w.confirmer, recordObservation, observerTokenWait, observerRecheck)))
 
 	genericWrappedHandler := w.wrapGenericHandler(mux, props)
 	metricHandler := metric.InstrumentHttpHandler(genericWrappedHandler)
@@ -69,6 +80,14 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 		if r.TLS == nil {
 			event.WriteError(ctx, op, stderrors.New("no request tls information found"))
 			wr.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+
+		// An observer shakes hands without a certificate and reaches the same
+		// server. The session is for its user, who always has one.
+		if len(r.TLS.PeerCertificates) == 0 {
+			event.WriteError(ctx, op, stderrors.New("no client certificate"))
+			wr.WriteHeader(http.StatusForbidden)
 			return
 		}
 
@@ -244,6 +263,20 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			ConnectionLimit: sess.GetConnectionLimit(),
 			ConnectionsLeft: connsLeft,
 		}
+		// An ssh session the worker terminates gets a host key of its own
+		// for this connection. Only the public half is sent, over the
+		// connection pinned to the session certificate.
+		hostKey, err := sshHostKeyFor(ctx, acResp.GetProtocolContext())
+		if err != nil {
+			event.WriteError(ctx, op, err)
+			if err = conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "unable to setup proxying"); err != nil {
+				event.WriteError(ctx, op, err, event.WithInfoMsg("error closing client connection"))
+			}
+			return
+		}
+		if hostKey != nil {
+			handshakeResult.SshHostPublicKey = hostKey.AuthorizedKey
+		}
 		if err := wspb.Write(connCtx, conn, handshakeResult); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("error sending handshake result to client"))
 			if err = conn.Close(websocket.StatusProtocolError, "unable to send handshake result"); err != nil {
@@ -288,7 +321,7 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			event.WriteError(ctx, op, err)
 		}
 
-		handlerOpts := []proxyHandlers.Option{proxyHandlers.WithLogger(w.logger), proxyHandlers.WithRandomReader(w.conf.SecureRandomReader)}
+		handlerOpts := []proxyHandlers.Option{proxyHandlers.WithLogger(w.logger), proxyHandlers.WithRandomReader(w.conf.SecureRandomReader), proxyHandlers.WithObservers(&w.observers)}
 		if cb := w.SshKnownHostsCallback.Load(); cb != nil {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSshHostKeyCallback(*cb))
 		}
@@ -302,6 +335,9 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 
 		if uid := sess.GetUserId(); uid != "" {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSessionPrincipalId(uid))
+		}
+		if hostKey != nil {
+			handlerOpts = append(handlerOpts, proxyHandlers.WithSshClientHostKey(hostKey.Signer))
 		}
 
 		runProxy, err := handleProxyFn(ctx, ctx, decryptFn, cc, pDialer, acResp.GetConnectionId(), protocolCtx, w.recorderManager, handlerOpts...)

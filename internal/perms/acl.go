@@ -266,9 +266,10 @@ func (a ACL) Allowed(r Resource, aType action.Type, userId string, opt ...Option
 			// We don't have this action, but it's a subaction and we have the
 			// parent action. As an example, if we are looking for "read:self"
 			// and have "read", this is sufficient.
-		case grant.ActionSet[action.All] && r.Type != resource.AccessRequest:
-			// All actions are allowed. This never applies to access requests:
-			// every access-request action (including approve) must be named.
+		case grant.ActionSet[action.All] && r.Type != resource.AccessRequest && !aType.ExplicitOnly():
+			// All actions are allowed. This never applies to access requests,
+			// where every action (including approve) must be named, nor to
+			// explicit only actions.
 		default:
 			// No actions in the grant match what we're looking for, so continue
 			// with the next grant

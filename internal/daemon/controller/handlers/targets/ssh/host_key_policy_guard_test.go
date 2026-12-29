@@ -8,31 +8,33 @@ import (
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
 	"github.com/stretchr/testify/assert"
-	"google.golang.org/protobuf/types/known/wrapperspb"
+	"github.com/stretchr/testify/require"
 )
 
-// The host key policy attributes are refused with a fixed error until the API
-// validates and stores them (issue #364).
-func TestHostKeyPolicyAttributesRefused(t *testing.T) {
-	keys := &pb.SshTargetAttributes{HostKeyPolicyKeys: []string{"ssh-ed25519 AAAA-test-only"}}
-	cas := &pb.SshTargetAttributes{HostKeyPolicyCas: []string{"ssh-ed25519 AAAA-test-only"}}
-	none := &pb.SshTargetAttributes{}
+// The host key policy attributes are accepted only when valid, and a refusal
+// never echoes the entry.
+func TestHostKeyPolicyAttributes(t *testing.T) {
+	const canary = "ssh-ed25519 AAAA-canary"
+	keys := &pb.SshTargetAttributes{HostKeyPolicyKeys: []string{canary}}
+	cas := &pb.SshTargetAttributes{HostKeyPolicyCas: []string{canary}}
+	valid := &pb.SshTargetAttributes{HostKeyPolicyKeys: []string{testHostKey + "\n"}}
 
-	t.Run("create", func(t *testing.T) {
-		bad := (&attribute{keys}).Vet()
-		assert.Equal(t, hostKeyPolicyNotSupported, bad[hostKeyPolicyKeysField])
-		bad = (&attribute{cas}).Vet()
-		assert.Equal(t, hostKeyPolicyNotSupported, bad[hostKeyPolicyCasField])
-		assert.Empty(t, (&attribute{none}).Vet())
-	})
-	t.Run("update", func(t *testing.T) {
-		bad := (&attribute{keys}).VetForUpdate([]string{hostKeyPolicyKeysField})
-		assert.Equal(t, hostKeyPolicyNotSupported, bad[hostKeyPolicyKeysField])
-		bad = (&attribute{cas}).VetForUpdate([]string{hostKeyPolicyCasField})
-		assert.Equal(t, hostKeyPolicyNotSupported, bad[hostKeyPolicyCasField])
-		// Clearing through the mask is refused too: nothing stores the policy.
-		bad = (&attribute{none}).VetForUpdate([]string{hostKeyPolicyKeysField})
-		assert.Contains(t, bad, hostKeyPolicyKeysField)
-		assert.Empty(t, (&attribute{&pb.SshTargetAttributes{DefaultPort: wrapperspb.UInt32(22)}}).VetForUpdate([]string{defaultPortField}))
-	})
+	for name, bad := range map[string]map[string]string{
+		"create keys": (&attribute{keys}).Vet(),
+		"update keys": (&attribute{keys}).VetForUpdate([]string{hostKeyPolicyKeysField}),
+		"create cas":  (&attribute{cas}).Vet(),
+		"update cas":  (&attribute{cas}).VetForUpdate([]string{hostKeyPolicyCasField}),
+	} {
+		require.Len(t, bad, 1, name)
+		for _, msg := range bad {
+			assert.NotContains(t, msg, "canary", name)
+		}
+	}
+	assert.Empty(t, (&attribute{valid}).Vet())
+	assert.Empty(t, (&attribute{valid}).VetForUpdate([]string{hostKeyPolicyKeysField}))
+	assert.Empty(t, (&attribute{&pb.SshTargetAttributes{}}).Vet())
+	// An entry outside the mask is not looked at.
+	assert.Empty(t, (&attribute{keys}).VetForUpdate([]string{hostKeyPolicyCasField}))
 }
+
+const testHostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"

@@ -63,6 +63,19 @@ func (s *sshFlags) buildArgs(c *Command, port, ip, _ string, creds apiproxy.Cred
 	switch string(target.SubtypeFromId(c.sessInfo.TargetId)) {
 	case "tcp":
 		tryConsume = true
+	case "ssh":
+		// When the worker signs in for the user there is nothing to use a
+		// brokered credential for.
+		tryConsume = !c.sessInfo.SshWorkerHostKey
+	}
+
+	if c.sessInfo.SshWorkerHostKey {
+		if !strings.EqualFold(s.flagSshStyle, "ssh") {
+			return nil, nil, apiproxy.Credentials{}, errors.New(`This session needs the worker's host key verified, which only the "ssh" style supports`)
+		}
+		if c.pinned == nil {
+			return nil, nil, apiproxy.Credentials{}, errors.New("No known_hosts file to verify the worker's host key with")
+		}
 	}
 
 	switch strings.ToLower(s.flagSshStyle) {
@@ -87,6 +100,12 @@ func (s *sshFlags) buildArgs(c *Command, port, ip, _ string, creds apiproxy.Cred
 				args = append(args, "-o", fmt.Sprintf("HostKeyAlias=%s", c.sessInfo.TargetId))
 			}
 		case "ssh":
+			if c.sessInfo.SshWorkerHostKey {
+				args = append(args, c.pinned.sshArgs()...)
+				break
+			}
+			// The worker relays the bytes, so the host key ssh sees is the
+			// target's, under a localhost address that changes.
 			args = append(args, "-o", "NoHostAuthenticationForLocalhost=yes")
 		}
 

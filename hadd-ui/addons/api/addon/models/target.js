@@ -10,6 +10,8 @@ import { service } from '@ember/service';
 export const TYPE_TARGET_TCP = 'tcp';
 export const TYPE_TARGET_SSH = 'ssh';
 export const TYPE_TARGET_RDP = 'rdp';
+export const TYPE_TARGET_KUBERNETES = 'kubernetes';
+export const TYPE_TARGET_HTTP = 'http';
 
 export const TYPES_TARGET = Object.freeze([
   TYPE_TARGET_TCP,
@@ -23,6 +25,49 @@ export default class TargetModel extends GeneratedTargetModel {
   @service store;
 
   // =attributes
+
+  /**
+   * PEM encoded CA certificates of a Kubernetes API server or an https
+   * application.
+   */
+  @attr('string', {
+    isNestedAttribute: true,
+  })
+  ca_certificate;
+
+  /**
+   * The name the server certificate is verified against.
+   */
+  @attr('string', {
+    isNestedAttribute: true,
+    trimWhitespace: true,
+  })
+  tls_server_name;
+
+  /**
+   * How the worker reaches the application of an http target: `https`, the
+   * default, or `http`.
+   */
+  @attr('string', {
+    isNestedAttribute: true,
+  })
+  scheme;
+
+  /**
+   * Host keys an ssh target's server may present, one per entry.
+   */
+  @attr('string-array', {
+    isNestedAttribute: true,
+  })
+  host_key_policy_keys;
+
+  /**
+   * Host CAs that may sign the host key of an ssh target's server.
+   */
+  @attr('string-array', {
+    isNestedAttribute: true,
+  })
+  host_key_policy_cas;
 
   /**
    * @type Array
@@ -360,5 +405,21 @@ export default class TargetModel extends GeneratedTargetModel {
    */
   get isRDP() {
     return this.type === TYPE_TARGET_RDP;
+  }
+
+  /**
+   * True if the target type is kubernetes.
+   * @type {boolean}
+   */
+  get isKubernetes() {
+    return this.type === TYPE_TARGET_KUBERNETES;
+  }
+
+  /**
+   * True if the target type is http.
+   * @type {boolean}
+   */
+  get isHTTP() {
+    return this.type === TYPE_TARGET_HTTP;
   }
 }

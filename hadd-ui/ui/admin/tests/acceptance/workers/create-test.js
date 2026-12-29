@@ -77,7 +77,7 @@ module('Acceptance | workers | create', function (hooks) {
 
     const labels = findAll(selectors.WORKER_CREATE_SECTION_FORM_LABEL);
 
-    assert.dom(labels[0]).hasText('Boundary Cluster ID (Optional)');
+    assert.dom(labels[0]).hasText('Cluster ID (Optional)');
     assert.dom(labels[2]).doesNotIncludeText('Initial Upstreams');
   });
 
@@ -101,7 +101,7 @@ module('Acceptance | workers | create', function (hooks) {
     const labels = findAll(selectors.WORKER_CREATE_SECTION_FORM_LABEL);
 
     assert.false(featuresService.isEnabled('byow-pki-hcp-cluster-id'));
-    assert.dom(labels[0]).doesNotIncludeText('Boundary Cluster ID');
+    assert.dom(labels[0]).doesNotIncludeText('Cluster ID');
     assert.dom(labels[2]).hasText('Initial Upstreams (Optional)');
   });
 

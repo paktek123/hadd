@@ -75,7 +75,10 @@ func FromAccessRequest(req accessrequest.Request, kind Kind) (Event, error) {
 // destinations about lifecycle steps. It builds the minimal Event with
 // FromAccessRequest (ids, kind, timestamp and a fixed summary: never the
 // justification, grants or principals) and returns only fixed errors.
-type AccessRequestNotifier struct{ n Notifier }
+type AccessRequestNotifier struct {
+	n       Notifier
+	details bool
+}
 
 var _ accessrequest.Notifier = (*AccessRequestNotifier)(nil)
 
@@ -96,6 +99,11 @@ var arKinds = map[accessrequest.NotifyKind]Kind{
 	accessrequest.NotifyRevoked:   KindRevoked,
 }
 
+// ShowApprovalDetails adds what an approver must see to "requested" events,
+// for when a destination has a chat callback. Only that destination's formatter
+// shows it (Event.WithApprovalDetails).
+func (a *AccessRequestNotifier) ShowApprovalDetails() { a.details = true }
+
 // Notify implements accessrequest.Notifier.
 func (a *AccessRequestNotifier) Notify(ctx context.Context, kind accessrequest.NotifyKind, r accessrequest.Request) error {
 	if a == nil || a.n == nil {
@@ -108,6 +116,11 @@ func (a *AccessRequestNotifier) Notify(ctx context.Context, kind accessrequest.N
 	e, err := FromAccessRequest(r, k)
 	if err != nil {
 		return err
+	}
+	if a.details && k == KindRequested {
+		// A request that cannot be shown in full is sent without details; the
+		// message then says it cannot be approved from chat.
+		e, _ = e.WithApprovalDetails(r)
 	}
 	return a.n.Notify(ctx, e)
 }

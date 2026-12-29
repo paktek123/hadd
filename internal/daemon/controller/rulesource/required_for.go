@@ -25,6 +25,9 @@ var requiredForTargetPrefixes = []string{
 	globals.SshTargetPrefix,
 	globals.RdpTargetPrefix,
 	globals.KubernetesTargetPrefix,
+	globals.HttpTargetPrefix,
+	globals.PostgresTargetPrefix,
+	globals.MysqlTargetPrefix,
 }
 
 // RequiredFor selects the targets for which a rule set is required. The zero

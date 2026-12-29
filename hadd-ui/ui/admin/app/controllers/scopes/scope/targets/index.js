@@ -14,6 +14,8 @@ import {
   TYPE_TARGET_SSH,
   TYPE_TARGET_RDP,
   TYPE_TARGET_TCP,
+  TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexController extends Controller {
@@ -24,6 +26,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
   @service router;
   @service confirm;
   @service features;
+  @service pinnedTargets;
 
   // =attributes
 
@@ -31,6 +34,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     'search',
     { availableSessions: { type: 'array' } },
     { types: { type: 'array' } },
+    'pinned',
     'page',
     'pageSize',
     'sortAttribute',
@@ -41,6 +45,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
   @tracked scopes = [];
   @tracked availableSessions = [];
   @tracked types = [];
+  @tracked pinned = false;
   @tracked page = 1;
   @tracked pageSize = 10;
   @tracked selectedTarget;
@@ -114,6 +119,8 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     const types = [TYPE_TARGET_TCP];
     if (this.isSSHEnabled) types.push(TYPE_TARGET_SSH);
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
+    types.push(TYPE_TARGET_KUBERNETES);
+    types.push(TYPE_TARGET_HTTP);
     return types;
   }
 
@@ -125,8 +132,40 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     }));
   }
 
-  get showTargetTypeOptions() {
-    return this.isRDPEnabled || this.isSSHEnabled;
+  /**
+   * The pinned target ids, as keys, for lookup in the template.
+   * @type {object}
+   */
+  get pinnedLookup() {
+    return Object.fromEntries(this.pinnedTargets.ids.map((id) => [id, true]));
+  }
+
+  get targetTypeChips() {
+    return this.targetTypeOptions.map((option) => ({
+      ...option,
+      isSelected: this.types.includes(option.id),
+    }));
+  }
+
+  /**
+   * The cards have no column headers, so sorting is chosen from a list. No
+   * attribute means the default order, newest first.
+   */
+  get sortOptions() {
+    return [
+      ['', 'resources.target.list.newest'],
+      ['name', 'form.name.label'],
+      ['type', 'form.type.label'],
+      ['id', 'form.id.label'],
+    ].map(([value, key]) => ({
+      value,
+      name: this.intl.t(key),
+      isSelected: value === (this.sortAttribute ?? ''),
+    }));
+  }
+
+  get isSortDescending() {
+    return this.sortDirection === 'desc';
   }
 
   /**
@@ -412,5 +451,57 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     this.sortAttribute = sortBy;
     this.sortDirection = sortOrder;
     this.page = 1;
+  }
+
+  /**
+   * Sorts ascending by the chosen attribute, or restores the default order.
+   * @param {object} event
+   */
+  @action
+  changeSortAttribute({ target: { value } }) {
+    this.onSort(value || undefined, value ? 'asc' : undefined);
+  }
+
+  @action
+  toggleSortDirection() {
+    this.onSort(this.sortAttribute, this.isSortDescending ? 'asc' : 'desc');
+  }
+
+  /**
+   * Adds the type to the type filter, or removes it if it is there.
+   * @param {string} type
+   */
+  @action
+  toggleType(type) {
+    const types = this.types.includes(type)
+      ? this.types.filter((selected) => selected !== type)
+      : [...this.types, type];
+    this.applyFilter('types', types);
+  }
+
+  @action
+  showAll() {
+    this.pinned = false;
+    this.applyFilter('types', []);
+  }
+
+  @action
+  togglePinnedFilter() {
+    this.pinned = !this.pinned;
+    this.page = 1;
+  }
+
+  /**
+   * Pins or unpins a target. The list is loaded again if it shows only pinned
+   * targets.
+   * @param {string} id
+   */
+  @action
+  async togglePin(id) {
+    this.pinnedTargets.toggle(id);
+    if (this.pinned) {
+      this.page = 1;
+      await this.router.refresh();
+    }
   }
 }

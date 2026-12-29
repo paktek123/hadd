@@ -27,7 +27,9 @@ cancelled or revoked.
 The messages carry only the event kind, the request id, the scope id and a
 timestamp (webhook, Slack, Teams) or the kind and the request id (email). They
 never carry the justification, the user or the target, so a chat channel or
-mailbox does not become a second copy of sensitive request data.
+mailbox does not become a second copy of sensitive request data. The one
+exception is a Slack or Teams destination with a
+[chat callback](#approve-or-deny-from-slack-or-microsoft-teams).
 
 ## What an organisation uses it for
 
@@ -149,6 +151,111 @@ A duplicate label gives `duplicate notifier "<name>"`.
    with the request id.
 4. An approver approves the request. Expected result: the channel shows the
    approval message for the same request id (if `events` allows `approved`).
+
+## Approve or deny from Slack or Microsoft Teams
+
+A `chat_callback` block lets approvers answer a request from Slack or Teams.
+The design, including what it does not resist, is in
+[rfc/notifications.md](rfc/notifications.md). **Whoever administers the Slack
+workspace or Teams tenant, or holds the signing secret or security token, can act
+as any mapped approver.** Leave callbacks unconfigured if that is not
+acceptable.
+
+### Slack
+
+1. Create a Slack app with an incoming webhook for the reviewers channel (the
+   `notifier`). Turn on *Interactivity* and set its request URL to
+   `https://<controller API address>/v1/chat-callbacks/reviewers`. An app has one
+   request URL, so it serves one callback. Keep the app's signing secret.
+2. Add to the controller configuration, next to `access_requests`:
+
+   ```hcl
+   notifier "reviewers-slack" {
+     type   = "slack"
+     url    = "https://hooks.slack.com/services/<path>"
+     secret = "env://NOTIFY_SECRET"
+   }
+
+   chat_callback "reviewers" {
+     provider = "slack"
+     notifier = "reviewers-slack"
+     secret   = "env://SLACK_SIGNING_SECRET" # or file:///abs/path
+
+     user {
+       workspace = "<workspace id, T...>"
+       chat_user = "<member id of the approver, U...>"
+       user_id   = "u_1234567890"
+     }
+   }
+   ```
+
+3. Messages about new requests on that destination also show the requester id,
+   the target ids and the duration, with **Approve** and **Deny** buttons. There
+   is no Approve button when the request cannot be shown in full.
+4. An approver presses a button. **Slack shows nothing back:** hadd does not call
+   any URL taken from the request. Check the request with
+   `hadd access-requests read`, or send `approved` and `denied` notifications to
+   the channel.
+
+### Microsoft Teams
+
+1. In Teams, create an incoming webhook for the reviewers channel (the
+   `notifier`) and an outgoing webhook in the same team, with the callback URL
+   `https://<controller API address>/v1/chat-callbacks/reviewers`. Keep the
+   security token Teams shows.
+2. Add to the controller configuration, next to `access_requests`:
+
+   ```hcl
+   notifier "reviewers-teams" {
+     type   = "teams"
+     url    = "https://example.webhook.office.com/<path>"
+     secret = "env://TEAMS_SECRET"
+   }
+
+   chat_callback "reviewers" {
+     provider = "teams"
+     notifier = "reviewers-teams"
+     secret   = "env://TEAMS_OUTGOING_TOKEN" # or file:///abs/path
+
+     user {
+       workspace = "<Entra tenant id>"
+       chat_user = "<Entra object id of the approver>"
+       user_id   = "u_1234567890"
+     }
+   }
+   ```
+
+3. Messages about new requests on that destination also show the requester id,
+   the target ids and the duration.
+4. An approver mentions the outgoing webhook and types `approve <request id>` or
+   `deny <request id>`. The reply says only whether the decision was recorded.
+
+### Both
+
+The mapped user needs the same explicit grants as through the API: `approve` on
+`type=access-request` and every requested grant to approve, and both `approve`
+and `deny` to deny. Nobody can decide their own request. To withdraw chat
+approval, remove the `user` block or the grant and restart the controller.
+
+What to expect:
+
+- The callback is served only over TLS terminated by the controller. Behind a
+  proxy that forwards plain HTTP, every call is refused with `403`.
+- Approving works only on the controller that delivered the message, and only
+  until it restarts. Otherwise it is refused (Teams replies "not permitted"):
+  decide through the CLI or API. Denying has no such limit.
+- A request for more than 20 targets, or one that cannot be listed by target id,
+  cannot be approved from chat.
+- Audit events must be enabled (`events { audit_enabled = true ... }`). With
+  them off, a callback is refused: the access request API is not registered.
+- A request that fails authentication (bad signature, stale, replayed or
+  malformed) writes a system event with the callback name and a fixed reason.
+- A secret that cannot be read, or a token that is not valid, leaves the access
+  request API unregistered and writes a fixed-reason system event.
+- Each callback accepts 5 requests a second (burst 20), counted before
+  authentication.
+- Every authenticated call that reaches a decision is written to the audit log
+  first, with ids only. If it cannot be written, nothing changes.
 
 ## Email
 

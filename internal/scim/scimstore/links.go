@@ -28,6 +28,23 @@ func (r *Repository) UpdateUserLink(ctx context.Context, sourceId, userId, userN
 	return nil
 }
 
+// UpdateGroupLink replaces the externalId of a group the source manages.
+func (r *Repository) UpdateGroupLink(ctx context.Context, sourceId, groupId, externalId string) error {
+	const op = "scimstore.(Repository).UpdateGroupLink"
+	if sourceId == "" || groupId == "" || externalId == "" {
+		return errors.New(ctx, errors.InvalidParameter, op, "source, group and externalId are required")
+	}
+	n, err := r.exec(ctx, op, `update scim_group_link set external_id = ? where source_id = ? and group_id = ?`,
+		externalId, sourceId, groupId)
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // UnlinkGroup stops the source from managing a group. The group, its members
 // and its grants are not changed.
 func (r *Repository) UnlinkGroup(ctx context.Context, sourceId, groupId string) error {

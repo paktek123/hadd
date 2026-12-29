@@ -73,7 +73,8 @@ func (p Policy) allowGlobalRequest(t string) bool { return slices.Contains(p.All
 type Option func(*options)
 
 type options struct {
-	policy Policy
+	policy    Policy
+	outputTee toldWriter
 }
 
 func getOpts(opt ...Option) options {
@@ -82,6 +83,12 @@ func getOpts(opt ...Option) options {
 		f(&o)
 	}
 	return o
+}
+
+// withOutputTee gives w the terminal output of the session. Its WriteTold must
+// not block.
+func withOutputTee(w toldWriter) Option {
+	return func(o *options) { o.outputTee = w }
 }
 
 // WithPolicy replaces the default Policy. Serve fails closed if the policy is

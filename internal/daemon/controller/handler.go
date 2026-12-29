@@ -24,8 +24,13 @@ import (
 	"github.com/hashicorp/go-secure-stdlib/listenerutil"
 	"github.com/hashicorp/go-secure-stdlib/strutil"
 	"github.com/mr-tron/base58"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/auth/oidc"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
 	"github.com/paktek123/hadd/internal/daemon/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/accounts"
@@ -52,16 +57,14 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/users"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/workers"
 	"github.com/paktek123/hadd/internal/daemon/controller/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
 	"github.com/paktek123/hadd/internal/policyhook"
-	"github.com/paktek123/hadd/internal/ratelimit"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
+	"github.com/paktek123/hadd/internal/recording/records"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 )
@@ -85,8 +88,15 @@ func createMuxWithEndpoints(c *Controller, props HandlerProperties) (http.Handle
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/v1/", ratelimit.Handler(c.baseContext, c.getRateLimiter, grpcGwMux))
+	mux.Handle("/v1/", c.apiWithSaml(grpcGwMux))
 	mux.Handle(uiPath, handleUi(c))
+	// Only configured callbacks have a path; any other name is an unknown path.
+	for path, h := range c.chatCallbackHandlers {
+		mux.Handle(path, h)
+	}
+	if c.scimHandler != nil {
+		mux.Handle(scimPath, restoreScimQuery(c.scimHandler))
+	}
 
 	isUiRequest := func(req *http.Request) bool {
 		_, p := mux.Handler(req)
@@ -114,10 +124,14 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	metricsHandler := metric.InstrumentApiHandler(eventsHandler)
+	// Both are outside the events handler, so that SCIM filters and SAML login
+	// values are not logged.
+	metricsHandler := metric.InstrumentApiHandler(hideScimQuery(hideSamlQuery(eventsHandler)))
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
-	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil
+	// The one exception is samlhttp.Protect, which keeps the headers of the SAML
+	// pages over the listener's custom ones.
+	return samlhttp.Protect(listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest)), nil
 }
 
 // GetHealthHandler returns a gRPC Gateway mux that is registered against the
@@ -198,7 +212,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods)
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin).WithScim(c.scimStore, c.scimURL))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)
@@ -227,6 +241,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.PluginStorageBucketRepoFn,
 			c.IamRepoFn,
 			c.PluginRepoFn,
+			c.storagePlugins,
 			c.conf.RawConfig.Controller.MaxPageSize,
 			c.ControllerExtension)
 		if err != nil {
@@ -248,7 +263,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	}
 	if _, ok := currentServices[services.RunbookService_ServiceDesc.ServiceName]; !ok {
 		// Get/list/delete only; unregistered when the service cannot be built.
-		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms); rs != nil {
+		if rs := buildRunbookServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories); rs != nil {
 			services.RegisterRunbookServiceServer(s, rs)
 		}
 	}
@@ -258,7 +273,9 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	if !accessRequestAPI {
 		// Registered only when access_requests is enabled and valid; otherwise it
 		// stays unregistered (fail closed). Each RPC needs an access_requests:* grant.
-		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers); as != nil {
+		chat := &chatCallbacks{configs: c.conf.RawConfig.ChatCallbacks, iamRepoFn: c.IamRepoFn}
+		if as, sweeper := buildAccessRequestServer(c.baseContext, db.New(c.conf.Database), c.kms, c.conf.RawConfig.AccessRequests, c.conf.RawConfig.Notifiers, chat); as != nil {
+			c.chatCallbackHandlers = chat.handlers
 			services.RegisterAccessRequestServiceServer(s, as)
 			accessRequestAPI = true
 			c.tickerWg.Add(1)
@@ -271,6 +288,10 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	if _, ok := currentServices[services.SessionRecordingService_ServiceDesc.ServiceName]; !ok {
 		srs, err := session_recordings.NewServiceFn(
 			c.baseContext,
+			func() (*records.Repository, error) {
+				rw := db.New(c.conf.Database)
+				return records.NewRepository(c.baseContext, rw, rw)
+			},
 			c.IamRepoFn,
 			c.ServersRepoFn,
 			c.workerRPCGracePeriod,
@@ -334,6 +355,12 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create session handler service: %w", err)
 		}
+		observeDb := db.New(c.conf.Database)
+		observers, err := observing.New(observeDb, observeDb, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
+		if err != nil {
+			return fmt.Errorf("failed to create session observing service: %w", err)
+		}
+		ss.SetObserving(observers)
 		services.RegisterSessionServiceServer(s, ss)
 	}
 	if _, ok := currentServices[services.ManagedGroupService_ServiceDesc.ServiceName]; !ok {
@@ -607,6 +634,14 @@ func wrapHandlerWithCors(h http.Handler, props HandlerProperties) http.Handler {
 
 		origin := req.Header.Get("Origin")
 
+		// The identity provider posts to the SAML routes from its own origin.
+		// Without CORS headers no script of another origin can read the
+		// answer, and the confirmation step checks the origin itself.
+		if samlhttp.IsRoute(req.URL.Path) {
+			h.ServeHTTP(w, req)
+			return
+		}
+
 		if origin == "" {
 			// Serve directly
 			h.ServeHTTP(w, req)
@@ -696,7 +731,8 @@ func wrapHandlerWithCallbackInterceptor(h http.Handler, c *Controller) http.Hand
 		}
 		// If this doesn't have a callback suffix on a supported action, serve
 		// normally
-		if !strings.HasSuffix(req.URL.Path, ":authenticate:callback") {
+		// SAML routes answer the browser themselves.
+		if !strings.HasSuffix(req.URL.Path, ":authenticate:callback") || samlhttp.IsRoute(req.URL.Path) {
 			h.ServeHTTP(w, req)
 			return
 		}

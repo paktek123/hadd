@@ -7,6 +7,110 @@
     "data": {
       "limits": {
         "account": {
+          "confirm-mfa-enrolment": [
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "confirm-mfa-enrolment",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
+          "reset-mfa": [
+            {
+              "action": "reset-mfa",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "reset-mfa",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
+          "remove-mfa": [
+            {
+              "action": "remove-mfa",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "remove-mfa",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "remove-mfa",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
+          "start-mfa-enrolment": [
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            },
+            {
+              "action": "start-mfa-enrolment",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "account",
+              "unlimited": false
+            }
+          ],
           "change-password": [
             {
               "action": "change-password",
@@ -217,6 +321,84 @@
           ]
         },
         "auth-method": {
+          "create-scim-token": [
+            {
+              "action": "create-scim-token",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "create-scim-token",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "create-scim-token",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
+          "list-scim-tokens": [
+            {
+              "action": "list-scim-tokens",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "list-scim-tokens",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "list-scim-tokens",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
+          "revoke-scim-token": [
+            {
+              "action": "revoke-scim-token",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "revoke-scim-token",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "revoke-scim-token",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
           "authenticate": [
             {
               "action": "authenticate",
@@ -2789,6 +2971,32 @@
               "unlimited": false
             }
           ],
+          "moderate": [
+            {
+              "action": "moderate",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "moderate",
+              "limit": 30000,
+              "per": "total",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
           "no-op": [
             {
               "action": "no-op",
@@ -2810,6 +3018,32 @@
               "action": "no-op",
               "limit": 3000,
               "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            }
+          ],
+          "observe": [
+            {
+              "action": "observe",
+              "limit": 30000,
+              "per": "ip-address",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 3000,
+              "per": "auth-token",
+              "period": "30s",
+              "resource": "session",
+              "unlimited": false
+            },
+            {
+              "action": "observe",
+              "limit": 30000,
+              "per": "total",
               "period": "30s",
               "resource": "session",
               "unlimited": false

@@ -5,11 +5,15 @@
 
 import Component from '@glimmer/component';
 import { assert } from '@ember/debug';
+import httpTargetForm from './http';
+import kubernetesTargetForm from './kubernetes';
 import rdpTargetForm from './rdp';
 import sshTargetForm from './ssh';
 import tcpTargetForm from './tcp';
 
 const modelTypeToComponent = {
+  http: httpTargetForm,
+  kubernetes: kubernetesTargetForm,
   rdp: rdpTargetForm,
   ssh: sshTargetForm,
   tcp: tcpTargetForm,

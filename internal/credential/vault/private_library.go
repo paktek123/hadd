@@ -68,6 +68,8 @@ func convert(ctx context.Context, bc *baseCred) (dynamicCred, error) {
 		return baseToUsrPassDomain(ctx, bc)
 	case globals.PasswordCredentialType:
 		return baseToPass(ctx, bc)
+	case globals.BearerTokenCredentialType:
+		return baseToBearerToken(ctx, bc)
 	}
 	return bc, nil
 }
@@ -309,6 +311,7 @@ type genericIssuingCredentialLibrary struct {
 	DomainAttribute               string
 	PrivateKeyAttribute           string
 	PrivateKeyPassphraseAttribute string
+	TokenAttribute                string
 	Purpose                       credential.Purpose
 	AdditionalValidPrincipals     string
 }
@@ -325,6 +328,7 @@ func (pl *genericIssuingCredentialLibrary) clone() *genericIssuingCredentialLibr
 		DomainAttribute:               pl.DomainAttribute,
 		PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 		PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+		TokenAttribute:                pl.TokenAttribute,
 		Name:                          pl.Name,
 		Description:                   pl.Description,
 		CreateTime:                    proto.Clone(pl.CreateTime).(*timestamp.Timestamp),
@@ -588,6 +592,7 @@ type privateCredentialLibraryAllTypes struct {
 	DomainAttribute               string
 	PrivateKeyAttribute           string
 	PrivateKeyPassphraseAttribute string
+	TokenAttribute                string
 	Purpose                       credential.Purpose `gorm:"-"`
 	KeyType                       string
 	KeyBits                       int
@@ -652,6 +657,7 @@ func (pl *privateCredentialLibraryAllTypes) clone() *privateCredentialLibraryAll
 		DomainAttribute:               pl.DomainAttribute,
 		PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 		PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+		TokenAttribute:                pl.TokenAttribute,
 		Name:                          pl.Name,
 		Description:                   pl.Description,
 		CreateTime:                    proto.Clone(pl.CreateTime).(*timestamp.Timestamp),
@@ -772,6 +778,7 @@ func (pl *privateCredentialLibraryAllTypes) toTypedIssuingCredentialLibrary() is
 			DomainAttribute:               pl.DomainAttribute,
 			PrivateKeyAttribute:           pl.PrivateKeyAttribute,
 			PrivateKeyPassphraseAttribute: pl.PrivateKeyPassphraseAttribute,
+			TokenAttribute:                pl.TokenAttribute,
 			Name:                          pl.Name,
 			Description:                   pl.Description,
 			CreateTime:                    pl.CreateTime,

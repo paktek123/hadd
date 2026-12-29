@@ -12,7 +12,12 @@ import {
   STATUS_SESSION_CANCELING,
   STATUS_SESSION_TERMINATED,
 } from 'api/models/session';
-import { TYPE_TARGET_SSH, TYPE_TARGET_TCP } from 'api/models/target';
+import {
+  TYPE_TARGET_SSH,
+  TYPE_TARGET_TCP,
+  TYPE_TARGET_KUBERNETES,
+  TYPE_TARGET_HTTP,
+} from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexRoute extends Route {
   // =services
@@ -21,6 +26,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
   @service store;
   @service session;
   @service intl;
+  @service pinnedTargets;
 
   // =attributes
 
@@ -34,6 +40,10 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       replace: true,
     },
     types: {
+      refreshModel: true,
+      replace: true,
+    },
+    pinned: {
       refreshModel: true,
       replace: true,
     },
@@ -71,6 +81,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       search,
       availableSessions,
       types,
+      pinned,
       page,
       pageSize,
       sortAttribute,
@@ -92,6 +103,14 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       types.forEach((type) => {
         filters.type.push({ equals: type });
       });
+      if (pinned) {
+        // An empty filter would match every target, so with nothing pinned
+        // filter on a value that no id has.
+        const ids = this.pinnedTargets.ids;
+        filters.id.values = (ids.length ? ids : ['none']).map((id) => ({
+          equals: id,
+        }));
+      }
 
       if (this.can.can('list model', scope, { collection: 'sessions' })) {
         await this.store.query(
@@ -119,6 +138,10 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
       const typeMap = {
         [TYPE_TARGET_SSH]: this.intl.t('resources.target.types.ssh'),
         [TYPE_TARGET_TCP]: this.intl.t('resources.target.types.tcp'),
+        [TYPE_TARGET_KUBERNETES]: this.intl.t(
+          'resources.target.types.kubernetes',
+        ),
+        [TYPE_TARGET_HTTP]: this.intl.t('resources.target.types.http'),
       };
 
       const sort =
@@ -130,13 +153,30 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
             }
           : { attributes: [sortAttribute], direction: sortDirection };
 
+      // Syncs the aliases first so that the target search can match them.
+      const canListAliases = await this.syncAliases();
+      // Targets are also matched by the value of an alias that points at them.
+      const targetSearch = canListAliases
+        ? {
+            text: search,
+            relatedSearches: [
+              {
+                resource: 'alias',
+                fields: ['value'],
+                join: { joinFrom: 'id', joinOn: 'destination_id' },
+              },
+            ],
+          }
+        : search;
+
       let targets;
+      let aliasesByTarget = {};
       let totalItems = 0;
       let doTargetsExist = false;
       if (this.can.can('list model', scope, { collection: 'targets' })) {
         targets = await this.store.query('target', {
           scope_id,
-          query: { search, filters, sort },
+          query: { search: targetSearch, filters, sort },
           page,
           pageSize,
         });
@@ -158,10 +198,77 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
           },
           { peekDb: true },
         );
+
+        if (canListAliases) {
+          aliasesByTarget = await this.getAliasesByTarget(targets);
+        }
       }
-      return { targets, doTargetsExist, totalItems };
+      return {
+        targets,
+        doTargetsExist,
+        totalItems,
+        canListAliases,
+        aliasesByTarget,
+      };
     },
   );
+
+  /**
+   * Loads the aliases, which all live in the global scope.
+   * @returns {Promise<boolean>} false if the user cannot list them or if they
+   * could not be loaded; the target list is still shown in that case.
+   */
+  async syncAliases() {
+    const globalScope = this.store.peekRecord('scope', 'global');
+    if (
+      !globalScope ||
+      !this.can.can('list model', globalScope, { collection: 'aliases' })
+    ) {
+      return false;
+    }
+    try {
+      await this.store.query(
+        'alias',
+        { scope_id: 'global', page: 1, pageSize: 1 },
+        { pushToStore: false },
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Returns the aliases of each of the targets, keyed by target id.
+   * @param {[TargetModel]} targets
+   * @returns {Promise<object>}
+   */
+  async getAliasesByTarget(targets) {
+    // An empty filter would match every alias
+    if (!targets.length) {
+      return {};
+    }
+    const aliases = await this.store.query(
+      'alias',
+      {
+        scope_id: 'global',
+        query: {
+          filters: {
+            destination_id: targets.map(({ id }) => ({ equals: id })),
+          },
+        },
+      },
+      { pushToStore: false, peekDb: true },
+    );
+    const aliasesByTarget = {};
+    aliases.forEach(({ destination_id, value }) => {
+      if (destination_id) {
+        aliasesByTarget[destination_id] ??= [];
+        aliasesByTarget[destination_id].push({ value });
+      }
+    });
+    return aliasesByTarget;
+  }
 
   /**
    * Sets doTargetsExist to true if there exists any targets.

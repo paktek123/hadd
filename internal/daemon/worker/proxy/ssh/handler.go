@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh/hostkey"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh/injectauth"
 	"github.com/paktek123/hadd/internal/errors"
@@ -61,6 +62,9 @@ type SessionConfig struct {
 	// compiles the effective policy and fails closed (refuses the session)
 	// when the policy cannot be compiled or no audit emitter is installed.
 	Masking *MaskingInput
+	// Analyzer, when non-nil, is set from the delivered rule sets when the
+	// statement analyzer applies to the session.
+	Analyzer *AnalyzerInput
 }
 
 // RecordingFactory wraps the session's upstream so the session is recorded.
@@ -84,9 +88,19 @@ type handleOptions struct {
 	maskingRequired   bool
 	maskingAudit      *maskingAuditConfig
 	guardrails        *guardrailConfig
+	analyzer          *sessionAnalyzer
 	upstreamConn      net.Conn
 	shareBlocks       bool
 	shareBlocksUntil  time.Time
+	observers         *observe.Registry
+}
+
+// WithObservers makes HandleSession copy the terminal output of the session,
+// after masking, to the session's broadcaster in r. Observers never delay the
+// session. r does not authorize anyone: whoever subscribes must have done that.
+// A nil r is ignored.
+func WithObservers(r *observe.Registry) HandleOption {
+	return func(o *handleOptions) { o.observers = r }
 }
 
 // WithRecordingFactory makes HandleSession wrap its upstream with f. Without
@@ -300,6 +314,11 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		rejected(ReasonGuardrailsUnavailable)
 		return errors.New(ctx, errors.InvalidParameter, op, "guardrails unusable")
 	}
+	if opts.analyzer != nil {
+		// Below the guardrails, so that a command they refuse is never sent to
+		// the model, and above recording.
+		upstream = &analyzerUpstream{inner: upstream, analyzer: opts.analyzer}
+	}
 	if opts.guardrails != nil {
 		// Guardrails sit above recording so blocked commands never reach it or the target.
 		g, err := startGuardrails(ctx, opts.guardrails, cfg.Authorization.SessionId, upstream)
@@ -309,7 +328,13 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 		}
 		upstream = g
 	}
-	return Serve(ctx, conn, cfg.ClientHostKey, cfg.Authorization, upstream, WithPolicy(pol))
+	serveOpts := []Option{WithPolicy(pol)}
+	if opts.observers != nil {
+		b, release := opts.observers.Join(cfg.Authorization.SessionId)
+		defer release()
+		serveOpts = append(serveOpts, withOutputTee(b))
+	}
+	return Serve(ctx, conn, cfg.ClientHostKey, cfg.Authorization, upstream, serveOpts...)
 }
 
 // snapshotPolicy returns a deep copy of p, or DefaultPolicy for the zero

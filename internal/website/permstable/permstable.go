@@ -401,8 +401,11 @@ var resources = map[resource.Type]info{
 	resource.AuthMethod: {
 		scopes: iamScopes,
 		actionDescOverrides: map[action.Type]string{
-			action.Authenticate: "Authenticate to an auth method",
-			action.ChangeState:  "Change the active and visibility state of an OIDC-type auth method",
+			action.Authenticate:    "Authenticate to an auth method",
+			action.ChangeState:     "Change the active and visibility state of an OIDC-type auth method",
+			action.CreateScimToken: "Create a SCIM token for an OIDC or LDAP auth method; `actions=*` does not include it",
+			action.ListScimTokens:  "List the SCIM tokens of an auth method; `actions=*` does not include it",
+			action.RevokeScimToken: "Revoke a SCIM token; `actions=*` does not include it",
 		},
 	},
 	resource.AuthToken: {
@@ -489,6 +492,8 @@ var resources = map[resource.Type]info{
 			action.Cancel:     "Cancel a session",
 			action.CancelSelf: "Cancel a session, which must be associated with the calling user",
 			action.ReadSelf:   "Read a session, which must be associated with the calling user",
+			action.Observe:    "Watch a live session of another user (not yet supported)",
+			action.Moderate:   "Moderate a live session of another user (not yet supported)",
 		},
 	},
 	resource.SessionRecording: {

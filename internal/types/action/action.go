@@ -80,6 +80,22 @@ const (
 	Approve                            Type = 66
 	Deny                               Type = 67
 	Revoke                             Type = 68
+	Observe                            Type = 69
+	Moderate                           Type = 70
+
+	// The actions below only name API routes, for rate limiting. Authorization
+	// uses another action and grants cannot name them; see RouteOnly.
+	StartMfaEnrolment   Type = 71
+	ConfirmMfaEnrolment Type = 72
+	RemoveMfa           Type = 73
+
+	// ResetMfa removes another user's second factor. See ExplicitOnly.
+	ResetMfa Type = 74
+	// The SCIM token actions of an auth method. A SCIM token can create users,
+	// so they are explicit only. See ExplicitOnly.
+	CreateScimToken Type = 75
+	ListScimTokens  Type = 76
+	RevokeScimToken Type = 77
 
 	// When adding new actions, be sure to update:
 	//
@@ -156,6 +172,15 @@ var Map = map[string]Type{
 	Approve.String():                            Approve,
 	Deny.String():                               Deny,
 	Revoke.String():                             Revoke,
+	Observe.String():                            Observe,
+	Moderate.String():                           Moderate,
+	StartMfaEnrolment.String():                  StartMfaEnrolment,
+	ConfirmMfaEnrolment.String():                ConfirmMfaEnrolment,
+	RemoveMfa.String():                          RemoveMfa,
+	ResetMfa.String():                           ResetMfa,
+	CreateScimToken.String():                    CreateScimToken,
+	ListScimTokens.String():                     ListScimTokens,
+	RevokeScimToken.String():                    RevokeScimToken,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -238,7 +263,28 @@ func (a Type) String() string {
 		"approve",
 		"deny",
 		"revoke",
+		"observe",
+		"moderate",
+		"start-mfa-enrolment",
+		"confirm-mfa-enrolment",
+		"remove-mfa",
+		"reset-mfa",
+		"create-scim-token",
+		"list-scim-tokens",
+		"revoke-scim-token",
 	}[a]
+}
+
+// RouteOnly reports whether a only names an API route, so that a grant naming
+// it would enforce nothing.
+func (a Type) RouteOnly() bool {
+	return a >= StartMfaEnrolment && a <= RemoveMfa
+}
+
+// ExplicitOnly reports whether a grant must name a: a wildcard action does not
+// include it.
+func (a Type) ExplicitOnly() bool {
+	return a == ResetMfa || (a >= CreateScimToken && a <= RevokeScimToken)
 }
 
 // IsActionOrParent tests whether the given action is either the same as the

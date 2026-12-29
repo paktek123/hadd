@@ -7,6 +7,7 @@ import Controller from '@ember/controller';
 import { service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { loading } from 'ember-loading';
 import { notifyError } from 'core/decorators/notify';
 
@@ -17,6 +18,11 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
   @service ipc;
   @service intl;
   @service router;
+
+  // =attributes
+
+  // Set when the password of an account with a second factor was accepted
+  @tracked secondFactor = null;
 
   // =methods
 
@@ -44,6 +50,11 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
 
   // =actions
 
+  @action
+  cancelSecondFactor() {
+    this.secondFactor = null;
+  }
+
   /**
    * Delegates authentication to an authenticator of type matching the current
    * auth method.  If authentication fails, notifies with an alert.
@@ -61,13 +72,22 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
     switch (authMethod.type) {
       case 'password':
       case 'ldap':
-        await this.session.authenticate(
-          authenticatorName,
-          creds,
-          requestCookies,
-          { scope, authMethod },
-        );
-        this.router.transitionTo('index');
+        try {
+          await this.session.authenticate(
+            authenticatorName,
+            creds,
+            requestCookies,
+            { scope, authMethod },
+          );
+          this.secondFactor = null;
+          this.router.transitionTo('index');
+        } catch (error) {
+          if (!error?.mfaRequired) throw error;
+          this.secondFactor = {
+            authMethodId: authMethod.id,
+            challenge: error.challenge,
+          };
+        }
         break;
       case 'oidc':
         await this.startOIDCAuthentication(authenticatorName, {

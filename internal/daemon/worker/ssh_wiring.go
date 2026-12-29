@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/paktek123/hadd/internal/aianalyzer"
+	"github.com/paktek123/hadd/internal/aianalyzer/anthropicclient"
+	"github.com/paktek123/hadd/internal/cmd/config"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/event"
@@ -108,7 +111,43 @@ func recoverSSHScratch(ctx context.Context, s *scratch.Store, write sysEventWrit
 	return nil
 }
 
+// analyzerSysAuditor publishes statement analyzer events as worker system
+// events. They hold no statement and no model text.
+type analyzerSysAuditor struct{ write sysEventWriter }
+
+// Audit implements aianalyzer.Auditor.
+func (a analyzerSysAuditor) Audit(ctx context.Context, ev aianalyzer.Event) error {
+	if a.write == nil {
+		return fmt.Errorf("worker: analyzer auditor has no writer")
+	}
+	a.write(ctx, "worker.analyzerAudit", "statement_analyzed",
+		"session_id", ev.SessionId,
+		"target_id", ev.TargetId,
+		"action", string(ev.Action),
+		"level", string(ev.Level),
+		"reason", string(ev.Reason),
+		"timestamp", ev.Timestamp.UTC().Format(time.RFC3339),
+	)
+	return nil
+}
+
+// installSSHAnalyzer installs the statement analyzer model of the
+// analyzer_model block, and reports whether there is one. Without the block
+// the analyzer is uninstalled, and a session that requires it is refused.
+func installSSHAnalyzer(cfg *config.AnalyzerModel, write sysEventWriter) (bool, error) {
+	if cfg == nil {
+		sshproxy.InstallAnalyzer(nil, nil)
+		return false, nil
+	}
+	model, err := anthropicclient.New(anthropicclient.Config{APIKey: cfg.ApiKey, Model: cfg.Model, BaseURL: cfg.BaseURL})
+	if err != nil {
+		return false, err
+	}
+	sshproxy.InstallAnalyzer(model, analyzerSysAuditor{write: write})
+	return true, nil
+}
+
 // installSSHSessionInput installs the decoder of the SshSessionInput handler
-// argument. The input carries no credential, so sessions that need an injected
-// credential are still refused when the session starts.
+// argument. The decoder decrypts the injected credential when the input has
+// one. A session without one is refused when it starts.
 func installSSHSessionInput() { sshproxy.InstallSessionInputDecoder() }

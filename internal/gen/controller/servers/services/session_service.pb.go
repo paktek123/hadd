@@ -571,11 +571,23 @@ func (x *CancelSessionResponse) GetStatus() SESSIONSTATUS {
 }
 
 type AuthorizeConnectionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	WorkerId      string                 `protobuf:"bytes,20,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`    // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,10,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	WorkerId  string                 `protobuf:"bytes,20,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`    // @gotags: `class:"public" eventstream:"observation"`
+	// Set by a worker that takes an injected ssh credential from the session
+	// input and sends the client its host key. The controller refuses a
+	// connection that needs an injected credential without it.
+	SshCredentialInjectionSupported bool `protobuf:"varint,30,opt,name=ssh_credential_injection_supported,json=sshCredentialInjectionSupported,proto3" json:"ssh_credential_injection_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Set by a worker that enforces the masking and guardrail rule sets of the
+	// session. The controller refuses a connection to a target that requires a
+	// rule set without it.
+	SessionRuleSetsSupported bool `protobuf:"varint,40,opt,name=session_rule_sets_supported,json=sessionRuleSetsSupported,proto3" json:"session_rule_sets_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Set by a worker that has a statement analyzer model configured. The
+	// controller refuses a connection to a target that requires the analyzer
+	// without it.
+	SessionAnalyzerSupported bool `protobuf:"varint,50,opt,name=session_analyzer_supported,json=sessionAnalyzerSupported,proto3" json:"session_analyzer_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *AuthorizeConnectionRequest) Reset() {
@@ -620,6 +632,27 @@ func (x *AuthorizeConnectionRequest) GetWorkerId() string {
 		return x.WorkerId
 	}
 	return ""
+}
+
+func (x *AuthorizeConnectionRequest) GetSshCredentialInjectionSupported() bool {
+	if x != nil {
+		return x.SshCredentialInjectionSupported
+	}
+	return false
+}
+
+func (x *AuthorizeConnectionRequest) GetSessionRuleSetsSupported() bool {
+	if x != nil {
+		return x.SessionRuleSetsSupported
+	}
+	return false
+}
+
+func (x *AuthorizeConnectionRequest) GetSessionAnalyzerSupported() bool {
+	if x != nil {
+		return x.SessionAnalyzerSupported
+	}
+	return false
 }
 
 type AuthorizeConnectionResponse struct {
@@ -1047,6 +1080,118 @@ func (x *CloseConnectionResponse) GetCloseResponseData() []*CloseConnectionRespo
 	return nil
 }
 
+type ConfirmObservationRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ObservationToken string                 `protobuf:"bytes,1,opt,name=observation_token,json=observationToken,proto3" json:"observation_token,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	WorkerId         string                 `protobuf:"bytes,2,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`                         // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ConfirmObservationRequest) Reset() {
+	*x = ConfirmObservationRequest{}
+	mi := &file_controller_servers_services_v1_session_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmObservationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmObservationRequest) ProtoMessage() {}
+
+func (x *ConfirmObservationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_session_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmObservationRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmObservationRequest) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_session_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ConfirmObservationRequest) GetObservationToken() string {
+	if x != nil {
+		return x.ObservationToken
+	}
+	return ""
+}
+
+func (x *ConfirmObservationRequest) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+type ConfirmObservationResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SessionId      string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`                // @gotags: `class:"public" eventstream:"observation"`
+	UserId         string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty" class:"public" eventstream:"observation"`                         // @gotags: `class:"public" eventstream:"observation"`
+	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expiration_time,json=expirationTime,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ConfirmObservationResponse) Reset() {
+	*x = ConfirmObservationResponse{}
+	mi := &file_controller_servers_services_v1_session_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmObservationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmObservationResponse) ProtoMessage() {}
+
+func (x *ConfirmObservationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_session_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmObservationResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmObservationResponse) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_session_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ConfirmObservationResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ConfirmObservationResponse) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ConfirmObservationResponse) GetExpirationTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpirationTime
+	}
+	return nil
+}
+
 var File_controller_servers_services_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
@@ -1105,12 +1250,15 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x01(\tR\tsessionId\"^\n" +
 	"\x15CancelSessionResponse\x12E\n" +
 	"\x06status\x18\n" +
-	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"X\n" +
+	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xa2\x02\n" +
 	"\x1aAuthorizeConnectionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
 	" \x01(\tR\tsessionId\x12\x1b\n" +
-	"\tworker_id\x18\x14 \x01(\tR\bworkerId\"\x8e\x02\n" +
+	"\tworker_id\x18\x14 \x01(\tR\bworkerId\x12K\n" +
+	"\"ssh_credential_injection_supported\x18\x1e \x01(\bR\x1fsshCredentialInjectionSupported\x12=\n" +
+	"\x1bsession_rule_sets_supported\x18( \x01(\bR\x18sessionRuleSetsSupported\x12<\n" +
+	"\x1asession_analyzer_supported\x182 \x01(\bR\x18sessionAnalyzerSupported\"\x8e\x02\n" +
 	"\x1bAuthorizeConnectionResponse\x12#\n" +
 	"\rconnection_id\x18\n" +
 	" \x01(\tR\fconnectionId\x12H\n" +
@@ -1146,13 +1294,22 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\x06status\x18\x14 \x01(\x0e20.controller.servers.services.v1.CONNECTIONSTATUSR\x06status\"\x86\x01\n" +
 	"\x17CloseConnectionResponse\x12k\n" +
 	"\x13close_response_data\x18\n" +
-	" \x03(\v2;.controller.servers.services.v1.CloseConnectionResponseDataR\x11closeResponseData2\xbe\x06\n" +
+	" \x03(\v2;.controller.servers.services.v1.CloseConnectionResponseDataR\x11closeResponseData\"e\n" +
+	"\x19ConfirmObservationRequest\x12+\n" +
+	"\x11observation_token\x18\x01 \x01(\tR\x10observationToken\x12\x1b\n" +
+	"\tworker_id\x18\x02 \x01(\tR\bworkerId\"\x99\x01\n" +
+	"\x1aConfirmObservationResponse\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12C\n" +
+	"\x0fexpiration_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime2\xce\a\n" +
 	"\x0eSessionService\x12~\n" +
 	"\rLookupSession\x124.controller.servers.services.v1.LookupSessionRequest\x1a5.controller.servers.services.v1.LookupSessionResponse\"\x00\x12\x84\x01\n" +
 	"\x0fActivateSession\x126.controller.servers.services.v1.ActivateSessionRequest\x1a7.controller.servers.services.v1.ActivateSessionResponse\"\x00\x12~\n" +
 	"\rCancelSession\x124.controller.servers.services.v1.CancelSessionRequest\x1a5.controller.servers.services.v1.CancelSessionResponse\"\x00\x12\x90\x01\n" +
 	"\x13AuthorizeConnection\x12:.controller.servers.services.v1.AuthorizeConnectionRequest\x1a;.controller.servers.services.v1.AuthorizeConnectionResponse\"\x00\x12\x8a\x01\n" +
-	"\x11ConnectConnection\x128.controller.servers.services.v1.ConnectConnectionRequest\x1a9.controller.servers.services.v1.ConnectConnectionResponse\"\x00\x12\x84\x01\n" +
+	"\x11ConnectConnection\x128.controller.servers.services.v1.ConnectConnectionRequest\x1a9.controller.servers.services.v1.ConnectConnectionResponse\"\x00\x12\x8d\x01\n" +
+	"\x12ConfirmObservation\x129.controller.servers.services.v1.ConfirmObservationRequest\x1a:.controller.servers.services.v1.ConfirmObservationResponse\"\x00\x12\x84\x01\n" +
 	"\x0fCloseConnection\x126.controller.servers.services.v1.CloseConnectionRequest\x1a7.controller.servers.services.v1.CloseConnectionResponse\"\x00BMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
@@ -1167,7 +1324,7 @@ func file_controller_servers_services_v1_session_service_proto_rawDescGZIP() []b
 	return file_controller_servers_services_v1_session_service_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_controller_servers_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_controller_servers_services_v1_session_service_proto_goTypes = []any{
 	(*LookupSessionRequest)(nil),             // 0: controller.servers.services.v1.LookupSessionRequest
 	(*RecordingBucket)(nil),                  // 1: controller.servers.services.v1.RecordingBucket
@@ -1184,49 +1341,54 @@ var file_controller_servers_services_v1_session_service_proto_goTypes = []any{
 	(*CloseConnectionRequest)(nil),           // 12: controller.servers.services.v1.CloseConnectionRequest
 	(*CloseConnectionResponseData)(nil),      // 13: controller.servers.services.v1.CloseConnectionResponseData
 	(*CloseConnectionResponse)(nil),          // 14: controller.servers.services.v1.CloseConnectionResponse
-	(*structpb.Struct)(nil),                  // 15: google.protobuf.Struct
-	(*targets.SessionAuthorizationData)(nil), // 16: controller.api.resources.targets.v1.SessionAuthorizationData
-	(*timestamppb.Timestamp)(nil),            // 17: google.protobuf.Timestamp
-	(SESSIONSTATUS)(0),                       // 18: controller.servers.services.v1.SESSIONSTATUS
-	(*Credential)(nil),                       // 19: controller.servers.services.v1.Credential
-	(*SessionRuleSets)(nil),                  // 20: controller.servers.services.v1.SessionRuleSets
-	(CONNECTIONSTATUS)(0),                    // 21: controller.servers.services.v1.CONNECTIONSTATUS
-	(*anypb.Any)(nil),                        // 22: google.protobuf.Any
+	(*ConfirmObservationRequest)(nil),        // 15: controller.servers.services.v1.ConfirmObservationRequest
+	(*ConfirmObservationResponse)(nil),       // 16: controller.servers.services.v1.ConfirmObservationResponse
+	(*structpb.Struct)(nil),                  // 17: google.protobuf.Struct
+	(*targets.SessionAuthorizationData)(nil), // 18: controller.api.resources.targets.v1.SessionAuthorizationData
+	(*timestamppb.Timestamp)(nil),            // 19: google.protobuf.Timestamp
+	(SESSIONSTATUS)(0),                       // 20: controller.servers.services.v1.SESSIONSTATUS
+	(*Credential)(nil),                       // 21: controller.servers.services.v1.Credential
+	(*SessionRuleSets)(nil),                  // 22: controller.servers.services.v1.SessionRuleSets
+	(CONNECTIONSTATUS)(0),                    // 23: controller.servers.services.v1.CONNECTIONSTATUS
+	(*anypb.Any)(nil),                        // 24: google.protobuf.Any
 }
 var file_controller_servers_services_v1_session_service_proto_depIdxs = []int32{
-	15, // 0: controller.servers.services.v1.RecordingBucket.bucket_attributes:type_name -> google.protobuf.Struct
-	16, // 1: controller.servers.services.v1.LookupSessionResponse.authorization:type_name -> controller.api.resources.targets.v1.SessionAuthorizationData
-	17, // 2: controller.servers.services.v1.LookupSessionResponse.expiration:type_name -> google.protobuf.Timestamp
-	18, // 3: controller.servers.services.v1.LookupSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
-	19, // 4: controller.servers.services.v1.LookupSessionResponse.credentials:type_name -> controller.servers.services.v1.Credential
+	17, // 0: controller.servers.services.v1.RecordingBucket.bucket_attributes:type_name -> google.protobuf.Struct
+	18, // 1: controller.servers.services.v1.LookupSessionResponse.authorization:type_name -> controller.api.resources.targets.v1.SessionAuthorizationData
+	19, // 2: controller.servers.services.v1.LookupSessionResponse.expiration:type_name -> google.protobuf.Timestamp
+	20, // 3: controller.servers.services.v1.LookupSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
+	21, // 4: controller.servers.services.v1.LookupSessionResponse.credentials:type_name -> controller.servers.services.v1.Credential
 	1,  // 5: controller.servers.services.v1.LookupSessionResponse.recording_bucket:type_name -> controller.servers.services.v1.RecordingBucket
-	20, // 6: controller.servers.services.v1.LookupSessionResponse.session_rule_sets:type_name -> controller.servers.services.v1.SessionRuleSets
-	18, // 7: controller.servers.services.v1.ActivateSessionRequest.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
-	18, // 8: controller.servers.services.v1.ActivateSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
-	18, // 9: controller.servers.services.v1.CancelSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
-	21, // 10: controller.servers.services.v1.AuthorizeConnectionResponse.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
-	22, // 11: controller.servers.services.v1.AuthorizeConnectionResponse.protocol_context:type_name -> google.protobuf.Any
-	21, // 12: controller.servers.services.v1.ConnectConnectionResponse.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
+	22, // 6: controller.servers.services.v1.LookupSessionResponse.session_rule_sets:type_name -> controller.servers.services.v1.SessionRuleSets
+	20, // 7: controller.servers.services.v1.ActivateSessionRequest.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
+	20, // 8: controller.servers.services.v1.ActivateSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
+	20, // 9: controller.servers.services.v1.CancelSessionResponse.status:type_name -> controller.servers.services.v1.SESSIONSTATUS
+	23, // 10: controller.servers.services.v1.AuthorizeConnectionResponse.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
+	24, // 11: controller.servers.services.v1.AuthorizeConnectionResponse.protocol_context:type_name -> google.protobuf.Any
+	23, // 12: controller.servers.services.v1.ConnectConnectionResponse.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
 	11, // 13: controller.servers.services.v1.CloseConnectionRequest.close_request_data:type_name -> controller.servers.services.v1.CloseConnectionRequestData
-	21, // 14: controller.servers.services.v1.CloseConnectionResponseData.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
+	23, // 14: controller.servers.services.v1.CloseConnectionResponseData.status:type_name -> controller.servers.services.v1.CONNECTIONSTATUS
 	13, // 15: controller.servers.services.v1.CloseConnectionResponse.close_response_data:type_name -> controller.servers.services.v1.CloseConnectionResponseData
-	0,  // 16: controller.servers.services.v1.SessionService.LookupSession:input_type -> controller.servers.services.v1.LookupSessionRequest
-	3,  // 17: controller.servers.services.v1.SessionService.ActivateSession:input_type -> controller.servers.services.v1.ActivateSessionRequest
-	5,  // 18: controller.servers.services.v1.SessionService.CancelSession:input_type -> controller.servers.services.v1.CancelSessionRequest
-	7,  // 19: controller.servers.services.v1.SessionService.AuthorizeConnection:input_type -> controller.servers.services.v1.AuthorizeConnectionRequest
-	9,  // 20: controller.servers.services.v1.SessionService.ConnectConnection:input_type -> controller.servers.services.v1.ConnectConnectionRequest
-	12, // 21: controller.servers.services.v1.SessionService.CloseConnection:input_type -> controller.servers.services.v1.CloseConnectionRequest
-	2,  // 22: controller.servers.services.v1.SessionService.LookupSession:output_type -> controller.servers.services.v1.LookupSessionResponse
-	4,  // 23: controller.servers.services.v1.SessionService.ActivateSession:output_type -> controller.servers.services.v1.ActivateSessionResponse
-	6,  // 24: controller.servers.services.v1.SessionService.CancelSession:output_type -> controller.servers.services.v1.CancelSessionResponse
-	8,  // 25: controller.servers.services.v1.SessionService.AuthorizeConnection:output_type -> controller.servers.services.v1.AuthorizeConnectionResponse
-	10, // 26: controller.servers.services.v1.SessionService.ConnectConnection:output_type -> controller.servers.services.v1.ConnectConnectionResponse
-	14, // 27: controller.servers.services.v1.SessionService.CloseConnection:output_type -> controller.servers.services.v1.CloseConnectionResponse
-	22, // [22:28] is the sub-list for method output_type
-	16, // [16:22] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	19, // 16: controller.servers.services.v1.ConfirmObservationResponse.expiration_time:type_name -> google.protobuf.Timestamp
+	0,  // 17: controller.servers.services.v1.SessionService.LookupSession:input_type -> controller.servers.services.v1.LookupSessionRequest
+	3,  // 18: controller.servers.services.v1.SessionService.ActivateSession:input_type -> controller.servers.services.v1.ActivateSessionRequest
+	5,  // 19: controller.servers.services.v1.SessionService.CancelSession:input_type -> controller.servers.services.v1.CancelSessionRequest
+	7,  // 20: controller.servers.services.v1.SessionService.AuthorizeConnection:input_type -> controller.servers.services.v1.AuthorizeConnectionRequest
+	9,  // 21: controller.servers.services.v1.SessionService.ConnectConnection:input_type -> controller.servers.services.v1.ConnectConnectionRequest
+	15, // 22: controller.servers.services.v1.SessionService.ConfirmObservation:input_type -> controller.servers.services.v1.ConfirmObservationRequest
+	12, // 23: controller.servers.services.v1.SessionService.CloseConnection:input_type -> controller.servers.services.v1.CloseConnectionRequest
+	2,  // 24: controller.servers.services.v1.SessionService.LookupSession:output_type -> controller.servers.services.v1.LookupSessionResponse
+	4,  // 25: controller.servers.services.v1.SessionService.ActivateSession:output_type -> controller.servers.services.v1.ActivateSessionResponse
+	6,  // 26: controller.servers.services.v1.SessionService.CancelSession:output_type -> controller.servers.services.v1.CancelSessionResponse
+	8,  // 27: controller.servers.services.v1.SessionService.AuthorizeConnection:output_type -> controller.servers.services.v1.AuthorizeConnectionResponse
+	10, // 28: controller.servers.services.v1.SessionService.ConnectConnection:output_type -> controller.servers.services.v1.ConnectConnectionResponse
+	16, // 29: controller.servers.services.v1.SessionService.ConfirmObservation:output_type -> controller.servers.services.v1.ConfirmObservationResponse
+	14, // 30: controller.servers.services.v1.SessionService.CloseConnection:output_type -> controller.servers.services.v1.CloseConnectionResponse
+	24, // [24:31] is the sub-list for method output_type
+	17, // [17:24] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_session_service_proto_init() }
@@ -1243,7 +1405,7 @@ func file_controller_servers_services_v1_session_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_session_service_proto_rawDesc), len(file_controller_servers_services_v1_session_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

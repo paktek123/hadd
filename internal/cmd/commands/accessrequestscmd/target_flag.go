@@ -15,7 +15,7 @@ import (
 const flagTarget = "target"
 
 // targetIdForm is the text form of a target id.
-var targetIdForm = regexp.MustCompile(`^(ttcp|tssh|trdp|tkube)_[A-Za-z0-9]{10}$`)
+var targetIdForm = regexp.MustCompile(`^(ttcp|tssh|trdp|tkube|thttp|tpg|tmy)_[A-Za-z0-9]{10}$`)
 
 // errTargetNotResolved is the same for an unknown alias, an alias with no
 // destination and a failed lookup, so it says nothing about which targets exist.

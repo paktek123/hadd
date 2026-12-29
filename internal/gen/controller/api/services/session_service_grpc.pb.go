@@ -22,9 +22,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SessionService_GetSession_FullMethodName    = "/controller.api.services.v1.SessionService/GetSession"
-	SessionService_ListSessions_FullMethodName  = "/controller.api.services.v1.SessionService/ListSessions"
-	SessionService_CancelSession_FullMethodName = "/controller.api.services.v1.SessionService/CancelSession"
+	SessionService_GetSession_FullMethodName     = "/controller.api.services.v1.SessionService/GetSession"
+	SessionService_ListSessions_FullMethodName   = "/controller.api.services.v1.SessionService/ListSessions"
+	SessionService_CancelSession_FullMethodName  = "/controller.api.services.v1.SessionService/CancelSession"
+	SessionService_ObserveSession_FullMethodName = "/controller.api.services.v1.SessionService/ObserveSession"
 )
 
 // SessionServiceClient is the client API for SessionService service.
@@ -45,6 +46,10 @@ type SessionServiceClient interface {
 	// is returned if the request attempts to cancel a Session that does
 	// not exist.
 	CancelSession(ctx context.Context, in *CancelSessionRequest, opts ...grpc.CallOption) (*CancelSessionResponse, error)
+	// ObserveSession asks to watch a live session of another user. It needs the
+	// "observe" grant action on the session, which must be recorded and have a
+	// connection.
+	ObserveSession(ctx context.Context, in *ObserveSessionRequest, opts ...grpc.CallOption) (*ObserveSessionResponse, error)
 }
 
 type sessionServiceClient struct {
@@ -85,6 +90,16 @@ func (c *sessionServiceClient) CancelSession(ctx context.Context, in *CancelSess
 	return out, nil
 }
 
+func (c *sessionServiceClient) ObserveSession(ctx context.Context, in *ObserveSessionRequest, opts ...grpc.CallOption) (*ObserveSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ObserveSessionResponse)
+	err := c.cc.Invoke(ctx, SessionService_ObserveSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SessionServiceServer is the server API for SessionService service.
 // All implementations must embed UnimplementedSessionServiceServer
 // for forward compatibility.
@@ -103,6 +118,10 @@ type SessionServiceServer interface {
 	// is returned if the request attempts to cancel a Session that does
 	// not exist.
 	CancelSession(context.Context, *CancelSessionRequest) (*CancelSessionResponse, error)
+	// ObserveSession asks to watch a live session of another user. It needs the
+	// "observe" grant action on the session, which must be recorded and have a
+	// connection.
+	ObserveSession(context.Context, *ObserveSessionRequest) (*ObserveSessionResponse, error)
 	mustEmbedUnimplementedSessionServiceServer()
 }
 
@@ -121,6 +140,9 @@ func (UnimplementedSessionServiceServer) ListSessions(context.Context, *ListSess
 }
 func (UnimplementedSessionServiceServer) CancelSession(context.Context, *CancelSessionRequest) (*CancelSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelSession not implemented")
+}
+func (UnimplementedSessionServiceServer) ObserveSession(context.Context, *ObserveSessionRequest) (*ObserveSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ObserveSession not implemented")
 }
 func (UnimplementedSessionServiceServer) mustEmbedUnimplementedSessionServiceServer() {}
 func (UnimplementedSessionServiceServer) testEmbeddedByValue()                        {}
@@ -197,6 +219,24 @@ func _SessionService_CancelSession_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SessionService_ObserveSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ObserveSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).ObserveSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_ObserveSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).ObserveSession(ctx, req.(*ObserveSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SessionService_ServiceDesc is the grpc.ServiceDesc for SessionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -215,6 +255,10 @@ var SessionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelSession",
 			Handler:    _SessionService_CancelSession_Handler,
+		},
+		{
+			MethodName: "ObserveSession",
+			Handler:    _SessionService_ObserveSession_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

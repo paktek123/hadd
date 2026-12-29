@@ -82,6 +82,10 @@ func (ws *workerProxyServiceServer) AuthorizeConnection(ctx context.Context, req
 	return pbs.NewSessionServiceClient(ws.cc).AuthorizeConnection(ctx, req)
 }
 
+func (ws *workerProxyServiceServer) ConfirmObservation(ctx context.Context, req *pbs.ConfirmObservationRequest) (*pbs.ConfirmObservationResponse, error) {
+	return pbs.NewSessionServiceClient(ws.cc).ConfirmObservation(ctx, req)
+}
+
 func (ws *workerProxyServiceServer) ConnectConnection(ctx context.Context, req *pbs.ConnectConnectionRequest) (*pbs.ConnectConnectionResponse, error) {
 	return pbs.NewSessionServiceClient(ws.cc).ConnectConnection(ctx, req)
 }

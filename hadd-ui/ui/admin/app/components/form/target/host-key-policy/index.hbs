@@ -1,0 +1,49 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+{{! concat keeps the textarea from writing its text back to the getters }}
+
+<Hds::Form::Textarea::Field
+  @isOptional={{true}}
+  @value={{concat this.keys}}
+  @isInvalid={{@model.errors.host_key_policy_keys}}
+  name='host_key_policy_keys'
+  disabled={{@disabled}}
+  {{on 'change' (fn this.setEntries 'host_key_policy_keys')}}
+  as |F|
+>
+  <F.Label>{{t 'resources.target.form.host_key_policy_keys.label'}}</F.Label>
+  <F.HelperText>{{t
+      'resources.target.form.host_key_policy_keys.help'
+    }}</F.HelperText>
+  {{#if @model.errors.host_key_policy_keys}}
+    <F.Error as |E|>
+      {{#each @model.errors.host_key_policy_keys as |error|}}
+        <E.Message>{{error.message}}</E.Message>
+      {{/each}}
+    </F.Error>
+  {{/if}}
+</Hds::Form::Textarea::Field>
+
+<Hds::Form::Textarea::Field
+  @isOptional={{true}}
+  @value={{concat this.cas}}
+  @isInvalid={{@model.errors.host_key_policy_cas}}
+  name='host_key_policy_cas'
+  disabled={{@disabled}}
+  {{on 'change' (fn this.setEntries 'host_key_policy_cas')}}
+  as |F|
+>
+  <F.Label>{{t 'resources.target.form.host_key_policy_cas.label'}}</F.Label>
+  <F.HelperText>{{t
+      'resources.target.form.host_key_policy_cas.help'
+    }}</F.HelperText>
+  {{#if @model.errors.host_key_policy_cas}}
+    <F.Error as |E|>
+      {{#each @model.errors.host_key_policy_cas as |error|}}
+        <E.Message>{{error.message}}</E.Message>
+      {{/each}}
+    </F.Error>
+  {{/if}}
+</Hds::Form::Textarea::Field>

@@ -1,10 +1,79 @@
 # Copyright (c) HashiCorp, Inc.
 # SPDX-License-Identifier: BUSL-1.1
 
+second-factor:
+  code:
+    label: Authentication code
+    help: The 6-digit code from your authenticator app.
+  recovery-code:
+    label: Recovery code
+    help: Each recovery code works once.
+  actions:
+    use-code: Use an authentication code
+    use-recovery-code: Use a recovery code
+
+access-request:
+  title: Access Request
+  title_plural: Access Requests
+  description: Ask for time-limited access to targets. Someone else approves or denies each request.
+  titles:
+    new: New Access Request
+  actions:
+    approve: Approve
+    deny: Deny
+    cancel: Cancel request
+    revoke: Revoke
+  states:
+    pending: Pending
+    approved: Approved
+    denied: Denied
+    cancelled: Cancelled
+    expired: Expired
+    revoked: Revoked
+  form:
+    requester:
+      label: Requester
+    created:
+      label: Created
+    targets:
+      label: Targets
+      help: The targets you want to be able to connect to.
+    duration:
+      label: Duration in minutes
+      help: How long access should last after approval. The server refuses more than its maximum.
+    seconds:
+      label: Requested duration in seconds
+    justification:
+      label: Justification
+    grants:
+      label: Requested grants
+    decided_by:
+      label: Decided by
+    expires:
+      label: Access ends
+    shorten:
+      label: Approve for fewer minutes
+      help: Leave empty to approve the requested duration.
+  questions:
+    approve: Approve this access request?
+    deny: Deny this access request?
+    cancel: Cancel this access request?
+    revoke: Revoke this access? Sessions already authorized are not ended.
+  messages:
+    invalid-duration: The shorter duration must be at least 1 minute.
+    none:
+      title: No Access Requests
+      description: There are no access requests that you can see in this project.
+    disabled:
+      title: Access requests are not enabled
+      description: An operator must enable access_requests in the controller configuration.
+    forbidden:
+      title: You cannot list access requests
+      description: Ask an administrator for a grant on access requests in this project.
 account:
   title: Account
   title_plural: Accounts
-  description: An account allows a user to log into Boundary with a particular auth method. Users may have multiple accounts for different auth methods.
+  description: An account allows a user to log into hadd with a particular auth method. Users may have multiple accounts for different auth methods.
   messages:
     welcome:
       title: Welcome to Accounts
@@ -167,13 +236,13 @@ auth-method:
       help: This group includes inputs for configuring the LDAP server itself, such as the server name, port, and authentication settings.
     authenticated-search:
       title: Authenticated search
-      help: Used when Boundary authenticates to the LDAP server.
+      help: Used when hadd authenticates to the LDAP server.
     anonymous-search:
       title: Anonymous search
       help: Allows you to bind anonymously to the directory when searching for user entries.
     user-entries:
       title: User entries
-      help: Before authenticating an end user, Boundary must first find the end user’s entry in the directory.
+      help: Before authenticating an end user, hadd must first find the end user’s entry in the directory.
     group-entries:
       title: Group entries
       help: After authenticating an end user, we need to find out which groups the user is a member of. The configuration for this can vary depending on your LDAP server and your directory schema.
@@ -212,7 +281,7 @@ host-catalog:
     delete: Delete Host Catalog
   help:
     static: Provide a list of hosts and host sets with static addresses
-    plugin: Automate discovery of target hosts and services on Azure, AWS, or GCP
+    plugin: Automate discovery of target hosts and services on Azure, AWS, AWS RDS, GCP, OCI, Alibaba Cloud, or Kubernetes
     role_arn: The ARN (Amazon Resource Name) used by this instance.
     disable_credential_rotation: Credential rotation is automatically disabled when you use dynamic credentials.
   types:
@@ -222,6 +291,10 @@ host-catalog:
     azure: Azure
     plugin: Dynamic
     gcp: GCP
+    oci: OCI
+    alicloud: Alibaba Cloud
+    awsrds: AWS RDS
+    kubernetes: Kubernetes
     credential:
       label: Credential type
       help: Select the credential type that you want to use.
@@ -239,7 +312,7 @@ host-catalog:
       help: AWS region of the hosts to be added to this AWS Host Catalog.
     azure_client_id:
       label: Client/Application ID
-      help: The client (application) ID of an Azure service principal that Boundary will use to authenticate and discover hosts from Azure.
+      help: The client (application) ID of an Azure service principal that hadd will use to authenticate and discover hosts from Azure.
     worker_filter:
       help: Insert a worker filter in order to select the correct worker.
     project_id:
@@ -248,9 +321,57 @@ host-catalog:
     zone:
       label: Zone
       help: Zone of the instances you want to add to this GCP Host Catalog.
+    cloud_region:
+      label: Region
+      help: 'Region to discover instances in, for example eu-frankfurt-1 (OCI) or cn-hangzhou (Alibaba Cloud).'
+    compartment_id:
+      label: Compartment ID
+      help: 'OCID of the compartment or tenancy to list. Subcompartments are not included.'
+    tenancy:
+      label: Tenancy OCID
+      help: 'Tenancy of the API signing key. To change any secret, enter all of them again.'
+    user:
+      label: User OCID
+      help: 'User the API signing key belongs to.'
+    fingerprint:
+      label: Key fingerprint
+      help: 'Fingerprint of the API signing key.'
+    oci_private_key:
+      label: Private key
+      help: 'PEM private key of the API signing key.'
+    passphrase:
+      label: Passphrase
+      help: 'Only for an encrypted private key.'
+    awsrds_region:
+      help: AWS region of the database instances and clusters, for example eu-west-1.
+    awsrds_role_arn:
+      label: Role ARN
+      help: 'IAM role to assume. Its trust policy must require the external id hadd: followed by the project ID. A role or access keys are needed.'
+    awsrds_access_key_id:
+      help: 'Set together with the secret access key, or leave both empty to assume the role with the credentials of hadd itself.'
+    awsrds_secret_access_key:
+      help: 'Set together with the access key ID.'
+    alicloud_role_arn:
+      label: Role ARN
+      help: 'RAM role to assume with the access key. Its trust policy must require the external id hadd: followed by the project ID.'
+    alicloud_access_key_id:
+      label: Access key ID
+      help: 'Required. To change a secret, enter both again.'
+    access_key_secret:
+      label: Access key secret
+      help: 'Required together with the access key ID.'
     client_email:
       label: Client Email
       help: The email address used to uniquely identify the service account.
+    api_server:
+      label: API server
+      help: 'https URL of the cluster API server. Private addresses are refused unless the operator allows their range in the controller configuration.'
+    ca_certificate:
+      label: CA certificate
+      help: 'PEM certificate that signed the API server certificate. System roots are not used.'
+    token:
+      label: Service account token
+      help: 'Required, and required again when the API server or CA certificate changes. It is stored encrypted and never shown.'
     target_service_account_id:
       label: Target Service Account ID
       help: The unique identifier for the service account that will be impersonated. This is only used when authenticating with service account impersonation.
@@ -281,6 +402,31 @@ host-set:
         help: Create a filter to select resources using values such as tag name or tag value. The Azure filter format is:tagName eq ‘<tag-name>’ and tagValue eq ‘<tag-value>'. For example:tagName eq 'application' and tagValue eq 'production'
       gcp:
         help: 'Create a filter to select resources using values such as label name or label value. The GCP filter format is labels.<label-name>=<label-value>. For example: labels.application=production'
+    freeform_tags:
+      label: Freeform tags
+      help: 'Only instances with all of these freeform tags, each written as key=value.'
+    defined_tags:
+      label: Defined tags
+      help: 'Only instances with all of these defined tags, each written as namespace.key=value.'
+    tags:
+      label: Tags
+      help: 'Only instances with all of these tags, each written as key=value.'
+    resource_types:
+      label: Resource types
+      help: 'instance, cluster or both. Without a value both are listed.'
+    engines:
+      label: Engines
+      help: 'Only these engines, for example postgres or aurora-mysql.'
+    label_selector:
+      label: Label selector
+      help: 'Kubernetes label selector, for example app=web.'
+    resource:
+      label: Resource
+      services: Services
+      pods: Pods
+    namespace:
+      label: Namespace
+      help: 'Only this namespace. Without it every namespace is listed.'
     preferred_endpoints:
       label: Preferred Endpoints
       help: Preferred address at which the host should be accessed when multiple options are present, in cidr:<valid IPv4/6 CIDR> or dns:<globbed name> format.
@@ -302,7 +448,7 @@ host:
   title: Host
   title_plural: Hosts
   no_name_title: Unnamed Host
-  description: A host is a resource that may be accessed by a Boundary target.
+  description: A host is a resource that may be accessed by a hadd target.
   details: Host Details
   messages:
     welcome:
@@ -323,7 +469,7 @@ session:
   title: Session
   title_plural: Sessions
   active_plural: Active Sessions
-  description: A session is a connection to a target initiated through Boundary.
+  description: A session is a connection to a target initiated through hadd.
   remaining: remaining
   status:
     active: Active
@@ -344,7 +490,7 @@ session:
       title: Connected
       description: You can now access {targetDisplayName}
     stop-sessions-and-signout:
-      title: Sign out of Boundary?
+      title: Sign out of hadd?
       description: Signing out will stop all active and pending target sessions. Are you sure you want to sign out?
     stop-sessions-before-quit:
       title: Close sessions before quitting?
@@ -532,7 +678,7 @@ storage-bucket:
       help: Filters to the worker(s) that can handle requests for this storage bucket.
     disable_credential_rotation:
       label: Disable credential rotation
-      help: Disabling credential rotation could allow entities outside of Boundary to know the client secret in use.
+      help: Disabling credential rotation could allow entities outside of hadd to know the client secret in use.
   questions:
     delete-storage-bucket:
       title: Delete associated recordings?
@@ -553,7 +699,7 @@ project:
 user:
   title: User
   title_plural: Users
-  description: Users are entities authorized to access Boundary.  Users may be assigned to roles as principals, thus receiving role grants.
+  description: Users are entities authorized to access hadd.  Users may be assigned to roles as principals, thus receiving role grants.
   messages:
     welcome:
       title: Welcome to Users
@@ -699,7 +845,7 @@ target:
       title: Welcome to Targets
     none:
       title: No Targets Available
-      description: No Targets to display yet. Contact your Boundary admin if you don't see a Target you expect access to.
+      description: No Targets to display yet. Contact your hadd admin if you don't see a Target you expect access to.
     connection-success:
       title: Successfully Connected
     connection-details:
@@ -726,14 +872,26 @@ target:
     view-more-sessions: View more sessions
     add-an-alias: Add an alias
     view-more-aliases: View more aliases
+  list:
+    all-types: All
+    pinned: Pinned
+    pin: Pin {name}
+    sort-by: Sort by
+    newest: Newest first
+    ascending: Ascending
+    descending: Descending
   types:
     tcp: Generic TCP
     ssh: SSH
     rdp: RDP
+    kubernetes: Kubernetes
+    http: HTTP
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
     rdp: Remote Desktop Protocol for Windows servers.
+    kubernetes: Kubernetes API server access with hadd connect kube.
+    http: A web application, reached with hadd connect http.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -748,6 +906,25 @@ target:
     default_port:
       label: Default Port
       help: The default port on which to connect.
+    ca_certificate:
+      label: CA Certificate
+      help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
+      http-help: PEM encoded CA certificates that verify the application. Without one the worker's system roots are used. Never paste a private key.
+    tls_server_name:
+      label: TLS Server Name
+      help: The DNS name the API server certificate is verified against. Required before anyone can connect.
+      http-help: Name the application certificate is verified against, also sent as the Host header.
+    scheme:
+      label: Scheme
+      help: How the worker reaches the application. No credential is sent over http.
+      https: https
+      http: http
+    host_key_policy_keys:
+      label: Pinned host keys
+      help: Public host keys of the SSH server, one per line in authorized_keys format. A policy (keys or CAs) is required before a credential can be injected, and a target with a policy but no injected credential refuses sessions.
+    host_key_policy_cas:
+      label: Host certificate authorities
+      help: Public keys of the CAs that sign the host certificate of the SSH server, one per line in authorized_keys format.
     default_client_port:
       label: Default Client Port
       help: The local proxy port on which to listen by default when a session is started on a client.
@@ -816,10 +993,10 @@ target:
         description: Select injected Application credential sources to assign to this target.
       alert:
         title: Cannot connect to this target without injected application credentials
-        description: Injected application credentials are used by Boundary to sign in to remote resources without showing them to the end-user.
+        description: Injected application credentials are used by hadd to sign in to remote resources without showing them to the end-user.
         action: Add injected application credentials
   workers:
-    description: You can customize how your workers route traffic to this target by setting up a filter that matches specific worker tags. If your target is in a private network, we recommend setting up an egress filter to specify a worker inside the network so that Boundary can access the host. Ingress and egress filters are allowed to select the same worker.
+    description: You can customize how your workers route traffic to this target by setting up a filter that matches specific worker tags. If your target is in a private network, we recommend setting up an egress filter to specify a worker inside the network so that hadd can access the host. Ingress and egress filters are allowed to select the same worker.
     messages:
       none:
         description: You haven't added an {type} worker filter yet.
@@ -845,12 +1022,33 @@ target:
       description: Specify workers that have access to the target (such as within a private network).
     edit-ingress-worker-filter:
       title: Edit Ingress Worker Filter
-      description: Specify workers Boundary should use to start the route to this target.
+      description: Specify workers hadd should use to start the route to this target.
     worker-filter:
       description: The worker filter format for this target.
     accordion-label:
       egress-workers: Egress workers
       ingress-workers: Ingress workers
+auth-token:
+  title: Auth Token
+  title_plural: Auth Tokens
+  description: Each sign-in has an auth token. Revoking one ends that sign-in.
+  current: This session
+  actions:
+    revoke: Revoke
+  form:
+    created:
+      label: Created
+    last_used:
+      label: Last used
+    expires:
+      label: Expires
+  questions:
+    revoke: Revoke this auth token? Whoever uses it is signed out.
+  messages:
+    none:
+      title: No Auth Tokens
+      description: There are no auth tokens that you can see in this scope.
+
 credential-store:
   title: Credential Store
   title_plural: Credential Stores
@@ -861,7 +1059,7 @@ credential-store:
   titles:
     new: New Credential Store
   worker-filter:
-    description: A filter used to control which PKI workers can handle Vault requests, allowing the use of private Vault instances with Boundary.
+    description: A filter used to control which PKI workers can handle Vault requests, allowing the use of private Vault instances with hadd.
     messages:
       none:
         description: You haven't added a worker filter yet.
@@ -972,6 +1170,40 @@ credential-library:
     vault-generic: Authorize sessions using credentials brokered by Vault
     vault-ssh-certificate: Authorize sessions using the SSH Secrets Engine in Vault
     vault-ldap: Authorize sessions using the LDAP Secrets Engine in Vault
+billing:
+  title: Monthly Active Users
+  description: The number of users who signed in during each month.
+  form:
+    start:
+      label: From month
+    end:
+      label: To month
+    month:
+      label: Month
+    count:
+      label: Active users
+  messages:
+    none: No data for these months
+    forbidden: You cannot view monthly active users
+
+certificate-authority:
+  title: Worker Certificate Authority
+  description: The root certificates used to authenticate workers.
+  actions:
+    reinitialize: Reinitialize
+  form:
+    sha:
+      label: Public key SHA-256
+    not_before:
+      label: Not before
+    not_after:
+      label: Not after
+  questions:
+    reinitialize: Replace both root certificates? Workers that trust the current ones are disconnected and must be registered again. This cannot be undone.
+  messages:
+    none: No certificates
+    forbidden: You cannot view the worker certificate authority
+
 credential:
   title: Credential
   title_plural: Credentials
@@ -1016,6 +1248,94 @@ credential:
     json:
       label: JSON
       help: This is the JSON blob that provides credentials to the host. After this data is saved, you will not be able to edit it again without replacing it.
+runbook:
+  title: Runbook
+  title_plural: Runbooks
+  description: A runbook is a parameterised script pinned to a Git commit. Running a runbook is not yet supported.
+  titles:
+    new: New Runbook
+  actions:
+    delete: Delete Runbook
+    add-parameter: Add parameter
+    remove-parameter: Remove parameter
+  states:
+    verified: Verified
+    unverified: Unverified
+  form:
+    commit_sha:
+      label: Commit
+      help: The full 40 character commit SHA.
+    script_path:
+      label: Script path
+      help: The path of the script in the repository. It is run with sh.
+    repository:
+      label: Repository
+      help: The name of a repository set up in the controller configuration. The script is then fetched and checked when you save.
+    verification:
+      label: Script hash
+    selector:
+      label: Targets
+    all_targets:
+      label: All targets
+    target_ids:
+      label: Target IDs
+      help: One ID per line.
+    scope_ids:
+      label: Scope IDs
+    parameters:
+      label: Parameters
+    required:
+      label: Required
+    regex:
+      label: Pattern (RE2)
+    allowed_values:
+      label: Allowed values
+      help: Separate values with commas.
+    min:
+      label: Minimum
+    max:
+      label: Maximum
+    max_length:
+      label: Maximum length in bytes
+    has_default:
+      label: Has a default value
+    default:
+      label: Default value
+  messages:
+    none:
+      title: No Runbooks
+      description: There are no runbooks in this scope.
+    unavailable:
+      title: Runbooks are not available
+      description: This controller does not serve the runbook API.
+    forbidden:
+      title: You cannot list runbooks
+      description: Ask an administrator for a grant on runbooks in this scope.
+
+scope-key:
+  title_plural: Keys
+  description: The keys that encrypt the data of this scope.
+  progress: '{completed} of {total} rows re-encrypted'
+  jobs: Pending key version destruction
+  actions:
+    rotate: Rotate keys
+    destroy: Destroy
+  form:
+    purpose:
+      label: Purpose
+    version:
+      label: Version
+    created:
+      label: Created
+    rewrap:
+      label: Rewrap old versions
+      help: Also re-encrypt the older key versions with the new root key version.
+  questions:
+    rotate: Create a new version of every key in this scope?
+    destroy: Destroy this key version? Data encrypted with it is re-encrypted first. This cannot be undone.
+  messages:
+    none: No keys that you can see
+
 scope:
   title: Scope
   title_plural: Scopes
@@ -1105,20 +1425,20 @@ worker:
       view_more: View more tags
   form:
     cluster_id:
-      label: Boundary Cluster ID
+      label: Cluster ID
       help: The cluster ID is the UUID in the HCP Boundary Controller URL.
     ip_address:
       label: Worker public address
       help: Public IP or address.
     initial_upstreams:
       label: Initial Upstreams
-      help: A list of hosts/IP addresses and optionally ports for reaching Boundary cluster.  The port will default to :9201 if not specified.
+      help: A list of hosts/IP addresses and optionally ports for reaching hadd cluster.  The port will default to :9201 if not specified.
     config_file_path:
       label: Config file path
       help: The path on your server where you will store your configuration file.
     worker_tags:
       label: Worker Tags
-      help: Boundary can use tags to define key-value pairs which targets can use to determine where they should route connections.
+      help: hadd can use tags to define key-value pairs which targets can use to determine where they should route connections.
     local_session_recording_storage:
       label: Local Session Recording Storage
       help: To record sessions using this worker, specify a local storage path and ensure that it is provisioned with sufficient capacity. In progress recordings are stored locally until they complete, and then moved to the remote storage bucket associated with their target.
@@ -1134,8 +1454,8 @@ worker:
         create_config: 'Open the file with a text editor, such as Vi. Paste the following configuration into the worker config file:'
         save_config: Save the configuration in your <code>pki-worker.hcl</code> file.
       2:
-        title: 2. Install & start Boundary on your server
-        run_command: 'Run this command on your server to install Boundary:'
+        title: 2. Install & start hadd on your server
+        run_command: 'Run this command on your server to install hadd:'
         copy_registration_request: When the server starts, it will print details related to this worker. Copy the value for
       3:
         title: 3. Confirm the worker when they connect
@@ -1236,3 +1556,11 @@ alias:
     alias:
       label: Aliases
       help: You can create aliases for this target that will make it easier to reach. Users must have access to this project to use aliases.
+
+controller-led-worker:
+  title: New controller-led worker
+  description: The controller creates an activation token that you put in the worker's configuration file.
+  done: Back to workers
+  token:
+    title: Copy the activation token now
+    description: It is shown only once. Set it as controller_generated_activation_token in the worker stanza of the worker's configuration file, then start the worker.

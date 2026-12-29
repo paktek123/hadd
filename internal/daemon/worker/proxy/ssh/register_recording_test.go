@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh/injectauth"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
@@ -193,4 +194,75 @@ func TestRecoverScratch(t *testing.T) {
 	orphans, err := RecoverScratch(context.Background(), s)
 	require.NoError(t, err)
 	assert.Empty(t, orphans)
+}
+
+// The handler presents the key whose public half the client was sent, not the
+// one the decoder made.
+func TestHandler_PresentsTheSentHostKey(t *testing.T) {
+	ctx := context.Background()
+	pt := newPasswordTarget(t)
+	decoded, sent := newSigner(t), newSigner(t)
+	withDecoder(t, recDecoder(t, pt.addr, decoded, pt.hostKey, false))
+	pb, err := anypb.New(&emptypb.Empty{})
+	require.NoError(t, err)
+
+	c1, c2 := tcpPair(t)
+	fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, pt.addr), okAuth().ConnectionId, pb, nil, proxy.WithSshClientHostKey(sent))
+	require.NoError(t, err)
+	done := make(chan struct{})
+	go func() { fn(); close(done) }()
+	sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
+		User: "anyone", HostKeyCallback: ssh.FixedHostKey(sent.PublicKey()), Timeout: 5 * time.Second,
+	})
+	require.NoError(t, err)
+	ssh.NewClient(sc, chans, reqs).Close()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("handler did not return")
+	}
+}
+
+// Only a recorded session is offered to observers.
+func TestHandler_OnlyRecordedSessionsCanBeObserved(t *testing.T) {
+	for name, recorded := range map[string]bool{"recorded": true, "not recorded": false} {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			InstallRecordingFactory(&countingFactory{})
+			t.Cleanup(func() { InstallRecordingFactory(nil) })
+			InstallMaskingEmitter(&masking.RecordingEmitter{})
+			t.Cleanup(func() { InstallMaskingEmitter(nil) })
+			pt := newPasswordTarget(t)
+			clientKey := newSigner(t)
+			withDecoder(t, recDecoder(t, pt.addr, clientKey, pt.hostKey, recorded))
+			pb, err := anypb.New(&emptypb.Empty{})
+			require.NoError(t, err)
+
+			var reg observe.Registry
+			c1, c2 := tcpPair(t)
+			fn, err := registered(t)(ctx, ctx, nil, c2, testDialer(t, pt.addr), okAuth().ConnectionId, pb, nil,
+				proxy.WithSessionPrincipalId("u_1234567890"), proxy.WithObservers(&reg))
+			require.NoError(t, err)
+			done := make(chan struct{})
+			go func() { fn(); close(done) }()
+			sc, chans, reqs, err := ssh.NewClientConn(c1, "worker", &ssh.ClientConfig{
+				User: "anyone", HostKeyCallback: ssh.FixedHostKey(clientKey.PublicKey()), Timeout: 5 * time.Second,
+			})
+			require.NoError(t, err)
+			client := ssh.NewClient(sc, chans, reqs)
+			// A round trip, so that the handler is past joining the registry.
+			_, _, err = client.SendRequest("keepalive@openssh.com", true, nil)
+			require.NoError(t, err)
+			_, live := reg.Lookup(okAuth().SessionId)
+			assert.Equal(t, recorded, live)
+			require.NoError(t, client.Close())
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("handler did not return")
+			}
+			_, live = reg.Lookup(okAuth().SessionId)
+			assert.False(t, live)
+		})
+	}
 }

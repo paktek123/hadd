@@ -129,6 +129,24 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "change-password",
 			}
 		}),
+		"accounts enrol-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "enrol-mfa",
+			}
+		}),
+		"accounts remove-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "remove-mfa",
+			}
+		}),
+		"accounts reset-mfa": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &accountscmd.MfaCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "reset-mfa",
+			}
+		}),
 		"accounts create": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &accountscmd.Command{
 				Command: base.NewCommand(ui, opts...),
@@ -301,6 +319,24 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 			return &authmethodscmd.OidcCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "change-state",
+			}
+		}),
+		"auth-methods create-scim-token": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.ScimCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create-scim-token",
+			}
+		}),
+		"auth-methods list-scim-tokens": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.ScimCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list-scim-tokens",
+			}
+		}),
+		"auth-methods revoke-scim-token": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &authmethodscmd.ScimCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "revoke-scim-token",
 			}
 		}),
 
@@ -1512,6 +1548,24 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "create",
 			}
 		}),
+		"targets create mysql": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.MysqlCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
+		"targets create postgres": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.PostgresCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
+		"targets create http": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.HttpCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
 		"targets create kubernetes": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &targetscmd.KubernetesCommand{
 				Command: base.NewCommand(ui, opts...),
@@ -1532,6 +1586,24 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		}),
 		"targets update rdp": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &targetscmd.RdpCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"targets update mysql": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.MysqlCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"targets update postgres": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.PostgresCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"targets update http": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.HttpCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "update",
 			}

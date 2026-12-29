@@ -10,10 +10,14 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/scopes"
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/sessions"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/errors"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/listtoken"
@@ -21,11 +25,11 @@ import (
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/session/observation"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
 	"github.com/paktek123/hadd/internal/types/scope"
-	"google.golang.org/grpc/codes"
 )
 
 var (
@@ -37,6 +41,8 @@ var (
 		action.ReadSelf,
 		action.Cancel,
 		action.CancelSelf,
+		action.Observe,
+		action.Moderate,
 	)
 
 	// CollectionActions contains the set of actions that can be performed on
@@ -58,6 +64,8 @@ type Service struct {
 	repoFn      session.RepositoryFactory
 	iamRepoFn   common.IamRepoFactory
 	maxPageSize uint
+	// observing is nil unless the controller installed it.
+	observing *observing.Service
 }
 
 var _ pbs.SessionServiceServer = (*Service)(nil)
@@ -368,6 +376,46 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 	return &pbs.CancelSessionResponse{Item: item}, nil
 }
 
+// SetObserving lets the service issue observer tokens. Without it observing is
+// refused.
+func (s *Service) SetObserving(o *observing.Service) {
+	s.observing = o
+}
+
+// ObserveSession implements the interface pbs.SessionServiceServer. It gives a
+// caller who may watch the session a token for the worker that serves it
+// (docs/rfc/live-sessions.md).
+func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequest) (*pbs.ObserveSessionResponse, error) {
+	if err := validateObserveRequest(req); err != nil {
+		return nil, err
+	}
+	authResults := s.authResult(ctx, req.GetId(), action.Observe, true, false)
+	if authResults.Error != nil {
+		return nil, authResults.Error
+	}
+	if s.observing == nil {
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not supported.")
+	}
+	observer := observing.Observer{UserId: authResults.UserId, AuthTokenId: authResults.AuthTokenId}
+	if id := authResults.UserData.Account.Id; id != nil {
+		observer.AccountId = *id
+	}
+	grant, reason, err := s.observing.Issue(ctx, req.GetId(), observer)
+	switch {
+	case errors.Is(err, observation.ErrRefused):
+		return nil, handlers.ApiErrorWithCodeAndMessage(codes.FailedPrecondition, "The session can not be observed: %s.", reason)
+	case err != nil:
+		return nil, err
+	}
+	return &pbs.ObserveSessionResponse{
+		SessionId:        req.GetId(),
+		ObservationToken: grant.Token,
+		Certificate:      grant.Certificate,
+		WorkerAddresses:  grant.Addresses,
+		ExpirationTime:   timestamppb.New(grant.Expiry),
+	}, nil
+}
+
 func (s Service) getFromRepo(ctx context.Context, id string) (*session.Session, error) {
 	repo, err := s.repoFn()
 	if err != nil {
@@ -408,7 +456,7 @@ func (s Service) authResult(ctx context.Context, id string, a action.Type, ignor
 			res.Error = handlers.NotFoundError()
 			return res
 		}
-	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf:
+	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf, action.Observe:
 		repo, err := s.repoFn()
 		if err != nil {
 			res.Error = err
@@ -557,6 +605,13 @@ func validateListRequest(ctx context.Context, req *pbs.ListSessionsRequest) erro
 	}
 	if len(badFields) > 0 {
 		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", badFields)
+	}
+	return nil
+}
+
+func validateObserveRequest(req *pbs.ObserveSessionRequest) error {
+	if !handlers.ValidId(handlers.Id(req.GetId()), globals.SessionPrefix) {
+		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", map[string]string{"id": "Improperly formatted identifier."})
 	}
 	return nil
 }

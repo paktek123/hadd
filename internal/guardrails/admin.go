@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 // Rule administration for stored rules (docs/rfc/guardrails.md, security
-// decision 1). Nothing outside tests uses Admin: there is no API, grant type or
-// storage, so no rule can be created through it.
+// decision 1). Nothing outside tests uses Admin: there is no API or grant type,
+// and nothing connects it to the store in package ruledb, so no rule can be
+// created.
 
 package guardrails
 
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 )
 
@@ -184,8 +186,22 @@ func reduces(old, next Rule) bool {
 		!slices.Equal(s.PrincipalIDs, n.PrincipalIDs)
 }
 
+// unchanged reports whether the two rules would be stored identically. The
+// store does not tell an empty list from a missing one.
+func unchanged(a, b Rule) bool {
+	for _, s := range []*Selectors{&a.Selectors, &b.Selectors} {
+		for _, l := range []*[]string{&s.TargetIDs, &s.ScopeIDs, &s.RoleIDs, &s.PrincipalIDs} {
+			if len(*l) == 0 {
+				*l = nil
+			}
+		}
+	}
+	return reflect.DeepEqual(a, b)
+}
+
 // Update replaces the rule with next.ID, if it is still at version. The owning
-// scope cannot change.
+// scope cannot change. An update that changes nothing returns the stored rule:
+// nothing is written or audited, and the version stays.
 func (a *Admin) Update(ctx context.Context, actorID string, next Rule, version uint32) (StoredRuleRecord, error) {
 	if err := a.ready(); err != nil {
 		return StoredRuleRecord{}, err
@@ -199,6 +215,11 @@ func (a *Admin) Update(ctx context.Context, actorID string, next Rule, version u
 	}
 	if err := checkStorable(next); err != nil {
 		return StoredRuleRecord{}, err
+	}
+	// The database keeps the version of a row that does not change, so it must
+	// not be reported or audited as a new one.
+	if unchanged(old.Rule, next) {
+		return old, nil
 	}
 	if reduces(old.Rule, next) {
 		if err := a.separate(ctx, actorID, old.Rule); err != nil {

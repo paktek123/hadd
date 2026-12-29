@@ -87,6 +87,15 @@ func (s *session) run(ctx context.Context) error {
 			clear(s.statements)
 		}
 
+		// Nothing may run while records cannot be written, so a record exists
+		// before the statement reaches the server.
+		if record != nil {
+			sent := *record
+			sent.Outcome = queryaudit.OutcomeSent
+			if err := s.write(ctx, &sent, ""); err != nil {
+				return err
+			}
+		}
 		if _, err := s.server.Write(append(head, payload...)); err != nil {
 			return s.lost(ctx, record, err)
 		}

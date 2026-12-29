@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,6 +25,8 @@ import (
 	_ "github.com/paktek123/hadd/internal/auth/mfa/mfastore" // registers its KMS rewrap function
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlflow"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
 	"github.com/paktek123/hadd/internal/authtoken"
 	"github.com/paktek123/hadd/internal/billing"
 	"github.com/paktek123/hadd/internal/census"
@@ -43,6 +46,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/host"
+	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	pluginhost "github.com/paktek123/hadd/internal/host/plugin"
 	"github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -55,6 +59,7 @@ import (
 	"github.com/paktek123/hadd/internal/recording"
 	"github.com/paktek123/hadd/internal/scheduler"
 	"github.com/paktek123/hadd/internal/scheduler/job"
+	"github.com/paktek123/hadd/internal/scim/scimstore"
 	"github.com/paktek123/hadd/internal/server"
 	serversjob "github.com/paktek123/hadd/internal/server/job"
 	"github.com/paktek123/hadd/internal/session"
@@ -115,7 +120,17 @@ type Controller struct {
 	downstreamWorkers downstream.Graph
 	downstreamConns   downstreamReceiver
 
-	apiListeners    []*base.ServerListener
+	apiListeners []*base.ServerListener
+	// chatCallbackHandlers are the configured chat approval callbacks by path,
+	// built once so each keeps one replay memory.
+	chatCallbackHandlers map[string]http.Handler
+	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
+	scimHandler http.Handler
+	// scimStore holds SCIM sources and tokens. scimURL is the address SCIM is
+	// served at, empty when it is not. scimLimiter limits the SCIM requests.
+	scimStore       *scimstore.Repository
+	scimURL         string
+	scimLimiter     ratelimit.Limiter
 	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
@@ -136,6 +151,8 @@ type Controller struct {
 
 	// Repo factory methods
 	AuthTokenRepoFn           common.AuthTokenRepoFactory
+	samlLogin                 *samlhttp.Handler
+	samlState                 *samlflow.Store
 	VaultCredentialRepoFn     common.VaultCredentialRepoFactory
 	StaticCredentialRepoFn    common.StaticCredentialRepoFactory
 	CredentialStoreRepoFn     common.CredentialStoreRepoFactory
@@ -152,11 +169,14 @@ type Controller struct {
 	PluginHostRepoFn          common.PluginHostRepoFactory
 	PluginStorageBucketRepoFn common.PluginStorageBucketRepoFactory
 	PluginRepoFn              common.PluginRepoFactory
-	TargetRepoFn              target.RepositoryFactory
-	WorkerAuthRepoStorageFn   common.WorkerAuthRepoStorageFactory
-	BillingRepoFn             common.BillingRepoFactory
-	AliasRepoFn               common.AliasRepoFactory
-	TargetAliasRepoFn         common.TargetAliasRepoFactory
+	// storagePlugins holds the storage plugins the controller can call, by
+	// plugin id.
+	storagePlugins          map[string]plgpb.StoragePluginServiceClient
+	TargetRepoFn            target.RepositoryFactory
+	WorkerAuthRepoStorageFn common.WorkerAuthRepoStorageFactory
+	BillingRepoFn           common.BillingRepoFactory
+	AliasRepoFn             common.AliasRepoFactory
+	TargetAliasRepoFn       common.TargetAliasRepoFactory
 
 	scheduler *scheduler.Scheduler
 
@@ -170,8 +190,8 @@ type Controller struct {
 
 	downstreamConnManager *cluster.DownstreamManager
 
-	// ruleSetHolder holds the masking and guardrail rule sets. It stays nil
-	// until the masking_rules and guardrail_rules stanzas are accepted (#411).
+	// ruleSetHolder holds the masking and guardrail rule sets. It is empty
+	// when the configuration has none.
 	ruleSetHolder *rulesource.Holder
 
 	// ControllerExtension defines a std way to extend the controller
@@ -191,6 +211,7 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		workerAuthCache:              new(sync.Map),
 		workerRoutingInfoUpdateTimes: new(sync.Map),
 		enabledPlugins:               conf.Server.EnabledPlugins,
+		storagePlugins:               map[string]plgpb.StoragePluginServiceClient{},
 		apiListeners:                 make([]*base.ServerListener, 0),
 		downstreamConnManager:        cluster.NewDownstreamManager(),
 		workerRPCGracePeriod:         new(atomic.Int64),
@@ -301,15 +322,20 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			if err != nil {
 				return nil, fmt.Errorf("error creating loopback plugin: %w", err)
 			}
+			storageClient := loopback.NewWrappingPluginStorageClient(lp)
 			plg := loopback.NewWrappingPluginHostClient(lp)
 			opts := []plugin.Option{
 				plugin.WithDescription("Provides an initial loopback storage and host plugin in Boundary"),
 				plugin.WithPublicId(conf.DevLoopbackPluginId),
 			}
-			if _, err = conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...); err != nil {
+			registered, err := conf.RegisterPlugin(ctx, "loopback", plg, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, opts...)
+			if err != nil {
 				return nil, err
 			}
-		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins:
+			c.storagePlugins[registered.GetPublicId()] = storageClient
+		case enabledPlugin == base.EnabledPluginHostAzure && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginOci && !c.conf.SkipPlugins,
+			enabledPlugin == base.EnabledPluginAliCloud && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
 			client, cleanup, err := external_plugins.CreateHostPlugin(
 				ctx,
@@ -327,7 +353,17 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
 			}
+		case enabledPlugin == base.EnabledPluginKubernetes && !c.conf.SkipPlugins:
+			// It runs in this process, so that it takes the operator's allowed
+			// ranges straight from the configuration.
+			pluginType := strings.ToLower(enabledPlugin.String())
+			client := loopback.NewWrappingPluginHostClient(kubecatalog.New(conf.RawConfig.Controller.KubernetesDiscoveryAllowedCIDRs))
+			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
 		case enabledPlugin == base.EnabledPluginGCP && !c.conf.SkipPlugins:
+			fallthrough
+		case enabledPlugin == base.EnabledPluginAwsRds && !c.conf.SkipPlugins:
 			fallthrough
 		case enabledPlugin == base.EnabledPluginAws && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
@@ -344,8 +380,27 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 				return nil, fmt.Errorf("error creating %s host plugin: %w", pluginType, err)
 			}
 			conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
-			if _, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String()))); err != nil {
+			registered, err := conf.RegisterPlugin(ctx, pluginType, client, []plugin.PluginType{plugin.PluginTypeHost, plugin.PluginTypeStorage}, plugin.WithDescription(fmt.Sprintf("Built-in %s host plugin", enabledPlugin.String())))
+			if err != nil {
 				return nil, fmt.Errorf("error registering %s host plugin: %w", pluginType, err)
+			}
+			// Storage buckets can use the aws plugin, which also serves
+			// S3-compatible stores.
+			if enabledPlugin == base.EnabledPluginAws {
+				storageClient, cleanup, err := external_plugins.CreateStoragePlugin(
+					ctx,
+					pluginType,
+					external_plugins.WithPluginOptions(
+						pluginutil.WithPluginExecutionDirectory(conf.RawConfig.Plugins.ExecutionDir),
+						pluginutil.WithPluginsFilesystem(boundary_plugin_assets.PluginPrefix, boundary_plugin_assets.FileSystem()),
+					),
+					external_plugins.WithLogger(pluginLogger.Named(pluginType+"-storage")),
+				)
+				if err != nil {
+					return nil, fmt.Errorf("error creating %s storage plugin: %w", pluginType, err)
+				}
+				conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
+				c.storagePlugins[registered.GetPublicId()] = storageClient
 			}
 		case enabledPlugin == base.EnabledPluginMinio && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
@@ -462,8 +517,15 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	c.PasswordAuthRepoFn = func() (*password.Repository, error) {
 		return password.NewRepository(ctx, dbase, dbase, c.kms, password.WithRandomReader(c.conf.SecureRandomReader))
 	}
+	if err = setupScim(ctx, c, dbase); err != nil {
+		return nil, fmt.Errorf("error setting up SCIM: %w", err)
+	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
+	}
+	c.samlLogin, c.samlState, err = c.newSamlLogin(ctx, dbase)
+	if err != nil {
+		return nil, fmt.Errorf("error creating saml login: %w", err)
 	}
 	c.TargetRepoFn = func(o ...target.Option) (*target.Repository, error) {
 		o = append(o, target.WithRandomReader(c.conf.SecureRandomReader))
@@ -526,6 +588,13 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 		if c.ControllerExtension, err = extControllerFactory(ctx, c, dbase, dbase, c.kms); err != nil {
 			return nil, fmt.Errorf("unable to extend controller: %w", err)
 		}
+	}
+
+	if c.ruleSetHolder, err = rulesource.NewHolder(rulesource.WireCompiler); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if err := c.loadRuleSets(ctx, conf.RawConfig.RuleSets); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return c, nil
@@ -658,6 +727,9 @@ func (c *Controller) registerJobs() error {
 	if err := census.RegisterJob(c.baseContext, c.scheduler, c.conf.RawConfig.Reporting.License.Enabled, rw, rw, c.conf.SecureRandomReader); err != nil {
 		return err
 	}
+	if err := samlflow.RegisterJob(c.baseContext, c.scheduler, c.samlState); err != nil {
+		return err
+	}
 	if err := purge.RegisterJobs(c.baseContext, c.scheduler, rw, rw); err != nil {
 		return err
 	}
@@ -680,6 +752,11 @@ func (c *Controller) Shutdown() error {
 	}
 	c.schedulerWg.Wait()
 	c.tickerWg.Wait()
+	if c.scimLimiter != nil {
+		if err := c.scimLimiter.Shutdown(); err != nil {
+			return fmt.Errorf("error shutting down the SCIM rate limiter: %w", err)
+		}
+	}
 	if c.conf.Eventer != nil {
 		if err := c.conf.Eventer.FlushNodes(context.Background()); err != nil {
 			return fmt.Errorf("error flushing controller eventer nodes: %w", err)

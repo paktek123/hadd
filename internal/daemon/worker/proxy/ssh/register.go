@@ -73,6 +73,10 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	}
 	opts = slices.Clone(opts)
 	po := proxy.GetOpts(popts...)
+	// The key whose public half the client was told to pin.
+	if po.WithSshClientHostKey != nil {
+		cfg.ClientHostKey = po.WithSshClientHostKey
+	}
 	if err := applySessionRuleSets(controlCtx, &cfg, po.WithSessionRuleSets, po.WithSessionPrincipalId); err != nil {
 		return refuse(err)
 	}
@@ -100,6 +104,11 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 			}
 		}
 		opts = append(opts, WithRecordingFactory(f), WithRecordingRequired())
+		// Only a recorded session can be observed (docs/rfc/live-sessions.md),
+		// so no other session is ever offered to observers.
+		if po.WithObservers != nil {
+			opts = append(opts, WithObservers(po.WithObservers))
+		}
 	}
 	if cfg.Guardrails != nil {
 		// Fail closed: a session that guardrails apply to is never relayed
@@ -110,6 +119,15 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		}
 		opts = append(opts, gopts...)
 		opts = append(opts, withSessionBlockCount(cfg.Authorization.Expiry))
+	}
+	if cfg.Analyzer != nil {
+		// Fail closed: a session the analyzer applies to is never relayed
+		// without a model and an audit sink.
+		ao, err := analyzerOption(controlCtx, cfg)
+		if err != nil {
+			return refuse(errors.Wrap(controlCtx, err, op, errors.WithMsg("the statement analyzer is required but unavailable"), errors.WithCode(errors.InvalidParameter)))
+		}
+		opts = append(opts, ao)
 	}
 	if cfg.Masking != nil {
 		// Fail closed: a session that must be masked is never relayed unless

@@ -12,6 +12,7 @@ import "google/api/annotations.proto";
 import "google/api/visibility.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
@@ -103,6 +104,30 @@ service AuthMethodService {
       body: "*"
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Authenticate a user to an scope and retrieve an authentication token."};
+  }
+
+  // CreateScimToken: Creates a SCIM bearer token for an OIDC or LDAP AuthMethod. The grant must name create-scim-token.
+  rpc CreateScimToken(CreateScimTokenRequest) returns (CreateScimTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-methods/{id}:create-scim-token"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Creates a SCIM bearer token for an OIDC or LDAP AuthMethod. The grant must name create-scim-token."};
+  }
+
+  // ListScimTokens: Lists the SCIM tokens of an AuthMethod. The grant must name list-scim-tokens.
+  rpc ListScimTokens(ListScimTokensRequest) returns (ListScimTokensResponse) {
+    option (google.api.http) = {get: "/v1/auth-methods/{id}:list-scim-tokens"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Lists the SCIM tokens of an AuthMethod. The grant must name list-scim-tokens."};
+  }
+
+  // RevokeScimToken: Revokes a SCIM token at once. The grant must name revoke-scim-token.
+  rpc RevokeScimToken(RevokeScimTokenRequest) returns (RevokeScimTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-methods/{id}:revoke-scim-token"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Revokes a SCIM token at once. The grant must name revoke-scim-token."};
   }
 }
 
@@ -240,6 +265,12 @@ message ChangeStateResponse {
 message PasswordLoginAttributes {
   string login_name = 1 [json_name = "login_name"]; // @gotags: `class:"sensitive"`
   string password = 2; // @gotags: `class:"secret"`
+  // The next fields are used by the "mfa" command, which finishes the login of
+  // an account with a second factor. Exactly one of code and recovery_code is
+  // given with the challenge the "login" command returned.
+  string challenge = 3; // @gotags: `class:"secret"`
+  string code = 4; // @gotags: `class:"secret"`
+  string recovery_code = 5 [json_name = "recovery_code"]; // @gotags: `class:"secret"`
 }
 
 // The layout of the struct for "attributes" field in AuthenticateRequest for a OIDC type's start command. This message isn't directly referenced anywhere but is used here to define the expected field
@@ -388,3 +419,49 @@ message AuthenticateResponse {
   // The command that was performed.
   string command = 5 [json_name = "command"]; // @gotags: `class:"public"`
 }
+
+message CreateScimTokenRequest {
+  // The ID of the OIDC or LDAP AuthMethod the identity provider provisions.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // How long the token works. At most 365 days; 90 days when not set.
+  uint32 lifetime_seconds = 2 [json_name = "lifetime_seconds"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message CreateScimTokenResponse {
+  // The ID of the token, to revoke it with.
+  string token_id = 1 [json_name = "token_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  // The bearer token. It is only returned here.
+  string token = 2; // @gotags: `class:"secret"`
+  // The SCIM base address to give the identity provider.
+  string base_url = 3 [json_name = "base_url"]; // @gotags: `class:"public"`
+  google.protobuf.Timestamp expiration_time = 4 [json_name = "expiration_time"]; // @gotags: `class:"public"`
+}
+
+message ListScimTokensRequest {
+  // The ID of the AuthMethod.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+// ScimToken describes a SCIM bearer token. It never holds the token.
+message ScimToken {
+  string id = 1; // @gotags: `class:"public"`
+  google.protobuf.Timestamp created_time = 2 [json_name = "created_time"]; // @gotags: `class:"public"`
+  google.protobuf.Timestamp expiration_time = 3 [json_name = "expiration_time"]; // @gotags: `class:"public"`
+  // Set when the token was revoked.
+  google.protobuf.Timestamp revoked_time = 4 [json_name = "revoked_time"]; // @gotags: `class:"public"`
+}
+
+message ListScimTokensResponse {
+  // The SCIM base address, empty when there is no token yet or SCIM is not served.
+  string base_url = 1 [json_name = "base_url"]; // @gotags: `class:"public"`
+  repeated ScimToken tokens = 2;
+}
+
+message RevokeScimTokenRequest {
+  // The ID of the AuthMethod.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // The ID of the token to revoke.
+  string token_id = 2 [json_name = "token_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message RevokeScimTokenResponse {}

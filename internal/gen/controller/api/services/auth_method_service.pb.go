@@ -20,6 +20,7 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	structpb "google.golang.org/protobuf/types/known/structpb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -805,9 +806,15 @@ func (x *ChangeStateResponse) GetItem() *authmethods.AuthMethod {
 // This message isn't directly referenced anywhere but is used here to define the expected
 // field names and types.
 type PasswordLoginAttributes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	LoginName     string                 `protobuf:"bytes,1,opt,name=login_name,proto3" json:"login_name,omitempty" class:"sensitive"` // @gotags: `class:"sensitive"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"`     // @gotags: `class:"secret"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	LoginName string                 `protobuf:"bytes,1,opt,name=login_name,proto3" json:"login_name,omitempty" class:"sensitive"` // @gotags: `class:"sensitive"`
+	Password  string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty" class:"secret"`     // @gotags: `class:"secret"`
+	// The next fields are used by the "mfa" command, which finishes the login of
+	// an account with a second factor. Exactly one of code and recovery_code is
+	// given with the challenge the "login" command returned.
+	Challenge     string `protobuf:"bytes,3,opt,name=challenge,proto3" json:"challenge,omitempty" class:"secret"`         // @gotags: `class:"secret"`
+	Code          string `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty" class:"secret"`                   // @gotags: `class:"secret"`
+	RecoveryCode  string `protobuf:"bytes,5,opt,name=recovery_code,proto3" json:"recovery_code,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -852,6 +859,27 @@ func (x *PasswordLoginAttributes) GetLoginName() string {
 func (x *PasswordLoginAttributes) GetPassword() string {
 	if x != nil {
 		return x.Password
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetChallenge() string {
+	if x != nil {
+		return x.Challenge
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *PasswordLoginAttributes) GetRecoveryCode() string {
+	if x != nil {
+		return x.RecoveryCode
 	}
 	return ""
 }
@@ -1309,11 +1337,394 @@ func (*AuthenticateResponse_OidcAuthMethodAuthenticateTokenResponse) isAuthentic
 
 func (*AuthenticateResponse_AuthTokenResponse) isAuthenticateResponse_Attrs() {}
 
+type CreateScimTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the OIDC or LDAP AuthMethod the identity provider provisions.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// How long the token works. At most 365 days; 90 days when not set.
+	LifetimeSeconds uint32 `protobuf:"varint,2,opt,name=lifetime_seconds,proto3" json:"lifetime_seconds,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateScimTokenRequest) Reset() {
+	*x = CreateScimTokenRequest{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateScimTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateScimTokenRequest) ProtoMessage() {}
+
+func (x *CreateScimTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateScimTokenRequest.ProtoReflect.Descriptor instead.
+func (*CreateScimTokenRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CreateScimTokenRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreateScimTokenRequest) GetLifetimeSeconds() uint32 {
+	if x != nil {
+		return x.LifetimeSeconds
+	}
+	return 0
+}
+
+type CreateScimTokenResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the token, to revoke it with.
+	TokenId string `protobuf:"bytes,1,opt,name=token_id,proto3" json:"token_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The bearer token. It is only returned here.
+	Token string `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// The SCIM base address to give the identity provider.
+	BaseUrl        string                 `protobuf:"bytes,3,opt,name=base_url,proto3" json:"base_url,omitempty" class:"public"`               // @gotags: `class:"public"`
+	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expiration_time,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateScimTokenResponse) Reset() {
+	*x = CreateScimTokenResponse{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateScimTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateScimTokenResponse) ProtoMessage() {}
+
+func (x *CreateScimTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateScimTokenResponse.ProtoReflect.Descriptor instead.
+func (*CreateScimTokenResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CreateScimTokenResponse) GetTokenId() string {
+	if x != nil {
+		return x.TokenId
+	}
+	return ""
+}
+
+func (x *CreateScimTokenResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *CreateScimTokenResponse) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *CreateScimTokenResponse) GetExpirationTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpirationTime
+	}
+	return nil
+}
+
+type ListScimTokensRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the AuthMethod.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScimTokensRequest) Reset() {
+	*x = ListScimTokensRequest{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScimTokensRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScimTokensRequest) ProtoMessage() {}
+
+func (x *ListScimTokensRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScimTokensRequest.ProtoReflect.Descriptor instead.
+func (*ListScimTokensRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListScimTokensRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// ScimToken describes a SCIM bearer token. It never holds the token.
+type ScimToken struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public"`                           // @gotags: `class:"public"`
+	CreatedTime    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=created_time,proto3" json:"created_time,omitempty" class:"public"`       // @gotags: `class:"public"`
+	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expiration_time,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Set when the token was revoked.
+	RevokedTime   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=revoked_time,proto3" json:"revoked_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScimToken) Reset() {
+	*x = ScimToken{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScimToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScimToken) ProtoMessage() {}
+
+func (x *ScimToken) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScimToken.ProtoReflect.Descriptor instead.
+func (*ScimToken) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ScimToken) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ScimToken) GetCreatedTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedTime
+	}
+	return nil
+}
+
+func (x *ScimToken) GetExpirationTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpirationTime
+	}
+	return nil
+}
+
+func (x *ScimToken) GetRevokedTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RevokedTime
+	}
+	return nil
+}
+
+type ListScimTokensResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The SCIM base address, empty when there is no token yet or SCIM is not served.
+	BaseUrl       string       `protobuf:"bytes,1,opt,name=base_url,proto3" json:"base_url,omitempty" class:"public"` // @gotags: `class:"public"`
+	Tokens        []*ScimToken `protobuf:"bytes,2,rep,name=tokens,proto3" json:"tokens,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListScimTokensResponse) Reset() {
+	*x = ListScimTokensResponse{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListScimTokensResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListScimTokensResponse) ProtoMessage() {}
+
+func (x *ListScimTokensResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListScimTokensResponse.ProtoReflect.Descriptor instead.
+func (*ListScimTokensResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListScimTokensResponse) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *ListScimTokensResponse) GetTokens() []*ScimToken {
+	if x != nil {
+		return x.Tokens
+	}
+	return nil
+}
+
+type RevokeScimTokenRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ID of the AuthMethod.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The ID of the token to revoke.
+	TokenId       string `protobuf:"bytes,2,opt,name=token_id,proto3" json:"token_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeScimTokenRequest) Reset() {
+	*x = RevokeScimTokenRequest{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeScimTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeScimTokenRequest) ProtoMessage() {}
+
+func (x *RevokeScimTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeScimTokenRequest.ProtoReflect.Descriptor instead.
+func (*RevokeScimTokenRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *RevokeScimTokenRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RevokeScimTokenRequest) GetTokenId() string {
+	if x != nil {
+		return x.TokenId
+	}
+	return ""
+}
+
+type RevokeScimTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeScimTokenResponse) Reset() {
+	*x = RevokeScimTokenResponse{}
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeScimTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeScimTokenResponse) ProtoMessage() {}
+
+func (x *RevokeScimTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_auth_method_service_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeScimTokenResponse.ProtoReflect.Descriptor instead.
+func (*RevokeScimTokenResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP(), []int{24}
+}
+
 var File_controller_api_services_v1_auth_method_service_proto protoreflect.FileDescriptor
 
 const file_controller_api_services_v1_auth_method_service_proto_rawDesc = "" +
 	"\n" +
-	"4controller/api/services/v1/auth_method_service.proto\x12\x1acontroller.api.services.v1\x1a9controller/api/resources/authmethods/v1/auth_method.proto\x1a6controller/api/resources/authtokens/v1/authtoken.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/api/visibility.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"&\n" +
+	"4controller/api/services/v1/auth_method_service.proto\x12\x1acontroller.api.services.v1\x1a9controller/api/resources/authmethods/v1/auth_method.proto\x1a6controller/api/resources/authtokens/v1/authtoken.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1bgoogle/api/visibility.proto\x1a google/protobuf/field_mask.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"&\n" +
 	"\x14GetAuthMethodRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"`\n" +
 	"\x15GetAuthMethodResponse\x12G\n" +
@@ -1371,12 +1782,15 @@ const file_controller_api_services_v1_auth_method_service_proto_rawDesc = "" +
 	"\x12\bINTERNALH\x00R\x19oidcChangeStateAttributesB\a\n" +
 	"\x05attrs\"^\n" +
 	"\x13ChangeStateResponse\x12G\n" +
-	"\x04item\x18\x01 \x01(\v23.controller.api.resources.authmethods.v1.AuthMethodR\x04item\"U\n" +
+	"\x04item\x18\x01 \x01(\v23.controller.api.resources.authmethods.v1.AuthMethodR\x04item\"\xad\x01\n" +
 	"\x17PasswordLoginAttributes\x12\x1e\n" +
 	"\n" +
 	"login_name\x18\x01 \x01(\tR\n" +
 	"login_name\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x96\x01\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1c\n" +
+	"\tchallenge\x18\x03 \x01(\tR\tchallenge\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12$\n" +
+	"\rrecovery_code\x18\x05 \x01(\tR\rrecovery_code\"\x96\x01\n" +
 	"\x13OidcStartAttributes\x12E\n" +
 	"\x11roundtrip_payload\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x11roundtrip_payload\x128\n" +
 	"\x18cached_roundtrip_payload\x18\x02 \x01(\tR\x16cachedRoundtripPayload\"Q\n" +
@@ -1482,7 +1896,29 @@ const file_controller_api_services_v1_auth_method_service_proto_rawDesc = "" +
 	"\x12\bINTERNALH\x00R\x11authTokenResponse\x12\x18\n" +
 	"\acommand\x18\x05 \x01(\tR\acommandB\a\n" +
 	"\x05attrsJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x04itemR\n" +
-	"token_type2\xd2\x0e\n" +
+	"token_type\"T\n" +
+	"\x16CreateScimTokenRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x10lifetime_seconds\x18\x02 \x01(\rR\x10lifetime_seconds\"\xad\x01\n" +
+	"\x17CreateScimTokenResponse\x12\x1a\n" +
+	"\btoken_id\x18\x01 \x01(\tR\btoken_id\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\x12\x1a\n" +
+	"\bbase_url\x18\x03 \x01(\tR\bbase_url\x12D\n" +
+	"\x0fexpiration_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpiration_time\"'\n" +
+	"\x15ListScimTokensRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xe1\x01\n" +
+	"\tScimToken\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12>\n" +
+	"\fcreated_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\fcreated_time\x12D\n" +
+	"\x0fexpiration_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpiration_time\x12>\n" +
+	"\frevoked_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\frevoked_time\"s\n" +
+	"\x16ListScimTokensResponse\x12\x1a\n" +
+	"\bbase_url\x18\x01 \x01(\tR\bbase_url\x12=\n" +
+	"\x06tokens\x18\x02 \x03(\v2%.controller.api.services.v1.ScimTokenR\x06tokens\"D\n" +
+	"\x16RevokeScimTokenRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\btoken_id\x18\x02 \x01(\tR\btoken_id\"\x19\n" +
+	"\x17RevokeScimTokenResponse2\xe2\x14\n" +
 	"\x11AuthMethodService\x12\xb8\x01\n" +
 	"\rGetAuthMethod\x120.controller.api.services.v1.GetAuthMethodRequest\x1a1.controller.api.services.v1.GetAuthMethodResponse\"B\x92A\x1c\x12\x1aGets a single auth method.\x82\xd3\xe4\x93\x02\x1db\x04item\x12\x15/v1/auth-methods/{id}\x12\xb0\x01\n" +
 	"\x0fListAuthMethods\x122.controller.api.services.v1.ListAuthMethodsRequest\x1a3.controller.api.services.v1.ListAuthMethodsResponse\"4\x92A\x19\x12\x17Lists all auth methods.\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/auth-methods\x12\xc5\x01\n" +
@@ -1490,7 +1926,10 @@ const file_controller_api_services_v1_auth_method_service_proto_rawDesc = "" +
 	"\x10UpdateAuthMethod\x123.controller.api.services.v1.UpdateAuthMethodRequest\x1a4.controller.api.services.v1.UpdateAuthMethodResponse\"E\x92A\x19\x12\x17Updates an auth method.\x82\xd3\xe4\x93\x02#:\x04itemb\x04item2\x15/v1/auth-methods/{id}\x12\xb6\x01\n" +
 	"\x10DeleteAuthMethod\x123.controller.api.services.v1.DeleteAuthMethodRequest\x1a4.controller.api.services.v1.DeleteAuthMethodResponse\"7\x92A\x17\x12\x15Deletes an AuthMethod\x82\xd3\xe4\x93\x02\x17*\x15/v1/auth-methods/{id}\x12\xcf\x01\n" +
 	"\vChangeState\x12..controller.api.services.v1.ChangeStateRequest\x1a/.controller.api.services.v1.ChangeStateResponse\"_\x92A)\x12'Changes the state of an OIDC AuthMethod\x82\xd3\xe4\x93\x02-:\x01*b\x04item\"\"/v1/auth-methods/{id}:change-state\x12\xf7\x01\n" +
-	"\fAuthenticate\x12/.controller.api.services.v1.AuthenticateRequest\x1a0.controller.api.services.v1.AuthenticateResponse\"\x83\x01\x92AG\x12EAuthenticate a user to an scope and retrieve an authentication token.\x82\xd3\xe4\x93\x023:\x01*\"./v1/auth-methods/{auth_method_id}:authenticate\x1a\xba\x03\x92A\xb6\x03\n" +
+	"\fAuthenticate\x12/.controller.api.services.v1.AuthenticateRequest\x1a0.controller.api.services.v1.AuthenticateResponse\"\x83\x01\x92AG\x12EAuthenticate a user to an scope and retrieve an authentication token.\x82\xd3\xe4\x93\x023:\x01*\"./v1/auth-methods/{auth_method_id}:authenticate\x12\x96\x02\n" +
+	"\x0fCreateScimToken\x122.controller.api.services.v1.CreateScimTokenRequest\x1a3.controller.api.services.v1.CreateScimTokenResponse\"\x99\x01\x92Ad\x12bCreates a SCIM bearer token for an OIDC or LDAP AuthMethod. The grant must name create-scim-token.\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/auth-methods/{id}:create-scim-token\x12\xfa\x01\n" +
+	"\x0eListScimTokens\x121.controller.api.services.v1.ListScimTokensRequest\x1a2.controller.api.services.v1.ListScimTokensResponse\"\x80\x01\x92AO\x12MLists the SCIM tokens of an AuthMethod. The grant must name list-scim-tokens.\x82\xd3\xe4\x93\x02(\x12&/v1/auth-methods/{id}:list-scim-tokens\x12\xf7\x01\n" +
+	"\x0fRevokeScimToken\x122.controller.api.services.v1.RevokeScimTokenRequest\x1a3.controller.api.services.v1.RevokeScimTokenResponse\"{\x92AF\x12DRevokes a SCIM token at once. The grant must name revoke-scim-token.\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/auth-methods/{id}:revoke-scim-token\x1a\xba\x03\x92A\xb6\x03\n" +
 	"\x13Auth method service\x12\x93\x02The auth method service exposes endpoints for interacting with auth methods in Boundary. An auth method defines how users can authenticate themselves within the system. It acts as a bridge between Boundary and various external identity providers or authentication mechanisms.\x1a\x88\x01\n" +
 	"4Read about auth methods in the Boundary domain model\x12Phttps://developer.hashicorp.com/boundary/docs/concepts/domain-model/auth-methodsBQ\xa2\xe3)\x04authZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
@@ -1506,7 +1945,7 @@ func file_controller_api_services_v1_auth_method_service_proto_rawDescGZIP() []b
 	return file_controller_api_services_v1_auth_method_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_auth_method_service_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_controller_api_services_v1_auth_method_service_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_controller_api_services_v1_auth_method_service_proto_goTypes = []any{
 	(*GetAuthMethodRequest)(nil),                                   // 0: controller.api.services.v1.GetAuthMethodRequest
 	(*GetAuthMethodResponse)(nil),                                  // 1: controller.api.services.v1.GetAuthMethodResponse
@@ -1526,58 +1965,77 @@ var file_controller_api_services_v1_auth_method_service_proto_goTypes = []any{
 	(*LdapLoginAttributes)(nil),                                    // 15: controller.api.services.v1.LdapLoginAttributes
 	(*AuthenticateRequest)(nil),                                    // 16: controller.api.services.v1.AuthenticateRequest
 	(*AuthenticateResponse)(nil),                                   // 17: controller.api.services.v1.AuthenticateResponse
-	(*authmethods.AuthMethod)(nil),                                 // 18: controller.api.resources.authmethods.v1.AuthMethod
-	(*fieldmaskpb.FieldMask)(nil),                                  // 19: google.protobuf.FieldMask
-	(*structpb.Struct)(nil),                                        // 20: google.protobuf.Struct
-	(*authmethods.OidcAuthMethodAuthenticateCallbackRequest)(nil),  // 21: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackRequest
-	(*authmethods.OidcAuthMethodAuthenticateTokenRequest)(nil),     // 22: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenRequest
-	(*authmethods.OidcAuthMethodAuthenticateStartResponse)(nil),    // 23: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateStartResponse
-	(*authmethods.OidcAuthMethodAuthenticateCallbackResponse)(nil), // 24: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackResponse
-	(*authmethods.OidcAuthMethodAuthenticateTokenResponse)(nil),    // 25: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenResponse
-	(*authtokens.AuthToken)(nil),                                   // 26: controller.api.resources.authtokens.v1.AuthToken
+	(*CreateScimTokenRequest)(nil),                                 // 18: controller.api.services.v1.CreateScimTokenRequest
+	(*CreateScimTokenResponse)(nil),                                // 19: controller.api.services.v1.CreateScimTokenResponse
+	(*ListScimTokensRequest)(nil),                                  // 20: controller.api.services.v1.ListScimTokensRequest
+	(*ScimToken)(nil),                                              // 21: controller.api.services.v1.ScimToken
+	(*ListScimTokensResponse)(nil),                                 // 22: controller.api.services.v1.ListScimTokensResponse
+	(*RevokeScimTokenRequest)(nil),                                 // 23: controller.api.services.v1.RevokeScimTokenRequest
+	(*RevokeScimTokenResponse)(nil),                                // 24: controller.api.services.v1.RevokeScimTokenResponse
+	(*authmethods.AuthMethod)(nil),                                 // 25: controller.api.resources.authmethods.v1.AuthMethod
+	(*fieldmaskpb.FieldMask)(nil),                                  // 26: google.protobuf.FieldMask
+	(*structpb.Struct)(nil),                                        // 27: google.protobuf.Struct
+	(*authmethods.OidcAuthMethodAuthenticateCallbackRequest)(nil),  // 28: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackRequest
+	(*authmethods.OidcAuthMethodAuthenticateTokenRequest)(nil),     // 29: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenRequest
+	(*authmethods.OidcAuthMethodAuthenticateStartResponse)(nil),    // 30: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateStartResponse
+	(*authmethods.OidcAuthMethodAuthenticateCallbackResponse)(nil), // 31: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackResponse
+	(*authmethods.OidcAuthMethodAuthenticateTokenResponse)(nil),    // 32: controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenResponse
+	(*authtokens.AuthToken)(nil),                                   // 33: controller.api.resources.authtokens.v1.AuthToken
+	(*timestamppb.Timestamp)(nil),                                  // 34: google.protobuf.Timestamp
 }
 var file_controller_api_services_v1_auth_method_service_proto_depIdxs = []int32{
-	18, // 0: controller.api.services.v1.GetAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	18, // 1: controller.api.services.v1.ListAuthMethodsResponse.items:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	18, // 2: controller.api.services.v1.CreateAuthMethodRequest.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	18, // 3: controller.api.services.v1.CreateAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	18, // 4: controller.api.services.v1.UpdateAuthMethodRequest.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	19, // 5: controller.api.services.v1.UpdateAuthMethodRequest.update_mask:type_name -> google.protobuf.FieldMask
-	18, // 6: controller.api.services.v1.UpdateAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	20, // 7: controller.api.services.v1.ChangeStateRequest.attributes:type_name -> google.protobuf.Struct
+	25, // 0: controller.api.services.v1.GetAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	25, // 1: controller.api.services.v1.ListAuthMethodsResponse.items:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	25, // 2: controller.api.services.v1.CreateAuthMethodRequest.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	25, // 3: controller.api.services.v1.CreateAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	25, // 4: controller.api.services.v1.UpdateAuthMethodRequest.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	26, // 5: controller.api.services.v1.UpdateAuthMethodRequest.update_mask:type_name -> google.protobuf.FieldMask
+	25, // 6: controller.api.services.v1.UpdateAuthMethodResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	27, // 7: controller.api.services.v1.ChangeStateRequest.attributes:type_name -> google.protobuf.Struct
 	10, // 8: controller.api.services.v1.ChangeStateRequest.oidc_change_state_attributes:type_name -> controller.api.services.v1.OidcChangeStateAttributes
-	18, // 9: controller.api.services.v1.ChangeStateResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
-	20, // 10: controller.api.services.v1.OidcStartAttributes.roundtrip_payload:type_name -> google.protobuf.Struct
-	20, // 11: controller.api.services.v1.AuthenticateRequest.attributes:type_name -> google.protobuf.Struct
+	25, // 9: controller.api.services.v1.ChangeStateResponse.item:type_name -> controller.api.resources.authmethods.v1.AuthMethod
+	27, // 10: controller.api.services.v1.OidcStartAttributes.roundtrip_payload:type_name -> google.protobuf.Struct
+	27, // 11: controller.api.services.v1.AuthenticateRequest.attributes:type_name -> google.protobuf.Struct
 	13, // 12: controller.api.services.v1.AuthenticateRequest.password_login_attributes:type_name -> controller.api.services.v1.PasswordLoginAttributes
 	14, // 13: controller.api.services.v1.AuthenticateRequest.oidc_start_attributes:type_name -> controller.api.services.v1.OidcStartAttributes
-	21, // 14: controller.api.services.v1.AuthenticateRequest.oidc_auth_method_authenticate_callback_request:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackRequest
-	22, // 15: controller.api.services.v1.AuthenticateRequest.oidc_auth_method_authenticate_token_request:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenRequest
+	28, // 14: controller.api.services.v1.AuthenticateRequest.oidc_auth_method_authenticate_callback_request:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackRequest
+	29, // 15: controller.api.services.v1.AuthenticateRequest.oidc_auth_method_authenticate_token_request:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenRequest
 	15, // 16: controller.api.services.v1.AuthenticateRequest.ldap_login_attributes:type_name -> controller.api.services.v1.LdapLoginAttributes
-	20, // 17: controller.api.services.v1.AuthenticateResponse.attributes:type_name -> google.protobuf.Struct
-	23, // 18: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_start_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateStartResponse
-	24, // 19: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_callback_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackResponse
-	25, // 20: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_token_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenResponse
-	26, // 21: controller.api.services.v1.AuthenticateResponse.auth_token_response:type_name -> controller.api.resources.authtokens.v1.AuthToken
-	0,  // 22: controller.api.services.v1.AuthMethodService.GetAuthMethod:input_type -> controller.api.services.v1.GetAuthMethodRequest
-	2,  // 23: controller.api.services.v1.AuthMethodService.ListAuthMethods:input_type -> controller.api.services.v1.ListAuthMethodsRequest
-	4,  // 24: controller.api.services.v1.AuthMethodService.CreateAuthMethod:input_type -> controller.api.services.v1.CreateAuthMethodRequest
-	6,  // 25: controller.api.services.v1.AuthMethodService.UpdateAuthMethod:input_type -> controller.api.services.v1.UpdateAuthMethodRequest
-	8,  // 26: controller.api.services.v1.AuthMethodService.DeleteAuthMethod:input_type -> controller.api.services.v1.DeleteAuthMethodRequest
-	11, // 27: controller.api.services.v1.AuthMethodService.ChangeState:input_type -> controller.api.services.v1.ChangeStateRequest
-	16, // 28: controller.api.services.v1.AuthMethodService.Authenticate:input_type -> controller.api.services.v1.AuthenticateRequest
-	1,  // 29: controller.api.services.v1.AuthMethodService.GetAuthMethod:output_type -> controller.api.services.v1.GetAuthMethodResponse
-	3,  // 30: controller.api.services.v1.AuthMethodService.ListAuthMethods:output_type -> controller.api.services.v1.ListAuthMethodsResponse
-	5,  // 31: controller.api.services.v1.AuthMethodService.CreateAuthMethod:output_type -> controller.api.services.v1.CreateAuthMethodResponse
-	7,  // 32: controller.api.services.v1.AuthMethodService.UpdateAuthMethod:output_type -> controller.api.services.v1.UpdateAuthMethodResponse
-	9,  // 33: controller.api.services.v1.AuthMethodService.DeleteAuthMethod:output_type -> controller.api.services.v1.DeleteAuthMethodResponse
-	12, // 34: controller.api.services.v1.AuthMethodService.ChangeState:output_type -> controller.api.services.v1.ChangeStateResponse
-	17, // 35: controller.api.services.v1.AuthMethodService.Authenticate:output_type -> controller.api.services.v1.AuthenticateResponse
-	29, // [29:36] is the sub-list for method output_type
-	22, // [22:29] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	27, // 17: controller.api.services.v1.AuthenticateResponse.attributes:type_name -> google.protobuf.Struct
+	30, // 18: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_start_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateStartResponse
+	31, // 19: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_callback_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateCallbackResponse
+	32, // 20: controller.api.services.v1.AuthenticateResponse.oidc_auth_method_authenticate_token_response:type_name -> controller.api.resources.authmethods.v1.OidcAuthMethodAuthenticateTokenResponse
+	33, // 21: controller.api.services.v1.AuthenticateResponse.auth_token_response:type_name -> controller.api.resources.authtokens.v1.AuthToken
+	34, // 22: controller.api.services.v1.CreateScimTokenResponse.expiration_time:type_name -> google.protobuf.Timestamp
+	34, // 23: controller.api.services.v1.ScimToken.created_time:type_name -> google.protobuf.Timestamp
+	34, // 24: controller.api.services.v1.ScimToken.expiration_time:type_name -> google.protobuf.Timestamp
+	34, // 25: controller.api.services.v1.ScimToken.revoked_time:type_name -> google.protobuf.Timestamp
+	21, // 26: controller.api.services.v1.ListScimTokensResponse.tokens:type_name -> controller.api.services.v1.ScimToken
+	0,  // 27: controller.api.services.v1.AuthMethodService.GetAuthMethod:input_type -> controller.api.services.v1.GetAuthMethodRequest
+	2,  // 28: controller.api.services.v1.AuthMethodService.ListAuthMethods:input_type -> controller.api.services.v1.ListAuthMethodsRequest
+	4,  // 29: controller.api.services.v1.AuthMethodService.CreateAuthMethod:input_type -> controller.api.services.v1.CreateAuthMethodRequest
+	6,  // 30: controller.api.services.v1.AuthMethodService.UpdateAuthMethod:input_type -> controller.api.services.v1.UpdateAuthMethodRequest
+	8,  // 31: controller.api.services.v1.AuthMethodService.DeleteAuthMethod:input_type -> controller.api.services.v1.DeleteAuthMethodRequest
+	11, // 32: controller.api.services.v1.AuthMethodService.ChangeState:input_type -> controller.api.services.v1.ChangeStateRequest
+	16, // 33: controller.api.services.v1.AuthMethodService.Authenticate:input_type -> controller.api.services.v1.AuthenticateRequest
+	18, // 34: controller.api.services.v1.AuthMethodService.CreateScimToken:input_type -> controller.api.services.v1.CreateScimTokenRequest
+	20, // 35: controller.api.services.v1.AuthMethodService.ListScimTokens:input_type -> controller.api.services.v1.ListScimTokensRequest
+	23, // 36: controller.api.services.v1.AuthMethodService.RevokeScimToken:input_type -> controller.api.services.v1.RevokeScimTokenRequest
+	1,  // 37: controller.api.services.v1.AuthMethodService.GetAuthMethod:output_type -> controller.api.services.v1.GetAuthMethodResponse
+	3,  // 38: controller.api.services.v1.AuthMethodService.ListAuthMethods:output_type -> controller.api.services.v1.ListAuthMethodsResponse
+	5,  // 39: controller.api.services.v1.AuthMethodService.CreateAuthMethod:output_type -> controller.api.services.v1.CreateAuthMethodResponse
+	7,  // 40: controller.api.services.v1.AuthMethodService.UpdateAuthMethod:output_type -> controller.api.services.v1.UpdateAuthMethodResponse
+	9,  // 41: controller.api.services.v1.AuthMethodService.DeleteAuthMethod:output_type -> controller.api.services.v1.DeleteAuthMethodResponse
+	12, // 42: controller.api.services.v1.AuthMethodService.ChangeState:output_type -> controller.api.services.v1.ChangeStateResponse
+	17, // 43: controller.api.services.v1.AuthMethodService.Authenticate:output_type -> controller.api.services.v1.AuthenticateResponse
+	19, // 44: controller.api.services.v1.AuthMethodService.CreateScimToken:output_type -> controller.api.services.v1.CreateScimTokenResponse
+	22, // 45: controller.api.services.v1.AuthMethodService.ListScimTokens:output_type -> controller.api.services.v1.ListScimTokensResponse
+	24, // 46: controller.api.services.v1.AuthMethodService.RevokeScimToken:output_type -> controller.api.services.v1.RevokeScimTokenResponse
+	37, // [37:47] is the sub-list for method output_type
+	27, // [27:37] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_services_v1_auth_method_service_proto_init() }
@@ -1610,7 +2068,7 @@ func file_controller_api_services_v1_auth_method_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_services_v1_auth_method_service_proto_rawDesc), len(file_controller_api_services_v1_auth_method_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   18,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

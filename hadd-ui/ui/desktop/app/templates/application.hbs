@@ -13,7 +13,7 @@
         {{if this.hasMacOSChrome " header-cushion"}}'
       as |header|
     >
-      <header.brand @logo='logo-app' @text={{(app-name)}} />
+      <header.brand @logo='logo-app-background' @text={{(app-name)}} />
 
       <header.nav>
         <div id='header-nav'></div>
@@ -74,6 +74,11 @@
           </Hds::Dropdown>
         {{/if}}
 
+        <ThemeSwitcher
+          @theme={{this.session.data.theme}}
+          @onChange={{this.toggleTheme}}
+          class='header-dropdown-button-override'
+        />
       </header.utilities>
     </Rose::Header>
   </layout.header>

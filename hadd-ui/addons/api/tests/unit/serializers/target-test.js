@@ -5,7 +5,11 @@
 
 import { module, test } from 'qunit';
 import { setupTest } from 'ember-qunit';
-import { TYPE_TARGET_TCP, TYPE_TARGET_SSH } from 'api/models/target';
+import {
+  TYPE_TARGET_TCP,
+  TYPE_TARGET_SSH,
+  TYPE_TARGET_KUBERNETES,
+} from 'api/models/target';
 
 module('Unit | Serializer | target', function (hooks) {
   setupTest(hooks);
@@ -502,5 +506,89 @@ module('Unit | Serializer | target', function (hooks) {
         relationships: {},
       },
     });
+  });
+
+  test('it serializes TLS trust fields for Kubernetes targets only', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (type) => {
+      const record = store.createRecord('target', {
+        type,
+        ca_certificate: 'certificate',
+        tls_server_name: 'kubernetes.example.com',
+      });
+      const snapshot = record._createSnapshot();
+      snapshot.adapterOptions = {};
+      return serializer.serialize(snapshot).attributes;
+    };
+
+    const kubernetes = serialize(TYPE_TARGET_KUBERNETES);
+    assert.strictEqual(kubernetes.ca_certificate, 'certificate');
+    assert.strictEqual(kubernetes.tls_server_name, 'kubernetes.example.com');
+
+    const tcp = serialize(TYPE_TARGET_TCP);
+    assert.notOk('ca_certificate' in tcp);
+    assert.notOk('tls_server_name' in tcp);
+  });
+
+  test('it serializes the scheme and TLS trust fields of http targets', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (type, scheme) => {
+      const record = store.createRecord('target', {
+        type,
+        scheme,
+        ca_certificate: 'certificate',
+        tls_server_name: 'app.example.com',
+      });
+      const snapshot = record._createSnapshot();
+      snapshot.adapterOptions = {};
+      return serializer.serialize(snapshot).attributes;
+    };
+
+    const https = serialize('http', 'https');
+    assert.strictEqual(https.scheme, 'https');
+    assert.strictEqual(https.ca_certificate, 'certificate');
+    assert.strictEqual(https.tls_server_name, 'app.example.com');
+
+    const http = serialize('http', 'http');
+    assert.strictEqual(http.scheme, 'http');
+    assert.strictEqual(http.ca_certificate, null);
+    assert.strictEqual(http.tls_server_name, null);
+
+    assert.notOk('scheme' in serialize('tcp', 'https'));
+  });
+
+  test('it sends a host key policy for ssh targets only', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (type) =>
+      serializer.serialize(
+        store
+          .createRecord('target', {
+            type,
+            host_key_policy_keys: [{ value: 'ssh-ed25519 AAAA' }],
+            host_key_policy_cas: [],
+          })
+          ._createSnapshot(),
+      ).attributes;
+
+    const ssh = serialize(TYPE_TARGET_SSH);
+    assert.deepEqual(ssh.host_key_policy_keys, ['ssh-ed25519 AAAA']);
+    assert.notOk('host_key_policy_cas' in ssh);
+    assert.notOk('host_key_policy_keys' in serialize(TYPE_TARGET_TCP));
+  });
+
+  test('it normalizes a missing host key policy of an ssh target to empty arrays', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const target = store.createRecord('target').constructor;
+    const { attributes } = serializer.normalizeSingleResponse(store, target, {
+      id: '1',
+      type: TYPE_TARGET_SSH,
+    }).data;
+
+    assert.deepEqual(attributes.host_key_policy_keys, []);
+    assert.deepEqual(attributes.host_key_policy_cas, []);
   });
 });

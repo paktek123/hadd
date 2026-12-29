@@ -23,7 +23,7 @@ var hostAliasRe = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 // writeKnownHosts writes a private (mode 0600) temporary known_hosts file
 // holding only the given public key (authorized_keys format) for the host
 // alias. It returns the ssh option set that pins the connection to that file
-// and to that alias, and a cleanup func that removes it. It is not used by the ssh command yet.
+// and to that alias, and a cleanup func that removes it.
 func writeKnownHosts(hostAlias, authorizedKey string) (opts []string, cleanup func(), retErr error) {
 	return writeKnownHostsPort(hostAlias, "", authorizedKey)
 }
@@ -41,28 +41,9 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 			return nil, nil, fmt.Errorf("invalid port")
 		}
 	}
-	if len(authorizedKey) > maxPinnedKeyLength {
-		return nil, nil, fmt.Errorf("invalid public key")
-	}
-	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(authorizedKey))
+	line, err := knownHostsLine(hostAlias, authorizedKey)
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid public key")
-	}
-	if len(options) > 0 {
-		return nil, nil, fmt.Errorf("public key options are not allowed")
-	}
-	for _, r := range strings.TrimSpace(authorizedKey[:len(authorizedKey)-len(rest)]) + comment {
-		if r < 0x20 || r == 0x7f {
-			return nil, nil, fmt.Errorf("invalid public key")
-		}
-	}
-	if strings.TrimSpace(string(rest)) != "" {
-		return nil, nil, fmt.Errorf("exactly one public key is required")
-	}
-	// Only plain (non-certificate) Ed25519 keys are used for the ephemeral
-	// client-facing host key.
-	if pub.Type() != ssh.KeyAlgoED25519 {
-		return nil, nil, fmt.Errorf("only ed25519 public keys are supported")
+		return nil, nil, err
 	}
 
 	// os.CreateTemp creates the file with mode 0600.
@@ -71,13 +52,13 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 		return nil, nil, fmt.Errorf("creating known_hosts file: %w", err)
 	}
 	name := f.Name()
-	cleanup = func() { _ = os.Remove(name) }
+	// Not the named result: an error return sets that to nil before the defer.
+	remove := func() { _ = os.Remove(name) }
 	defer func() {
 		if retErr != nil {
-			cleanup()
+			remove()
 		}
 	}()
-	line := hostAlias + " " + pub.Type() + " " + base64.StdEncoding.EncodeToString(pub.Marshal()) + "\n"
 	if _, err := f.WriteString(line); err != nil {
 		_ = f.Close()
 		return nil, nil, fmt.Errorf("writing known_hosts file: %w", err)
@@ -85,9 +66,45 @@ func writeKnownHostsPort(hostAlias, port, authorizedKey string) (opts []string, 
 	if err := f.Close(); err != nil {
 		return nil, nil, fmt.Errorf("closing known_hosts file: %w", err)
 	}
+	knownHosts, err := userKnownHostsOption(name)
+	if err != nil {
+		return nil, nil, err
+	}
 	return []string{
-		"UserKnownHostsFile=" + name,
+		knownHosts,
 		"HostKeyAlias=" + hostAlias,
 		"StrictHostKeyChecking=yes",
-	}, cleanup, nil
+	}, remove, nil
+}
+
+// knownHostsLine returns the known_hosts line that pins one ed25519 public key,
+// given in authorized_keys format, to hostAlias.
+func knownHostsLine(hostAlias, authorizedKey string) (string, error) {
+	if !hostAliasRe.MatchString(hostAlias) {
+		return "", fmt.Errorf("invalid host alias")
+	}
+	if len(authorizedKey) > maxPinnedKeyLength {
+		return "", fmt.Errorf("invalid public key")
+	}
+	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(authorizedKey))
+	if err != nil {
+		return "", fmt.Errorf("invalid public key")
+	}
+	if len(options) > 0 {
+		return "", fmt.Errorf("public key options are not allowed")
+	}
+	for _, r := range strings.TrimSpace(authorizedKey[:len(authorizedKey)-len(rest)]) + comment {
+		if r < 0x20 || r == 0x7f {
+			return "", fmt.Errorf("invalid public key")
+		}
+	}
+	if strings.TrimSpace(string(rest)) != "" {
+		return "", fmt.Errorf("exactly one public key is required")
+	}
+	// Only plain (non-certificate) Ed25519 keys are used for the ephemeral
+	// client-facing host key.
+	if pub.Type() != ssh.KeyAlgoED25519 {
+		return "", fmt.Errorf("only ed25519 public keys are supported")
+	}
+	return hostAlias + " " + pub.Type() + " " + base64.StdEncoding.EncodeToString(pub.Marshal()) + "\n", nil
 }

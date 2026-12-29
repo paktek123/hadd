@@ -1,0 +1,18 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// ObservationAudit is the details of the audit event of someone starting or
+// stopping to watch a session. It never carries session content.
+message ObservationAudit {
+  string session_id = 1; // @gotags: `class:"public"`
+  string user_id = 2; // @gotags: `class:"public"`
+  string role = 3; // @gotags: `class:"public"`
+  string event_type = 4; // @gotags: `class:"public"`
+  string reason = 5; // @gotags: `class:"public"`
+}

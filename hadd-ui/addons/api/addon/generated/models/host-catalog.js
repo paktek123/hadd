@@ -84,7 +84,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'aws',
+      name: ['aws', 'oci', 'alicloud', 'awsrds'],
     },
     isNestedAttribute: true,
     description: '',
@@ -95,7 +95,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'aws',
+      name: ['aws', 'alicloud', 'awsrds'],
       credentialType: 'static-credential',
     },
     isNestedSecret: true,
@@ -106,7 +106,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'aws',
+      name: ['aws', 'awsrds'],
       credentialType: 'static-credential',
     },
     isNestedSecret: true,
@@ -118,7 +118,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'aws',
+      name: ['aws', 'alicloud', 'awsrds'],
       credentialType: 'dynamic-credential',
     },
     isNestedAttribute: true,
@@ -268,11 +268,103 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'gcp',
+      name: ['gcp', 'oci'],
     },
     description:
       'The private key used to sign the JWT and obtain a OAuth 2.0 access token.',
     isNestedSecret: true,
   })
   private_key;
+
+  // OCI and Alibaba Cloud specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  compartment_id;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  tenancy;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  user;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  fingerprint;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'oci',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  passphrase;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'alicloud',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  access_key_secret;
+
+  // Kubernetes specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  api_server;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  ca_certificate;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  token;
 }

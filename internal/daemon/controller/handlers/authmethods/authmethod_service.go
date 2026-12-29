@@ -19,6 +19,8 @@ import (
 	"github.com/paktek123/hadd/internal/auth/ldap"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/password"
+	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	"github.com/paktek123/hadd/internal/authtoken"
 	requestauth "github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
@@ -34,6 +36,7 @@ import (
 	"github.com/paktek123/hadd/internal/pagination"
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
+	"github.com/paktek123/hadd/internal/scim/scimstore"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
 	"github.com/paktek123/hadd/internal/types/scope"
@@ -97,6 +100,11 @@ type Service struct {
 	ldapRepoFn  common.LdapAuthRepoFactory
 	amRepoFn    common.AuthMethodRepoFactory
 	maxPageSize uint
+	samlLogin   *samlhttp.Handler
+	// scimStore holds SCIM sources and tokens. scimURL is empty when this
+	// controller does not serve SCIM.
+	scimStore *scimstore.Repository
+	scimURL   string
 }
 
 var _ pbs.AuthMethodServiceServer = (*Service)(nil)
@@ -549,6 +557,10 @@ func (s Service) Authenticate(ctx context.Context, req *pbs.AuthenticateRequest)
 		if err := validateAuthenticateLdapRequest(ctx, req); err != nil {
 			return nil, err
 		}
+	case samlstore.Subtype:
+		if err := validateAuthenticateSamlRequest(req); err != nil {
+			return nil, err
+		}
 	}
 
 	authResults := s.authResult(ctx, req.GetAuthMethodId(), action.Authenticate, false)
@@ -564,6 +576,8 @@ func (s Service) Authenticate(ctx context.Context, req *pbs.AuthenticateRequest)
 		return s.authenticateOidc(ctx, req, &authResults)
 	case ldap.Subtype:
 		return s.authenticateLdap(ctx, req, &authResults)
+	case samlstore.Subtype:
+		return s.authenticateSaml(ctx, req, &authResults)
 	}
 	return nil, errors.New(ctx, errors.Internal, op, "Invalid auth method subtype not caught in validation function.")
 }
@@ -799,6 +813,17 @@ func (s Service) authResult(ctx context.Context, id string, a action.Type, isRec
 			return res
 		}
 	default:
+		// A SAML method is only reachable to authenticate with.
+		if globals.ResourceInfoFromPrefix(id).Subtype == samlstore.Subtype && a == action.Authenticate {
+			scopeId, err := s.samlScope(ctx, id)
+			if err != nil {
+				res.Error = err
+				return res
+			}
+			parentId = scopeId
+			opts = append(opts, requestauth.WithId(id))
+			break
+		}
 		var authMeth auth.AuthMethod
 		switch globals.ResourceInfoFromPrefix(id).Subtype {
 		case password.Subtype:
@@ -1380,7 +1405,7 @@ func validateAuthenticateRequest(ctx context.Context, req *pbs.AuthenticateReque
 	} else {
 		st := globals.ResourceInfoFromPrefix(req.GetAuthMethodId()).Subtype
 		switch st {
-		case password.Subtype, oidc.Subtype, ldap.Subtype:
+		case password.Subtype, oidc.Subtype, ldap.Subtype, samlstore.Subtype:
 		default:
 			badFields[authMethodIdField] = "Unknown auth method type."
 		}
@@ -1532,6 +1557,8 @@ func transformAuthenticateRequestAttributes(ctx context.Context, msg proto.Messa
 		authRequest.Attrs = &pbs.AuthenticateRequest_LdapLoginAttributes{
 			LdapLoginAttributes: newAttrs,
 		}
+	case samlstore.Subtype:
+		// The attributes stay as they are.
 	default:
 		return &subtypes.UnknownSubtypeIDError{
 			ID: authRequest.GetAuthMethodId(),

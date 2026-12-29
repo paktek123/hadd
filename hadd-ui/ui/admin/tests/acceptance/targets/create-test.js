@@ -8,6 +8,7 @@ import {
   click,
   currentURL,
   fillIn,
+  select,
   getContext,
   visit,
   blur,
@@ -19,6 +20,7 @@ import {
   TYPE_TARGET_TCP,
   TYPE_TARGET_SSH,
   TYPE_TARGET_RDP,
+  TYPE_TARGET_KUBERNETES,
 } from 'api/models/target';
 import { setupIntl } from 'ember-intl/test-support';
 import * as commonSelectors from 'admin/tests/helpers/selectors';
@@ -130,6 +132,63 @@ module('Acceptance | targets | create', function (hooks) {
     assert.strictEqual(
       this.server.schema.targets.all().models[getTargetCount() - 1].name,
       commonSelectors.FIELD_NAME_VALUE,
+    );
+  });
+
+  test('can create a type `kubernetes` target', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
+          enabled: false,
+        },
+      },
+    });
+
+    const targetCount = getTargetCount();
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.newTarget));
+    await click(selectors.FIELD_TYPE_VALUE(TYPE_TARGET_KUBERNETES));
+    await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+    await fillIn('[name="tls_server_name"]', 'kubernetes.example.com');
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.strictEqual(getTargetCount(), targetCount + 1);
+    assert.strictEqual(
+      this.server.schema.targets.where({ type: TYPE_TARGET_KUBERNETES }).models
+        .length,
+      1,
+    );
+  });
+
+  test('can create a type `http` target', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+
+    await visit(urls.targets);
+
+    await click(commonSelectors.HREF(urls.newTarget));
+    await click(selectors.FIELD_TYPE_VALUE('http'));
+    await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+
+    assert.dom('[name="ca_certificate"]').exists();
+
+    await select('[name="scheme"]', 'http');
+
+    assert.dom('[name="ca_certificate"]').doesNotExist();
+    assert.dom('[name="tls_server_name"]').doesNotExist();
+
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.strictEqual(
+      this.server.schema.targets.where({ type: 'http' }).models.length,
+      1,
     );
   });
 
@@ -267,8 +326,11 @@ module('Acceptance | targets | create', function (hooks) {
         'create',
       ),
     );
-    assert.dom(selectors.FIELD_INFO).isVisible({ count: 1 });
-    assert.dom(selectors.FIELD_INFO_LABEL).includesText('TCP');
+    // Kubernetes targets are always available, so there is still a choice
+    assert.dom('input[value="tcp"]').exists();
+    assert.dom('input[value="kubernetes"]').exists();
+    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="rdp"]').doesNotExist();
   });
 
   test('can cancel create new TCP target', async function (assert) {
@@ -549,8 +611,11 @@ module('Acceptance | targets | create', function (hooks) {
         'create',
       ),
     );
-    assert.dom(selectors.FIELD_INFO).isVisible({ count: 1 });
-    assert.dom(selectors.FIELD_INFO_LABEL).includesText('TCP');
+    // Kubernetes targets are always available, so there is still a choice
+    assert.dom('input[value="tcp"]').exists();
+    assert.dom('input[value="kubernetes"]').exists();
+    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="rdp"]').doesNotExist();
   });
 
   test('default port is not marked required for RDP targets', async function (assert) {

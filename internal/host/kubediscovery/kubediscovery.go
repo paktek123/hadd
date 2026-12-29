@@ -3,7 +3,7 @@
 
 // Package kubediscovery lists the Services or Pods of a Kubernetes cluster that
 // match a label selector and turns them into host addresses, for a host catalog
-// that follows the cluster. Nothing calls it yet.
+// that follows the cluster. Package kubecatalog is the plugin that calls it.
 //
 // It fails closed. The API server is reached only over HTTPS with the CA the
 // caller supplies, through the netguard dialer, without redirects or proxies.
@@ -13,6 +13,7 @@
 package kubediscovery
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -20,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -41,15 +43,19 @@ const (
 )
 
 const (
-	pageSize        = 250
-	maxPageBytes    = 8 << 20
-	maxPages        = 40
+	pageSize     = 250
+	maxPageBytes = 8 << 20
+	maxPages     = 40
+	// maxObjects holds whatever page sizes the server chooses.
+	maxObjects      = pageSize * maxPages
 	maxSelectorSize = 1024
 	requestTimeout  = 30 * time.Second
 )
 
 // ErrDiscovery is the error of every failed listing.
 var ErrDiscovery = errors.New("kubernetes discovery failed")
+
+var errTooManyObjects = errors.New("too many objects")
 
 var labelName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
@@ -90,6 +96,29 @@ func failf(format string, args ...any) error {
 	return fmt.Errorf("%w: "+format, append([]any{ErrDiscovery}, args...)...)
 }
 
+// ValidateRequest checks everything but the CA, without reaching the server.
+func (c Config) ValidateRequest() error {
+	_, err := c.listURL()
+	return err
+}
+
+// Validate checks a configuration without reaching the server.
+func (c Config) Validate() error {
+	if _, err := c.listURL(); err != nil {
+		return err
+	}
+	_, err := c.roots()
+	return err
+}
+
+func (c Config) roots() (*x509.CertPool, error) {
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(c.CA) {
+		return nil, failf("a PEM encoded CA certificate is required")
+	}
+	return roots, nil
+}
+
 func (c Config) listURL() (*url.URL, error) {
 	u, err := url.Parse(c.APIServer)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
@@ -120,11 +149,11 @@ func List(ctx context.Context, cfg Config) ([]Host, error) {
 	if err != nil {
 		return nil, err
 	}
-	roots := x509.NewCertPool()
-	if !roots.AppendCertsFromPEM(cfg.CA) {
-		return nil, failf("a PEM encoded CA certificate is required")
+	roots, err := cfg.roots()
+	if err != nil {
+		return nil, err
 	}
-	dialer := &netguard.Dialer{Allow: cfg.AllowCIDRs, Timeout: requestTimeout}
+	dialer := &netguard.Dialer{Resolver: net.DefaultResolver, Allow: cfg.AllowCIDRs, Timeout: requestTimeout}
 	transport := &http.Transport{
 		Proxy:           nil,
 		DialContext:     dialer.DialContext,
@@ -141,6 +170,7 @@ func List(ctx context.Context, cfg Config) ([]Host, error) {
 
 	var hosts []Host
 	next := ""
+	seen := 0
 	for range maxPages {
 		q := url.Values{"labelSelector": {cfg.LabelSelector}, "limit": {strconv.Itoa(pageSize)}}
 		if next != "" {
@@ -150,6 +180,9 @@ func List(ctx context.Context, cfg Config) ([]Host, error) {
 		page, err := fetch(ctx, client, u.String(), cfg.Token)
 		if err != nil {
 			return nil, err
+		}
+		if seen += len(page.Items); seen > maxObjects {
+			return nil, failf("more than %d objects", maxObjects)
 		}
 		for _, item := range page.Items {
 			h, ok, err := toHost(cfg.Resource, item)
@@ -173,7 +206,34 @@ type list struct {
 	Metadata struct {
 		Continue string `json:"continue"`
 	} `json:"metadata"`
-	Items []object `json:"items"`
+	Items objects `json:"items"`
+}
+
+// objects stops decoding at the object limit, so that a page of very many
+// small items is not held in memory.
+type objects []object
+
+func (o *objects) UnmarshalJSON(b []byte) error {
+	d := json.NewDecoder(bytes.NewReader(b))
+	switch t, err := d.Token(); {
+	case err != nil:
+		return err
+	case t == nil:
+		return nil
+	case t != json.Delim('['):
+		return errors.New("items is not an array")
+	}
+	for d.More() {
+		if len(*o) >= maxObjects {
+			return errTooManyObjects
+		}
+		var item object
+		if err := d.Decode(&item); err != nil {
+			return err
+		}
+		*o = append(*o, item)
+	}
+	return nil
 }
 
 func fetch(ctx context.Context, client *http.Client, target, token string) (*list, error) {
@@ -202,7 +262,11 @@ func fetch(ctx context.Context, client *http.Client, target, token string) (*lis
 		return nil, failf("the answer is larger than %d bytes", maxPageBytes)
 	}
 	var page list
-	if err := json.Unmarshal(body, &page); err != nil || !strings.HasSuffix(page.Kind, "List") {
+	err = json.Unmarshal(body, &page)
+	if errors.Is(err, errTooManyObjects) {
+		return nil, failf("more than %d objects", maxObjects)
+	}
+	if err != nil || !strings.HasSuffix(page.Kind, "List") {
 		return nil, failf("the answer is not a Kubernetes list")
 	}
 	return &page, nil

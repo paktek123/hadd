@@ -39,6 +39,10 @@ const (
 	EnabledPluginHostAzure
 	EnabledPluginMinio
 	EnabledPluginGCP
+	EnabledPluginAwsRds
+	EnabledPluginOci
+	EnabledPluginAliCloud
+	EnabledPluginKubernetes
 )
 
 // MinioEnabled controls if the Minio storage plugin should be initiated or not
@@ -56,6 +60,14 @@ func (e EnabledPlugin) String() string {
 		return "MinIO"
 	case EnabledPluginGCP:
 		return "GCP"
+	case EnabledPluginAwsRds:
+		return "AwsRds"
+	case EnabledPluginOci:
+		return "OCI"
+	case EnabledPluginAliCloud:
+		return "AliCloud"
+	case EnabledPluginKubernetes:
+		return "Kubernetes"
 	default:
 		return ""
 	}

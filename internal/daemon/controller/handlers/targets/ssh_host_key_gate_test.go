@@ -58,6 +58,7 @@ func TestRequireSshHostKeyPolicy(t *testing.T) {
 		wantErr bool
 	}{
 		{"injection on, policy populated", &gateTarget{typ: sshSubtype, keys: []string{canary}}, injected, false},
+		{"two injected sources", &gateTarget{typ: sshSubtype, keys: []string{canary}}, append(injected, injected...), true},
 		{"recording on, policy populated", &gateTarget{typ: sshSubtype, recording: true, keys: []string{canary}}, nil, false},
 		{"injection on, empty policy fails closed", &gateTarget{typ: sshSubtype}, injected, true},
 		{"recording on, empty policy fails closed", &gateTarget{typ: sshSubtype, recording: true}, nil, true},
@@ -81,4 +82,17 @@ func TestRequireSshHostKeyPolicy(t *testing.T) {
 			assert.NoError(t, err)
 		})
 	}
+}
+
+func TestSshWorkerTerminates(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	injected := []target.CredentialSource{gateSource{p: credential.InjectedApplicationPurpose}}
+	brokered := []target.CredentialSource{gateSource{p: credential.BrokeredPurpose}}
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype}, injected))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, recording: true}, nil))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, keys: []string{"k"}}, brokered))
+	assert.True(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype, err: errors.New("bad")}, nil))
+	assert.False(t, sshWorkerTerminates(ctx, &gateTarget{typ: sshSubtype}, brokered))
+	assert.False(t, sshWorkerTerminates(ctx, &gateTarget{typ: "tcp", recording: true}, injected))
 }

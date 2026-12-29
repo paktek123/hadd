@@ -233,6 +233,21 @@ message Target {
       (custom_options.v1.generate_sdk_option) = true,
       (custom_options.v1.subtype) = "kubernetes"
     ];
+    HttpTargetAttributes http_target_attributes = 205 [
+      (google.api.field_visibility).restriction = "INTERNAL",
+      (custom_options.v1.generate_sdk_option) = true,
+      (custom_options.v1.subtype) = "http"
+    ];
+    PostgresTargetAttributes postgres_target_attributes = 206 [
+      (google.api.field_visibility).restriction = "INTERNAL",
+      (custom_options.v1.generate_sdk_option) = true,
+      (custom_options.v1.subtype) = "postgres"
+    ];
+    MysqlTargetAttributes mysql_target_attributes = 207 [
+      (google.api.field_visibility).restriction = "INTERNAL",
+      (custom_options.v1.generate_sdk_option) = true,
+      (custom_options.v1.subtype) = "mysql"
+    ];
   }
 
   // Output only. The available actions on this resource for this user.
@@ -333,19 +348,25 @@ message SshTargetAttributes {
   ]; // @gotags: `class:"public" eventstream:"observation"`
 
   // Pinned upstream host public keys in authorized_keys format, one per entry.
-  // Not yet supported: the handler refuses this attribute until validation
-  // and enforcement land.
+  // Needed, with host_key_policy_cas or alone, before a credential can be
+  // injected.
   repeated string host_key_policy_keys = 50 [
     json_name = "host_key_policy_keys",
-    (custom_options.v1.generate_sdk_option) = true
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.host_key_policy_keys"
+      that: "HostKeyPolicyKeys"
+    }
   ]; // @gotags: `class:"public"`
 
   // Public keys of host certificate authorities in authorized_keys format.
-  // Not yet supported: the handler refuses this attribute until validation
-  // and enforcement land.
   repeated string host_key_policy_cas = 60 [
     json_name = "host_key_policy_cas",
-    (custom_options.v1.generate_sdk_option) = true
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.host_key_policy_cas"
+      that: "HostKeyPolicyCas"
+    }
   ]; // @gotags: `class:"public"`
 }
 
@@ -391,6 +412,66 @@ message RdpTargetAttributes {
       that: "EnableSessionRecording"
     }
   ]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+// HttpTargetAttributes contains attributes relevant to Targets of type "http"
+message HttpTargetAttributes {
+  // Session recording options are intentionally absent: nothing records http
+  // sessions, so they must not be accepted (enforcement-first).
+
+  // The port of the application, unless overridden by a Host Set or Host.
+  // If this is not specified on create it is 443 for https and 80 for http.
+  google.protobuf.UInt32Value default_port = 10 [
+    json_name = "default_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_port"
+      that: "DefaultPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The default port that will be listened on by the client's local proxy.
+  google.protobuf.UInt32Value default_client_port = 20 [
+    json_name = "default_client_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_client_port"
+      that: "DefaultClientPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // How the worker reaches the application: "https", the default, or "http".
+  // An http application gets no injected credential.
+  google.protobuf.StringValue scheme = 30 [
+    json_name = "scheme",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.scheme"
+      that: "UpstreamScheme"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // PEM encoded CA certificates used to verify the application, in place of the
+  // worker's system roots. Private keys are refused. Only for https.
+  google.protobuf.StringValue ca_certificate = 40 [
+    json_name = "ca_certificate",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.ca_certificate"
+      that: "CaCertificate"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The server name verified in the application's certificate and sent as the
+  // Host header. Only for https.
+  google.protobuf.StringValue tls_server_name = 50 [
+    json_name = "tls_server_name",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.tls_server_name"
+      that: "TlsServerName"
+    }
+  ]; // @gotags: `class:"public"`
 }
 
 // KubernetesTargetAttributes contains attributes relevant to Targets of type "kubernetes"
@@ -500,6 +581,10 @@ message SessionAuthorizationData {
   // Output only. For kubernetes targets, the TLS server name stored on the
   // target.
   string tls_server_name = 180 [json_name = "tls_server_name"]; // @gotags: `class:"public"`
+
+  // Output only. For ssh targets, the worker terminates the ssh connection and
+  // sends its host key in the proxy handshake, which the client must pin.
+  bool ssh_worker_host_key = 190 [json_name = "ssh_worker_host_key"]; // @gotags: `class:"public"`
 }
 
 // SessionAuthorization contains all fields related to authorization for a Session. It's in the Targets package because it's returned by a Target's authorize action.
@@ -588,4 +673,102 @@ message SshPrivateKeyCredential {
 
   // The optional passphrase of the private_key
   string private_key_passphrase = 3; // @gotags: `class:"secret"`
+}
+
+// PostgresTargetAttributes contains attributes relevant to Targets of type "postgres"
+message PostgresTargetAttributes {
+  // Session recording options are intentionally absent: nothing records postgres
+  // sessions, so they must not be accepted (enforcement-first).
+
+  // The port of the PostgreSQL server, unless overridden by a Host Set or Host.
+  // If this is not specified on create it is 5432.
+  google.protobuf.UInt32Value default_port = 10 [
+    json_name = "default_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_port"
+      that: "DefaultPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The default port that will be listened on by the client's local proxy.
+  google.protobuf.UInt32Value default_client_port = 20 [
+    json_name = "default_client_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_client_port"
+      that: "DefaultClientPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // PEM encoded CA certificates that verify the database server. Private keys
+  // are refused. Sessions are refused without it.
+  google.protobuf.StringValue ca_certificate = 30 [
+    json_name = "ca_certificate",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.ca_certificate"
+      that: "CaCertificate"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The name the server certificate must carry. Sessions are refused without
+  // it.
+  google.protobuf.StringValue tls_server_name = 40 [
+    json_name = "tls_server_name",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.tls_server_name"
+      that: "TlsServerName"
+    }
+  ]; // @gotags: `class:"public"`
+}
+
+// MysqlTargetAttributes contains attributes relevant to Targets of type "mysql"
+message MysqlTargetAttributes {
+  // Session recording options are intentionally absent: nothing records mysql
+  // sessions, so they must not be accepted (enforcement-first).
+
+  // The port of the MySQL server, unless overridden by a Host Set or Host.
+  // If this is not specified on create it is 3306.
+  google.protobuf.UInt32Value default_port = 10 [
+    json_name = "default_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_port"
+      that: "DefaultPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The default port that will be listened on by the client's local proxy.
+  google.protobuf.UInt32Value default_client_port = 20 [
+    json_name = "default_client_port",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.default_client_port"
+      that: "DefaultClientPort"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // PEM encoded CA certificates that verify the database server. Private keys
+  // are refused. Sessions are refused without it.
+  google.protobuf.StringValue ca_certificate = 30 [
+    json_name = "ca_certificate",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.ca_certificate"
+      that: "CaCertificate"
+    }
+  ]; // @gotags: `class:"public"`
+
+  // The name the server certificate must carry. Sessions are refused without
+  // it.
+  google.protobuf.StringValue tls_server_name = 40 [
+    json_name = "tls_server_name",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.tls_server_name"
+      that: "TlsServerName"
+    }
+  ]; // @gotags: `class:"public"`
 }
