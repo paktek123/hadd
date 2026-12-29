@@ -90,6 +90,7 @@ fork, which is independent of HashiCorp.
   runbook is only verified when its pinned commit is in the history of that
   ref, so commits that were never merged are refused. The server has to allow
   partial clone filters.
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
 
 ## 0.23.0 (2026/12/29)
 

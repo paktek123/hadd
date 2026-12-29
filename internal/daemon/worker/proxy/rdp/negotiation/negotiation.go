@@ -5,7 +5,7 @@
 // the X.224 connection request and confirm of MS-RDPBCGR 2.2.1.1 and 2.2.1.2,
 // for a worker that terminates RDP. Standard RDP security, which does not
 // authenticate the server, is always refused. Which of the other protocols to
-// use on a leg is the caller's decision. Nothing calls it yet.
+// use on a leg is the caller's decision.
 package negotiation
 
 import (
