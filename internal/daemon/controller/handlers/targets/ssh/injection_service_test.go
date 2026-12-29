@@ -11,6 +11,7 @@ import (
 	credstatic "github.com/paktek123/hadd/internal/credential/static"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/db"
+	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
@@ -24,6 +25,8 @@ import (
 // The host key policy and the injected credential source of an ssh target,
 // through the API.
 func TestSshInjectionApi(t *testing.T) {
+	// Policy changes are audited, so an eventer is needed.
+	event.TestWithoutEventing(t)
 	conn, _ := db.TestSetup(t, "postgres")
 	wrapper := db.TestWrapper(t)
 	kms := kms.TestKms(t, conn, wrapper)

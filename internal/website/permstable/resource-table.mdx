@@ -27,6 +27,7 @@ Refer to the tables for more information about the following resource types:
 
 <!-- BEGIN TABLE -->
 
+- [Access request](#access-request)
 - [Account](#account)
 - [Alias](#alias)
 - [Auth method](#auth-method)
@@ -42,6 +43,7 @@ Refer to the tables for more information about the following resource types:
 - [Managed group](#managed-group)
 - [Policy](#policy)
 - [Role](#role)
+- [Runbook](#runbook)
 - [Scope](#scope)
 - [Session](#session)
 - [Session recording](#session-recording)
@@ -49,6 +51,15 @@ Refer to the tables for more information about the following resource types:
 - [Target](#target)
 - [User](#user)
 - [Worker](#worker)
+
+## Access request
+
+The **Access request** resource type supports the following scopes: **Global**, **Org**, **Project**
+
+| API endpoint | Parameters into permissions engine | Available actions / examples |
+| ------------ | ---------------------------------- | ---------------------------- |
+| <code>/access-requests</code> | <ul><li>Type</li><ul><li><code>access-request</code></li></ul></ul> | <ul><li><code>create</code>: Create an access request</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List access requests (own requests, or those in scopes where approve is granted)</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
+| <code>/access-requests/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>access-request</code></li></ul></ul> | <ul><li><code>read</code>: Read an access request</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>approve</code>: Approve an access request (never self-approval)</li><ul><li>`ids=<id>;actions=approve`</li></ul><li><code>cancel</code>: Cancel an own access request</li><ul><li>`ids=<id>;actions=cancel`</li></ul><li><code>deny</code>: Deny an access request</li><ul><li>`ids=<id>;actions=deny`</li></ul><li><code>revoke</code>: Revoke an approved access request</li><ul><li>`ids=<id>;actions=revoke`</li></ul></ul> |
 
 ## Account
 
@@ -184,6 +195,15 @@ The **Role** resource type supports the following scopes: **Global**, **Org**, *
 | <code>/roles</code> | <ul><li>Type</li><ul><li><code>role</code></li></ul></ul> | <ul><li><code>create</code>: Create a role</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List roles</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
 | <code>/roles/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>role</code></li></ul></ul> | <ul><li><code>read</code>: Read a role</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a role</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a role</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>add-grant-scopes</code>: Add grant scopes to a role</li><ul><li>`ids=<id>;actions=add-grant-scopes`</li></ul><li><code>add-grants</code>: Add grants to a role</li><ul><li>`ids=<id>;actions=add-grants`</li></ul><li><code>add-principals</code>: Add principals to a role</li><ul><li>`ids=<id>;actions=add-principals`</li></ul><li><code>remove-grant-scopes</code>: Remove grant scopes from a role</li><ul><li>`ids=<id>;actions=remove-grant-scopes`</li></ul><li><code>remove-grants</code>: Remove grants from a role</li><ul><li>`ids=<id>;actions=remove-grants`</li></ul><li><code>remove-principals</code>: Remove principals from a role</li><ul><li>`ids=<id>;actions=remove-principals`</li></ul><li><code>set-grant-scopes</code>: Set the full set of grant scopes on a role</li><ul><li>`ids=<id>;actions=set-grant-scopes`</li></ul><li><code>set-grants</code>: Set the full set of grants on a role</li><ul><li>`ids=<id>;actions=set-grants`</li></ul><li><code>set-principals</code>: Set the full set of principals on a role</li><ul><li>`ids=<id>;actions=set-principals`</li></ul></ul> |
 
+## Runbook
+
+The **Runbook** resource type supports the following scopes: **Global**, **Org**, **Project**
+
+| API endpoint | Parameters into permissions engine | Available actions / examples |
+| ------------ | ---------------------------------- | ---------------------------- |
+| <code>/runbooks</code> | <ul><li>Type</li><ul><li><code>runbook</code></li></ul></ul> | <ul><li><code>create</code>: Create a runbook</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List runbooks</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
+| <code>/runbooks/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>runbook</code></li></ul></ul> | <ul><li><code>read</code>: Read a runbook</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a runbook</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a runbook</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>execute</code>: Execute a runbook (reserved: never authorized until the runbook executor exists)</li><ul><li>`ids=<id>;actions=execute`</li></ul></ul> |
+
 ## Scope
 
 The **Scope** resource type supports the following scopes: **Global**, **Org**
@@ -200,7 +220,7 @@ The **Session** resource type supports the following scopes: **Project**
 | API endpoint | Parameters into permissions engine | Available actions / examples |
 | ------------ | ---------------------------------- | ---------------------------- |
 | <code>/sessions</code> | <ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>list</code>: List sessions</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
-| <code>/sessions/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>read</code>: Read a session</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>cancel</code>: Cancel a session</li><ul><li>`ids=<id>;actions=cancel`</li></ul><li><code>cancel:self</code>: Cancel a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=cancel:self`</li></ul><li><code>read:self</code>: Read a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=read:self`</li></ul></ul> |
+| <code>/sessions/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>read</code>: Read a session</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>cancel</code>: Cancel a session</li><ul><li>`ids=<id>;actions=cancel`</li></ul><li><code>cancel:self</code>: Cancel a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=cancel:self`</li></ul><li><code>moderate</code>: Moderate a live session of another user (not yet supported)</li><ul><li>`ids=<id>;actions=moderate`</li></ul><li><code>observe</code>: Watch a live session of another user (not yet supported)</li><ul><li>`ids=<id>;actions=observe`</li></ul><li><code>read:self</code>: Read a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=read:self`</li></ul></ul> |
 
 ## Session recording
 
