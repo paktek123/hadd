@@ -90,6 +90,10 @@ type sessionAnalyzer struct {
 type AnalyzerInput struct {
 	Trigger aianalyzer.Trigger
 	Table   aianalyzer.Table
+	// PrincipalId, RuleId and RuleSetHash are recorded in events.
+	PrincipalId string
+	RuleId      string
+	RuleSetHash string
 }
 
 // analyzerInputFromRuleSets returns the analyzer configuration of a session
@@ -121,7 +125,12 @@ func analyzerInputFromRuleSets(ctx context.Context, sets *services.SessionRuleSe
 	if !ok {
 		return nil, refused()
 	}
-	return &AnalyzerInput{Trigger: trigger, Table: table}, nil
+	return &AnalyzerInput{
+		Trigger:     trigger,
+		Table:       table,
+		RuleId:      policy.RuleFor(targetId),
+		RuleSetHash: only.RuleSets[0].GetSetHash(),
+	}, nil
 }
 
 // analyzerOption builds the handler option that enforces the analyzer for cfg.
@@ -140,15 +149,18 @@ func analyzerOption(ctx context.Context, cfg SessionConfig) (HandleOption, error
 			return nil, err
 		}
 		a, err := aianalyzer.NewAnalyzer(aianalyzer.Config{
-			Classifier: model,
-			Trigger:    cfg.Analyzer.Trigger,
-			Table:      cfg.Analyzer.Table,
-			Cache:      cache,
-			Auditor:    audit,
-			SessionId:  id,
-			TargetId:   cfg.TargetId,
-			Timeout:    analyzerTimeout,
-			MaxCalls:   analyzerMaxCalls,
+			Classifier:  model,
+			Trigger:     cfg.Analyzer.Trigger,
+			Table:       cfg.Analyzer.Table,
+			Cache:       cache,
+			Auditor:     audit,
+			SessionId:   id,
+			TargetId:    cfg.TargetId,
+			PrincipalId: cfg.Analyzer.PrincipalId,
+			RuleId:      cfg.Analyzer.RuleId,
+			RuleSetHash: cfg.Analyzer.RuleSetHash,
+			Timeout:     analyzerTimeout,
+			MaxCalls:    analyzerMaxCalls,
 		})
 		if err != nil {
 			return nil, err
@@ -203,6 +215,7 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 	case "exec":
 		cmd, ok := parseExec(payload)
 		if !ok {
+			c.refused()
 			return false, errAnalyzer
 		}
 		switch a.Evaluate(c.conn.ctx, string(cmd)).Action {
@@ -213,6 +226,7 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 	case "shell", "subsystem":
 		// The statements typed into these are not seen.
 		if a.refuseUnseen {
+			c.refused()
 			return false, errAnalyzer
 		}
 	case "env":
@@ -222,4 +236,10 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 		}
 	}
 	return c.Channel.SendRequest(name, wantReply, payload)
+}
+
+// refused records a request refused without being classified. The request is
+// refused whether or not the event can be written.
+func (c *analyzerChannel) refused() {
+	_ = c.conn.analyzer.Refuse(c.conn.ctx)
 }

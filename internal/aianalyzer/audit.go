@@ -8,15 +8,18 @@ import (
 	"time"
 )
 
-// Event records one triggered evaluation. It never carries the statement, a
-// hash of it or any model text.
+// Event records one triggered evaluation or refused request. It never carries
+// the statement, a hash of it or any model text.
 type Event struct {
-	SessionId string
-	TargetId  string
-	Action    Action
-	Level     Level
-	Reason    Reason
-	Timestamp time.Time
+	SessionId   string
+	TargetId    string
+	PrincipalId string
+	RuleId      string
+	RuleSetHash string
+	Action      Action
+	Level       Level
+	Reason      Reason
+	Timestamp   time.Time
 }
 
 // auditTimeout bounds one audit write.
