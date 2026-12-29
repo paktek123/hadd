@@ -11,13 +11,15 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	"github.com/paktek123/hadd/internal/target"
 )
 
 // SetRecordingBucketRepos makes LookupSession read the recording bucket from
 // stored state. It is called once, before the service is registered. Missing
-// factories leave the default, which returns no bucket.
-func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.RepositoryFactory, buckets common.PluginStorageBucketRepoFactory, plugins common.PluginRepoFactory) {
+// factories leave the default, which returns no bucket. A bucket with a custom
+// endpoint_url is given to a worker only if endpoints lists it.
+func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.RepositoryFactory, buckets common.PluginStorageBucketRepoFactory, plugins common.PluginRepoFactory, endpoints endpointlist.List) {
 	if targets == nil || buckets == nil || plugins == nil || ws.sessionRepoFn == nil || ws.serversRepoFn == nil {
 		return
 	}
@@ -72,7 +74,7 @@ func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.Repository
 			if err != nil {
 				return nil, err
 			}
-			src, err := newRepoRecordingBucketSource(ctx, repo, pluginRepo, states, workerId)
+			src, err := newRepoRecordingBucketSource(ctx, repo, pluginRepo, states, workerId, endpoints)
 			if err != nil {
 				return nil, err
 			}

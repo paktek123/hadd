@@ -13,6 +13,7 @@ import "google/api/visibility.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
@@ -128,6 +129,15 @@ service AuthMethodService {
       body: "*"
     };
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Revokes a SCIM token at once. The grant must name revoke-scim-token."};
+  }
+
+  // UpdateScimSource: Sets who may sign in to an AuthMethod that SCIM provisions. The grant must name update-scim-source.
+  rpc UpdateScimSource(UpdateScimSourceRequest) returns (UpdateScimSourceResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth-methods/{id}:update-scim-source"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Sets who may sign in to an AuthMethod that SCIM provisions. The grant must name update-scim-source."};
   }
 }
 
@@ -420,6 +430,17 @@ message AuthenticateResponse {
   string command = 5 [json_name = "command"]; // @gotags: `class:"public"`
 }
 
+message UpdateScimSourceRequest {
+  // The ID of the OIDC or LDAP AuthMethod.
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // Whether only the users SCIM provisioned may sign in with the AuthMethod.
+  google.protobuf.BoolValue require_provisioned_users = 2 [json_name = "require_provisioned_users"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message UpdateScimSourceResponse {
+  bool require_provisioned_users = 1 [json_name = "require_provisioned_users"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
 message CreateScimTokenRequest {
   // The ID of the OIDC or LDAP AuthMethod the identity provider provisions.
   string id = 1; // @gotags: `class:"public" eventstream:"observation"`
@@ -455,6 +476,9 @@ message ListScimTokensResponse {
   // The SCIM base address, empty when there is no token yet or SCIM is not served.
   string base_url = 1 [json_name = "base_url"]; // @gotags: `class:"public"`
   repeated ScimToken tokens = 2;
+  // Whether only the users SCIM provisioned may sign in with the AuthMethod.
+  // False when nothing provisions it.
+  bool require_provisioned_users = 3 [json_name = "require_provisioned_users"]; // @gotags: `class:"public"`
 }
 
 message RevokeScimTokenRequest {

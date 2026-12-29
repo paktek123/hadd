@@ -40,6 +40,7 @@ type Options struct {
 	WithSessionPrincipalId             string
 	WithSshClientHostKey               ssh.Signer
 	WithObservers                      *observe.Registry
+	WithModerated                      bool
 }
 
 func getDefaultOptions() Options {
@@ -147,5 +148,13 @@ func WithSshClientHostKey(key ssh.Signer) Option {
 func WithObservers(r *observe.Registry) Option {
 	return func(o *Options) {
 		o.WithObservers = r
+	}
+}
+
+// WithModerated says that the session needs a moderator, so a handler must
+// carry only what the moderator is shown.
+func WithModerated() Option {
+	return func(o *Options) {
+		o.WithModerated = true
 	}
 }

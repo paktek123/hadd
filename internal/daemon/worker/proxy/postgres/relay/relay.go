@@ -52,6 +52,9 @@ type Config struct {
 	Audit func(context.Context, queryaudit.Record) error
 	// Cancels holds the cancel keys and is shared between connections.
 	Cancels *cancel.Registry
+	// Mask masks what the server sends. It is nil when the session has no
+	// masking rules.
+	Mask Masker
 }
 
 func (c Config) validate() error {

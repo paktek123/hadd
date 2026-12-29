@@ -1,7 +1,7 @@
 # Data masking and guardrails
 
-The controller configuration can set two kinds of rules. Masking works on `ssh` and
-`http` sessions, guardrails on `ssh` sessions only:
+The controller configuration can set two kinds of rules. Masking works on `ssh`,
+`http`, `postgres` and `mysql` sessions, guardrails on `ssh` sessions only:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -13,18 +13,20 @@ The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
 
 The rules are applied by the worker to `ssh` sessions that use an
 [injected credential](ssh-credential-injection.md), and masking rules also to
-[`http` sessions](connect-http.md). A target that requires a rule set gets no
+[`http` sessions](connect-http.md) and
+[`postgres` and `mysql` sessions](database-targets.md). A target that requires a rule set gets no
 other kind of session:
 
-- A `tcp`, `rdp`, `kubernetes`, `postgres` or `mysql` target is refused.
-- An `http` target that requires guardrails is refused.
+- A `tcp`, `rdp` or `kubernetes` target is refused.
+- An `http`, `postgres` or `mysql` target that requires guardrails is refused.
 - An `ssh` target without an injected credential is relayed as plain TCP
   otherwise, so its connections are refused.
 - A worker that does not support rule sets gets no connection to the target.
   Upgrade every worker that serves it.
 
 `required_for = "all-targets"` therefore stops every session that is not an
-`ssh` session with an injected credential or, for masking, an `http` session.
+`ssh` session with an injected credential or, for masking, an `http`, `postgres`
+or `mysql` session.
 
 ## Masking on `http` targets
 
@@ -50,6 +52,38 @@ as server-sent events, is delayed.
 **Response headers are not masked**, cookies and redirect URLs included. Request
 bodies are not masked. As on `ssh`, a user who can make the application return a
 value reshaped (encoded, or split across responses) can get it past the rules.
+
+## Masking on database targets
+
+The worker masks each value of a result row on its own, and the text of errors,
+notices and column names. Only text can be scanned, so a masked connection ends
+when it asks for anything else.
+
+On `postgres` targets these are refused:
+
+- results in binary format, binary cursors included
+- `COPY ... TO STDOUT`
+- function calls of the protocol (SQL functions work)
+- named portals, which an SQL command could replace with a binary cursor
+
+`psql` works. A driver that asks for binary results does not: many do by
+default, pgx and JDBC among them. Make yours use text results (for pgx,
+`default_query_exec_mode=exec` or `simple_protocol`).
+
+On `mysql` targets these are refused:
+
+- prepared statements, whose results are binary. Set your driver to send plain
+  queries (for go-sql-driver, `interpolateParams=true`).
+- the field list command (`mysql` uses it for tab completion: start it with
+  `--no-auto-rehash`)
+- result character sets other than `utf8mb4`, `utf8mb3`, `latin1`, `ascii` and
+  `binary`
+
+A message of more than 16 MiB ends the connection.
+
+A value the database itself writes in another form is not matched. That includes
+`bytea` columns in PostgreSQL, which are sent as hexadecimal, and a value a query
+encodes, splits or converts to another character set.
 
 ## Configuration
 
