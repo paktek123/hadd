@@ -29,6 +29,9 @@ const (
 	ReasonBudgetSpent     Reason = "budget_spent"
 	ReasonClassifierError Reason = "classifier_error"
 	ReasonAuditError      Reason = "audit_error"
+	// ReasonNotInspectable is a request refused because the statements it
+	// would run can not be seen.
+	ReasonNotInspectable Reason = "not_inspectable"
 )
 
 // Verdict is the decision for one statement. Level is empty when the
@@ -39,7 +42,8 @@ type Verdict struct {
 	Reason Reason
 }
 
-// Config is what an Analyzer needs. Every field except Trigger is required.
+// Config is what an Analyzer needs. Every field except Trigger, PrincipalId,
+// RuleId and RuleSetHash is required.
 type Config struct {
 	Classifier Classifier
 	Trigger    Trigger
@@ -50,6 +54,11 @@ type Config struct {
 	// SessionId and TargetId identify the session in events.
 	SessionId string
 	TargetId  string
+	// PrincipalId is the user of the session, and RuleId and RuleSetHash say
+	// which rule decides. They are recorded in events.
+	PrincipalId string
+	RuleId      string
+	RuleSetHash string
 	// Timeout bounds one classification.
 	Timeout time.Duration
 	// MaxCalls is the number of classifier calls the Analyzer may make.
@@ -90,20 +99,37 @@ func (a *Analyzer) Evaluate(ctx context.Context, statement string) Verdict {
 		return Verdict{Action: ActionAllow, Reason: ReasonNotTriggered}
 	}
 	v := a.classify(ctx, statement)
-	// A cancelled session must not lose the record of its last statement.
-	actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
-	defer cancel()
-	if err := a.cfg.Auditor.Audit(actx, Event{
-		SessionId: a.cfg.SessionId,
-		TargetId:  a.cfg.TargetId,
-		Action:    v.Action,
-		Level:     v.Level,
-		Reason:    v.Reason,
-		Timestamp: time.Now(),
-	}); err != nil {
+	if err := a.record(ctx, v); err != nil {
 		return Verdict{Action: ActionBlock, Reason: ReasonAuditError}
 	}
 	return v
+}
+
+// Refuse records that a request was refused because its statements can not be
+// seen. The caller refuses the request whatever this returns.
+func (a *Analyzer) Refuse(ctx context.Context) error {
+	if a == nil {
+		return ErrInvalidConfig
+	}
+	return a.record(ctx, Verdict{Action: ActionBlock, Reason: ReasonNotInspectable})
+}
+
+// record writes the event of a verdict. A cancelled session must not lose the
+// record of its last statement.
+func (a *Analyzer) record(ctx context.Context, v Verdict) error {
+	actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
+	defer cancel()
+	return a.cfg.Auditor.Audit(actx, Event{
+		SessionId:   a.cfg.SessionId,
+		TargetId:    a.cfg.TargetId,
+		PrincipalId: a.cfg.PrincipalId,
+		RuleId:      a.cfg.RuleId,
+		RuleSetHash: a.cfg.RuleSetHash,
+		Action:      v.Action,
+		Level:       v.Level,
+		Reason:      v.Reason,
+		Timestamp:   time.Now(),
+	})
 }
 
 // classify decides a triggered statement.
