@@ -88,10 +88,28 @@ type outcome struct {
 	err   error
 	// forwarded is the MCS packet the server received.
 	forwarded []byte
+	// response is the Connect Response the client received.
+	response []byte
 	// confirm is what the client was answered.
 	confirm []byte
 	// reached is true when the server received a connection request.
 	reached bool
+}
+
+// connectResponse is the reply of a server that was asked for no channels and
+// has a message channel.
+func connectResponse() []byte {
+	data := append(block(0x0c01, []byte{4, 0, 8, 0, 3, 0, 0, 0}), block(0x0c03, []byte{0xeb, 0x03, 0, 0})...)
+	data = append(data, block(0x0c04, []byte{0xec, 0x03})...)
+	user := []byte{0x00, 0x05, 0x00, 0x14, 0x7c, 0x00, 0x01, 0x2a}
+	user = append(user, 0x14, 0x76, 0x0a, 0x01, 0x01, 0x00, 0x01, 0xc0, 0x00, 'M', 'c', 'D', 'n')
+	user = append(append(user, perLen(len(data))...), data...)
+	body := []byte{0x0a, 0x01, 0x00, 0x02, 0x01, 0x00, 0x30, 0x03, 0x02, 0x01, 0x22, 0x04}
+	body = append(append(body, berLen(len(user))...), user...)
+	out := append([]byte{3, 0, 0, 0, 0x02, 0xf0, 0x80, 0x7f, 0x66}, berLen(len(body))...)
+	out = append(out, body...)
+	binary.BigEndian.PutUint16(out[2:], uint16(len(out)))
+	return out
 }
 
 // run connects a fake client and a fake server through open.
@@ -122,6 +140,7 @@ func run(t *testing.T, opts Options, offered uint32, authenticate authenticator)
 		}
 		conn := tls.Server(server, &tls.Config{Certificates: []tls.Certificate{serverCert}})
 		out.forwarded, _ = readTPKT(conn)
+		_, _ = conn.Write(connectResponse())
 		_, _ = io.Copy(io.Discard, conn)
 	}()
 	clientDone := make(chan struct{})
@@ -137,6 +156,7 @@ func run(t *testing.T, opts Options, offered uint32, authenticate authenticator)
 		out.confirm = confirm
 		conn := tls.Client(client, &tls.Config{InsecureSkipVerify: true}) // #nosec G402 -- test client
 		_, _ = conn.Write(connectInitial("cliprdr", "rdpdr"))
+		out.response, _ = readTPKT(conn)
 		_, _ = io.Copy(io.Discard, conn)
 	}()
 
@@ -168,6 +188,9 @@ func TestOpen(t *testing.T) {
 	require.NotEmpty(t, out.forwarded)
 	assert.False(t, bytes.Contains(out.forwarded, []byte("cliprdr")))
 	assert.False(t, bytes.Contains(out.forwarded, []byte("rdpdr")))
+	assert.Equal(t, []uint16{1003, 1004}, out.conns.Relay.Allowed)
+	assert.Equal(t, []uint16{0xff00, 0xff01}, out.conns.Relay.Refused)
+	require.NotEmpty(t, out.response)
 }
 
 func TestOpen_Refused(t *testing.T) {

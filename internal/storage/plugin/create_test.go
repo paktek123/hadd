@@ -34,6 +34,21 @@ type fakeStoragePlugin struct {
 	persisted       *structpb.Struct
 	err             error
 	created, undone int
+
+	updated  int
+	lastSeen *plgpb.OnUpdateStorageBucketRequest
+}
+
+func (f *fakeStoragePlugin) OnUpdateStorageBucket(_ context.Context, req *plgpb.OnUpdateStorageBucketRequest, _ ...grpc.CallOption) (*plgpb.OnUpdateStorageBucketResponse, error) {
+	f.updated++
+	f.lastSeen = req
+	if f.err != nil {
+		return nil, f.err
+	}
+	if f.persisted == nil {
+		return &plgpb.OnUpdateStorageBucketResponse{}, nil
+	}
+	return &plgpb.OnUpdateStorageBucketResponse{Persisted: &storagebuckets.StorageBucketPersisted{Data: f.persisted}}, nil
 }
 
 func (f *fakeStoragePlugin) OnCreateStorageBucket(context.Context, *plgpb.OnCreateStorageBucketRequest, ...grpc.CallOption) (*plgpb.OnCreateStorageBucketResponse, error) {
@@ -46,6 +61,9 @@ func (f *fakeStoragePlugin) OnCreateStorageBucket(context.Context, *plgpb.OnCrea
 
 func (f *fakeStoragePlugin) OnDeleteStorageBucket(context.Context, *plgpb.OnDeleteStorageBucketRequest, ...grpc.CallOption) (*plgpb.OnDeleteStorageBucketResponse, error) {
 	f.undone++
+	if f.err != nil {
+		return nil, f.err
+	}
 	return &plgpb.OnDeleteStorageBucketResponse{}, nil
 }
 

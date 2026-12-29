@@ -240,6 +240,13 @@
     </Hds::Form::TextInput::Field>
   {{/if}}
 
+  {{#if @model.isSSH}}
+    <Form::Target::HostKeyPolicy
+      @model={{@model}}
+      @disabled={{form.disabled}}
+    />
+  {{/if}}
+
   <Hds::Form::TextInput::Field
     @isOptional={{true}}
     @value={{@model.session_max_seconds}}

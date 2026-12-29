@@ -67,6 +67,13 @@ func dynamicToWorkerCredential(ctx context.Context, cred credential.Dynamic) (se
 			},
 		}
 
+	case credential.BearerToken:
+		workerCred = &serverpb.Credential{
+			Credential: &serverpb.Credential_BearerToken{
+				BearerToken: &serverpb.BearerToken{Token: string(c.Token())},
+			},
+		}
+
 	default:
 		return nil, errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("unsupported credential %T", c))
 	}
@@ -146,6 +153,12 @@ func dynamicToSessionCredential(ctx context.Context, cred credential.Dynamic) (*
 			)
 			if err != nil {
 				return nil, errors.Wrap(ctx, err, op, errors.WithMsg("creating proto struct for credential"))
+			}
+
+		case credential.BearerToken:
+			credData, err = structpb.NewStruct(map[string]any{"token": string(c.Token())})
+			if err != nil {
+				return nil, errors.New(ctx, errors.Internal, op, "creating proto struct for credential")
 			}
 
 		case credential.SshPrivateKey:

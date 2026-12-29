@@ -20,6 +20,11 @@ binding. It keeps the request id and the login attempt, so that the token goes
 to the client that started it, as with OIDC. IdP initiated responses are
 refused.
 
+The browser ends on a confirmation page that names the client. The token is
+created only when the user confirms there and types the code their client
+shows. The page does not show the code: somebody else who learns the client's
+login link must not be able to sign that client in as themselves.
+
 The auth method publishes SP metadata (entity id and ACS URL) for the identity
 provider. Both URLs come from the configured public address, never from the
 request's `Host` header.
