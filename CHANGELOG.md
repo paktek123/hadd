@@ -272,6 +272,7 @@ fork, which is independent of HashiCorp.
 * fix: in the SCIM storage, which nothing serves yet, a member change that runs while a user is deleted can no longer add the user back. Refs #43.
 * web UI: pin targets and show only the pinned ones. Pins are kept in the browser. Refs #670. Closes #1156.
 * fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
+* Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
 
 ## 0.22.5 (2026/12/26)
 
