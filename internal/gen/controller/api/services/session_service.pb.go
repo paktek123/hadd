@@ -420,6 +420,87 @@ func (x *CancelSessionResponse) GetItem() *sessions.Session {
 	return nil
 }
 
+type ObserveSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ObserveSessionRequest) Reset() {
+	*x = ObserveSessionRequest{}
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ObserveSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ObserveSessionRequest) ProtoMessage() {}
+
+func (x *ObserveSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ObserveSessionRequest.ProtoReflect.Descriptor instead.
+func (*ObserveSessionRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_session_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ObserveSessionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// ObserveSessionResponse gets its fields when the worker can serve observers.
+type ObserveSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ObserveSessionResponse) Reset() {
+	*x = ObserveSessionResponse{}
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ObserveSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ObserveSessionResponse) ProtoMessage() {}
+
+func (x *ObserveSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_session_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ObserveSessionResponse.ProtoReflect.Descriptor instead.
+func (*ObserveSessionResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_session_service_proto_rawDescGZIP(), []int{7}
+}
+
 var File_controller_api_services_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_controller_api_services_v1_session_service_proto_rawDesc = "" +
@@ -452,12 +533,16 @@ const file_controller_api_services_v1_session_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\"Z\n" +
 	"\x15CancelSessionResponse\x12A\n" +
-	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.sessions.v1.SessionR\x04item2\xe8\x06\n" +
+	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.sessions.v1.SessionR\x04item\"'\n" +
+	"\x15ObserveSessionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x18\n" +
+	"\x16ObserveSessionResponse2\xb9\b\n" +
 	"\x0eSessionService\x12\xa7\x01\n" +
 	"\n" +
 	"GetSession\x12-.controller.api.services.v1.GetSessionRequest\x1a..controller.api.services.v1.GetSessionResponse\":\x92A\x18\x12\x16Gets a single Session.\x82\xd3\xe4\x93\x02\x19b\x04item\x12\x11/v1/sessions/{id}\x12\x9f\x01\n" +
 	"\fListSessions\x12/.controller.api.services.v1.ListSessionsRequest\x1a0.controller.api.services.v1.ListSessionsResponse\",\x92A\x15\x12\x13Lists all Sessions.\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/sessions\x12\xb6\x01\n" +
-	"\rCancelSession\x120.controller.api.services.v1.CancelSessionRequest\x1a1.controller.api.services.v1.CancelSessionResponse\"@\x92A\x14\x12\x12Cancels a Session.\x82\xd3\xe4\x93\x02#:\x01*b\x04item\"\x18/v1/sessions/{id}:cancel\x1a\xd0\x02\x92A\xcc\x02\n" +
+	"\rCancelSession\x120.controller.api.services.v1.CancelSessionRequest\x1a1.controller.api.services.v1.CancelSessionResponse\"@\x92A\x14\x12\x12Cancels a Session.\x82\xd3\xe4\x93\x02#:\x01*b\x04item\"\x18/v1/sessions/{id}:cancel\x12\xce\x01\n" +
+	"\x0eObserveSession\x121.controller.api.services.v1.ObserveSessionRequest\x1a2.controller.api.services.v1.ObserveSessionResponse\"U\x92A.\x12,Observes a live Session (not yet supported).\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/sessions/{id}:observe\x1a\xd0\x02\x92A\xcc\x02\n" +
 	"\x0fSession service\x12\xb5\x01A session represents a temporary, authorized access connection between a user and a target resource. The session service provides endpoints that let you manage sessions in Boundary.\x1a\x80\x01\n" +
 	"0Read about sessions in the Boundary domain model\x12Lhttps://developer.hashicorp.com/boundary/docs/concepts/domain-model/sessionsBIZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
@@ -473,28 +558,32 @@ func file_controller_api_services_v1_session_service_proto_rawDescGZIP() []byte 
 	return file_controller_api_services_v1_session_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_controller_api_services_v1_session_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_controller_api_services_v1_session_service_proto_goTypes = []any{
-	(*GetSessionRequest)(nil),     // 0: controller.api.services.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),    // 1: controller.api.services.v1.GetSessionResponse
-	(*ListSessionsRequest)(nil),   // 2: controller.api.services.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),  // 3: controller.api.services.v1.ListSessionsResponse
-	(*CancelSessionRequest)(nil),  // 4: controller.api.services.v1.CancelSessionRequest
-	(*CancelSessionResponse)(nil), // 5: controller.api.services.v1.CancelSessionResponse
-	(*sessions.Session)(nil),      // 6: controller.api.resources.sessions.v1.Session
+	(*GetSessionRequest)(nil),      // 0: controller.api.services.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),     // 1: controller.api.services.v1.GetSessionResponse
+	(*ListSessionsRequest)(nil),    // 2: controller.api.services.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),   // 3: controller.api.services.v1.ListSessionsResponse
+	(*CancelSessionRequest)(nil),   // 4: controller.api.services.v1.CancelSessionRequest
+	(*CancelSessionResponse)(nil),  // 5: controller.api.services.v1.CancelSessionResponse
+	(*ObserveSessionRequest)(nil),  // 6: controller.api.services.v1.ObserveSessionRequest
+	(*ObserveSessionResponse)(nil), // 7: controller.api.services.v1.ObserveSessionResponse
+	(*sessions.Session)(nil),       // 8: controller.api.resources.sessions.v1.Session
 }
 var file_controller_api_services_v1_session_service_proto_depIdxs = []int32{
-	6, // 0: controller.api.services.v1.GetSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
-	6, // 1: controller.api.services.v1.ListSessionsResponse.items:type_name -> controller.api.resources.sessions.v1.Session
-	6, // 2: controller.api.services.v1.CancelSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
+	8, // 0: controller.api.services.v1.GetSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
+	8, // 1: controller.api.services.v1.ListSessionsResponse.items:type_name -> controller.api.resources.sessions.v1.Session
+	8, // 2: controller.api.services.v1.CancelSessionResponse.item:type_name -> controller.api.resources.sessions.v1.Session
 	0, // 3: controller.api.services.v1.SessionService.GetSession:input_type -> controller.api.services.v1.GetSessionRequest
 	2, // 4: controller.api.services.v1.SessionService.ListSessions:input_type -> controller.api.services.v1.ListSessionsRequest
 	4, // 5: controller.api.services.v1.SessionService.CancelSession:input_type -> controller.api.services.v1.CancelSessionRequest
-	1, // 6: controller.api.services.v1.SessionService.GetSession:output_type -> controller.api.services.v1.GetSessionResponse
-	3, // 7: controller.api.services.v1.SessionService.ListSessions:output_type -> controller.api.services.v1.ListSessionsResponse
-	5, // 8: controller.api.services.v1.SessionService.CancelSession:output_type -> controller.api.services.v1.CancelSessionResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
+	6, // 6: controller.api.services.v1.SessionService.ObserveSession:input_type -> controller.api.services.v1.ObserveSessionRequest
+	1, // 7: controller.api.services.v1.SessionService.GetSession:output_type -> controller.api.services.v1.GetSessionResponse
+	3, // 8: controller.api.services.v1.SessionService.ListSessions:output_type -> controller.api.services.v1.ListSessionsResponse
+	5, // 9: controller.api.services.v1.SessionService.CancelSession:output_type -> controller.api.services.v1.CancelSessionResponse
+	7, // 10: controller.api.services.v1.SessionService.ObserveSession:output_type -> controller.api.services.v1.ObserveSessionResponse
+	7, // [7:11] is the sub-list for method output_type
+	3, // [3:7] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
 	3, // [3:3] is the sub-list for extension extendee
 	0, // [0:3] is the sub-list for field type_name
@@ -511,7 +600,7 @@ func file_controller_api_services_v1_session_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_services_v1_session_service_proto_rawDesc), len(file_controller_api_services_v1_session_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

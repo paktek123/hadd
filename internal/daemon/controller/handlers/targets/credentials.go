@@ -221,6 +221,23 @@ func staticToWorkerCredential(ctx context.Context, cred credential.Static) (sess
 			},
 		}
 
+	// A json credential is injected into http sessions only, as the bearer
+	// token held by its "token" key. The errors never repeat the object.
+	case *credstatic.JsonCredential:
+		object := map[string]any{}
+		if err := json.Unmarshal(c.GetObject(), &object); err != nil {
+			return nil, errors.New(ctx, errors.InvalidParameter, op, "unmarshalling json credential")
+		}
+		token, ok := object["token"].(string)
+		if !ok || token == "" {
+			return nil, errors.New(ctx, errors.InvalidParameter, op, `an injected json credential needs a "token" string`)
+		}
+		workerCred = &serverpb.Credential{
+			Credential: &serverpb.Credential_BearerToken{
+				BearerToken: &serverpb.BearerToken{Token: token},
+			},
+		}
+
 	default:
 		return nil, errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("unsupported credential %T", c))
 	}
