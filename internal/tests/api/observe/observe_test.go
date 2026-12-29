@@ -146,8 +146,9 @@ func TestObserverListener(t *testing.T) {
 	require.NoError(t, err)
 	resp, err := client.Do(req)
 	require.NoError(t, err)
-	_ = resp.HttpResponse().Body.Close()
-	assert.Equal(t, http.StatusBadRequest, resp.HttpResponse().StatusCode)
+	res := resp.HttpResponse()
+	defer func() { _ = res.Body.Close() }()
+	assert.Equal(t, http.StatusBadRequest, res.StatusCode)
 
 	until := time.Now().Add(time.Hour)
 	w1.SetObserveConfirmer(func(_ context.Context, presented string) (observe.Authorization, error) {
