@@ -166,7 +166,7 @@ func TestHandler_Followups(t *testing.T) {
 		g := create("/Groups", group("team", id))
 		exec(`create function test_skip() returns trigger as $$ begin return null; end; $$ language plpgsql`)
 		exec(`create trigger test_skip before update on iam_group for each row execute function test_skip()`)
-		exec(`create trigger test_skip before update on iam_user for each row execute function test_skip()`)
+		exec(`create trigger test_skip before update on auth_ldap_account for each row execute function test_skip()`)
 		defer exec(`drop function test_skip() cascade`)
 
 		const patch = `{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace","path":"displayName","value":"new"}]}`

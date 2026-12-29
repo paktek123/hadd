@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -145,4 +146,29 @@ func TestList_refusesConfig(t *testing.T) {
 	cfg.CA = []byte("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n")
 	_, err := List(context.Background(), cfg)
 	require.ErrorIs(t, err, ErrDiscovery)
+}
+
+// The object limit holds however the server pages.
+func TestList_objectLimit(t *testing.T) {
+	items := func(n int) string {
+		return strings.TrimSuffix(strings.Repeat(`{"metadata":{"name":"a","namespace":"a"}},`, n), ",")
+	}
+	for name, h := range map[string]http.HandlerFunc{
+		"one page over the limit": body(`{"kind":"ServiceList","items":[` + items(maxObjects+1) + `]}`),
+		"over it across pages": func(w http.ResponseWriter, r *http.Request) {
+			next := "p2"
+			if r.URL.Query().Get("continue") != "" {
+				next = ""
+			}
+			_, _ = io.WriteString(w, `{"kind":"ServiceList","metadata":{"continue":"`+next+`"},"items":[`+items(maxObjects/2+1)+`]}`)
+		},
+	} {
+		got, err := List(context.Background(), fakeAPI(t, h))
+		assert.ErrorIs(t, err, ErrDiscovery, name)
+		assert.ErrorContains(t, err, "objects", name)
+		assert.Empty(t, got, name)
+	}
+
+	_, err := List(context.Background(), fakeAPI(t, body(`{"kind":"ServiceList","items":[`+items(maxObjects)+`]}`)))
+	assert.NoError(t, err)
 }

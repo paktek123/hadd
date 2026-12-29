@@ -124,6 +124,10 @@ message CancelSessionResponse {
 message AuthorizeConnectionRequest {
   string session_id = 10; // @gotags: `class:"public" eventstream:"observation"`
   string worker_id = 20; // @gotags: `class:"public" eventstream:"observation"`
+  // Set by a worker that takes an injected ssh credential from the session
+  // input and sends the client its host key. The controller refuses a
+  // connection that needs an injected credential without it.
+  bool ssh_credential_injection_supported = 30; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

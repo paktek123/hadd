@@ -320,7 +320,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipInitialLoginRoleCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial login role: %s", reason))
+		printSkipped(c.UI, "initial login role", reason)
 	} else {
 		loginRole, err := c.CreateInitialLoginRole(c.Context)
 		if err != nil {
@@ -340,7 +340,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipInitialAuthenticatedUserRoleCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial global-scoped authenticated user role: %s", reason))
+		printSkipped(c.UI, "initial global-scoped authenticated user role", reason)
 	} else {
 		role, err := c.CreateInitialAuthenticatedUserRole(c.Context)
 		if err != nil {
@@ -361,7 +361,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipAuthMethodCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial auth method: %s", reason))
+		printSkipped(c.UI, "initial auth method", reason)
 	} else {
 		// Use an easy name, at least
 		c.DevLoginName = "admin"
@@ -388,7 +388,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipScopesCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial scopes: %s", reason))
+		printSkipped(c.UI, "initial scopes", reason)
 	} else {
 		orgScope, projScope, err := c.CreateInitialScopes(c.Context)
 		if err != nil {
@@ -422,7 +422,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipHostResourcesCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial host resources: %s", reason))
+		printSkipped(c.UI, "initial host resources", reason)
 	} else {
 		hc, hs, h, err := c.CreateInitialHostResources(c.Context)
 		if err != nil {
@@ -449,7 +449,7 @@ func (c *InitCommand) Run(args []string) (retCode int) {
 	}
 
 	if shouldSkip, reason := c.initFlags.SkipTargetCreation(); shouldSkip {
-		c.UI.Info(fmt.Sprintf("Skipping creation of initial target: %s", reason))
+		printSkipped(c.UI, "initial target", reason)
 	} else {
 		c.DevTargetSessionConnectionLimit = -1
 		ta, err := c.CreateInitialTargetWithAddress(c.Context)

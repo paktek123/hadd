@@ -5,6 +5,8 @@ package daemon
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -168,4 +170,26 @@ type fakeClientProvider struct {
 
 func (fcp fakeClientProvider) Client(opt ...base.Option) (*api.Client, error) {
 	return fcp.TestController.Client(), nil
+}
+
+func TestDefaultDbUrl(t *testing.T) {
+	ctx := context.Background()
+	home := t.TempDir()
+
+	// A cache belonging to another program, which must stay as it is
+	other := filepath.Join(home, ".boundary", "cache.db")
+	require.NoError(t, os.MkdirAll(filepath.Dir(other), 0o700))
+	require.NoError(t, os.WriteFile(other, []byte("other"), 0o600))
+
+	url, err := defaultDbUrl(ctx, WithHomeDir(ctx, home))
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(home, ".hadd", "cache.db")+fkPragma, url)
+
+	got, err := os.ReadFile(filepath.Join(home, ".hadd", "cache.db"))
+	require.NoError(t, err)
+	assert.Empty(t, got, "nothing is copied from the other cache")
+
+	got, err = os.ReadFile(other)
+	require.NoError(t, err)
+	assert.Equal(t, "other", string(got))
 }

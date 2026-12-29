@@ -32,28 +32,30 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks (a catalogue of pinned scripts; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
+  | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
   | Kubernetes host catalogs (the operator allows private API server ranges) | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
+  | SSH credential injection: the worker logs in to the SSH server with a credential the user never sees | [docs/ssh-credential-injection.md](docs/ssh-credential-injection.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
-  | Notifications for access requests (webhook, Slack, Teams, email) | [docs/notifier.md](docs/notifier.md) |
+  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- SSH credential injection and session recording
+- SSH session recording
 - RDP credential injection and session recording
 - HTTP and database (PostgreSQL, MySQL) target types
 - Data masking, guardrails and the AI statement analyzer
 - Watching and moderating live sessions
-- Approving or denying access requests from Slack and Teams
+- Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication
 
 ## HashiCorp Vault compatibility
