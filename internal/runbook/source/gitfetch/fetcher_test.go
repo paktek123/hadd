@@ -217,9 +217,10 @@ func TestNewRefuses(t *testing.T) {
 		"short ref":      {URL: "https://example.invalid/r.git", Ref: "main"},
 		"pull ref":       {URL: "https://example.invalid/r.git", Ref: "refs/pull/1/head"},
 	} {
-		if r.Ref == "" {
+		switch r.Ref {
+		case "":
 			r.Ref = "refs/heads/main"
-		} else if r.Ref == "-" {
+		case "-":
 			r.Ref = ""
 		}
 		_, err := New(map[string]Repository{"ops": r})
