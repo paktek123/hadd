@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 // Package aianalyzer classifies the statements of a proxied session by risk
-// and decides what to do with each. It is not wired into the controller or
-// worker: it enables nothing by itself.
+// and decides what to do with each. The controller delivers its rules to the
+// worker, which applies them to ssh sessions.
 package aianalyzer
 
 import (

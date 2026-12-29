@@ -163,3 +163,9 @@ Know these limits before you rely on it:
 - Other users of your machine can reach the listener while the session is open.
 
 The design is in [the RFC](rfc/http-target.md).
+
+## Masking
+
+The controller configuration can require that the worker masks sensitive text in
+the responses of an `http` target. See
+[masking on http targets](masking-and-guardrails.md#masking-on-http-targets).

@@ -5,7 +5,7 @@
 // data of an RDP connection (TS_UD_CS_NET, MS-RDPBCGR 2.2.1.3.4). Channels
 // move clipboard, drive, printer, port, smart card and, through dynamic
 // channels, audio input and USB data around a session recording, so a channel
-// is kept only when it is named. Nothing calls it yet.
+// is kept only when it is named.
 package channels
 
 import (

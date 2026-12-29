@@ -29,6 +29,13 @@ func TestHandlerName(t *testing.T) {
 	other := pack(t, &emptypb.Empty{})
 	garbled := &anypb.Any{TypeUrl: ssh.TypeUrl, Value: []byte{0xff}}
 	rules := &services.SessionRuleSets{}
+	set := func(k services.SessionRuleSet_Kind) *services.SessionRuleSet {
+		return &services.SessionRuleSet{Kind: k}
+	}
+	maskRules := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{set(services.SessionRuleSet_KIND_MASKING)}}
+	guardRules := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{
+		set(services.SessionRuleSet_KIND_MASKING), set(services.SessionRuleSet_KIND_GUARDRAILS),
+	}}
 	plain := pack(t, &services.PlainRelaySessionInput{})
 	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
 	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
@@ -48,6 +55,9 @@ func TestHandlerName(t *testing.T) {
 		{"kubernetes input", kube, "kubernetes://h:6443", nil, proxy.KubernetesHandlerName, nil},
 		{"http input", web, "http://h:443", nil, proxy.HttpHandlerName, nil},
 		{"http input for another endpoint", web, "ssh://h:22", nil, "", ErrMismatch},
+		{"rdp input", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", nil, proxy.RdpHandlerName, nil},
+		{"rdp input tcp endpoint", pack(t, &services.RdpSessionInput{}), "tcp://h:3389", nil, "", ErrMismatch},
+		{"rdp input with rules", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", rules, "", ErrUnenforced},
 		{"postgres input", pg, "postgres://h:5432", nil, proxy.PostgresHandlerName, nil},
 		{"mysql input", my, "mysql://h:3306", nil, proxy.MysqlHandlerName, nil},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
@@ -68,6 +78,9 @@ func TestHandlerName(t *testing.T) {
 		{"kubernetes without input", nil, "kubernetes://h:6443", nil, "", ErrNoInput},
 		{"ssh input tcp endpoint", ssh, "tcp://h:22", nil, "", ErrMismatch},
 		{"kubernetes input ssh endpoint", kube, "ssh://h:22", nil, "", ErrMismatch},
+		{"http input with masking rules", web, "http://h:443", maskRules, proxy.HttpHandlerName, nil},
+		{"http input with guardrail rules", web, "http://h:443", guardRules, "", ErrUnenforced},
+		{"http input with an empty rule message", web, "http://h:443", rules, "", ErrUnenforced},
 		{"rules with tcp", plain, "tcp://h:1", rules, "", ErrUnenforced},
 		{"rules with kubernetes", kube, "kubernetes://h:6443", rules, "", ErrUnenforced},
 		{"plain relay tcp", plain, "tcp://h:1", nil, proxy.TcpHandlerName, nil},

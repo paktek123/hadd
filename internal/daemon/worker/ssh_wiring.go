@@ -12,6 +12,7 @@ import (
 	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/aianalyzer/anthropicclient"
 	"github.com/paktek123/hadd/internal/cmd/config"
+	httphandler "github.com/paktek123/hadd/internal/daemon/worker/proxy/httpproxy/handler"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/event"
@@ -79,6 +80,7 @@ func (e guardrailsSysEmitter) Emit(ctx context.Context, ev guardrails.Event) err
 // itself: masking and guardrails stay off unless a session configures them.
 func installSSHAuditEmitters(write sysEventWriter) {
 	sshproxy.InstallMaskingEmitter(maskingSysEmitter{write: write})
+	httphandler.InstallMaskingEmitter(maskingSysEmitter{write: write})
 	sshproxy.InstallGuardrailsEmitter(guardrailsSysEmitter{write: write})
 }
 
@@ -123,6 +125,9 @@ func (a analyzerSysAuditor) Audit(ctx context.Context, ev aianalyzer.Event) erro
 	a.write(ctx, "worker.analyzerAudit", "statement_analyzed",
 		"session_id", ev.SessionId,
 		"target_id", ev.TargetId,
+		"principal_id", ev.PrincipalId,
+		"rule_id", ev.RuleId,
+		"rule_set_hash", ev.RuleSetHash,
 		"action", string(ev.Action),
 		"level", string(ev.Level),
 		"reason", string(ev.Reason),
