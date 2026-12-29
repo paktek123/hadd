@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect kube` accepts the reply of a Vault generic credential library,
   such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
 
 ## 0.23.0 (2026/12/29)
 
@@ -333,14 +334,6 @@ fork, which is independent of HashiCorp.
 * `postgres` and `mysql` target domain types (`tpg_` and `tmy_` ids) with repository support and stored CA and server name. Not reachable yet: no binary imports them, so the API has no such target types (Refs #30, #33).
 * RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
 * test: an end to end test of an `http` target covers credential injection, the refusal of requests from other web pages and the audit event of each request, and `docs/connect-http.md` describes those events. Closes #69.
-* cli: `hadd auth-methods update ldap` no longer resets settings you did not
-  pass. Before, any update turned off `start-tls`, `discover-dn`,
-  `anon-group-search`, `enable-groups`, `use-token-groups` and `insecure-tls`,
-  and reset `max-page-size`. Check your LDAP auth methods if you have updated
-  them with the CLI, especially `start_tls` on `ldap://` URLs.
-* http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
-* feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
-* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
 
 ## 0.22.5 (2026/12/26)
 
