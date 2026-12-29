@@ -13,7 +13,9 @@
   as |F|
 >
   <F.Label>{{t 'resources.target.form.host_key_policy_keys.label'}}</F.Label>
-  <F.HelperText>{{t 'resources.target.form.host_key_policy_keys.help'}}</F.HelperText>
+  <F.HelperText>{{t
+      'resources.target.form.host_key_policy_keys.help'
+    }}</F.HelperText>
   {{#if @model.errors.host_key_policy_keys}}
     <F.Error as |E|>
       {{#each @model.errors.host_key_policy_keys as |error|}}
@@ -33,7 +35,9 @@
   as |F|
 >
   <F.Label>{{t 'resources.target.form.host_key_policy_cas.label'}}</F.Label>
-  <F.HelperText>{{t 'resources.target.form.host_key_policy_cas.help'}}</F.HelperText>
+  <F.HelperText>{{t
+      'resources.target.form.host_key_policy_cas.help'
+    }}</F.HelperText>
   {{#if @model.errors.host_key_policy_cas}}
     <F.Error as |E|>
       {{#each @model.errors.host_key_policy_cas as |error|}}
