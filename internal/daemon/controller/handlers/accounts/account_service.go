@@ -79,6 +79,7 @@ var (
 			action.Delete,
 			action.SetPassword,
 			action.ChangePassword,
+			action.ResetMfa,
 		),
 		oidc.Subtype: action.NewActionSet(
 			action.NoOp,
@@ -112,7 +113,10 @@ func init() {
 	}
 
 	// TODO: refactor to remove IdActions and CollectionActions package variables
-	action.RegisterResource(resource.Account, action.Union(maps.Values(IdActions)...), CollectionActions)
+	// The second factor routes are registered so that they are rate limited.
+	// They are authorized with change-password and are not in IdActions.
+	mfaRoutes := action.NewActionSet(action.StartMfaEnrolment, action.ConfirmMfaEnrolment, action.RemoveMfa)
+	action.RegisterResource(resource.Account, action.Union(append(maps.Values(IdActions), mfaRoutes)...), CollectionActions)
 }
 
 // Service handles request as described by the pbs.AccountServiceServer interface.

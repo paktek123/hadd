@@ -6,6 +6,7 @@ package controller
 import (
 	"context"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 
@@ -90,6 +91,20 @@ func TestLoadRuleSets(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, sets.String(), again.String())
 
+	// An analyzer rule requires the analyzer for the targets it names.
+	const analyzer = `analyzer_rules "db" {
+  all_targets = true
+  triggers = ["drop"]
+  low = "allow"
+  medium = "warn"
+  high = "block"
+}
+`
+	require.NoError(t, c.ReloadRuleSets(ctx, parse(masking+analyzer)))
+	assert.Equal(t, []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_ANALYZER}, required())
+	// An action nothing serves refuses the reload.
+	require.Error(t, c.ReloadRuleSets(ctx, parse(strings.Replace(analyzer, `"block"`, `"require_approval"`, 1))))
+
 	// Removing one block stops requiring it.
 	require.NoError(t, c.ReloadRuleSets(ctx, parse(masking)))
 	assert.Equal(t, []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING}, required())
@@ -99,6 +114,7 @@ func TestLoadRuleSets(t *testing.T) {
 	assert.Contains(t, string(b), "session_rule_sets_load actor=controller-config loaded=true")
 	assert.Contains(t, string(b), "loaded=false")
 	assert.Contains(t, string(b), "rules=no-rm")
+	assert.Contains(t, string(b), "rules=db")
 	assert.NotContains(t, string(b), "canary")
 }
 

@@ -54,7 +54,12 @@ var (
 		action.Delete.String(),
 		action.SetPassword.String(),
 		action.ChangePassword.String(),
+		action.ResetMfa.String(),
 	}
+	// What actions=* gives: it does not include reset-mfa.
+	pwWildcardActions = slices.DeleteFunc(slices.Clone(pwAuthorizedActions), func(a string) bool {
+		return a == action.ResetMfa.String()
+	})
 	oidcAuthorizedActions = []string{
 		action.NoOp.String(),
 		action.Read.String(),
@@ -960,7 +965,7 @@ func TestListPagination(t *testing.T) {
 				Attrs: &pb.Account_PasswordAccountAttributes{
 					PasswordAccountAttributes: &pb.PasswordAccountAttributes{LoginName: aa.GetLoginName()},
 				},
-				AuthorizedActions: pwAuthorizedActions,
+				AuthorizedActions: pwWildcardActions,
 			})
 		}
 
@@ -985,7 +990,7 @@ func TestListPagination(t *testing.T) {
 			Attrs: &pb.Account_PasswordAccountAttributes{
 				PasswordAccountAttributes: &pb.PasswordAccountAttributes{LoginName: acct.GetLoginName()},
 			},
-			AuthorizedActions: pwAuthorizedActions,
+			AuthorizedActions: pwWildcardActions,
 		})
 
 		// Since we sort by created_time descending, we reverse the slice
@@ -1103,7 +1108,7 @@ func TestListPagination(t *testing.T) {
 			Attrs: &pb.Account_PasswordAccountAttributes{
 				PasswordAccountAttributes: &pb.PasswordAccountAttributes{LoginName: aa.GetLoginName()},
 			},
-			AuthorizedActions: pwAuthorizedActions,
+			AuthorizedActions: pwWildcardActions,
 		}
 		// Append new account to the front of the slice, since it's the most recently updated
 		accounts = append([]*pb.Account{newAccount}, accounts...)

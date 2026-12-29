@@ -85,13 +85,16 @@ func parseChatCallbacks(root *ast.ObjectList, notifiers []sender.Destination) ([
 		}
 		c := ChatCallback{Name: name}
 		provider, _ := stringKey(obj, "provider")
+		// The notifier that carries these approvers' messages must be of the
+		// provider's type.
+		var notifierType string
 		switch identity.Provider(provider) {
 		case identity.Teams:
-			c.Provider = identity.Teams
+			c.Provider, notifierType = identity.Teams, sender.TypeTeams
 		case identity.Slack:
-			return fail(`provider "slack" is not yet supported: notifications have no buttons`)
+			c.Provider, notifierType = identity.Slack, sender.TypeSlack
 		default:
-			return fail(`provider must be "teams"`)
+			return fail(`provider must be "slack" or "teams"`)
 		}
 
 		c.SecretRef, _ = stringKey(obj, "secret")
@@ -103,8 +106,8 @@ func parseChatCallbacks(root *ast.ObjectList, notifiers []sender.Destination) ([
 		c.Notifier, _ = stringKey(obj, "notifier")
 		i := slices.IndexFunc(notifiers, func(d sender.Destination) bool { return d.Name == c.Notifier })
 		switch {
-		case i < 0 || notifiers[i].Type != sender.TypeTeams:
-			return fail(`notifier must name a notifier of type "teams"`)
+		case i < 0 || notifiers[i].Type != notifierType:
+			return fail(fmt.Sprintf("notifier must name a notifier of type %q", notifierType))
 		case len(notifiers[i].Kinds) > 0 && !slices.Contains(notifiers[i].Kinds, string(notify.KindRequested)):
 			return fail(`the notifier must receive "requested" events`)
 		case used[c.Notifier]:

@@ -41,6 +41,10 @@ func TestBuildFanOutApprovers(t *testing.T) {
 
 	slack := teams
 	slack.Type = TypeSlack
+	_, err = BuildFanOut([]Destination{slack}, Deps{Approvers: map[string]func(string){slack.Name: fn}}, 0, resolve)
+	require.NoError(t, err)
+	webhook := teams
+	webhook.Type = TypeWebhook
 	filtered := teams
 	filtered.Kinds = []string{"approved"}
 	for name, c := range map[string]struct {
@@ -49,7 +53,7 @@ func TestBuildFanOutApprovers(t *testing.T) {
 	}{
 		"unknown name":      {teams, map[string]func(string){"other": fn}},
 		"nil function":      {teams, map[string]func(string){teams.Name: nil}},
-		"not teams":         {slack, map[string]func(string){teams.Name: fn}},
+		"not a chat":        {webhook, map[string]func(string){teams.Name: fn}},
 		"no request events": {filtered, map[string]func(string){teams.Name: fn}},
 	} {
 		_, err := BuildFanOut([]Destination{c.d}, Deps{Approvers: c.approvers}, 0, resolve)

@@ -11,6 +11,7 @@ import (
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/masking"
 
+	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rulesets"
 )
 
@@ -30,6 +31,12 @@ func recomputeRuleSetHash(kind services.SessionRuleSet_Kind, compiled []byte) (s
 			return "", errors.E(context.Background(), errors.WithMsg("undecodable guardrails rule set"))
 		}
 		return guardrails.HashRules(rules), nil
+	case services.SessionRuleSet_KIND_ANALYZER:
+		policy, err := aianalyzer.DecodePolicy(compiled)
+		if err != nil {
+			return "", errors.E(context.Background(), errors.WithMsg("undecodable analyzer rule set"))
+		}
+		return policy.Hash()
 	}
 	return "", errors.E(context.Background(), errors.WithMsg("unknown rule set kind"))
 }
