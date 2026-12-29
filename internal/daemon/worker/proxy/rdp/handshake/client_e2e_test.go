@@ -4,11 +4,11 @@
 package handshake
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/binary"
+	"errors"
 	"net"
 	"os"
 	"os/exec"
@@ -20,6 +20,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/mcsconnect"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/negotiation"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/relay"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -228,78 +229,54 @@ func serveClient(ctx context.Context, conn net.Conn, server string, cert tls.Cer
 	}
 	leg.stage = "connect initial passed on"
 
-	// Both directions write to the client: the server's packets and the
-	// answers to joins of refused channels. A packet is written whole.
-	var toClient sync.Mutex
-	write := func(b []byte) error {
-		toClient.Lock()
-		defer toClient.Unlock()
-		_, err := clientTLS.Write(b)
-		return err
+	allowed := []uint16{response.IOChannel}
+	if response.MessageChannel != 0 {
+		allowed = append(allowed, response.MessageChannel)
 	}
-	down := make(chan struct{})
-	go func() {
-		defer close(down)
-		defer conn.Close()
-		// Up to the first fast-path packet the server sends TPKT packets.
-		r := bufio.NewReader(upstreamTLS)
-		for {
-			if first, err := r.Peek(1); err != nil {
-				return
-			} else if first[0] != 3 {
-				break
-			}
-			pdu, err := readTPKT(r)
-			if err != nil || write(pdu) != nil {
-				return
-			}
-		}
-		b := make([]byte, 32*1024)
-		for {
-			n, err := r.Read(b)
-			if n > 0 && write(b[:n]) != nil {
-				return
-			}
-			if err != nil {
-				return
-			}
-		}
-	}()
-	// Until it has finished connecting, a client sends only TPKT packets.
-	for {
-		pdu, err := readTPKT(clientTLS)
-		if err != nil {
-			break
-		}
-		if confirm := refusedJoin(pdu, response.Refused); confirm != nil {
-			leg.joins++
-			if write(confirm) != nil {
-				break
-			}
-			continue
-		}
-		if _, err := upstreamTLS.Write(pdu); err != nil {
-			break
-		}
-		if isFontList(pdu) {
-			leg.stage = stageDone
-			break
-		}
+	relayCtx, done := context.WithCancel(ctx)
+	defer done()
+	watched := &watchedServer{Conn: upstreamTLS, done: done}
+	err = relay.Run(relayCtx, &watchedClient{Conn: clientTLS, refused: response.Refused, joins: &leg.joins}, watched,
+		relay.Channels{Allowed: allowed, Refused: response.Refused})
+	switch {
+	case watched.finished:
+		leg.stage = stageDone
+	case errors.Is(err, relay.ErrRefused):
+		leg.stage = "the relay refused a packet"
 	}
 	report()
-	_ = upstream.Close()
-	<-down
 }
 
-// refusedJoin returns the answer to pdu when it is the client's request to join
-// one of the refused channels, and nil otherwise. The server never sees it.
-func refusedJoin(pdu []byte, refused []uint16) []byte {
-	// TPKT, X.224 data, then the MCS channel join request.
-	if len(pdu) != 12 || pdu[7] != 0x38 || !slices.Contains(refused, binary.BigEndian.Uint16(pdu[10:])) {
-		return nil
+// watchedServer sees each packet the relay passes to the server, and ends the
+// relay at the last one of the connection sequence.
+type watchedServer struct {
+	*tls.Conn
+	finished bool
+	done     context.CancelFunc
+}
+
+func (w *watchedServer) Write(b []byte) (int, error) {
+	n, err := w.Conn.Write(b)
+	if err == nil && len(b) > 0 && b[0] == 3 && isFontList(b) {
+		w.finished = true
+		w.done()
 	}
-	// Channel join confirm: successful, for the user and channel asked for.
-	return []byte{3, 0, 0, 15, 2, 0xf0, 0x80, 0x3e, 0, pdu[8], pdu[9], pdu[10], pdu[11], pdu[10], pdu[11]}
+	return n, err
+}
+
+// watchedClient counts the joins of refused channels the relay answers.
+type watchedClient struct {
+	*tls.Conn
+	refused []uint16
+	joins   *int
+}
+
+func (w *watchedClient) Write(b []byte) (int, error) {
+	// A successful channel join confirm, for one of the refused channels.
+	if len(b) == 15 && b[0] == 3 && b[7] == 0x3e && slices.Contains(w.refused, binary.BigEndian.Uint16(b[13:])) {
+		*w.joins++
+	}
+	return w.Conn.Write(b)
 }
 
 // isFontList reports whether pdu is the client's Font List PDU, the last step
@@ -330,12 +307,4 @@ func TestIsFontList(t *testing.T) {
 	pdu[len(pdu)-len(share)+14] = 0x14
 	assert.False(t, isFontList(pdu))
 	assert.False(t, isFontList(pdu[:10]))
-}
-
-func TestRefusedJoin(t *testing.T) {
-	t.Parallel()
-	join := []byte{3, 0, 0, 12, 2, 0xf0, 0x80, 0x38, 0, 6, 0xff, 0}
-	assert.Equal(t, []byte{3, 0, 0, 15, 2, 0xf0, 0x80, 0x3e, 0, 0, 6, 0xff, 0, 0xff, 0}, refusedJoin(join, []uint16{0xff00}))
-	assert.Nil(t, refusedJoin(join, []uint16{0xff01}))
-	assert.Nil(t, refusedJoin(join[:11], []uint16{0xff00}))
 }

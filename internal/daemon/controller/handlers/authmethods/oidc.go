@@ -65,6 +65,9 @@ func init() {
 		action.Delete,
 		action.ChangeState,
 		action.Authenticate,
+		action.CreateScimToken,
+		action.ListScimTokens,
+		action.RevokeScimToken,
 	)
 }
 

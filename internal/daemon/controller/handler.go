@@ -127,7 +127,9 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	metricsHandler := metric.InstrumentApiHandler(hideScimQuery(hideSamlQuery(eventsHandler)))
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
-	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil
+	// The one exception is samlhttp.Protect, which keeps the headers of the SAML
+	// pages over the listener's custom ones.
+	return samlhttp.Protect(listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest)), nil
 }
 
 // GetHealthHandler returns a gRPC Gateway mux that is registered against the
@@ -208,7 +210,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin))
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin).WithScim(c.scimStore, c.scimURL))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)
@@ -237,6 +239,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.PluginStorageBucketRepoFn,
 			c.IamRepoFn,
 			c.PluginRepoFn,
+			c.storagePlugins,
 			c.conf.RawConfig.Controller.MaxPageSize,
 			c.ControllerExtension)
 		if err != nil {

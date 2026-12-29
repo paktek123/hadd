@@ -10,7 +10,9 @@ import (
 	"github.com/hashicorp/nodeenrollment"
 	"github.com/hashicorp/nodeenrollment/multihop"
 	"github.com/paktek123/hadd/internal/daemon/cluster/handlers"
+	"github.com/paktek123/hadd/internal/db"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"github.com/paktek123/hadd/internal/guardrails/ruledb"
 	"google.golang.org/grpc"
 )
 
@@ -55,6 +57,12 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn)
 	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
+	rw := db.New(c.conf.Database)
+	storedRules, err := ruledb.New(ctx, rw, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the guardrail rule store: %w", op, err)
+	}
+	workerService.SetStoredRuleSource(storedRules)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	pbs.RegisterServerCoordinationServiceServer(server, workerService)
 	return nil
@@ -86,6 +94,12 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn)
 	workerService.SetTargetRepo(c.TargetRepoFn)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
+	rw := db.New(c.conf.Database)
+	storedRules, err := ruledb.New(ctx, rw, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the guardrail rule store: %w", op, err)
+	}
+	workerService.SetStoredRuleSource(storedRules)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	pbs.RegisterSessionServiceServer(server, workerService)
 	return nil
