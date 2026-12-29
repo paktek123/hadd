@@ -7,7 +7,9 @@ import (
 	"context"
 	"sync/atomic"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
+	"github.com/paktek123/hadd/internal/errors"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/kms"
@@ -40,8 +42,10 @@ func init() {
 	action.RegisterResource(resource.SessionRecording, IdActions, CollectionActions)
 }
 
-// NewServiceFn returns a storage bucket service which is not implemented in OSS
+// NewServiceFn returns the session recording service. It serves get and list;
+// the other calls are not implemented.
 var NewServiceFn = func(ctx context.Context,
+	repoFn RepositoryFn,
 	iamRepoFn common.IamRepoFactory,
 	serverRepoFn common.ServersRepoFactory,
 	workerRPCGracePeriod *atomic.Int64,
@@ -49,24 +53,25 @@ var NewServiceFn = func(ctx context.Context,
 	maxPageSize uint,
 	controllerExt intglobals.ControllerExtension,
 ) (pbs.SessionRecordingServiceServer, error) {
-	return Service{}, nil
+	const op = "session_recordings.NewServiceFn"
+	switch {
+	case repoFn == nil || iamRepoFn == nil:
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing repository")
+	}
+	if maxPageSize == 0 {
+		maxPageSize = uint(globals.DefaultMaxPageSize)
+	}
+	return Service{repoFn: repoFn, iamRepoFn: iamRepoFn, maxPageSize: maxPageSize}, nil
 }
 
 type Service struct {
 	pbs.UnimplementedSessionRecordingServiceServer
+	repoFn      RepositoryFn
+	iamRepoFn   common.IamRepoFactory
+	maxPageSize uint
 }
 
 var _ pbs.SessionRecordingServiceServer = (*Service)(nil)
-
-// GetSessionRecording implements the interface pbs.SessionRecordingServiceServer.
-func (s Service) GetSessionRecording(context.Context, *pbs.GetSessionRecordingRequest) (*pbs.GetSessionRecordingResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "session recordings are an Enterprise-only feature")
-}
-
-// ListSessionRecordings implements the interface pbs.SessionRecordingServiceServer.
-func (s Service) ListSessionRecordings(context.Context, *pbs.ListSessionRecordingsRequest) (*pbs.ListSessionRecordingsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "session recordings are an Enterprise-only feature")
-}
 
 // Download implements the interface pbs.SessionRecordingServiceServer.
 func (s Service) Download(*pbs.DownloadRequest, pbs.SessionRecordingService_DownloadServer) error {

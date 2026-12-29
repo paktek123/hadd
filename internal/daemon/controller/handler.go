@@ -59,6 +59,7 @@ import (
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
 	"github.com/paktek123/hadd/internal/policyhook"
+	"github.com/paktek123/hadd/internal/recording/records"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
@@ -282,6 +283,10 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 	if _, ok := currentServices[services.SessionRecordingService_ServiceDesc.ServiceName]; !ok {
 		srs, err := session_recordings.NewServiceFn(
 			c.baseContext,
+			func() (*records.Repository, error) {
+				rw := db.New(c.conf.Database)
+				return records.NewRepository(c.baseContext, rw, rw)
+			},
 			c.IamRepoFn,
 			c.ServersRepoFn,
 			c.workerRPCGracePeriod,

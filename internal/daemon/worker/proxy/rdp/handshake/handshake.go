@@ -126,15 +126,9 @@ func open(ctx context.Context, client, server net.Conn, opts Options, authentica
 	}
 
 	// The server accepted the sign-in: the client may now be told to go on.
-	if err := req.Select(client, negotiation.ProtocolSSL); err != nil {
+	clientTLS, err := answer(ctx, req, client, opts.ClientCertificate)
+	if err != nil {
 		return nil, err
-	}
-	clientTLS := tls.Server(client, &tls.Config{
-		Certificates: []tls.Certificate{opts.ClientCertificate},
-		MinVersion:   tls.VersionTLS12,
-	})
-	if err := clientTLS.HandshakeContext(ctx); err != nil {
-		return nil, ErrRefused
 	}
 
 	initial, err := readTPKT(clientTLS)
@@ -150,6 +144,23 @@ func open(ctx context.Context, client, server net.Conn, opts Options, authentica
 		return nil, ErrRefused
 	}
 	return &Conns{Client: clientTLS, Server: serverTLS, Channels: rewritten.Channels}, nil
+}
+
+// answer selects TLS without Network Level Authentication for the client and
+// completes the TLS handshake with it. The client test against real RDP
+// clients uses it too.
+func answer(ctx context.Context, req *negotiation.Request, client net.Conn, cert tls.Certificate) (*tls.Conn, error) {
+	if err := req.Select(client, negotiation.ProtocolSSL); err != nil {
+		return nil, err
+	}
+	conn := tls.Server(client, &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS12,
+	})
+	if err := conn.HandshakeContext(ctx); err != nil {
+		return nil, ErrRefused
+	}
+	return conn, nil
 }
 
 // readTPKT reads one TPKT packet. Its length field is 16 bits, so no packet
