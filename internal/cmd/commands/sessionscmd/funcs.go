@@ -70,6 +70,10 @@ func (c *Command) extraHelpFunc(helpMap map[string]func() string) string {
 			"",
 			`      $ hadd sessions read -id s_1234567890`,
 			"",
+			"    Watch a live session of another user:",
+			"",
+			`      $ hadd sessions watch -id s_1234567890`,
+			"",
 			"  Please see the sessions subcommand help for detailed usage information.",
 		})
 

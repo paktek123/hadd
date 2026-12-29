@@ -145,6 +145,11 @@ message AuthMethod {
       (custom_options.v1.subtype) = "ldap",
       (google.api.field_visibility).restriction = "INTERNAL"
     ];
+    SamlAuthMethodAttributes saml_auth_methods_attributes = 104 [
+      (custom_options.v1.generate_sdk_option) = true,
+      (custom_options.v1.subtype) = "saml",
+      (google.api.field_visibility).restriction = "INTERNAL"
+    ];
   }
 
   // Whether this auth method is the primary auth method for it's scope.
@@ -187,6 +192,62 @@ message PasswordAuthMethodAttributes {
       this: "attributes.min_password_length"
       that: "MinPasswordLength"
     }
+  ]; // @gotags: `class:"public"`
+}
+
+// The attributes of a SAML typed auth method. A SAML auth method cannot be
+// updated: create a new one.
+message SamlAuthMethodAttributes {
+  // The state of the auth method. Will be "inactive", "active-private", or
+  // "active-public". Change it with the change-state action.
+  string state = 10 [
+    json_name = "state",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ]; // @gotags: `class:"public"`
+
+  // The public https address of the API. The URLs that the identity provider
+  // is configured with are built from it. Required on create.
+  google.protobuf.StringValue api_url_prefix = 20 [
+    json_name = "api_url_prefix",
+    (custom_options.v1.generate_sdk_option) = true
+  ]; // @gotags: `class:"public"`
+
+  // The SAML metadata XML of the identity provider. Required on create and
+  // never returned: the values read from it are.
+  google.protobuf.StringValue idp_metadata = 30 [
+    json_name = "idp_metadata",
+    (custom_options.v1.generate_sdk_option) = true
+  ]; // @gotags: `class:"public"`
+
+  // The entity ID of the identity provider, from its metadata.
+  string idp_entity_id = 40 [
+    json_name = "idp_entity_id",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ]; // @gotags: `class:"public"`
+
+  // The single sign-on URL of the identity provider, from its metadata.
+  string idp_sso_url = 50 [
+    json_name = "idp_sso_url",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ]; // @gotags: `class:"public"`
+
+  // The PEM certificates a signature of the identity provider is verified
+  // with, from its metadata.
+  repeated string idp_certificates = 60 [
+    json_name = "idp_certificates",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ]; // @gotags: `class:"public"`
+
+  // The service provider entity ID to configure at the identity provider.
+  string entity_id = 70 [
+    json_name = "entity_id",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ]; // @gotags: `class:"public"`
+
+  // The assertion consumer service URL to configure at the identity provider.
+  string acs_url = 80 [
+    json_name = "acs_url",
+    (google.api.field_behavior) = OUTPUT_ONLY
   ]; // @gotags: `class:"public"`
 }
 

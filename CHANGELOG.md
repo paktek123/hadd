@@ -105,6 +105,17 @@ fork, which is independent of HashiCorp.
   need a recorded session, so neither works in a deployment until ssh targets
   accept recording. Targets can not require a moderator yet. New database
   migration ([#73](https://github.com/paktek123/hadd/issues/73)).
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
+* New command `hadd sessions watch -id <session>` shows the terminal output of
+  another user's live session. Only text, colors, cursor movement and screen
+  editing reach the watcher's terminal. No target accepts session recording yet,
+  so no session can be watched for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 * ui: muted and success text in the light theme are darker, so that they meet
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
   scope navigation has an accent bar. Refs #670.
