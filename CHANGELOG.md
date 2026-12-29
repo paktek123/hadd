@@ -27,6 +27,11 @@ fork, which is independent of HashiCorp.
 * security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
 * Guardrails: sessions now enforce stored guardrail rules alongside the
   configured ones. Nothing can create a stored rule yet.
+* Vault generic credential libraries have a new credential type, `bearer_token`,
+  so an `http` target can inject a token that Vault issues. The `token` field of
+  the response is used unless `token_attribute` names another. `ssh`,
+  `postgres` and `mysql` targets refuse to inject it. Needs a database
+  migration. Closes #1196.
 
 ## 0.23.0 (2026/12/29)
 
