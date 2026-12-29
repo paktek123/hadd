@@ -9,8 +9,9 @@
 // package or of guardrails. None wraps a database error, which can echo a
 // pattern or a message.
 //
-// It is a library: nothing outside tests imports it, so no rule can be stored.
-// It writes no audit event; guardrails.Admin does that before calling it.
+// The controller reads it when it builds the rule sets of a session. Nothing
+// outside tests writes through it, so no API can store a rule yet. It writes no
+// audit event; guardrails.Admin does that before calling it.
 package ruledb
 
 import (
@@ -228,6 +229,37 @@ func (r *Repository) ListForScopes(ctx context.Context, scopeIDs []string) ([]gu
 		rules = append(rules, rec.Rule)
 	}
 	return rules, nil
+}
+
+// ListForProject returns every rule that may apply to a target of the project,
+// and the scopes that own them: the project, its organization and global.
+func (r *Repository) ListForProject(ctx context.Context, projectID string) ([]guardrails.Rule, []string, error) {
+	const op = "ruledb.(Repository).ListForProject"
+	if projectID == "" {
+		return nil, nil, storeError(ctx, errors.InvalidParameter, op)
+	}
+	rows, err := r.reader.Query(ctx,
+		`select parent_id from iam_scope where public_id = @id and type = 'project'`,
+		[]any{sql.Named("id", projectID)})
+	if err != nil {
+		return nil, nil, storeError(ctx, errors.Io, op)
+	}
+	defer rows.Close()
+	var orgID string
+	for rows.Next() {
+		if err := rows.Scan(&orgID); err != nil {
+			return nil, nil, storeError(ctx, errors.Io, op)
+		}
+	}
+	if rows.Err() != nil || orgID == "" {
+		return nil, nil, storeError(ctx, errors.Io, op)
+	}
+	scopes := []string{projectID, orgID, "global"}
+	rules, err := r.ListForScopes(ctx, scopes)
+	if err != nil {
+		return nil, nil, err
+	}
+	return rules, scopes, nil
 }
 
 // query returns all the rows or an error, never part of a result.
