@@ -96,6 +96,15 @@ fork, which is independent of HashiCorp.
   brokered on them
   ([#1246](https://github.com/paktek123/hadd/issues/1246)).
 * A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238.
+* Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
+  with the `moderate` grant action watch a live session as its moderator, and
+  such a user can cancel it without the `cancel` action, never their own. Both
+  need a recorded session, so neither works in a deployment until ssh targets
+  accept recording. Targets can not require a moderator yet. New database
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
 * ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. SAML accounts are not shown. Refs #1272.
 
 ## 0.23.0 (2026/12/29)

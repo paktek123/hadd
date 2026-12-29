@@ -1137,8 +1137,10 @@ type ConfirmObservationResponse struct {
 	SessionId      string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`                // @gotags: `class:"public" eventstream:"observation"`
 	UserId         string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty" class:"public" eventstream:"observation"`                         // @gotags: `class:"public" eventstream:"observation"`
 	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expiration_time,json=expirationTime,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// "observe" or "moderate".
+	Role          string `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfirmObservationResponse) Reset() {
@@ -1190,6 +1192,13 @@ func (x *ConfirmObservationResponse) GetExpirationTime() *timestamppb.Timestamp 
 		return x.ExpirationTime
 	}
 	return nil
+}
+
+func (x *ConfirmObservationResponse) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
 }
 
 var File_controller_servers_services_v1_session_service_proto protoreflect.FileDescriptor
@@ -1297,12 +1306,13 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x03(\v2;.controller.servers.services.v1.CloseConnectionResponseDataR\x11closeResponseData\"e\n" +
 	"\x19ConfirmObservationRequest\x12+\n" +
 	"\x11observation_token\x18\x01 \x01(\tR\x10observationToken\x12\x1b\n" +
-	"\tworker_id\x18\x02 \x01(\tR\bworkerId\"\x99\x01\n" +
+	"\tworker_id\x18\x02 \x01(\tR\bworkerId\"\xad\x01\n" +
 	"\x1aConfirmObservationResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12C\n" +
-	"\x0fexpiration_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime2\xce\a\n" +
+	"\x0fexpiration_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime\x12\x12\n" +
+	"\x04role\x18\x04 \x01(\tR\x04role2\xce\a\n" +
 	"\x0eSessionService\x12~\n" +
 	"\rLookupSession\x124.controller.servers.services.v1.LookupSessionRequest\x1a5.controller.servers.services.v1.LookupSessionResponse\"\x00\x12\x84\x01\n" +
 	"\x0fActivateSession\x126.controller.servers.services.v1.ActivateSessionRequest\x1a7.controller.servers.services.v1.ActivateSessionResponse\"\x00\x12~\n" +
