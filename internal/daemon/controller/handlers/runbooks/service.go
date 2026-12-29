@@ -53,6 +53,8 @@ type WriteEvent struct {
 	// CommitSHA and ParamNames are set for pin-only writes (never values).
 	CommitSHA  string
 	ParamNames []string
+	// Repository is the repository a verified write fetched from.
+	Repository string
 }
 
 // Emitter publishes write audit events. A failure fails the write closed
@@ -78,6 +80,8 @@ type Service struct {
 	emit  Emitter
 	now   func() time.Time
 	newId func(context.Context) (string, error)
+	// verifier is nil when no runbook repository is configured.
+	verifier ScriptVerifier
 }
 
 // Option configures a Service.
@@ -280,6 +284,9 @@ type PinnedRequest struct {
 	Selector    runbook.TargetSelector
 	CommitSHA   string
 	ScriptPath  string
+	// Repository names an operator-configured repository. When set, the script
+	// is fetched and checked before the definition is stored.
+	Repository string
 	// Version is required for UpdatePinned.
 	Version uint32
 }
@@ -291,13 +298,14 @@ func (s *Service) auditPinned(ctx context.Context, op string, d runbook.StoredDe
 	}
 	return s.emit.Emit(ctx, WriteEvent{
 		Op: op, RunbookId: d.Id, ScopeId: d.ScopeId, PrincipalId: c.UserId,
-		Version: d.Version, Timestamp: s.now(), CommitSHA: d.SourceCommitSHA, ParamNames: names,
+		Version: d.Version, Timestamp: s.now(), CommitSHA: d.SourceCommitSHA, ParamNames: names, Repository: d.Repository,
 	})
 }
 
-// CreatePinned stores an unverified definition from a pin reference. It never
-// fetches anything; the result is refused by run and approval binding until a
-// verified script hash exists.
+// CreatePinned stores a definition from a pin reference. Without a repository
+// nothing is fetched and the definition is unverified, so run and approval
+// binding refuse it. With one, the script is fetched and checked and its hash
+// recorded; any failure stores nothing.
 func (s *Service) CreatePinned(ctx context.Context, c Caller, r PinnedRequest) (runbook.StoredDefinition, error) {
 	// The scope id is written to the audit log before the insert, so it must
 	// have the shape of one.
@@ -315,6 +323,11 @@ func (s *Service) CreatePinned(ctx context.Context, c Caller, r PinnedRequest) (
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
+	if r.Repository != "" {
+		if err := s.verify(ctx, &d, r.Repository); err != nil {
+			return runbook.StoredDefinition{}, err
+		}
+	}
 	if err := s.auditPinned(ctx, "create", storedAs(d, 1), c); err != nil {
 		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")
 	}
@@ -326,7 +339,8 @@ func (s *Service) CreatePinned(ctx context.Context, c Caller, r PinnedRequest) (
 }
 
 // UpdatePinned replaces a definition's metadata and pin if r.Version matches.
-// Changing the commit or script path resets the definition to unverified.
+// Without a repository, changing the commit or script path, or dropping the
+// repository, resets the definition to unverified.
 func (s *Service) UpdatePinned(ctx context.Context, c Caller, id string, r PinnedRequest) (runbook.StoredDefinition, error) {
 	if r.Version == 0 {
 		return runbook.StoredDefinition{}, fmt.Errorf("%w: version is required", ErrInvalid)
@@ -345,13 +359,20 @@ func (s *Service) UpdatePinned(ctx context.Context, c Caller, id string, r Pinne
 	if err != nil {
 		return runbook.StoredDefinition{}, mapErr(err)
 	}
-	if r.CommitSHA == cur.SourceCommitSHA && r.ScriptPath == cur.ScriptPath {
+	if r.Repository == "" && cur.Repository == "" && r.CommitSHA == cur.SourceCommitSHA && r.ScriptPath == cur.ScriptPath {
 		d.ScriptSHA256 = cur.ScriptSHA256 // same pin: verification is kept
 	}
 	d.Version = r.Version
 	// A stale version is refused before anything is recorded.
 	if r.Version != cur.Version {
 		return runbook.StoredDefinition{}, ErrConflict
+	}
+	// Checked again on every update that names a repository: the parameters the
+	// script is checked against may have changed.
+	if r.Repository != "" {
+		if err := s.verify(ctx, &d, r.Repository); err != nil {
+			return runbook.StoredDefinition{}, err
+		}
 	}
 	if err := s.auditPinned(ctx, "update", storedAs(d, r.Version+1), c); err != nil {
 		return runbook.StoredDefinition{}, errors.New("runbooks: audit failed")

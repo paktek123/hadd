@@ -56,6 +56,10 @@ fork, which is independent of HashiCorp.
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
   Part of #72.
+* Runbooks: a definition can name a `runbook_repository` from the controller
+  configuration (`-repository`, or the field in the web UI). The controller then
+  fetches the pinned script, checks it and records its SHA-256. Running runbooks
+  is still not supported.
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 
 ## 0.23.0 (2026/12/29)

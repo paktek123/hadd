@@ -62,4 +62,10 @@ message Runbook {
   RunbookTargetSelector selector = 110;
   // Output only. The version of the runbook, required for updates.
   uint32 version = 120; // @gotags: `class:"public"`
+
+  // The identifier of the repository the script is fetched from, one of the
+  // controller configuration's runbook_repository blocks. With it, create and
+  // update fetch the pinned script, check it and set script_sha256. Without it
+  // the definition is unverified.
+  string repository = 130; // @gotags: `class:"public"`
 }

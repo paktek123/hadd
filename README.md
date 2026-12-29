@@ -32,7 +32,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | HTTP targets: credential injection and per-request audit for web applications | [docs/connect-http.md](docs/connect-http.md) |
   | PostgreSQL and MySQL targets: credential injection and per-statement audit | [docs/database-targets.md](docs/database-targets.md) |
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
-  | Runbooks (a catalogue of pinned scripts; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
+  | Runbooks (a catalogue of pinned scripts, verified against allow-listed Git repositories; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
   | Open a web application in your browser through a session | [docs/connect-http.md](docs/connect-http.md) |
   | OCI and Alibaba Cloud host catalogs | [docs/oci-and-alicloud-host-plugins.md](docs/oci-and-alicloud-host-plugins.md) |

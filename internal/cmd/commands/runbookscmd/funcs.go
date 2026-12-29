@@ -39,6 +39,9 @@ func printItemTable(item *runbooks.Runbook, resp *api.Response) string {
 	if item.ScriptPath != "" {
 		fields["Script Path"] = stripControlChars(item.ScriptPath)
 	}
+	if item.Repository != "" {
+		fields["Repository"] = stripControlChars(item.Repository)
+	}
 	if item.ScriptSha256 != "" {
 		fields["Script SHA256"] = item.ScriptSha256
 	}
