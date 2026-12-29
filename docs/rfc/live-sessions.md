@@ -24,8 +24,10 @@ the controller. A controller relay would put session plaintext into the
 controller and make it carry every watched stream.
 
 1. The observer calls `POST /v1/sessions/{id}:observe` on the controller.
-2. The controller checks the grant and returns a short lived authorization bound
-   to that session, user and worker.
+2. The controller checks the grant and returns a token bound to that session,
+   user and login, with the session certificate and the addresses of the workers
+   serving it. The token must reach a worker within a minute, and lasts no longer
+   than the session or eight hours.
 3. The observer connects to the worker with it. The worker confirms it with the
    controller over its authenticated channel before sending anything. No
    confirmation, no output.
@@ -35,8 +37,21 @@ dropped and told so; it never delays the session. Output that is masked for the
 session is masked for observers too, and if that cannot be guaranteed the
 observation is refused.
 
-The controller rechecks observers when grants change and when the session ends,
-and the worker drops an observer whose authorization has expired.
+The worker asks the controller again every 15 seconds, so a removed grant, a
+logout, a deactivated user or the end of the session ends the observation, and
+the worker drops an observer whose authorization has expired. An idle login
+that the controller would no longer accept is not noticed until the token of the
+login is deleted or expires.
+
+Knowing a session ID is enough to connect to the observer endpoint, so the
+worker answers for sessions it is not serving without asking anyone, and limits
+the connections that are not attached yet and the refused attempts, per client
+address and in total. Someone who keeps failing from many addresses can use up
+the total and delay other observers.
+
+The worker writes a notice to the terminal of the watched user before any
+observer gets output. It also writes the audit events, and refuses observers
+when audit events are disabled.
 
 Only terminal output is shown: that of a shell, or of a command run with a pty.
 File transfers (the `sftp` subsystem, `scp`), other commands run without a pty

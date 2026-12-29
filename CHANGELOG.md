@@ -67,6 +67,14 @@ fork, which is independent of HashiCorp.
 * SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
 * feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before.
 * Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
+  `observe` grant action a token for the worker that serves the session, and
+  workers confirm it with the controller every 15 seconds. The watched user sees
+  a notice before any output reaches an observer, observations are audited, and
+  refused attempts are limited. Only recorded sessions can be observed, and ssh
+  targets do not accept recording yet, so no session can be observed in a
+  deployment for now. New database migration
+  ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 
 ## 0.23.0 (2026/12/29)

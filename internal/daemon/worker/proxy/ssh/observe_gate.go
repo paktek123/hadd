@@ -5,10 +5,32 @@ package ssh
 
 import (
 	"io"
+	"sync"
 	"sync/atomic"
 
 	"golang.org/x/crypto/ssh"
 )
+
+// watchedNotice tells the user of a session that someone started watching it.
+const watchedNotice = "\r\n[hadd] Someone is now watching this session.\r\n"
+
+// toldWriter is where observed output goes. See observe.Broadcaster.WriteTold.
+type toldWriter interface {
+	WriteTold(told uint64, p []byte) (joins uint64, ok bool)
+}
+
+// lockedWriter lets the notice share the error stream of a channel with the
+// output of the target.
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
+}
 
 // terminalGate passes the output of one channel to the observers only while the
 // channel serves a terminal: a shell, or a command run with a pty. A session
@@ -17,15 +39,33 @@ import (
 //
 // forward is called from one goroutine; Write may be called from others.
 type terminalGate struct {
-	tee     io.Writer
+	tee toldWriter
+	// notice writes to the watched user's terminal.
+	notice  io.Writer
+	mu      sync.Mutex
+	told    uint64 // guarded by mu
 	open    atomic.Bool
 	pty     bool
 	started bool
 }
 
+// Write never fails: observers must not be able to disturb the session. If the
+// user can not be told that they are watched, the observers get nothing.
 func (g *terminalGate) Write(p []byte) (int, error) {
-	if g.open.Load() {
-		return g.tee.Write(p)
+	if !g.open.Load() {
+		return len(p), nil
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for {
+		joins, ok := g.tee.WriteTold(g.told, p)
+		if ok {
+			break
+		}
+		if _, err := io.WriteString(g.notice, watchedNotice); err != nil {
+			break
+		}
+		g.told = joins
 	}
 	return len(p), nil
 }

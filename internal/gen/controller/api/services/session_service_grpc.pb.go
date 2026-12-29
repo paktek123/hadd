@@ -47,8 +47,8 @@ type SessionServiceClient interface {
 	// not exist.
 	CancelSession(ctx context.Context, in *CancelSessionRequest, opts ...grpc.CallOption) (*CancelSessionResponse, error)
 	// ObserveSession asks to watch a live session of another user. It needs the
-	// "observe" grant action on the session. No worker can serve observers yet,
-	// so an authorized request is refused as not yet supported.
+	// "observe" grant action on the session, which must be recorded and have a
+	// connection.
 	ObserveSession(ctx context.Context, in *ObserveSessionRequest, opts ...grpc.CallOption) (*ObserveSessionResponse, error)
 }
 
@@ -119,8 +119,8 @@ type SessionServiceServer interface {
 	// not exist.
 	CancelSession(context.Context, *CancelSessionRequest) (*CancelSessionResponse, error)
 	// ObserveSession asks to watch a live session of another user. It needs the
-	// "observe" grant action on the session. No worker can serve observers yet,
-	// so an authorized request is refused as not yet supported.
+	// "observe" grant action on the session, which must be recorded and have a
+	// connection.
 	ObserveSession(context.Context, *ObserveSessionRequest) (*ObserveSessionResponse, error)
 	mustEmbedUnimplementedSessionServiceServer()
 }

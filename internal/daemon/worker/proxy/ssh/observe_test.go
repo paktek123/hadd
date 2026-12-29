@@ -42,7 +42,15 @@ func TestServe_ObserversSeeOutput(t *testing.T) {
 	require.NoError(t, err)
 	stdout, err := sess.StdoutPipe()
 	require.NoError(t, err)
+	stderr, err := sess.StderrPipe()
+	require.NoError(t, err)
 	require.NoError(t, sess.Shell())
+	// The user is told that someone watches.
+	told := make(chan string, 1)
+	go func() {
+		p, _ := io.ReadAll(stderr)
+		told <- string(p)
+	}()
 
 	// One echo at a time: more writes than the queue of an observer holds.
 	buf := make([]byte, 1)
@@ -64,6 +72,7 @@ func TestServe_ObserversSeeOutput(t *testing.T) {
 	require.NoError(t, b.Close())
 	<-read
 	assert.Equal(t, bytes.Repeat([]byte("x"), observe.DefaultQueueLen+10), seen.Bytes())
+	assert.Equal(t, watchedNotice, <-told, "once, whatever the output")
 }
 
 // Only a shell or a command with a pty is shown: a session channel also carries

@@ -29,8 +29,8 @@ import (
 	"github.com/paktek123/hadd/internal/target/tcp"
 )
 
-// Observing needs the observe action, which "*" includes, and is refused until
-// a worker can serve observers.
+// Observing needs the observe action, which "*" includes. A service that was not
+// given a way to issue tokens refuses.
 func TestObserveSession(t *testing.T) {
 	conn, _ := db.TestSetup(t, "postgres")
 	wrap := db.TestWrapper(t)
