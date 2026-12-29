@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/db"
@@ -69,20 +70,28 @@ func TestManageStorageBucket(t *testing.T) {
 	one, two := create("one"), create("two")
 
 	t.Run("list", func(t *testing.T) {
-		got, err := repo.ListStorageBuckets(ctx, []string{org.PublicId})
+		got, readAt, err := repo.listPage(ctx, []string{org.PublicId}, time.Time{}, nil, 10)
 		require.NoError(t, err)
 		require.Len(t, got, 2)
+		assert.False(t, readAt.IsZero())
 		for _, sb := range got {
 			assert.Nil(t, sb.Secrets)
 		}
-		got, err = repo.ListStorageBuckets(ctx, []string{org.PublicId}, WithLimit(1))
+		assert.Equal(t, two.PublicId, got[0].PublicId, "newest first")
+		page, _, err := repo.listPage(ctx, []string{org.PublicId}, time.Time{}, got[0], 1)
 		require.NoError(t, err)
-		assert.Len(t, got, 1)
-		got, err = repo.ListStorageBuckets(ctx, []string{proj.PublicId})
+		require.Len(t, page, 1)
+		assert.Equal(t, one.PublicId, page[0].PublicId)
+		page, _, err = repo.listPage(ctx, []string{org.PublicId}, readAt, nil, 10)
+		require.NoError(t, err)
+		assert.Empty(t, page, "nothing changed since the read")
+		got, _, err = repo.listPage(ctx, []string{proj.PublicId}, time.Time{}, nil, 10)
 		require.NoError(t, err)
 		assert.Empty(t, got)
-		_, err = repo.ListStorageBuckets(ctx, nil)
+		_, _, err = repo.listPage(ctx, nil, time.Time{}, nil, 10)
 		assert.Error(t, err)
+		_, err = repo.estimatedCount(ctx)
+		assert.NoError(t, err)
 	})
 
 	t.Run("update", func(t *testing.T) {
