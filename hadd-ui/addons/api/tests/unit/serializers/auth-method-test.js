@@ -11,6 +11,7 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 module('Unit | Serializer | auth method', function (hooks) {
@@ -37,6 +38,28 @@ module('Unit | Serializer | auth method', function (hooks) {
       serializedRecord.attributes,
       'Password should not have attributes',
     );
+  });
+
+  test('it serializes only the settable attributes of SAML records', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('auth-method', {
+      type: TYPE_AUTH_METHOD_SAML,
+      name: 'SAML Auth Method',
+      api_url_prefix: 'https://hadd.example.com',
+      idp_metadata: '<EntityDescriptor/>',
+      entity_id: 'read only',
+      acs_url: 'read only',
+    });
+
+    assert.deepEqual(record.serialize(), {
+      type: TYPE_AUTH_METHOD_SAML,
+      name: 'SAML Auth Method',
+      description: null,
+      attributes: {
+        api_url_prefix: 'https://hadd.example.com',
+        idp_metadata: '<EntityDescriptor/>',
+      },
+    });
   });
 
   test('it serializes OIDC records without state', function (assert) {

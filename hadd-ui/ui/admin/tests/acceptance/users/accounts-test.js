@@ -12,6 +12,7 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_LDAP,
   TYPE_AUTH_METHOD_OIDC,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 import * as commonSelectors from 'admin/tests/helpers/selectors';
 import * as selectors from './selectors';
@@ -524,5 +525,54 @@ module('Acceptance | users | accounts', function (hooks) {
         ),
       )
       .exists({ count });
+  });
+
+  test('lists and removes a SAML account without reading it', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          enabled: false,
+        },
+      },
+    });
+    this.server.create('auth-method', {
+      scope: instances.scopes.org,
+      type: TYPE_AUTH_METHOD_SAML,
+    });
+    const samlAccountID = 'acctsaml_1234567890';
+    this.server.create('account', { id: samlAccountID, type: 'saml' });
+    instances.user.update({
+      accountIds: [samlAccountID, ...instances.user.accountIds],
+    });
+
+    await visit(urls.user);
+    await click(commonSelectors.HREF(urls.accounts));
+
+    assert.strictEqual(currentURL(), urls.accounts);
+    assert.dom(commonSelectors.TABLE_ROWS).exists({ count: accountsCount + 1 });
+    assert.dom(commonSelectors.TABLE_ROWS).includesText(samlAccountID);
+
+    await click(commonSelectors.TABLE_FIRST_ROW_ACTION_DROPDOWN);
+    await click(commonSelectors.TABLE_FIRST_ROW_ACTION_DROPDOWN_ITEM_BTN);
+
+    assert.dom(commonSelectors.TABLE_ROWS).exists({ count: accountsCount });
+  });
+
+  test('can add accounts in a scope with a SAML auth method', async function (assert) {
+    this.server.create('auth-method', {
+      scope: instances.scopes.org,
+      type: TYPE_AUTH_METHOD_SAML,
+    });
+
+    this.server.create('account', {
+      scope: instances.scopes.org,
+      authMethod: instances.authMethod,
+      type: TYPE_AUTH_METHOD_PASSWORD,
+    });
+
+    await visit(urls.addAccounts);
+
+    assert.strictEqual(currentURL(), urls.addAccounts);
+    assert.dom(commonSelectors.TABLE_ROWS).exists();
   });
 });

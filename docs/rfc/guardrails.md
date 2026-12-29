@@ -203,6 +203,13 @@ epic #88. These replace the former "Open security questions".
    own review; the approver must hold `guardrail-reviews:approve` at the target
    scope.
 
+Owner decision on #1222, which changes decision 7: a matched command is
+refused, not held, and the user retries once the request is approved. So an
+approval is bound to the rule, target, requester and the SHA-256 of the command,
+and not to a session. It is single use and lapses within an hour. The store for
+these reviews (`internal/guardrails/reviewdb`) exists; nothing uses it yet, and
+`require_review` is still refused.
+
 ## Appendix A: required safeguards
 
 * Enforcement-first: no rule storage, API, CLI or option may be accepted until

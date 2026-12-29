@@ -90,7 +90,9 @@ export default class ScopesScopeAuthenticateMethodIndexController extends Contro
         }
         break;
       case 'oidc':
-        await this.startOIDCAuthentication(authenticatorName, {
+      case 'saml':
+        // SAML is started and polled exactly as OIDC is.
+        await this.startOIDCAuthentication('authenticator:oidc', {
           scope,
           authMethod,
         });
