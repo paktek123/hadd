@@ -2,14 +2,14 @@
 
 Status: Approved for building (owner decision, 2026-12-27, on epic #1); security decisions on the epic and its issues still apply, as does enforcement first  
 Tracking: epic #1, issue #4  
-Implemented by: #5, #6, #7, #8, #9 (none merged yet)
+Implemented by: #5, #6, #7, #8, #9. User guide: [SSH credential injection](../ssh-credential-injection.md)
 
 ## Summary
 
 Allow `ssh` targets to *inject* credentials at the worker so the client never
-sees the secret. Today `ssh` (and `rdp`) targets accept only the `brokered`
-purpose; `ssh.Target.VetCredentialSources` in `internal/target/ssh/register.go`
-rejects every other purpose.
+sees the secret. When this was written, `ssh` (and `rdp`) targets accepted only the
+`brokered` purpose; `ssh.Target.VetCredentialSources` in `internal/target/ssh/register.go`
+rejected every other purpose.
 
 ## Non-goals
 

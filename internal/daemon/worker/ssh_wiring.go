@@ -109,6 +109,6 @@ func recoverSSHScratch(ctx context.Context, s *scratch.Store, write sysEventWrit
 }
 
 // installSSHSessionInput installs the decoder of the SshSessionInput handler
-// argument. The input carries no credential, so sessions that need an injected
-// credential are still refused when the session starts.
+// argument. The decoder decrypts the injected credential when the input has
+// one. A session without one is refused when it starts.
 func installSSHSessionInput() { sshproxy.InstallSessionInputDecoder() }

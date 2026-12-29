@@ -1,8 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package samlhttp is the browser side of a SAML login. It is not mounted:
-// SAML login is not available.
+// Package samlhttp is the browser side of a SAML login.
 //
 // A client calls Begin, opens the URL it gets in a browser and then calls Poll.
 // The browser goes to the identity provider and comes back to a confirmation
@@ -49,6 +48,14 @@ const (
 
 var route = regexp.MustCompile(`^/v1/auth-methods/(amsaml_[A-Za-z0-9]+):authenticate:(begin|callback|confirm)$`)
 
+// IsRoute reports whether path is one a browser uses during a SAML login.
+func IsRoute(path string) bool { return route.MatchString(path) }
+
+// LimitPath returns the API path whose rate limit a route falls under.
+func LimitPath(path string) string {
+	return path[:strings.LastIndex(path, ":")]
+}
+
 // payload is what the sealed values carry. Which fields are set depends on the
 // purpose.
 type payload struct {
@@ -87,6 +94,15 @@ func New(ctx context.Context, login *samllogin.Service, methods *samlstore.Repos
 		return nil, errors.New(ctx, errors.InvalidParameter, "samlhttp.New", "missing argument")
 	}
 	return &Handler{login: login, methods: methods, tokens: tokens, users: users, kms: k, clock: time.Now}, nil
+}
+
+// ScopeOf returns the scope of the auth method, or samlstore.ErrNotFound.
+func (h *Handler) ScopeOf(ctx context.Context, authMethodId string) (string, error) {
+	m, err := h.methods.LookupAuthMethod(ctx, authMethodId)
+	if err != nil {
+		return "", err
+	}
+	return m.ScopeId, nil
 }
 
 // Begin starts a login for the client at clientIp. It writes nothing.

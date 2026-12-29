@@ -41,6 +41,10 @@ const (
 	LdapAuthMethodPrefix = "amldap"
 	// AccountPrefix defines the prefix for Account public ids.
 	LdapAccountPrefix = "acctldap"
+	// SamlAuthMethodPrefix defines the prefix for SAML AuthMethod public ids
+	SamlAuthMethodPrefix = "amsaml"
+	// SamlAccountPrefix defines the prefix for SAML Account public ids
+	SamlAccountPrefix = "acctsaml"
 
 	// ProjectPrefix is the prefix for project scopes
 	ProjectPrefix = "p"
@@ -196,6 +200,14 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	LdapAccountPrefix: {
+		Type:    resource.Account,
+		Subtype: UnknownSubtype,
+	},
+	SamlAuthMethodPrefix: {
+		Type:    resource.AuthMethod,
+		Subtype: UnknownSubtype,
+	},
+	SamlAccountPrefix: {
 		Type:    resource.Account,
 		Subtype: UnknownSubtype,
 	},

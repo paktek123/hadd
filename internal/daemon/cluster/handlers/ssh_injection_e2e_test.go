@@ -174,7 +174,7 @@ func TestSshInjectionEndToEnd(t *testing.T) {
 		encrypt: func(ctx context.Context, _ string, plaintext []byte) ([]byte, error) {
 			return encryptForNode(ctx, storage, keyId, plaintext)
 		},
-	})(ctx, nil, nil, nil, &pbs.AuthorizeConnectionRequest{SessionId: "s_1234567890", WorkerId: "w_1"}, nil, "sc_1234567890", nil)
+	})(ctx, nil, nil, nil, &pbs.AuthorizeConnectionRequest{SessionId: "s_1234567890", WorkerId: "w_1", SshCredentialInjectionSupported: true}, nil, "sc_1234567890", nil)
 	require.NoError(t, err)
 	assert.NotContains(t, string(pc.GetValue()), e2ePassword)
 

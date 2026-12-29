@@ -72,6 +72,11 @@ func (h targetHooks) NewTarget(ctx context.Context, projectId string, opt ...tar
 		},
 		Address: opts.WithAddress,
 	}
+	if len(opts.WithHostKeyPolicyKeys)+len(opts.WithHostKeyPolicyCas) > 0 {
+		if err := t.SetHostKeyPolicy(ctx, opts.WithHostKeyPolicyKeys, opts.WithHostKeyPolicyCas); err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+	}
 	return t, nil
 }
 
