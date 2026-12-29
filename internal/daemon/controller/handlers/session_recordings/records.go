@@ -78,8 +78,8 @@ func (s Service) ListSessionRecordings(ctx context.Context, req *pbs.ListSession
 	authResults := s.listAuthResult(ctx, req.GetScopeId(), req.GetRecursive())
 	if authResults.Error != nil {
 		// A recursive request may be allowed in scopes below a forbidden one.
-		if !((authResults.Error == handlers.ForbiddenError() || authResults.Error == handlers.UnauthenticatedError()) &&
-			req.GetRecursive() && authResults.AuthenticationFinished) {
+		denied := authResults.Error == handlers.ForbiddenError() || authResults.Error == handlers.UnauthenticatedError()
+		if !denied || !req.GetRecursive() || !authResults.AuthenticationFinished {
 			return nil, authResults.Error
 		}
 	}
