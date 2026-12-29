@@ -14,6 +14,7 @@ import {
   TYPE_HOST_CATALOG_PLUGIN_GCP,
   TYPE_HOST_CATALOG_PLUGIN_OCI,
   TYPE_HOST_CATALOG_PLUGIN_ALICLOUD,
+  TYPE_HOST_CATALOG_PLUGIN_AWSRDS,
   TYPE_HOST_CATALOG_PLUGIN_KUBERNETES,
   TYPE_HOST_CATALOG_STATIC,
 } from 'api/models/host-catalog';
@@ -22,6 +23,7 @@ import azureHostCatalogFormComponent from './azure';
 import gcpHostCatalogFormComponent from './gcp';
 import ociHostCatalogFormComponent from './oci';
 import alicloudHostCatalogFormComponent from './alicloud';
+import awsrdsHostCatalogFormComponent from './awsrds';
 import kubernetesHostCatalogFormComponent from './kubernetes';
 import staticHostCatalogFormComponent from './static';
 
@@ -31,6 +33,7 @@ const modelCompositeTypeToComponent = {
   [TYPE_HOST_CATALOG_PLUGIN_GCP]: gcpHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_OCI]: ociHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_ALICLOUD]: alicloudHostCatalogFormComponent,
+  [TYPE_HOST_CATALOG_PLUGIN_AWSRDS]: awsrdsHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_PLUGIN_KUBERNETES]: kubernetesHostCatalogFormComponent,
   [TYPE_HOST_CATALOG_STATIC]: staticHostCatalogFormComponent,
 };
@@ -42,6 +45,7 @@ const icons = [
   'gcp-color',
   'server',
   'server',
+  'aws-color',
   'kubernetes-color',
 ];
 

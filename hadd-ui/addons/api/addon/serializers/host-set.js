@@ -5,7 +5,13 @@
 
 import ApplicationSerializer from './application';
 
-const TAG_FIELDS = ['freeform_tags', 'defined_tags', 'tags'];
+const LIST_FIELDS = [
+  'freeform_tags',
+  'defined_tags',
+  'tags',
+  'resource_types',
+  'engines',
+];
 
 export default class HostSetSerializer extends ApplicationSerializer {
   // =properties
@@ -72,9 +78,9 @@ export default class HostSetSerializer extends ApplicationSerializer {
       delete json.attributes.filter_string;
     }
 
-    // The OCI and Alibaba Cloud plugins refuse an empty list of tags. A null
+    // The OCI, Alibaba Cloud and AWS RDS plugins refuse an empty list. A null
     // removes the attribute, so that clearing the list clears the filter.
-    if (TAG_FIELDS.includes(key) && json.attributes?.[key]?.length === 0) {
+    if (LIST_FIELDS.includes(key) && json.attributes?.[key]?.length === 0) {
       json.attributes[key] = null;
     }
 
@@ -94,7 +100,7 @@ export default class HostSetSerializer extends ApplicationSerializer {
       normalizedHash.attributes.filters = [normalizedHash.attributes.filters];
     }
 
-    TAG_FIELDS.forEach((field) => {
+    LIST_FIELDS.forEach((field) => {
       if (typeof normalizedHash?.attributes?.[field] === 'string') {
         normalizedHash.attributes[field] = [normalizedHash.attributes[field]];
       }
