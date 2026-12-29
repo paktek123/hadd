@@ -119,11 +119,11 @@ fork, which is independent of HashiCorp.
 * ui: muted and success text in the light theme are darker, so that they meet
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
   scope navigation has an accent bar. Refs #670.
-  ([#74](https://github.com/paktek123/hadd/issues/74)).
 * New command `hadd sessions moderate -id <session>` joins another user's live
   session as its moderator and shows its output; `hadd sessions cancel` ends it.
   Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
   session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
 
 ## 0.23.0 (2026/12/29)
 
