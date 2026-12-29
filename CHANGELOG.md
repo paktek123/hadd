@@ -128,6 +128,11 @@ fork, which is independent of HashiCorp.
 * The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 * Storage for reviews of commands matched by `require_review` guardrail rules
   (migration 149). Nothing uses it yet: `require_review` is still refused.
+* New command `hadd sessions moderate -id <session>` joins another user's live
+  session as its moderator and shows its output; `hadd sessions cancel` ends it.
+  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
+  session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
 
 ## 0.23.0 (2026/12/29)
 

@@ -1450,6 +1450,9 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		"sessions watch": func() (cli.Command, error) {
 			return &sessionscmd.WatchCommand{Command: base.NewCommand(ui, opts...)}, nil
 		},
+		"sessions moderate": func() (cli.Command, error) {
+			return &sessionscmd.WatchCommand{Command: base.NewCommand(ui, opts...), Moderate: true}, nil
+		},
 		"sessions cancel": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &sessionscmd.Command{
 				Command: base.NewCommand(ui, opts...),
