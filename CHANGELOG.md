@@ -79,6 +79,13 @@ fork, which is independent of HashiCorp.
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 * AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
+* Guardrail deny rules can be stored through the API, the Go SDK and
+  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
+  without a configuration change. A rule names its ssh targets. It needs a grant
+  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
+  could connect to a covered target cannot weaken it. `require_review` and
+  other selectors are refused. Adds migration 145.
+  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
 
 ## 0.23.0 (2026/12/29)
 
