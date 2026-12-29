@@ -54,6 +54,22 @@ export default class TargetModel extends GeneratedTargetModel {
   scheme;
 
   /**
+   * Host keys an ssh target's server may present, one per entry.
+   */
+  @attr('string-array', {
+    isNestedAttribute: true,
+  })
+  host_key_policy_keys;
+
+  /**
+   * Host CAs that may sign the host key of an ssh target's server.
+   */
+  @attr('string-array', {
+    isNestedAttribute: true,
+  })
+  host_key_policy_cas;
+
+  /**
    * @type Array
    */
   @attr('host-source-id-array', {

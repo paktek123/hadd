@@ -78,7 +78,29 @@ export default class TargetSerializer extends ApplicationSerializer {
       serialized.attributes.ca_certificate = null;
       serialized.attributes.tls_server_name = null;
     }
+    this.serializeHostKeyPolicy(snapshot, serialized);
     return serialized;
+  }
+
+  /**
+   * The API accepts a host key policy on ssh targets only. An empty list is
+   * sent, as `null`, only when the user cleared it.
+   * @param {Snapshot} snapshot
+   * @param {object} serialized
+   */
+  serializeHostKeyPolicy(snapshot, serialized) {
+    const { type, isNew } = snapshot.record;
+    const attributes = serialized?.attributes;
+    const changed = snapshot.changedAttributes();
+    ['host_key_policy_keys', 'host_key_policy_cas'].forEach((key) => {
+      if (!attributes || !(key in attributes)) return;
+      if (type !== TYPE_TARGET_SSH) {
+        delete attributes[key];
+      } else if (!attributes[key]?.length) {
+        if (!isNew && changed[key]) attributes[key] = null;
+        else delete attributes[key];
+      }
+    });
   }
 
   /**
@@ -150,6 +172,11 @@ export default class TargetSerializer extends ApplicationSerializer {
 
     if (!normalized.data.attributes.aliases) {
       normalized.data.attributes.aliases = [];
+    }
+    // The same applies to a host key policy the user cleared
+    if (normalized.data.attributes.type === TYPE_TARGET_SSH) {
+      normalized.data.attributes.host_key_policy_keys ??= [];
+      normalized.data.attributes.host_key_policy_cas ??= [];
     }
 
     return normalized;

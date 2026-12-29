@@ -115,8 +115,27 @@ hadd targets add-credential-sources -id thttp_1234567890 \
   -injected-application-credential-source credjson_1234567890
 ```
 
-A `json` credential without a `token` string refuses the session. Vault
-credential libraries cannot supply a bearer token yet.
+A `json` credential without a `token` string refuses the session.
+
+A Vault generic credential library with the credential type `bearer_token` can
+supply the token instead, so that each session gets one Vault has just issued.
+It reads the `token` field of the Vault response. Name another field with
+`token_attribute`; a KV version 2 secret and a JSON pointer such as
+`/auth/client_token` also work.
+
+```bash
+hadd credential-libraries create vault-generic \
+  -credential-store-id csvlt_1234567890 \
+  -vault-path secret/data/app \
+  -credential-type bearer_token \
+  -credential-mapping-override token_attribute=api_key
+
+hadd targets add-credential-sources -id thttp_1234567890 \
+  -injected-application-credential-source clvlt_1234567890
+```
+
+A session is refused if the field is missing or is not a string. `ssh`,
+`postgres` and `mysql` targets refuse to inject such a library.
 
 The token must not contain white space. `-string-kv` trims it from a `file://`
 or `env://` value, but `-object` and the API keep it as sent: a token with a

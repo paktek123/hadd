@@ -6,6 +6,7 @@ package scimstore
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"time"
 
 	"github.com/paktek123/hadd/internal/errors"
@@ -100,4 +101,38 @@ func (r *Repository) DeleteSource(ctx context.Context, scopeId, sourceId string)
 		return ErrNotFound
 	}
 	return nil
+}
+
+// SourceFor returns the source of an auth method, or ErrNotFound.
+func (r *Repository) SourceFor(ctx context.Context, scopeId, authMethodId string) (string, error) {
+	const op = "scimstore.(Repository).SourceFor"
+	sources, err := r.ListSources(ctx, scopeId)
+	if err != nil {
+		return "", errors.Wrap(ctx, err, op)
+	}
+	for _, s := range sources {
+		if s.AuthMethodId == authMethodId {
+			return s.PublicId, nil
+		}
+	}
+	return "", ErrNotFound
+}
+
+// EnsureSource returns the source of an auth method and creates it if there is
+// none. It is named after the auth method, so that an auth method gets only one
+// even when two requests run at once.
+func (r *Repository) EnsureSource(ctx context.Context, scopeId, authMethodId string) (string, error) {
+	const op = "scimstore.(Repository).EnsureSource"
+	id, err := r.SourceFor(ctx, scopeId, authMethodId)
+	if !stderrors.Is(err, ErrNotFound) {
+		return id, err
+	}
+	id, err = r.CreateSource(ctx, scopeId, authMethodId, authMethodId)
+	if stderrors.Is(err, ErrNotUnique) {
+		return r.SourceFor(ctx, scopeId, authMethodId)
+	}
+	if err != nil {
+		return "", errors.Wrap(ctx, err, op)
+	}
+	return id, nil
 }

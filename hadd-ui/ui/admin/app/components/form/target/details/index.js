@@ -62,14 +62,20 @@ export default class FormTargetComponent extends Component {
   }
 
   /**
-   * Checks if the injected application credential alert should be shown for SSH and RDP targets.
+   * Checks if the injected application credential alert should be shown. RDP
+   * targets need injected credentials. SSH targets need them only once they
+   * have a host key policy: without one they connect without injection.
    * @type {boolean}
    */
   get showInjectedApplicationCredentialAlert() {
+    const { model } = this.args;
+    const hasHostKeyPolicy = Boolean(
+      model.host_key_policy_keys?.length || model.host_key_policy_cas?.length,
+    );
     return (
-      !this.args.model.isNew &&
-      this.args.model.injected_application_credential_source_ids.length === 0 &&
-      (this.args.model.isSSH || this.args.model.isRDP)
+      !model.isNew &&
+      model.injected_application_credential_source_ids.length === 0 &&
+      (model.isRDP || (model.isSSH && hasHostKeyPolicy))
     );
   }
 
