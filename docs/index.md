@@ -48,6 +48,7 @@ to contribute.
 | AI statement analyzer for `ssh` commands | [AI statement analyzer](ai-analyzer.md) |
 | Notifier configuration | [Notifier](notifier.md) |
 | Policy engine configuration | [Policy engine](policy-engine.md) |
+| SCIM user and group provisioning | [SCIM provisioning](scim.md) |
 | SIEM event sinks | [Event sinks](event-sinks.md) |
 
 ## Build and test
