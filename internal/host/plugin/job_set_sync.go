@@ -364,6 +364,30 @@ func (r *SetSyncJob) upsertAndCleanHosts(
 		for _, h := range currentHosts {
 			currentHostMap[h.PublicId] = h
 		}
+
+		// A returned host can exist without being a member of any of these
+		// sets: it left them all and has not been cleaned up yet, or it is
+		// only in sets that are not being synced. It has to be compared too,
+		// or the addresses and names it no longer has are never removed.
+		var otherIds []string
+		for _, ph := range phs {
+			id, err := newHostId(ctx, hc.GetPublicId(), ph.GetExternalId())
+			if err != nil {
+				return nil, errors.Wrap(ctx, err, op)
+			}
+			if _, ok := currentHostMap[id]; !ok {
+				otherIds = append(otherIds, id)
+			}
+		}
+		if len(otherIds) > 0 {
+			var otherHosts []*hostAgg
+			if err := r.reader.SearchWhere(ctx, &otherHosts, "public_id in (?)", []any{otherIds}, db.WithLimit(-1)); err != nil {
+				return nil, errors.Wrap(ctx, err, op, errors.WithMsg("looking up existing hosts for returned external ids"))
+			}
+			for _, ha := range otherHosts {
+				currentHostMap[ha.PublicId] = ha.toHost()
+			}
+		}
 	}
 
 	// Now, parse the externally defined hosts into hostInfo values, which
