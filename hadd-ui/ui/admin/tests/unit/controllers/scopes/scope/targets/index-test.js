@@ -16,6 +16,8 @@ import {
   TYPE_TARGET_RDP,
   TYPE_TARGET_KUBERNETES,
   TYPE_TARGET_HTTP,
+  TYPE_TARGET_POSTGRES,
+  TYPE_TARGET_MYSQL,
 } from 'api/models/target';
 
 module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
@@ -119,6 +121,8 @@ module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
       { id: TYPE_TARGET_RDP, name: 'RDP' },
       { id: TYPE_TARGET_KUBERNETES, name: 'Kubernetes' },
       { id: TYPE_TARGET_HTTP, name: 'HTTP' },
+      { id: TYPE_TARGET_POSTGRES, name: 'PostgreSQL' },
+      { id: TYPE_TARGET_MYSQL, name: 'MySQL' },
     ]);
   });
 

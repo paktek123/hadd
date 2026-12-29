@@ -10,6 +10,8 @@ import {
   TYPE_TARGET_SSH,
   TYPE_TARGET_KUBERNETES,
   TYPE_TARGET_HTTP,
+  TYPE_TARGET_POSTGRES,
+  TYPE_TARGET_MYSQL,
 } from 'api/models/target';
 import { service } from '@ember/service';
 import { action } from '@ember/object';
@@ -20,6 +22,8 @@ const icons = {
   rdp: 'monitor',
   kubernetes: 'kubernetes',
   http: 'globe',
+  postgres: 'database',
+  mysql: 'database',
 };
 
 export default class FormTargetComponent extends Component {
@@ -37,6 +41,8 @@ export default class FormTargetComponent extends Component {
     if (this.isRDPEnabled) types.push(TYPE_TARGET_RDP);
     types.push(TYPE_TARGET_KUBERNETES);
     types.push(TYPE_TARGET_HTTP);
+    types.push(TYPE_TARGET_POSTGRES);
+    types.push(TYPE_TARGET_MYSQL);
 
     return types.map((type) => ({
       type,
@@ -62,9 +68,10 @@ export default class FormTargetComponent extends Component {
   }
 
   /**
-   * Checks if the injected application credential alert should be shown. SSH
-   * targets need injected credentials only once they have a host key policy:
-   * without one they connect without injection.
+   * Checks if the injected application credential alert should be shown.
+   * Database targets always need injected credentials. SSH targets need them
+   * only once they have a host key policy: without one they connect without
+   * injection.
    * @type {boolean}
    */
   get showInjectedApplicationCredentialAlert() {
@@ -75,8 +82,7 @@ export default class FormTargetComponent extends Component {
     return (
       !model.isNew &&
       model.injected_application_credential_source_ids.length === 0 &&
-      model.isSSH &&
-      hasHostKeyPolicy
+      (model.isDatabase || (model.isSSH && hasHostKeyPolicy))
     );
   }
 
