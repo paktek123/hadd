@@ -48,6 +48,7 @@ func (w *Worker) askController(ctx context.Context, presented string) (observe.A
 	return observe.Authorization{
 		SessionId: resp.GetSessionId(),
 		UserId:    resp.GetUserId(),
+		Role:      observation.Role(resp.GetRole()),
 		Expiry:    resp.GetExpirationTime().AsTime(),
 	}, nil
 }
