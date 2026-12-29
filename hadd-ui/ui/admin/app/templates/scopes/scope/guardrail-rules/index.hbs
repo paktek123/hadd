@@ -1,0 +1,111 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>
+        {{t 'resources.guardrail-rule.title_plural'}}
+      </PH.Title>
+      <PH.Description>
+        {{t 'resources.guardrail-rule.description'}}
+      </PH.Description>
+      {{#if @model.rules}}
+        <PH.Actions>
+          <Hds::Button
+            @route='scopes.scope.guardrail-rules.new'
+            @text={{t 'resources.guardrail-rule.titles.new'}}
+          />
+        </PH.Actions>
+      {{/if}}
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    {{#if @model.rules}}
+      <Hds::Table @valign='middle'>
+        <:head as |H|>
+          <H.Tr>
+            <H.Th>{{t 'form.name.label'}}</H.Th>
+            <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.guardrail-rule.form.state.label'}}</H.Th>
+          </H.Tr>
+        </:head>
+        <:body as |B|>
+          {{#each @model.rules as |data|}}
+            <B.Tr data-test-guardrail-rule={{data.id}}>
+              <B.Td>
+                <LinkTo
+                  @route='scopes.scope.guardrail-rules.guardrail-rule'
+                  @model={{data.id}}
+                >
+                  {{data.displayName}}
+                </LinkTo>
+              </B.Td>
+              <B.Td>
+                <Hds::Copy::Snippet
+                  @textToCopy={{data.id}}
+                  @color='secondary'
+                />
+              </B.Td>
+              <B.Td>
+                <Hds::Badge
+                  @text={{t
+                    (if
+                      data.enabled
+                      'resources.guardrail-rule.states.enabled'
+                      'resources.guardrail-rule.states.disabled'
+                    )
+                  }}
+                />
+              </B.Td>
+            </B.Tr>
+          {{/each}}
+        </:body>
+      </Hds::Table>
+    {{else}}
+      <Rose::Layout::Centered>
+        <Hds::ApplicationState data-test-no-guardrail-rules as |A|>
+          {{#if @model.isUnavailable}}
+            <A.Header
+              @title={{t 'resources.guardrail-rule.messages.unavailable.title'}}
+            />
+            <A.Body
+              @text={{t
+                'resources.guardrail-rule.messages.unavailable.description'
+              }}
+            />
+          {{else if @model.isForbidden}}
+            <A.Header
+              @title={{t 'resources.guardrail-rule.messages.forbidden.title'}}
+            />
+            <A.Body
+              @text={{t
+                'resources.guardrail-rule.messages.forbidden.description'
+              }}
+            />
+          {{else}}
+            <A.Header
+              @title={{t 'resources.guardrail-rule.messages.none.title'}}
+            />
+            <A.Body
+              @text={{t 'resources.guardrail-rule.messages.none.description'}}
+            />
+            <A.Footer as |F|>
+              <F.LinkStandalone
+                @icon='plus-circle'
+                @text={{t 'resources.guardrail-rule.titles.new'}}
+                @route='scopes.scope.guardrail-rules.new'
+              />
+            </A.Footer>
+          {{/if}}
+        </Hds::ApplicationState>
+      </Rose::Layout::Centered>
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

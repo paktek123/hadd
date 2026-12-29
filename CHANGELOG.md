@@ -90,6 +90,8 @@ fork, which is independent of HashiCorp.
   runbook is only verified when its pinned commit is in the history of that
   ref, so commits that were never merged are refused. The server has to allow
   partial clone filters.
+* ui: stored guardrail rules can be listed, created, edited, disabled and
+  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
 
 ## 0.23.0 (2026/12/29)
 

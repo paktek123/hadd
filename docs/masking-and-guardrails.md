@@ -79,7 +79,8 @@ starting. Each rule label has to be unique within its block.
 ## Guardrail rules stored through the API
 
 Guardrail rules can also be stored through the API and managed with
-`hadd guardrail-rules`, without a restart or reload. They apply together with the
+`hadd guardrail-rules` or under **Guardrail rules** in a scope in the web UI,
+without a restart or reload. They apply together with the
 rules of the configuration, to sessions created after the change.
 
 ```bash

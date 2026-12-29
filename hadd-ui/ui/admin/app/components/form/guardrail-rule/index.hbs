@@ -1,0 +1,93 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<form {{on 'submit' this.submit}}>
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{this.name}}
+    name='name'
+    {{on 'input' (fn this.setValue 'name')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.name.label'}}</F.Label>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Textarea::Field
+    @isOptional={{true}}
+    @value={{this.description}}
+    name='description'
+    {{on 'input' (fn this.setValue 'description')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.description.label'}}</F.Label>
+  </Hds::Form::Textarea::Field>
+  <Hds::Form::Select::Field
+    name='match_kind'
+    {{on 'change' (fn this.setValue 'matchKind')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.match_kind.label'}}</F.Label>
+    <F.Options>
+      <option value='prefix' selected={{eq this.matchKind 'prefix'}}>
+        {{t 'resources.guardrail-rule.match_kinds.prefix'}}
+      </option>
+      <option value='regexp' selected={{eq this.matchKind 'regexp'}}>
+        {{t 'resources.guardrail-rule.match_kinds.regexp'}}
+      </option>
+    </F.Options>
+  </Hds::Form::Select::Field>
+  <Hds::Form::TextInput::Field
+    @isRequired={{true}}
+    @value={{this.pattern}}
+    name='pattern'
+    {{on 'input' (fn this.setValue 'pattern')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.pattern.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.guardrail-rule.form.pattern.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Textarea::Field
+    @isRequired={{true}}
+    @value={{this.targetIds}}
+    name='target_ids'
+    {{on 'input' (fn this.setValue 'targetIds')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.target_ids.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.guardrail-rule.form.target_ids.help'}}
+    </F.HelperText>
+  </Hds::Form::Textarea::Field>
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{this.message}}
+    name='message'
+    {{on 'input' (fn this.setValue 'message')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.message.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.guardrail-rule.form.message.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Checkbox::Field
+    name='enabled'
+    checked={{this.enabled}}
+    {{on 'change' (fn this.setValue 'enabled')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.enabled.label'}}</F.Label>
+  </Hds::Form::Checkbox::Field>
+
+  <Hds::ButtonSet>
+    <Hds::Button @text={{t 'actions.save'}} type='submit' />
+    <Hds::Button
+      @text={{t 'actions.cancel'}}
+      @color='secondary'
+      {{on 'click' @cancel}}
+    />
+  </Hds::ButtonSet>
+</form>
