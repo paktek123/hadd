@@ -223,6 +223,7 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 	}
 
 	workerServer := grpc.NewServer(
+		grpc.Creds(cluster.NewPeerKeyCredentials()),
 		grpc.StatsHandler(statsHandler),
 		grpc.MaxRecvMsgSize(math.MaxInt32),
 		grpc.MaxSendMsgSize(math.MaxInt32),

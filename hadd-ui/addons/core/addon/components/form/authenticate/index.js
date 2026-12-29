@@ -13,6 +13,8 @@ const modelTypeToComponent = {
   ldap,
   password,
   oidc,
+  // the browser does the rest, as for OIDC
+  saml: oidc,
 };
 
 export default class FormAuthenticateIndex extends Component {

@@ -11,7 +11,6 @@ import {
   TYPE_AUTH_METHOD_PASSWORD,
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
-  TYPES_AUTH_METHOD,
 } from 'api/models/auth-method';
 
 export default factory.extend({
@@ -25,7 +24,8 @@ export default factory.extend({
 
   id: () => generateId('acct_'),
 
-  type: (i) => TYPES_AUTH_METHOD[i % TYPES_AUTH_METHOD.length],
+  // The API has no SAML accounts to list or read.
+  type: (i) => ['password', 'oidc', 'ldap'][i % 3],
 
   attributes() {
     switch (this.type) {

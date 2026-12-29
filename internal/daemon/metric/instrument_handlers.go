@@ -145,6 +145,9 @@ type connectionTrackingListenerStateConn struct {
 	closedConns prometheus.Counter
 }
 
+// Unwrap returns the connection, so that its peer certificate can be read.
+func (c *connectionTrackingListenerStateConn) Unwrap() net.Conn { return c.stateProvidingConn }
+
 func (c *connectionTrackingListenerStateConn) Close() error {
 	c.dec.Do(func() { c.closedConns.Inc() })
 	return c.stateProvidingConn.Close()

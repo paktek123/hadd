@@ -11,12 +11,34 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mitchellh/cli"
 	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/sessions"
+	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/session/observation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// Each command asks for its own action, and a refusal is shown.
+func TestWatchCommand_Asks(t *testing.T) {
+	for action, moderate := range map[string]bool{"observe": false, "moderate": true} {
+		asked := make(chan string, 1)
+		controller := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			asked <- r.URL.Path
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = io.WriteString(w, `{"kind":"PermissionDenied","message":"Forbidden."}`)
+		}))
+		ui := cli.NewMockUi()
+		cmd := &WatchCommand{Command: base.NewCommand(ui), Moderate: moderate}
+		code := cmd.Run([]string{"-addr", controller.URL, "-keyring-type", "none", "-token", "env://HADD_TEST_WATCH_TOKEN", "-id", "s_1234567890"})
+		controller.Close()
+		assert.Equal(t, base.CommandApiError, code, ui.ErrorWriter.String())
+		assert.Equal(t, "/v1/sessions/s_1234567890:"+action, <-asked)
+		assert.Contains(t, ui.ErrorWriter.String(), "Forbidden")
+	}
+}
 
 // The controller's answer is read as the client is given it.
 func TestObserveTicket(t *testing.T) {

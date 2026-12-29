@@ -23,7 +23,7 @@ type ObservationTicket struct {
 	ExpirationTime  time.Time `json:"expiration_time,omitempty"`
 }
 
-// ObserveResult is the result of Observe.
+// ObserveResult is the result of Observe and Moderate.
 type ObserveResult struct {
 	Item     *ObservationTicket
 	Response *api.Response
@@ -31,24 +31,33 @@ type ObserveResult struct {
 
 // Observe asks to watch a live session of another user.
 func (c *Client) Observe(ctx context.Context, sessionId string) (*ObserveResult, error) {
+	return c.ticket(ctx, sessionId, "observe", "Observe")
+}
+
+// Moderate asks to watch a live session of another user as its moderator.
+func (c *Client) Moderate(ctx context.Context, sessionId string) (*ObserveResult, error) {
+	return c.ticket(ctx, sessionId, "moderate", "Moderate")
+}
+
+func (c *Client) ticket(ctx context.Context, sessionId, action, call string) (*ObserveResult, error) {
 	if sessionId == "" {
-		return nil, fmt.Errorf("empty sessionId value passed into Observe request")
+		return nil, fmt.Errorf("empty sessionId value passed into %s request", call)
 	}
 	if c.client == nil {
 		return nil, errors.New("nil client")
 	}
-	req, err := c.client.NewRequest(ctx, "POST", fmt.Sprintf("sessions/%s:observe", sessionId), map[string]any{})
+	req, err := c.client.NewRequest(ctx, "POST", fmt.Sprintf("sessions/%s:%s", sessionId, action), map[string]any{})
 	if err != nil {
-		return nil, fmt.Errorf("error creating Observe request: %w", err)
+		return nil, fmt.Errorf("error creating %s request: %w", call, err)
 	}
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("error performing client request during Observe call: %w", err)
+		return nil, fmt.Errorf("error performing client request during %s call: %w", call, err)
 	}
 	ret := &ObserveResult{Item: new(ObservationTicket), Response: resp}
 	apiErr, err := resp.Decode(ret.Item)
 	if err != nil {
-		return nil, fmt.Errorf("error decoding Observe response: %w", err)
+		return nil, fmt.Errorf("error decoding %s response: %w", call, err)
 	}
 	if apiErr != nil {
 		return nil, apiErr
