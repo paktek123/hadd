@@ -27,6 +27,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
 
 // directUpstream calls the controller's service as a relaying worker would.
@@ -158,4 +159,51 @@ func TestRecordingRegistration(t *testing.T) {
 	// A message that did not come through decryption has no worker.
 	_, err = h.Handler(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce})
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
+	// Completion, by the same rules of identity.
+	ch, err := NewRecordingCompletionHandler(ctx, rw, func() (*server.Repository, error) { return serversRepo, nil })
+	require.NoError(t, err)
+	TestRegisterHandlerFn(t, pbs.MsgType_MSG_TYPE_COMPLETE_SESSION_RECORDING, ch)(t)
+	complete := func(keyId string, creds *types.NodeCredentials) (string, error) {
+		resp, err := SendUpstreamMessage(ctx, func(context.Context) (pbs.UpstreamMessageServiceClient, error) {
+			return directUpstream{controller}, nil
+		}, keyId, &pbs.CompleteSessionRecordingRequest{SessionId: sid, Nonce: nonce}, WithKeyProducer(creds))
+		if err != nil {
+			return "", err
+		}
+		got := resp.(*pbs.CompleteSessionRecordingResponse)
+		assert.Equal(t, sid, got.GetSessionId())
+		assert.Equal(t, nonce, got.GetNonce())
+		return got.GetRecordingId(), nil
+	}
+	state := func() string {
+		rows, err := rw.Query(ctx, "select state from recording_session where public_id = ?", []any{id})
+		require.NoError(t, err)
+		defer rows.Close()
+		require.True(t, rows.Next())
+		var got string
+		require.NoError(t, rows.Scan(&got))
+		return got
+	}
+
+	_, err = complete(otherKeyId, otherCreds)
+	assert.ErrorContains(t, err, "recording completion refused")
+	// A registration request relabelled as a completion reads as an empty one.
+	registerBytes, err := proto.Marshal(&pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce})
+	require.NoError(t, err)
+	relabelled := &pbs.CompleteSessionRecordingRequest{}
+	require.NoError(t, proto.Unmarshal(registerBytes, relabelled))
+	assert.Empty(t, relabelled.GetSessionId())
+	assert.Empty(t, relabelled.GetNonce())
+	assert.Equal(t, "started", state())
+
+	// The upload is reported after the session ended, and may be reported twice.
+	_, err = rw.Exec(ctx, "insert into session_state (session_id, state) values (?, 'terminated')", []any{sid})
+	require.NoError(t, err)
+	for range 2 {
+		got, err := complete(keyId, creds)
+		require.NoError(t, err)
+		assert.Equal(t, id, got)
+		assert.Equal(t, "available", state())
+	}
 }

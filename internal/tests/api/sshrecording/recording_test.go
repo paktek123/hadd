@@ -233,9 +233,10 @@ func TestRecordedSshSession(t *testing.T) {
 	bsr := authz.SessionId + "/" + authz.SessionId + ".bsr/"
 	assert.Subset(t, store.uploaded(), []string{bsr + "session-meta.json", bsr + "session-recording-summary.json", bsr + "SHA256SUM.sig"})
 
-	recordings, err := sessionrecordings.NewClient(client).List(ctx, "global", sessionrecordings.WithRecursive(true))
-	require.NoError(t, err)
-	require.Len(t, recordings.Items, 1)
-	assert.Equal(t, bucket.Item.Id, recordings.Items[0].StorageBucketId)
-	assert.Equal(t, "started", recordings.Items[0].State)
+	// The worker then reports the upload.
+	require.Eventually(t, func() bool {
+		recordings, err := sessionrecordings.NewClient(client).List(ctx, "global", sessionrecordings.WithRecursive(true))
+		return err == nil && len(recordings.Items) == 1 && recordings.Items[0].StorageBucketId == bucket.Item.Id &&
+			recordings.Items[0].State == "available"
+	}, 30*time.Second, 100*time.Millisecond)
 }

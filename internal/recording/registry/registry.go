@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package registry creates the recording_session record of a recorded ssh
-// session, following the owner decision on #916. The caller names only the
+// session and marks it available once uploaded, following the owner decision on #916. The caller names only the
 // session and the worker; the user, target and storage bucket are read from
 // the database.
 package registry
@@ -63,6 +63,50 @@ select r.public_id
    and r.state = 'started'
    and ` + connectionsOfWorker + `
    and ` + sessionNotEnding
+
+const completeRecording = `
+update recording_session r
+   set state = 'available'
+  from session s
+ where r.session_id = s.public_id
+   and s.public_id = @session_id
+   and r.state = 'started'
+   and ` + connectionsOfWorker + `
+returning r.public_id`
+
+// lookupCompleted makes a repeated report succeed without a second change.
+const lookupCompleted = `
+select r.public_id
+  from recording_session r
+  join session s on s.public_id = r.session_id
+ where s.public_id = @session_id
+   and r.state = 'available'
+   and ` + connectionsOfWorker
+
+// Complete moves the recording of sessionId from started to available and
+// returns its id. Calling it again returns the same id and changes nothing.
+// The session may have ended by then. workerId must come from the
+// authenticated identity of the calling worker, as for Register.
+//
+// It is refused, with one error that does not say why, when the session has no
+// recording or its connections are not all authorized on that worker.
+func Complete(ctx context.Context, r db.Reader, sessionId, workerId string) (string, error) {
+	const op = "registry.Complete"
+	if r == nil || sessionId == "" || workerId == "" {
+		return "", errors.New(ctx, errors.InvalidParameter, op, "missing database, session id or worker id")
+	}
+	args := []any{sql.Named("session_id", sessionId), sql.Named("worker_id", workerId)}
+	for _, query := range []string{completeRecording, lookupCompleted} {
+		got, err := queryId(ctx, r, query, args)
+		if err != nil {
+			return "", errors.Wrap(ctx, err, op, errors.WithMsg("completing session recording"))
+		}
+		if got != "" {
+			return got, nil
+		}
+	}
+	return "", errors.New(ctx, errors.Forbidden, op, "recording completion refused")
+}
 
 // Register creates the record, in the started state, for the recording of
 // sessionId and returns its id. Calling it again returns the same id while the

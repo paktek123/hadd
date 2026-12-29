@@ -177,6 +177,7 @@ fork, which is independent of HashiCorp.
   on a target.
 * A connection of a session that requires a moderator is checked before it is
   held ([#73](https://github.com/paktek123/hadd/issues/73)).
+* feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307))
 
 ## 0.23.0 (2026/12/29)
 
