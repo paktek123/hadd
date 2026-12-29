@@ -186,3 +186,23 @@ other_fields:
   help: This information is provided by the server and cannot be edited in hadd
 worker_filter:
   label: Worker Filter
+saml_api_url_prefix:
+  label: API URL Prefix
+  help: The public https address of the controller API. The URLs to give the identity provider are built from it.
+idp_metadata:
+  label: Identity provider metadata
+  help: The SAML metadata XML of the identity provider.
+entity_id:
+  label: Entity ID
+  help: Give this to the identity provider as the service provider entity ID.
+acs_url:
+  label: ACS URL
+  help: Give this to the identity provider as the assertion consumer service URL.
+idp_entity_id:
+  label: Identity provider entity ID
+  help: The entity ID of the identity provider.
+idp_sso_url:
+  label: Identity provider sign-on URL
+  help: Where hadd sends users to sign in.
+idp_certificates:
+  label: Identity provider signing certificate

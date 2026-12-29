@@ -27,6 +27,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/password"
 	"github.com/paktek123/hadd/internal/auth/saml/samlflow"
 	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	"github.com/paktek123/hadd/internal/authtoken"
 	"github.com/paktek123/hadd/internal/billing"
 	"github.com/paktek123/hadd/internal/census"
@@ -64,6 +65,7 @@ import (
 	serversjob "github.com/paktek123/hadd/internal/server/job"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/snapshot"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	pluginstorage "github.com/paktek123/hadd/internal/storage/plugin"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
@@ -153,6 +155,7 @@ type Controller struct {
 	AuthTokenRepoFn           common.AuthTokenRepoFactory
 	samlLogin                 *samlhttp.Handler
 	samlState                 *samlflow.Store
+	samlMethods               *samlstore.Repository
 	VaultCredentialRepoFn     common.VaultCredentialRepoFactory
 	StaticCredentialRepoFn    common.StaticCredentialRepoFactory
 	CredentialStoreRepoFn     common.CredentialStoreRepoFactory
@@ -400,7 +403,7 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 					return nil, fmt.Errorf("error creating %s storage plugin: %w", pluginType, err)
 				}
 				conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
-				c.storagePlugins[registered.GetPublicId()] = storageClient
+				c.storagePlugins[registered.GetPublicId()] = endpointlist.Wrap(storageClient, conf.RawConfig.Controller.StorageBucketAllowedEndpoints)
 			}
 		case enabledPlugin == base.EnabledPluginMinio && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
@@ -522,6 +525,10 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)
+	}
+	c.samlMethods, err = samlstore.NewRepository(ctx, dbase, dbase)
+	if err != nil {
+		return nil, fmt.Errorf("error creating saml repository: %w", err)
 	}
 	c.samlLogin, c.samlState, err = c.newSamlLogin(ctx, dbase)
 	if err != nil {

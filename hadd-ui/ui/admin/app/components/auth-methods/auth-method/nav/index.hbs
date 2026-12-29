@@ -8,10 +8,12 @@
     {{t 'titles.details'}}
   </nav.link>
   {{#if (can 'navigate model' @model collection='accounts')}}
-
-    <nav.link @route='scopes.scope.auth-methods.auth-method.accounts'>
-      {{t 'resources.account.title_plural'}}
-    </nav.link>
+    {{! The API has no SAML accounts to list. }}
+    {{#unless @model.isSAML}}
+      <nav.link @route='scopes.scope.auth-methods.auth-method.accounts'>
+        {{t 'resources.account.title_plural'}}
+      </nav.link>
+    {{/unless}}
   {{/if}}
 
   {{#if (can 'navigate model' @model collection='managed-groups')}}

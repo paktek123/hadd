@@ -99,6 +99,32 @@ fork, which is independent of HashiCorp.
 * fix: SCIM requests with an active token have their own rate limit, so
   requests without one cannot use it up and hold back provisioning or
   deactivation. Closes #1238.
+* Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
+  with the `moderate` grant action watch a live session as its moderator, and
+  such a user can cancel it without the `cancel` action, never their own. Both
+  need a recorded session, so neither works in a deployment until ssh targets
+  accept recording. Targets can not require a moderator yet. New database
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
+* New command `hadd sessions watch -id <session>` shows the terminal output of
+  another user's live session. Only text, colors, cursor movement and screen
+  editing reach the watcher's terminal. No target accepts session recording yet,
+  so no session can be watched for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
+* ui: muted and success text in the light theme are darker, so that they meet
+  WCAG AA contrast on hover and pressed backgrounds, and the current page in the
+  scope navigation has an accent bar. Refs #670.
+* Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
+* The controller now calls a storage bucket's `endpoint_url` only if the operator lists it in the new `storage_bucket_allowed_endpoints` setting of the configuration file. With no list, every custom `endpoint_url` is refused; the default AWS endpoints still work. **If you have buckets for an S3-compatible store, list their addresses before you upgrade** ([#1266](https://github.com/paktek123/hadd/issues/1266)).
+* ui: stored guardrail rules can be listed, created, edited, disabled and
+  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
 * The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 
 ## 0.23.0 (2026/12/29)

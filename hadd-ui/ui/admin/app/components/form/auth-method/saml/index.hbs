@@ -1,0 +1,162 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Rose::Form
+  @onSubmit={{@submit}}
+  @cancel={{@cancel}}
+  @disabled={{@model.isSaving}}
+  @showEditToggle={{false}}
+  as |form|
+>
+  <InfoField
+    @value={{@model.type}}
+    disabled={{if @model.isNew form.disabled true}}
+    as |F|
+  >
+    <F.Label>{{t 'form.type.label'}}</F.Label>
+  </InfoField>
+
+  <Hds::Form::TextInput::Field
+    name='name'
+    @value={{@model.name}}
+    @isInvalid={{@model.errors.name}}
+    @isOptional={{true}}
+    disabled={{if @model.isNew form.disabled true}}
+    {{on 'input' (set-from-event @model 'name')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.name.label'}}</F.Label>
+    <F.HelperText>{{t 'form.name.help'}}</F.HelperText>
+    {{#if @model.errors.name}}
+      <F.Error as |E|>
+        {{#each @model.errors.name as |error|}}
+          <E.Message data-test-error-message-name>{{error.message}}</E.Message>
+        {{/each}}
+      </F.Error>
+    {{/if}}
+  </Hds::Form::TextInput::Field>
+
+  <Hds::Form::Textarea::Field
+    name='description'
+    @isOptional={{true}}
+    @value={{@model.description}}
+    @isInvalid={{@model.errors.description}}
+    disabled={{if @model.isNew form.disabled true}}
+    as |F|
+  >
+    <F.Label>{{t 'form.description.label'}}</F.Label>
+    <F.HelperText>{{t 'form.description.help'}}</F.HelperText>
+  </Hds::Form::Textarea::Field>
+
+  {{#if @model.isNew}}
+    <Hds::Form::TextInput::Field
+      name='api_url_prefix'
+      @value={{@model.api_url_prefix}}
+      @isRequired={{true}}
+      @isInvalid={{@model.errors.api_url_prefix}}
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'api_url_prefix')}}
+      as |F|
+    >
+      <F.Label>{{t 'form.saml_api_url_prefix.label'}}</F.Label>
+      <F.HelperText>{{t 'form.saml_api_url_prefix.help'}}</F.HelperText>
+      {{#if @model.errors.api_url_prefix}}
+        <F.Error as |E|>
+          {{#each @model.errors.api_url_prefix as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::Textarea::Field
+      name='idp_metadata'
+      @value={{@model.idp_metadata}}
+      @isRequired={{true}}
+      @isInvalid={{@model.errors.idp_metadata}}
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'idp_metadata')}}
+      as |F|
+    >
+      <F.Label>{{t 'form.idp_metadata.label'}}</F.Label>
+      <F.HelperText>{{t 'form.idp_metadata.help'}}</F.HelperText>
+      {{#if @model.errors.idp_metadata}}
+        <F.Error as |E|>
+          {{#each @model.errors.idp_metadata as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::Textarea::Field>
+
+    {{#if (can 'save model' @model)}}
+      <form.actions
+        @enableEditText={{t 'actions.edit-form'}}
+        @submitText={{t 'actions.save'}}
+        @cancelText={{t 'actions.cancel'}}
+      />
+    {{/if}}
+  {{else}}
+    <Hds::Form::TextInput::Field
+      @value={{@model.entity_id}}
+      name='entity_id'
+      readonly={{true}}
+      as |F|
+    >
+      <F.Label>{{t 'form.entity_id.label'}}</F.Label>
+      <F.HelperText>{{t 'form.entity_id.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::TextInput::Field
+      @value={{@model.acs_url}}
+      name='acs_url'
+      readonly={{true}}
+      as |F|
+    >
+      <F.Label>{{t 'form.acs_url.label'}}</F.Label>
+      <F.HelperText>{{t 'form.acs_url.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::TextInput::Field
+      @value={{@model.api_url_prefix}}
+      name='api_url_prefix'
+      readonly={{true}}
+      as |F|
+    >
+      <F.Label>{{t 'form.saml_api_url_prefix.label'}}</F.Label>
+      <F.HelperText>{{t 'form.saml_api_url_prefix.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::TextInput::Field
+      @value={{@model.idp_entity_id}}
+      name='idp_entity_id'
+      readonly={{true}}
+      as |F|
+    >
+      <F.Label>{{t 'form.idp_entity_id.label'}}</F.Label>
+      <F.HelperText>{{t 'form.idp_entity_id.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::TextInput::Field
+      @value={{@model.idp_sso_url}}
+      name='idp_sso_url'
+      readonly={{true}}
+      as |F|
+    >
+      <F.Label>{{t 'form.idp_sso_url.label'}}</F.Label>
+      <F.HelperText>{{t 'form.idp_sso_url.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    {{#each @model.idp_certificates as |certificate|}}
+      <Hds::Form::Textarea::Field
+        @value={{certificate.value}}
+        readonly={{true}}
+        as |F|
+      >
+        <F.Label>{{t 'form.idp_certificates.label'}}</F.Label>
+      </Hds::Form::Textarea::Field>
+    {{/each}}
+  {{/if}}
+</Rose::Form>
