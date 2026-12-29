@@ -53,6 +53,7 @@ module('Unit | Abilities | credential-library', function (hooks) {
       authorized_actions: [],
       type: TYPE_CREDENTIAL_LIBRARY_VAULT_SSH_CERTIFICATE,
     });
+    featuresService.disable('ssh-target');
     assert.false(featuresService.isEnabled('ssh-target'));
     assert.false(canService.can('read credential-library', credentialLibrary));
     credentialLibrary.type = TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC;
@@ -67,6 +68,7 @@ module('Unit | Abilities | credential-library', function (hooks) {
       authorized_actions: ['read'],
       type: TYPE_CREDENTIAL_LIBRARY_VAULT_SSH_CERTIFICATE,
     });
+    featuresService.disable('ssh-target');
     assert.false(featuresService.isEnabled('ssh-target'));
     assert.false(canService.can('read credential-library', credentialLibrary));
     credentialLibrary.type = TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC;

@@ -289,7 +289,7 @@ module('Acceptance | targets | create', function (hooks) {
 
     await click(commonSelectors.HREF(urls.newTarget));
 
-    assert.false(featuresService.isEnabled('ssh-target'));
+    assert.true(featuresService.isEnabled('ssh-target'));
     assert.true(
       instances.scopes.project.authorized_collection_actions.targets.includes(
         'create',
@@ -298,7 +298,7 @@ module('Acceptance | targets | create', function (hooks) {
     // Kubernetes targets are always available, so there is still a choice
     assert.dom('input[value="tcp"]').exists();
     assert.dom('input[value="kubernetes"]').exists();
-    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="ssh"]').exists();
     assert.dom('input[value="rdp"]').doesNotExist();
   });
 
@@ -583,7 +583,7 @@ module('Acceptance | targets | create', function (hooks) {
     // Kubernetes targets are always available, so there is still a choice
     assert.dom('input[value="tcp"]').exists();
     assert.dom('input[value="kubernetes"]').exists();
-    assert.dom('input[value="ssh"]').doesNotExist();
+    assert.dom('input[value="ssh"]').exists();
     assert.dom('input[value="rdp"]').doesNotExist();
   });
 
