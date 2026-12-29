@@ -52,7 +52,7 @@ files in:
 - `internal/scim`
 - `internal/session/observation`
 - `internal/session/repository_moderation.go`, its migration
-  `internal/db/schema/migrations/oss/postgres/150`, its sqltest
+  `internal/db/schema/migrations/oss/postgres/151`, its sqltest
   `internal/db/sqltest/tests/session/session_moderation.sql` and
   `internal/tests/api/observe`
 - `internal/target/tlstrust`

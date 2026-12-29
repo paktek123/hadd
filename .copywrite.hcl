@@ -83,7 +83,7 @@ project {
     "internal/scim/**",
     "internal/session/observation/**",
     "internal/session/repository_moderation.go",
-    "internal/db/schema/migrations/oss/postgres/150/**",
+    "internal/db/schema/migrations/oss/postgres/151/**",
     "internal/db/sqltest/tests/session/session_moderation.sql",
     "internal/tests/api/observe/**",
     "internal/target/tlstrust/**",
