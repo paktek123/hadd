@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -47,6 +48,9 @@ type EngineConfig struct {
 	SecretRef    string
 	Timeout      time.Duration
 	CacheTTL     time.Duration
+	// AllowPrivateCIDRs are loopback or private ranges the operator lets the
+	// controller dial the authorizer in. Empty allows none.
+	AllowPrivateCIDRs []string
 }
 
 func (EngineConfig) String() string   { return "policyhook.EngineConfig{redacted}" }
@@ -60,6 +64,9 @@ func (c EngineConfig) Format(f fmt.State, _ rune) {
 func (c EngineConfig) Validate() error {
 	if !idRe.MatchString(c.AuthorizerID) {
 		return fmt.Errorf("%w: authorizer_id must match %s", ErrInvalidConfig, idRe)
+	}
+	if _, err := c.allowedPrefixes(); err != nil {
+		return err
 	}
 	// Reuse the hook's own URL/timeout/cache checks with placeholders for the
 	// runtime-only fields.
@@ -82,6 +89,20 @@ func (c EngineConfig) Validate() error {
 		return fmt.Errorf("%w: secret must be an env:// or file:// reference, inline secrets are not allowed", ErrInvalidConfig)
 	}
 	return nil
+}
+
+// allowedPrefixes parses AllowPrivateCIDRs. Cloud metadata and link-local
+// addresses can never be listed.
+func (c EngineConfig) allowedPrefixes() ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, v := range c.AllowPrivateCIDRs {
+		p, err := netip.ParsePrefix(v)
+		if err != nil || (!netguard.PrivatePrefix(p) && !netguard.LoopbackPrefix(p)) {
+			return nil, fmt.Errorf("%w: allow_private_cidrs must list prefixes inside 127.0.0.0/8, ::1/128, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 or fc00::/7, without cloud metadata addresses", ErrInvalidConfig)
+		}
+		out = append(out, p.Masked())
+	}
+	return out, nil
 }
 
 type nopEmitter struct{}
@@ -154,7 +175,11 @@ func Build(cfg EngineConfig, deps BuildDeps) (*Hook, error) {
 	if timeout == 0 {
 		timeout = DefaultTimeout
 	}
-	d := &netguard.Dialer{Resolver: res, Timeout: timeout}
+	allow, err := cfg.allowedPrefixes()
+	if err != nil {
+		return nil, err
+	}
+	d := &netguard.Dialer{Resolver: res, Allow: allow, Timeout: timeout}
 	client := &http.Client{Transport: guardedTransport(d, timeout)}
 	return New(Config{
 		AuthorizerID: cfg.AuthorizerID, URL: cfg.URL, Secret: secret, Timeout: cfg.Timeout,

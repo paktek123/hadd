@@ -22,6 +22,7 @@ fork, which is independent of HashiCorp.
   such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
 * RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
+* feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226.
 * Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
 
 ## 0.23.0 (2026/12/29)
