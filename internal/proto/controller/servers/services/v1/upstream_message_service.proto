@@ -57,6 +57,7 @@ enum MsgType {
   MSG_TYPE_CREATE_CHANNEL_RECORDING = 6;
   // Numbered apart from the upstream values, so that a new one can not collide.
   MSG_TYPE_REGISTER_SESSION_RECORDING = 100;
+  MSG_TYPE_CHECK_GUARDRAIL_REVIEW = 101;
 }
 
 message EchoUpstreamMessageRequest {

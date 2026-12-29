@@ -142,6 +142,13 @@ fork, which is independent of HashiCorp.
   session: no connection is made until one is watching, and connections end when
   the last one leaves. No API sets this requirement yet
   ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
+* `masking_rules` now apply to `postgres` and `mysql` targets. A masked
+  connection takes text results only: binary results, prepared statements on
+  `mysql`, `COPY ... TO STDOUT` and function calls are refused
+  ([#1260](https://github.com/paktek123/hadd/issues/1260)).
+* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
 * controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)

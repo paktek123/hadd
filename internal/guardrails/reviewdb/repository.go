@@ -10,9 +10,9 @@
 // The command itself is never stored, only its SHA-256. Errors are those of
 // this package. None wraps a database error, whose detail could hold the hash.
 //
-// It is a library: nothing outside tests imports it, so no command can be
-// reviewed and require_review rules are still refused. It writes no audit
-// event and authorizes nobody; the caller must do both.
+// The controller's answer to a worker (internal/guardrails/reviewcheck) uses
+// it, but no worker asks yet and require_review rules are still refused. It
+// writes no audit event and authorizes nobody; the caller must do both.
 package reviewdb
 
 import (
@@ -47,6 +47,14 @@ var (
 	ErrNotApproved  = errors.New("reviewdb: no approval covers this command")
 )
 
+// BindSum is Bind for a caller that holds only the SHA-256 of the command.
+func BindSum(ruleID, targetID, requesterID string, sum []byte) (Binding, error) {
+	if ruleID == "" || targetID == "" || requesterID == "" || len(sum) != sha256.Size {
+		return Binding{}, ErrInvalid
+	}
+	return Binding{RuleID: ruleID, TargetID: targetID, RequesterID: requesterID, commandHash: hex.EncodeToString(sum)}, nil
+}
+
 // Binding is what an approval covers. A difference in any part is another
 // review.
 type Binding struct {
@@ -57,11 +65,11 @@ type Binding struct {
 
 // Bind binds a review to the exact bytes of a command.
 func Bind(ruleID, targetID, requesterID string, command []byte) (Binding, error) {
-	if ruleID == "" || targetID == "" || requesterID == "" || len(command) == 0 {
+	if len(command) == 0 {
 		return Binding{}, ErrInvalid
 	}
 	sum := sha256.Sum256(command)
-	return Binding{RuleID: ruleID, TargetID: targetID, RequesterID: requesterID, commandHash: hex.EncodeToString(sum[:])}, nil
+	return BindSum(ruleID, targetID, requesterID, sum[:])
 }
 
 func (b Binding) args(more ...any) []any {

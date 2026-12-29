@@ -220,6 +220,7 @@ func (w *Worker) sendWorkerRoutingInfo(cancelCtx context.Context) {
 	if authorized := result.GetAuthorizedDownstreamWorkers(); authorized != nil {
 		connectionState.DisconnectMissingWorkers(authorized.GetWorkerPublicIds())
 		connectionState.DisconnectMissingUnmappedKeyIds(authorized.GetUnmappedWorkerKeyIdentifiers())
+		connectionState.MapUnmappedKeyIds(authorized.GetWorkerIdsByKeyIdentifier())
 	}
 	var addrs []string
 	// This may be empty if we are in a multiple hop scenario

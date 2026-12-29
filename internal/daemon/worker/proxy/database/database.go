@@ -23,6 +23,7 @@ import (
 	myrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/mysql/relay"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/cancel"
 	pgrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/relay"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 	"github.com/paktek123/hadd/internal/dbaudit/queryevent"
 	"github.com/paktek123/hadd/internal/event"
@@ -68,18 +69,26 @@ func New(cfg Config) *Handlers {
 	h := &Handlers{sessions: map[string]*session{}}
 	h.allowUnaudited.Store(cfg.AllowUnaudited)
 	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
-		return pgrelay.Serve(ctx, client, pgrelay.Config{
+		cfg := pgrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit, Cancels: &h.cancels,
-		})
+		}
+		if in.Mask != nil {
+			cfg.Mask = in.Mask
+		}
+		return pgrelay.Serve(ctx, client, cfg)
 	}
 	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
-		return myrelay.Serve(ctx, client, myrelay.Config{
+		cfg := myrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit,
-		})
+		}
+		if in.Mask != nil {
+			cfg.Mask = in.Mask
+		}
+		return myrelay.Serve(ctx, client, cfg)
 	}
 	return h
 }
@@ -114,7 +123,7 @@ func (h *Handlers) session(id string, expires time.Time) *session {
 }
 
 func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
-	return func(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, _ ...proxy.Option) (proxy.ProxyConnFn, error) {
+	return func(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
 		const op = "database.handler"
 		if conn == nil {
 			return nil, errRefused
@@ -133,6 +142,15 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		allowUnaudited := h.allowUnaudited.Load()
 		if err := queryevent.Check(controlCtx, allowUnaudited); err != nil {
 			return refuse(err)
+		}
+		if opts := proxy.GetOpts(popts...); len(opts.WithSessionRuleSets.GetRuleSets()) > 0 {
+			m, err := sessionmask.FromRuleSets(controlCtx, opts.WithSessionRuleSets, in.TargetId, opts.WithSessionPrincipalId)
+			if err != nil {
+				return refuse(err)
+			}
+			if in.Mask, err = m.NewMasker(dataCtx, in.SessionId); err != nil {
+				return refuse(err)
+			}
 		}
 		s := h.session(in.SessionId, in.Expiration)
 		if s.ctx.Err() != nil {
@@ -179,6 +197,9 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 				return
 			}
 			err := serve(ctx, conn, in, dial, audit)
+			if in.Mask != nil {
+				_ = in.Mask.Flush()
+			}
 			if errors.Is(err, pgrelay.ErrAudit) || errors.Is(err, myrelay.ErrAudit) {
 				s.end(errSessionOver)
 			}
