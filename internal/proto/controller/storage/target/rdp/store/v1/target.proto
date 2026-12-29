@@ -109,5 +109,21 @@ message Target {
     this: "StorageBucketId"
     that: "attributes.storage_bucket_id"
   }];
+
+  // ca_certificate is the PEM bundle of PUBLIC CA certificates that verifies
+  // the RDP server. It never holds a key.
+  // @inject_tag: `gorm:"default:null"`
+  string ca_certificate = 170 [(custom_options.v1.mask_mapping) = {
+    this: "CaCertificate"
+    that: "attributes.ca_certificate"
+  }];
+
+  // tls_server_name is the DNS name the RDP server certificate must be valid
+  // for.
+  // @inject_tag: `gorm:"default:null"`
+  string tls_server_name = 180 [(custom_options.v1.mask_mapping) = {
+    this: "TlsServerName"
+    that: "attributes.tls_server_name"
+  }];
 }
 

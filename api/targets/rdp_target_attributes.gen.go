@@ -15,6 +15,8 @@ type RdpTargetAttributes struct {
 	DefaultClientPort      uint32 `json:"default_client_port,omitempty"`
 	StorageBucketId        string `json:"storage_bucket_id,omitempty"`
 	EnableSessionRecording bool   `json:"enable_session_recording,omitempty"`
+	CaCertificate          string `json:"ca_certificate,omitempty"`
+	TlsServerName          string `json:"tls_server_name,omitempty"`
 }
 
 func AttributesMapToRdpTargetAttributes(in map[string]any) (*RdpTargetAttributes, error) {

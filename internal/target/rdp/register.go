@@ -5,10 +5,10 @@ package rdp
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"strings"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/credential"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/target"
@@ -91,20 +91,59 @@ func (h targetHooks) VetForUpdate(ctx context.Context, t target.Target, paths []
 	return nil
 }
 
-// VetCredentialSources checks that all the provided credential sources have a CredentialPurpose
-// of BrokeredPurpose. Any other CredentialPurpose will result in an error.
+// VetCredentialSources allows brokered credentials of any kind, and one
+// injected application credential: a user name and password, with or without
+// a domain. The worker signs in to the RDP server with it.
 func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.CredentialLibrary, creds []*target.StaticCredential) error {
 	const op = "rdp.VetCredentialSources"
+	refuse := func(msg string) error {
+		return errors.New(ctx, errors.InvalidParameter, op, msg)
+	}
+	const unsupportedType = "rdp.Target can only inject a username_password or username_password_domain credential"
+	const unsupportedPurpose = "rdp.Target does not support this credential purpose"
+	injected := 0
 
 	for _, c := range libs {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("rdp.Target only supports credential purpose: %q", credential.BrokeredPurpose))
+		switch c.GetCredentialPurpose() {
+		case string(credential.BrokeredPurpose):
+		case string(credential.InjectedApplicationPurpose):
+			switch globals.CredentialType(c.CredentialType) {
+			case globals.UsernamePasswordCredentialType, globals.UsernamePasswordDomainCredentialType:
+				injected++
+			default:
+				return refuse(unsupportedType)
+			}
+		default:
+			return refuse(unsupportedPurpose)
 		}
 	}
 	for _, c := range creds {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("rdp.Target only supports credential purpose: %q", credential.BrokeredPurpose))
+		switch c.GetCredentialPurpose() {
+		case string(credential.BrokeredPurpose):
+		case string(credential.InjectedApplicationPurpose):
+			if !injectableStaticCredential(c.GetCredentialId()) {
+				return refuse(unsupportedType)
+			}
+			injected++
+		default:
+			return refuse(unsupportedPurpose)
 		}
 	}
+	if injected > 1 {
+		return refuse("rdp.Target supports one injected application credential source")
+	}
 	return nil
+}
+
+func injectableStaticCredential(id string) bool {
+	for _, prefix := range []string{
+		globals.UsernamePasswordCredentialPrefix,
+		globals.UsernamePasswordCredentialPreviousPrefix,
+		globals.UsernamePasswordDomainCredentialPrefix,
+	} {
+		if strings.HasPrefix(id, prefix+"_") {
+			return true
+		}
+	}
+	return false
 }

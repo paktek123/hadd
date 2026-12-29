@@ -227,6 +227,21 @@ func TestRepository_AddTargetCredentialSources(t *testing.T) {
 				targetVersion: 1,
 				ids:           target.CredentialSources{InjectedApplicationCredentialIds: []string{cred1.PublicId}},
 			},
+			wantCredSources: map[string]target.CredentialSource{
+				cred1.PublicId + "_" + string(credential.InjectedApplicationPurpose): &target.TargetCredentialSource{
+					CredentialSource: &store.CredentialSource{
+						CredentialSourceId: cred1.PublicId,
+						CredentialPurpose:  string(credential.InjectedApplicationPurpose),
+					},
+				},
+			},
+		},
+		{
+			name: "two-injected-app-credentials",
+			args: args{
+				targetVersion: 1,
+				ids:           target.CredentialSources{InjectedApplicationCredentialIds: []string{cred1.PublicId, cred2.PublicId}},
+			},
 			wantErr:     true,
 			wantErrCode: errors.InvalidParameter,
 		},
