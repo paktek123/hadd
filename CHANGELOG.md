@@ -296,6 +296,7 @@ fork, which is independent of HashiCorp.
 * RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
 * targets: `http` targets can be created, read and updated through the API, the Go SDK and the CLI (`hadd targets create http`). A session keeps the upstream scheme, CA bundle, server name and credential injection the target had when the session was authorized. Refused connections are logged with their reason. `thttp` ids are accepted by target aliases, access requests, runbook selectors and `-target`, and target aliases also accept `tkube` ids. Refs #67.
 * security: a CA certificate value that contains a private key is refused by `-upstream-ca-certificate` and `-kube-ca-certificate` before it is sent, and the controller redacts it from the request in audit and observation events.
+* http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
 
 ## 0.22.5 (2026/12/26)
 

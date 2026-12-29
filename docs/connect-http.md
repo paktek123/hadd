@@ -86,14 +86,31 @@ sessions only.
 
 What works and what does not:
 
-- Only a username with a password can be injected, as Basic authentication. A
-  session with any other kind of credential is refused.
+- A username with a password is injected as Basic authentication, and a token
+  as Bearer (see below). A session with any other kind of credential is refused.
 - No credential is sent over `http`. A session of an `http` application with a
   credential source is refused.
 - Audit events must be enabled. Without them sessions are refused.
 - There is no session recording.
 - The local listener speaks plain HTTP on a loopback address. The worker
   connects to the application.
+
+### Bearer tokens
+
+A static `json` credential with a `token` key is injected as
+`Authorization: Bearer`. Only `http` targets accept a `json` credential as an
+injected application credential.
+
+```bash
+hadd credentials create json -credential-store-id csst_1234567890 \
+  -string-kv token=env://API_TOKEN
+
+hadd targets add-credential-sources -id thttp_1234567890 \
+  -injected-application-credential-source credjson_1234567890
+```
+
+A `json` credential without a `token` string refuses the session. Vault
+credential libraries cannot supply a bearer token yet.
 
 Know these limits before you rely on it:
 

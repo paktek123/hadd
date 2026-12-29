@@ -113,6 +113,24 @@ func TestHttpProtocolContext(t *testing.T) {
 	assert.Equal(t, httpConnection, in.GetConnectionId())
 	assert.Equal(t, []byte("sealed"), in.GetInjectedCredential())
 
+	// A bearer token is injected like a password.
+	bearer := httpStoredCredential(t, &pbs.Credential{Credential: &pbs.Credential_BearerToken{
+		BearerToken: &pbs.BearerToken{Token: "canary-token"},
+	}})
+	src := httpSource(t, bearer)
+	var injected string
+	src.encrypt = func(_ context.Context, _ string, c *pbs.HttpInjectedCredential) ([]byte, error) {
+		injected = c.GetToken()
+		assert.Empty(t, c.GetPassword())
+		return []byte("sealed"), nil
+	}
+	pc, err = httpInput(t, sess, src, "w_1")
+	require.NoError(t, err)
+	assert.Equal(t, "canary-token", injected)
+	assert.Equal(t, []byte("sealed"), decode(pc).GetInjectedCredential())
+	_, err = httpInput(t, httpUpstreamSession(session.HttpUpstream{Scheme: "http"}), httpSource(t, bearer), "w_1")
+	require.Error(t, err, "a token is never sent over plain http")
+
 	// Without a credential source none is sent, also over plain http.
 	plainHttp := session.HttpUpstream{Scheme: "http"}
 	pc, err = httpInput(t, httpUpstreamSession(plainHttp), httpSource(t), "w_1")

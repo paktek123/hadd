@@ -24,6 +24,7 @@ import (
 	"github.com/paktek123/hadd/globals"
 	talias "github.com/paktek123/hadd/internal/alias/target"
 	"github.com/paktek123/hadd/internal/authtoken"
+	"github.com/paktek123/hadd/internal/credential"
 	credstatic "github.com/paktek123/hadd/internal/credential/static"
 	"github.com/paktek123/hadd/internal/credential/vault"
 	"github.com/paktek123/hadd/internal/daemon/controller/auth"
@@ -34,6 +35,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
+	serverpb "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	hostplugin "github.com/paktek123/hadd/internal/host/plugin"
 	hoststatic "github.com/paktek123/hadd/internal/host/static"
 	"github.com/paktek123/hadd/internal/iam"
@@ -48,6 +50,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/protobuf/field_mask"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
@@ -227,6 +231,43 @@ func TestHttpTargetService(t *testing.T) {
 	assert.Equal(t,
 		session.HttpUpstream{Scheme: "https", TlsServerName: "other.example.com", InjectsCredential: true},
 		authorize().HttpUpstream)
+
+	// A json credential's token is stored for the worker as a bearer token.
+	_, err = s.RemoveTargetCredentialSources(authCtx, &pbs.RemoveTargetCredentialSourcesRequest{
+		Id:                                     id,
+		Version:                                read().GetVersion(),
+		InjectedApplicationCredentialSourceIds: []string{cred.GetPublicId()},
+	})
+	require.NoError(t, err)
+	addJson := func(object map[string]any) string {
+		secret, err := structpb.NewStruct(object)
+		require.NoError(t, err)
+		jsonCred := credstatic.TestJsonCredential(t, conn, wrapper, store.GetPublicId(), proj.GetPublicId(), credential.JsonObject{Struct: secret})
+		_, err = s.SetTargetCredentialSources(authCtx, &pbs.SetTargetCredentialSourcesRequest{
+			Id:                                     id,
+			Version:                                read().GetVersion(),
+			InjectedApplicationCredentialSourceIds: []string{jsonCred.GetPublicId()},
+		})
+		require.NoError(t, err)
+		return jsonCred.GetPublicId()
+	}
+	addJson(map[string]any{"token": "canary-token"})
+	stored, err := sessionRepo.ListSessionCredentials(ctx, proj.GetPublicId(), authorize().PublicId)
+	require.NoError(t, err)
+	require.Len(t, stored, 1)
+	got := &serverpb.Credential{}
+	require.NoError(t, proto.Unmarshal(stored[0], got))
+	assert.Equal(t, "canary-token", got.GetBearerToken().GetToken())
+
+	// Without a "token" string the session is refused.
+	addJson(map[string]any{"value": "canary-value"})
+	corId, err := uuid.GenerateUUID()
+	require.NoError(t, err)
+	actx, err := event.NewCorrelationIdContext(authCtx, corId)
+	require.NoError(t, err)
+	_, err = s.AuthorizeSession(actx, &pbs.AuthorizeSessionRequest{Id: id})
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "canary-value")
 }
 
 // testCAPEM returns a freshly generated self-signed CA certificate.

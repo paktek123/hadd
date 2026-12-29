@@ -152,16 +152,18 @@ func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolCont
 			}
 			plain, ok := httpInjectedCredential(stored[0])
 			if !ok {
-				return refuse("the injected credential is not a username and password")
+				return refuse("the injected credential is not a username and password or a token")
 			}
 			defer proto.Reset(plain)
 			enc, err := src.encrypt(ctx, req.GetWorkerId(), plain)
 			if err != nil || len(enc) == 0 {
 				return refuse("the credential could not be encrypted to the worker")
 			}
-			// A short password can occur in ciphertext by chance.
-			if len(plain.GetPassword()) >= 8 && bytes.Contains(enc, []byte(plain.GetPassword())) {
-				return refuse("the encrypted credential contains the password")
+			// A short secret can occur in ciphertext by chance.
+			for _, secret := range []string{plain.GetPassword(), plain.GetToken()} {
+				if len(secret) >= 8 && bytes.Contains(enc, []byte(secret)) {
+					return refuse("the encrypted credential contains the secret")
+				}
 			}
 			in.InjectedCredential = enc
 		}
@@ -174,13 +176,15 @@ func newHttpProtocolContext(sess *session.Session, src httpContext) ProtocolCont
 	}
 }
 
-// httpInjectedCredential converts a stored worker credential. Only a user name
-// with a password can be injected, as Basic authentication. No credential type
-// carries a bare token yet.
+// httpInjectedCredential converts a stored worker credential. A user name with
+// a password is injected as Basic authentication, a token as Bearer.
 func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential, bool) {
 	c := &pbs.Credential{}
 	if proto.Unmarshal(raw, c) != nil {
 		return nil, false
+	}
+	if token := c.GetBearerToken().GetToken(); token != "" {
+		return &pbs.HttpInjectedCredential{Token: token}, true
 	}
 	up := c.GetUsernamePassword()
 	if up.GetUsername() == "" || up.GetPassword() == "" {
