@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 // Package scimhttp serves the SCIM Users, Groups and discovery requests of
-// provisioning sources. It is not mounted on any listener: SCIM provisioning is
-// not available.
+// provisioning sources. The controller serves it on the API listener when
+// scim_public_url is set.
 //
 // Every request is authenticated with a token of the source in its path. A
 // request can read and change only what that source manages.

@@ -210,7 +210,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create auth method handler service: %w", err)
 		}
-		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin))
+		services.RegisterAuthMethodServiceServer(s, authMethods.WithSamlLogin(c.samlLogin).WithScim(c.scimStore, c.scimURL))
 	}
 	if _, ok := currentServices[services.AuthTokenService_ServiceDesc.ServiceName]; !ok {
 		authtoks, err := authtokens.NewService(c.baseContext, c.AuthTokenRepoFn, c.IamRepoFn, c.conf.RawConfig.Controller.MaxPageSize)

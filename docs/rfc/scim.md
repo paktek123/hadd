@@ -62,7 +62,7 @@ identity provider cannot reactivate the user by creating it again.
 One or more bearer tokens per source: 256 random bits, stored as a hash,
 compared in constant time, shown once, with an expiry and immediate revocation.
 A token works only on the SCIM path and only for its source. Creating and
-revoking needs a grant on the source and is audited.
+revoking needs a grant on the auth method and is audited.
 
 ## API shape
 
@@ -74,9 +74,13 @@ and the filters `userName eq`, `externalId eq` and, for groups,
 The controller serves these paths only when `scim_public_url` is set in its
 `controller` block, to the https address at which identity providers reach the
 API listener, with no path: `scim_public_url = "https://hadd.example.com"`. Any
-other value stops the controller from starting. Nothing creates a provisioning
-source or a token through the API or CLI yet, so no identity provider can use
-it.
+other value stops the controller from starting.
+
+Tokens are managed on the auth method with the `create-scim-token`,
+`list-scim-tokens` and `revoke-scim-token` actions, which a grant must name. The
+first token creates the source, one per auth method. See
+[SCIM provisioning](../scim.md). Requests are rate limited per client address
+and in total.
 
 ## Errors and idempotency
 

@@ -38,6 +38,11 @@ fork, which is independent of HashiCorp.
   a policy, because a target without one connects without injection
   ([#1215](https://github.com/paktek123/hadd/issues/1215)).
 * fix: a plugin host that came back to a host set kept its old IP addresses and DNS names beside the new ones until the next sync, so a session could be sent to an address it no longer had. Closes #1212.
+* scim: identity providers can now be set up. `hadd auth-methods
+  create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
+  tokens of an OIDC or LDAP auth method. The grant must name the action;
+  `actions=*` does not include them. SCIM requests are limited per client
+  address and in total. See `docs/scim.md`.
 
 ## 0.23.0 (2026/12/29)
 
