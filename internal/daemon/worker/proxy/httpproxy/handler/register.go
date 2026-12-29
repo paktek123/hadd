@@ -24,8 +24,8 @@ func init() {
 
 // handleProxy adapts the worker proxy Handler contract to Proxy. It refuses the
 // session, before the application is dialled, when the session input is
-// unusable, when the session carries rule sets, which nothing here enforces, or
-// when audit events are disabled. Every request is written as an audit event.
+// unusable, when the session carries rule sets other than a masking one it can
+// enforce, or when audit events are disabled. Every request is written as an audit event.
 func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, _ proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
 	const op = "httpproxy.handleProxy"
 	if conn == nil {
@@ -43,8 +43,6 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 		return invalid("connection id is empty")
 	case pd == nil:
 		return invalid("proxy dialer is nil")
-	case len(proxy.GetOpts(popts...).WithSessionRuleSets.GetRuleSets()) > 0:
-		return invalid("session requires rule sets that the http proxy cannot enforce")
 	}
 	cfg, err := DecodeSessionInput(controlCtx, df, pb)
 	if err != nil {
@@ -55,6 +53,12 @@ func handleProxy(controlCtx context.Context, dataCtx context.Context, df proxy.D
 	}
 	if err := requestaudit.Check(controlCtx); err != nil {
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))
+	}
+	if opts := proxy.GetOpts(popts...); len(opts.WithSessionRuleSets.GetRuleSets()) > 0 {
+		cfg.Masking, err = maskingFromRuleSets(controlCtx, opts.WithSessionRuleSets, cfg.TargetId, opts.WithSessionPrincipalId)
+		if err != nil {
+			return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))
+		}
 	}
 	d := &dialer{pd: pd}
 	cfg.Upstream.DialContext = d.dial
