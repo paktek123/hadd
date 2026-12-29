@@ -1394,6 +1394,9 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "list",
 			}
 		}),
+		"sessions watch": func() (cli.Command, error) {
+			return &sessionscmd.WatchCommand{Command: base.NewCommand(ui, opts...)}, nil
+		},
 		"sessions cancel": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &sessionscmd.Command{
 				Command: base.NewCommand(ui, opts...),
