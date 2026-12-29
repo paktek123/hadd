@@ -192,6 +192,35 @@ module('Acceptance | targets | create', function (hooks) {
     );
   });
 
+  test.each(
+    'can create a database target',
+    ['postgres', 'mysql'],
+    async function (assert, type) {
+      setRunOptions({
+        rules: {
+          'color-contrast': {
+            enabled: false,
+          },
+        },
+      });
+
+      await visit(urls.targets);
+
+      await click(commonSelectors.HREF(urls.newTarget));
+      await click(selectors.FIELD_TYPE_VALUE(type));
+      await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+      await fillIn('[name="tls_server_name"]', 'db.example.com');
+
+      assert.dom('[name="ca_certificate"]').exists();
+      assert.dom('[name="scheme"]').doesNotExist();
+
+      await click(commonSelectors.SAVE_BTN);
+
+      const [target] = this.server.schema.targets.where({ type }).models;
+      assert.strictEqual(target.attributes.tls_server_name, 'db.example.com');
+    },
+  );
+
   test('can create a type `tcp` target', async function (assert) {
     setRunOptions({
       rules: {
