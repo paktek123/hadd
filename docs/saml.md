@@ -1,15 +1,14 @@
 # SAML login
 
 hadd can sign users in with a SAML 2.0 identity provider. You manage SAML auth
-methods with the API or the CLI. The design is in [rfc/saml.md](rfc/saml.md).
+methods with the web UI, the API or the CLI. The design is in
+[rfc/saml.md](rfc/saml.md).
 
 ## What is not built yet
 
-- The web UI and the desktop client cannot manage or sign in with a SAML auth
-  method. An `active-public` method is still listed on the login page, so use
-  `active-private` if your users sign in with the web UI.
 - Accounts cannot be listed, read or created with the API. An account is made
-  when its subject first signs in.
+  when its subject first signs in. The web UI shows a user's SAML accounts by ID
+  only, can remove them, and cannot add one.
 - No attributes are mapped, so accounts have no name or email. The login name
   of an account is the NameID the identity provider sends.
 - A SAML auth method cannot be updated. To change the identity provider's
@@ -64,7 +63,18 @@ To make it primary:
 $ hadd scopes update -id global -primary-auth-method-id amsaml_1234567890
 ```
 
-## Sign in
+## In the web UI
+
+In the admin UI, create the method under **Auth Methods**, **New**, **SAML**,
+with the API URL prefix and the metadata XML. The method's page shows the entity
+ID and ACS URL to give your identity provider. Change the state with the state
+menu, and make the method primary or delete it from the **Manage** menu.
+
+To sign in, choose the method on the login page of the admin UI or the desktop
+client. A browser window opens for the identity provider, and the waiting screen
+shows the code to type on the confirmation page.
+
+## Sign in from the CLI
 
 ```shell-session
 $ hadd authenticate saml -auth-method-id amsaml_1234567890

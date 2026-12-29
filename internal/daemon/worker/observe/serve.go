@@ -22,13 +22,16 @@ type Authorization struct {
 	Role observation.Role
 	// Expiry is when the authorization stops being valid.
 	Expiry time.Time
+	// ModerationRequired is set when the session needs an attached moderator.
+	ModerationRequired bool
 }
 
 // Confirmer asks the controller, over the authenticated channel of the worker,
 // whether what an observer presented still allows watching. It returns an error
 // wrapping observation.ErrRefused when the controller says no, and any other
-// error when the controller could not be asked.
-type Confirmer func(ctx context.Context, presented string) (Authorization, error)
+// error when the controller could not be asked. attached says that the
+// observer is receiving output.
+type Confirmer func(ctx context.Context, presented string, attached bool) (Authorization, error)
 
 // Recorder writes the audit event of an observation. It returns an error when
 // the event was not written.
@@ -52,13 +55,14 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 	}
 	var auth Authorization
 	var confirmed time.Time
+	var subscribed bool
 	// check asks the controller and returns why the observer must go, or
 	// ReasonNone.
 	check := func() observation.Reason {
 		asked := time.Now()
 		cctx, cancel := context.WithTimeout(ctx, recheck)
 		defer cancel()
-		a, err := confirm(cctx, presented)
+		a, err := confirm(cctx, presented, subscribed)
 		switch {
 		case ctx.Err() != nil:
 			return observation.ReasonLeft
@@ -104,6 +108,18 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 		// on record if this one can not be written.
 		_ = record(context.WithoutCancel(ctx), event)
 	}()
+	subscribed = true
+	// The controller counts a moderator from when it hears that they are
+	// watching, so it is told at once.
+	if auth.Role == observation.Moderator {
+		if reason := check(); reason != observation.ReasonNone {
+			return reason, true
+		}
+		if auth.ModerationRequired {
+			release := r.Moderate(auth.SessionId)
+			defer release()
+		}
+	}
 
 	tick := time.NewTicker(recheck)
 	defer tick.Stop()

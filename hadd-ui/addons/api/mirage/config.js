@@ -132,6 +132,10 @@ function routes() {
     if (attrs.type === 'oidc') {
       attrs.attributes.state = 'active-public';
     }
+    if (attrs.type === 'saml') {
+      attrs.attributes.state = 'inactive';
+      delete attrs.attributes.idp_metadata;
+    }
     return authMethods.create(attrs);
   });
   this.get('/auth-methods/:id');
@@ -162,9 +166,13 @@ function routes() {
   this.get(
     '/accounts',
     (
-      { accounts },
+      { accounts, authMethods },
       { queryParams: { auth_method_id: authMethodId, filter } },
     ) => {
+      // As the API does, refuse to list the accounts of a SAML method.
+      if (authMethodId && authMethods.find(authMethodId)?.type === 'saml') {
+        return new Response(400);
+      }
       let resultSet;
       if (authMethodId) {
         resultSet = accounts.where({ authMethodId });
@@ -175,7 +183,13 @@ function routes() {
     },
   );
   this.post('/accounts');
-  this.get('/accounts/:id');
+  this.get('/accounts/:id', function ({ accounts }, { params: { id } }) {
+    // As the API does, refuse to read a SAML account.
+    if (id.startsWith('acctsaml_')) {
+      return new Response(400);
+    }
+    return accounts.find(id);
+  });
   this.patch('/accounts/:id');
   this.del('/accounts/:id');
   this.post(
@@ -571,6 +585,22 @@ function routes() {
   this.post('/runbooks', function ({ runbooks }) {
     const attrs = this.normalizedRequestAttrs();
     return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
+  // guardrail rule
+
+  this.get(
+    '/guardrail-rules',
+    ({ guardrailRules }, { queryParams: { scope_id: scopeId } }) => {
+      return guardrailRules.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/guardrail-rules/:id');
+  this.patch('/guardrail-rules/:id');
+  this.del('/guardrail-rules/:id');
+  this.post('/guardrail-rules', function ({ guardrailRules }) {
+    const attrs = this.normalizedRequestAttrs();
+    return guardrailRules.create({ ...attrs, scope: { id: attrs.scopeId } });
   });
 
   // billing

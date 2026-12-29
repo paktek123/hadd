@@ -116,6 +116,19 @@ manage its own access keys.
 - Once the key has been rotated, you can turn rotation off only by sending a new
   key pair in the same update.
 
+## What the worker filter protects against
+
+`worker_filter` guards against placement mistakes, not against a hostile
+worker. A worker's tags come from its own configuration, so anyone who controls
+an enrolled worker can make it match. Enrol only workers you trust with the
+bucket's key.
+
+The controller gives the key only over the worker's own connection to it. A
+worker that reaches the controller through another worker gets no key, so a
+recorded session on it is refused.
+
+The controller checks a worker certificate's key id against its own key.
+
 ## Read, change and delete
 
 ```bash

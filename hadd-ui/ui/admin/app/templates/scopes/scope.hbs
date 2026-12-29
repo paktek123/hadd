@@ -227,6 +227,12 @@
       {{t 'resources.runbook.title_plural'}}
     </LinkTo>
 
+    {{! The server does not report this collection, so it is always listed }}
+    <LinkTo @route='scopes.scope.guardrail-rules'>
+      <Hds::Icon @name='shield' />
+      {{t 'resources.guardrail-rule.title_plural'}}
+    </LinkTo>
+
     {{! Groups and roles are available for all scopes }}
     {{#if (can 'navigate model' @model collection='groups')}}
       <LinkTo @route='scopes.scope.groups'>

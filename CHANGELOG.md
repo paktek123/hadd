@@ -79,6 +79,7 @@ fork, which is independent of HashiCorp.
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
 * AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
+* security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035.
 * Guardrail deny rules can be stored through the API, the Go SDK and
   `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
   without a configuration change. A rule names its ssh targets. It needs a grant
@@ -109,18 +110,39 @@ fork, which is independent of HashiCorp.
   and refuses what it can not scan. Such a target used to get no session when it
   was named in `required_for`
   ([#1251](https://github.com/paktek123/hadd/issues/1251)).
+* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
 * Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
 * New command `hadd sessions watch -id <session>` shows the terminal output of
   another user's live session. Only text, colors, cursor movement and screen
   editing reach the watcher's terminal. No target accepts session recording yet,
   so no session can be watched for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
+* `rdp` targets accept one injected `username_password` or `username_password_domain` credential, and store the CA certificate and TLS server name that verify the server. The worker signs in to the server; the user never sees the password. Not yet tried against Windows or `mstsc` ([#36](https://github.com/paktek123/hadd/issues/36)).
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 * ui: muted and success text in the light theme are darker, so that they meet
   WCAG AA contrast on hover and pressed backgrounds, and the current page in the
   scope navigation has an accent bar. Refs #670.
 * Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
 * The controller now calls a storage bucket's `endpoint_url` only if the operator lists it in the new `storage_bucket_allowed_endpoints` setting of the configuration file. With no list, every custom `endpoint_url` is refused; the default AWS endpoints still work. **If you have buckets for an S3-compatible store, list their addresses before you upgrade** ([#1266](https://github.com/paktek123/hadd/issues/1266)).
+* ui: stored guardrail rules can be listed, created, edited, disabled and
+  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
+* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* Storage for reviews of commands matched by `require_review` guardrail rules
+  (migration 149). Nothing uses it yet: `require_review` is still refused.
+* New command `hadd sessions moderate -id <session>` joins another user's live
+  session as its moderator and shows its output; `hadd sessions cancel` ends it.
+  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
+  session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)).
+* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
+* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
+* The controller and workers can now require an attached moderator for a
+  session: no connection is made until one is watching, and connections end when
+  the last one leaves. No API sets this requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
 * fix: `database init`, `database migrate` and `hadd dev` no longer print the
   database password. Connection errors show the URL with the password replaced,
   or no URL if it cannot be read safely. A connection string the PostgreSQL

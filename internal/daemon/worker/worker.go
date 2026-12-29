@@ -780,6 +780,11 @@ func (w *Worker) Start() error {
 		sessionManager.SupportStatementAnalyzer()
 	}
 	w.sessionManager = sessionManager
+	// Set before the listeners start.
+	w.observers.Awaits = func(sessionId string) bool {
+		s := sessionManager.Get(sessionId)
+		return s != nil && s.GetModerated()
+	}
 
 	if err := w.startListeners(w.sessionManager); err != nil {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error starting worker listeners"))
@@ -1034,11 +1039,6 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 
 		var sess session.Session
 		if observer {
-			// Anyone who knows a session ID can get here, so the controller is
-			// not asked: only a session this worker is serving can be observed.
-			if _, served := w.observers.Lookup(sessionId); !served {
-				return nil, fmt.Errorf("no session to observe")
-			}
 			sess = sessionManager.Get(sessionId)
 		}
 		if sess == nil {
@@ -1048,6 +1048,15 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 			sess, err = sessionManager.LoadLocalSession(timeoutContext, sessionId, lastSuccess.GetWorkerId())
 			if err != nil {
 				return nil, fmt.Errorf("error refreshing session: %w", err)
+			}
+		}
+
+		// Anyone who knows a session ID can get this far, as they can without
+		// the observer protocol. Only a session this worker is serving, or one
+		// that waits for a moderator, can be observed.
+		if observer && !sess.GetModerated() {
+			if _, served := w.observers.Lookup(sessionId); !served {
+				return nil, fmt.Errorf("no session to observe")
 			}
 		}
 
