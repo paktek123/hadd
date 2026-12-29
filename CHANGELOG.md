@@ -286,6 +286,7 @@ fork, which is independent of HashiCorp.
 * `hadd targets create ssh` and `update ssh` set the SSH host key policy with `-host-key-policy-key` and `-host-key-policy-ca`, so credential injection can be set up from the CLI (#9).
 * The `kubernetes` host plugin now ends a catalog sync after one minute, stops at 10,000 objects however the API server pages them, and does not let the operator ranges include the Oracle Cloud IPv6 metadata address.
 * ui: the sign-in, password and setup pages and the desktop header use the hadd mark that stays visible on the dark theme (#1158).
+* feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
 
 ## 0.22.5 (2026/12/26)
 

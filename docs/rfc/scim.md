@@ -71,6 +71,13 @@ listener. Supported: create, read, replace, patch, delete and list with paging
 and the filters `userName eq`, `externalId eq` and, for groups,
 `displayName eq`.
 
+The controller serves these paths only when `scim_public_url` is set in its
+`controller` block, to the https address at which identity providers reach the
+API listener, with no path: `scim_public_url = "https://hadd.example.com"`. Any
+other value stops the controller from starting. Nothing creates a provisioning
+source or a token through the API or CLI yet, so no identity provider can use
+it.
+
 ## Errors and idempotency
 
 | Case | Answer |
