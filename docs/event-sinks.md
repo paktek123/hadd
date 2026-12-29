@@ -47,13 +47,19 @@ organisation compliant with any of them.
 ## Examples
 
 Every `sink` block below goes inside an `events { ... }` stanza of the
-controller configuration. Secrets are references only: `env://NAME` or an
-absolute `file:///path`.
+controller configuration.
+
+**Set `audit_enabled = true` in that stanza.** Without it no audit events are
+sent to any sink, whatever `event_types` lists, although the configuration still
+loads.
+
+Secrets are references only: `env://NAME` or an absolute `file:///path`.
 
 Splunk HEC:
 
 ```hcl
 events {
+  audit_enabled = true
   sink {
     name        = "splunk"
     event_types = ["audit"]
@@ -87,6 +93,7 @@ Datadog logs intake (body is a JSON array, the API key is sent in
 
 ```hcl
 events {
+  audit_enabled = true
   sink {
     name        = "datadog"
     event_types = ["audit"]
@@ -177,10 +184,11 @@ address or secret reference):
 | `otlp` with `batch_size = 5000` | `otlp batch_size must be between 1 and 1000` |
 | unknown key such as `skip_verify` | the configuration fails to parse |
 
-End-to-end walk-through (use case 1): add the `otlp` sink from the example under
-[Recipes](#recipes-datadog-and-elastic), export `OTLP_AUTHORIZATION`
-(`Bearer <token>`) in the controller environment and start the controller. If the variable is unset, startup fails and no events are
-sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
+End-to-end walk-through (use case 1): add the `events` stanza with the `otlp`
+sink from [Recipes](#recipes-datadog-and-elastic), including
+`audit_enabled = true`, export `OTLP_AUTHORIZATION` (`Bearer <token>`) in the
+controller environment and start the controller. If the variable is unset,
+startup fails and no events are sent. With it set, the collector receives one `POST <url>/v1/logs` per batch,
 and each event is one log record whose `event.type` attribute is the event type.
 
 ## Recipes: Datadog and Elastic
@@ -205,6 +213,7 @@ In the controller configuration (the same block serves both recipes):
 
 ```hcl
 events {
+  audit_enabled = true
   sink {
     name        = "otel-forwarder"
     event_types = ["audit"]

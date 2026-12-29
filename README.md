@@ -38,11 +38,11 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Kubernetes host catalogs (the operator allows private API server ranges) | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
-  | Notifications for access requests (webhook, Slack, Teams, email) | [docs/notifier.md](docs/notifier.md) |
+  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Teams | [docs/notifier.md](docs/notifier.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It adds screens for `kubernetes` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI and Alibaba Cloud host catalogs, and shows and searches target aliases. Targets can be pinned in the browser and the list filtered to them.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
@@ -54,7 +54,7 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 - HTTP and database (PostgreSQL, MySQL) target types
 - Data masking, guardrails and the AI statement analyzer
 - Watching and moderating live sessions
-- Approving or denying access requests from Slack and Teams
+- Approving or denying access requests from Slack
 - SCIM provisioning, SAML login and multi-factor authentication
 
 ## HashiCorp Vault compatibility

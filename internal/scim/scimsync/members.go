@@ -22,12 +22,13 @@ import (
 // not manage.
 var ErrNotManaged = stderrors.New("scimsync: not managed by this source")
 
-// ChangeMembers applies the member changes of one patch to a group the source
+// ChangeMembers applies the changes of one patch to a group the source
 // manages, all of them or none.
 //
 // The source can add and remove only users it manages. Members it does not
 // manage were added by someone else: a replace keeps them and a removal that
-// names one is refused. Changes other than member changes are refused.
+// names one is refused. A rename is stored in the same transaction as the
+// member changes; of several, the last wins.
 func ChangeMembers(ctx context.Context, store *scimstore.Repository, groups *iam.Repository, sourceId, groupId string, changes []scimgrouppatch.Change) error {
 	const op = "scimsync.ChangeMembers"
 	if store == nil || groups == nil || sourceId == "" || groupId == "" || len(changes) == 0 {
@@ -71,6 +72,7 @@ func ChangeMembers(ctx context.Context, store *scimstore.Repository, groups *iam
 		return known[userId], nil
 	}
 
+	var name string
 	members := map[string]bool{}
 	for _, m := range current {
 		members[m.MemberId] = true
@@ -115,8 +117,13 @@ func ChangeMembers(ctx context.Context, store *scimstore.Repository, groups *iam
 				}
 				delete(members, id)
 			}
+		case scimgrouppatch.Rename:
+			if c.Name == "" {
+				return errors.New(ctx, errors.InvalidParameter, op, "a rename needs a name")
+			}
+			name = c.Name
 		default:
-			return errors.New(ctx, errors.InvalidParameter, op, "only member changes are supported")
+			return errors.New(ctx, errors.InvalidParameter, op, "unsupported change")
 		}
 	}
 
@@ -126,7 +133,11 @@ func ChangeMembers(ctx context.Context, store *scimstore.Repository, groups *iam
 	}
 	slices.Sort(ids)
 	// The version makes this fail if the group changed since it was read.
-	if _, _, err := groups.SetGroupMembers(ctx, groupId, group.Version, ids); err != nil {
+	var opts []iam.Option
+	if name != "" {
+		opts = append(opts, iam.WithName(name))
+	}
+	if _, _, err := groups.SetGroupMembers(ctx, groupId, group.Version, ids, opts...); err != nil {
 		return errors.Wrap(ctx, err, op)
 	}
 	return nil
