@@ -221,7 +221,11 @@
   {{/if}}
 
   {{#if
-    (or @model.isKubernetes (and @model.isHTTP (not (eq @model.scheme 'http'))))
+    (or
+      @model.isKubernetes
+      @model.isDatabase
+      (and @model.isHTTP (not (eq @model.scheme 'http')))
+    )
   }}
     <Hds::Form::Textarea::Field
       @isOptional={{true}}
@@ -237,7 +241,11 @@
           (if
             @model.isHTTP
             'resources.target.form.ca_certificate.http-help'
-            'resources.target.form.ca_certificate.help'
+            (if
+              @model.isDatabase
+              'resources.target.form.ca_certificate.database-help'
+              'resources.target.form.ca_certificate.help'
+            )
           )
         }}</F.HelperText>
       {{#if @model.errors.ca_certificate}}
@@ -264,7 +272,11 @@
           (if
             @model.isHTTP
             'resources.target.form.tls_server_name.http-help'
-            'resources.target.form.tls_server_name.help'
+            (if
+              @model.isDatabase
+              'resources.target.form.tls_server_name.database-help'
+              'resources.target.form.tls_server_name.help'
+            )
           )
         }}</F.HelperText>
       {{#if @model.errors.tls_server_name}}

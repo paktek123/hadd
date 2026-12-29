@@ -9,9 +9,9 @@
 // package or of guardrails. None wraps a database error, which can echo a
 // pattern or a message.
 //
-// The controller reads it when it builds the rule sets of a session. Nothing
-// outside tests writes through it, so no API can store a rule yet. It writes no
-// audit event; guardrails.Admin does that before calling it.
+// The controller reads it when it builds the rule sets of a session, and the
+// guardrail rule API writes through it. It writes no audit event;
+// guardrails.Admin does that before calling it.
 package ruledb
 
 import (
@@ -260,6 +260,59 @@ func (r *Repository) ListForProject(ctx context.Context, projectID string) ([]gu
 		return nil, nil, err
 	}
 	return rules, scopes, nil
+}
+
+// ListRecords returns the rules owned by the scope, with their versions.
+func (r *Repository) ListRecords(ctx context.Context, scopeID string) ([]guardrails.StoredRuleRecord, error) {
+	const op = "ruledb.(Repository).ListRecords"
+	if scopeID == "" {
+		return nil, storeError(ctx, errors.InvalidParameter, op)
+	}
+	scopes, err := idList(ctx, []string{scopeID})
+	if err != nil {
+		return nil, err
+	}
+	return r.query(ctx, listQuery, sql.Named("scopes", scopes))
+}
+
+// Holds reports whether the user has a session that has not terminated on one
+// of the targets, or any approved and unexpired access request, which can
+// authorize a session that the user's roles do not.
+func (r *Repository) Holds(ctx context.Context, userID string, targetIDs []string) (bool, error) {
+	const op = "ruledb.(Repository).Holds"
+	if userID == "" {
+		return false, storeError(ctx, errors.InvalidParameter, op)
+	}
+	targets, err := idList(ctx, targetIDs)
+	if err != nil {
+		return false, err
+	}
+	rows, err := r.reader.Query(ctx, `
+select exists (
+  select 1 from session s
+   where s.user_id = @user
+     and s.target_id in (select jsonb_array_elements_text(cast(@targets as jsonb)))
+     and not exists (select 1 from session_state st
+                      where st.session_id = s.public_id and st.state = 'terminated')
+) or exists (
+  select 1 from access_request
+   where requester_id = @user and state = 'approved' and expiry_time > now()
+)`, []any{sql.Named("user", userID), sql.Named("targets", targets)})
+	if err != nil {
+		return false, storeError(ctx, errors.Io, op)
+	}
+	defer rows.Close()
+	var held, read bool
+	for rows.Next() {
+		if err := rows.Scan(&held); err != nil {
+			return false, storeError(ctx, errors.Io, op)
+		}
+		read = true
+	}
+	if rows.Err() != nil || !read {
+		return false, storeError(ctx, errors.Io, op)
+	}
+	return held, nil
 }
 
 // query returns all the rows or an error, never part of a result.

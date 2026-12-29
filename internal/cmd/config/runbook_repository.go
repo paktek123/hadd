@@ -20,6 +20,8 @@ type RunbookRepository struct {
 	Name string
 	// URL is an https URL with no user, query or fragment.
 	URL string
+	// Ref is the branch or tag whose history a script's commit must be in.
+	Ref string
 	// Scopes are the only scopes whose runbooks may name the repository.
 	Scopes []string
 	// Username and PasswordRef are optional and go together. PasswordRef is an
@@ -31,7 +33,7 @@ type RunbookRepository struct {
 }
 
 var (
-	runbookRepositoryKeys  = []string{"url", "scopes", "username", "password", "allow_cidrs"}
+	runbookRepositoryKeys  = []string{"url", "ref", "scopes", "username", "password", "allow_cidrs"}
 	runbookRepositoryScope = regexp.MustCompile(`^(global|[op]_[A-Za-z0-9]{10})$`)
 )
 
@@ -58,6 +60,7 @@ func parseRunbookRepositories(root *ast.ObjectList) ([]RunbookRepository, error)
 		}
 		var raw struct {
 			URL        string   `hcl:"url"`
+			Ref        string   `hcl:"ref"`
 			Scopes     []string `hcl:"scopes"`
 			Username   string   `hcl:"username"`
 			Password   string   `hcl:"password"`
@@ -66,7 +69,7 @@ func parseRunbookRepositories(root *ast.ObjectList) ([]RunbookRepository, error)
 		if err := hcl.DecodeObject(&raw, item.Val); err != nil {
 			return fail("invalid block")
 		}
-		r := RunbookRepository{Name: name, URL: raw.URL, Scopes: raw.Scopes, Username: raw.Username, PasswordRef: raw.Password}
+		r := RunbookRepository{Name: name, URL: raw.URL, Ref: raw.Ref, Scopes: raw.Scopes, Username: raw.Username, PasswordRef: raw.Password}
 		if len(r.Scopes) == 0 {
 			return fail("scopes must list at least one scope id")
 		}
@@ -82,8 +85,8 @@ func parseRunbookRepositories(root *ast.ObjectList) ([]RunbookRepository, error)
 			}
 			r.AllowCIDRs = append(r.AllowCIDRs, p)
 		}
-		if _, err := gitfetch.New(map[string]gitfetch.Repository{name: {URL: r.URL, Username: r.Username, PasswordRef: r.PasswordRef}}); err != nil {
-			return fail("url must be https with no user, query or fragment; username and an env:// or file:// password go together")
+		if _, err := gitfetch.New(map[string]gitfetch.Repository{name: {URL: r.URL, Ref: r.Ref, Username: r.Username, PasswordRef: r.PasswordRef}}); err != nil {
+			return fail("url must be https with no user, query or fragment; ref must be set to a refs/heads/ or refs/tags/ name; username and an env:// or file:// password go together")
 		}
 		out = append(out, r)
 	}

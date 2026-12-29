@@ -1,0 +1,109 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.services.v1;
+
+import "controller/api/resources/guardrailrules/v1/guardrail_rule.proto";
+import "controller/custom_options/v1/options.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
+option (custom_options.v1.domain) = "guardrail_rules";
+
+service GuardrailRuleService {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {
+    name: "Guardrail rule service"
+    description: "Stored guardrail rules deny matching commands on ssh sessions with injected credentials."
+  };
+
+  // GetGuardrailRule returns a stored rule.
+  rpc GetGuardrailRule(GetGuardrailRuleRequest) returns (GetGuardrailRuleResponse) {
+    option (google.api.http) = {
+      get: "/v1/guardrail-rules/{id}"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a single guardrail rule."};
+  }
+
+  // ListGuardrailRules returns the rules owned by one scope.
+  rpc ListGuardrailRules(ListGuardrailRulesRequest) returns (ListGuardrailRulesResponse) {
+    option (google.api.http) = {
+      get: "/v1/guardrail-rules"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a list of guardrail rules."};
+  }
+
+  // CreateGuardrailRule stores a rule.
+  rpc CreateGuardrailRule(CreateGuardrailRuleRequest) returns (CreateGuardrailRuleResponse) {
+    option (google.api.http) = {
+      post: "/v1/guardrail-rules"
+      body: "item"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Creates a guardrail rule."};
+  }
+
+  // UpdateGuardrailRule replaces a rule. The item version is required.
+  rpc UpdateGuardrailRule(UpdateGuardrailRuleRequest) returns (UpdateGuardrailRuleResponse) {
+    option (google.api.http) = {
+      patch: "/v1/guardrail-rules/{id}"
+      body: "item"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Updates a guardrail rule."};
+  }
+
+  // DeleteGuardrailRule removes a rule. The version is required.
+  rpc DeleteGuardrailRule(DeleteGuardrailRuleRequest) returns (DeleteGuardrailRuleResponse) {
+    option (google.api.http) = {
+      delete: "/v1/guardrail-rules/{id}"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Deletes a guardrail rule."};
+  }
+}
+
+message GetGuardrailRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message GetGuardrailRuleResponse {
+  api.resources.guardrailrules.v1.GuardrailRule item = 1;
+}
+
+message ListGuardrailRulesRequest {
+  string scope_id = 1 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ListGuardrailRulesResponse {
+  repeated api.resources.guardrailrules.v1.GuardrailRule items = 1;
+}
+
+message CreateGuardrailRuleRequest {
+  api.resources.guardrailrules.v1.GuardrailRule item = 1;
+}
+
+message CreateGuardrailRuleResponse {
+  string uri = 1; // @gotags: `class:"public" eventstream:"observation"`
+  api.resources.guardrailrules.v1.GuardrailRule item = 2;
+}
+
+message UpdateGuardrailRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  api.resources.guardrailrules.v1.GuardrailRule item = 2;
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateGuardrailRuleResponse {
+  api.resources.guardrailrules.v1.GuardrailRule item = 1;
+}
+
+message DeleteGuardrailRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  uint32 version = 2; // @gotags: `class:"public"`
+}
+
+message DeleteGuardrailRuleResponse {}

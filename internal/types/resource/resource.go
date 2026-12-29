@@ -39,6 +39,7 @@ const (
 	Alias
 	Runbook
 	AccessRequest
+	GuardrailRule
 	// NOTE: When adding a new type, be sure to update:
 	//
 	// * The Grant.validateType function and test
@@ -83,6 +84,7 @@ func (r Type) String() string {
 		"alias",
 		"runbook",
 		"access-request",
+		"guardrail-rule",
 	}[r]
 }
 
@@ -145,6 +147,7 @@ var Map = map[string]Type{
 	Alias.String():             Alias,
 	Runbook.String():           Runbook,
 	AccessRequest.String():     AccessRequest,
+	GuardrailRule.String():     GuardrailRule,
 }
 
 // Parent returns the parent type for a given type; if there is no parent, it
@@ -191,6 +194,7 @@ func (r Type) TopLevelType() bool {
 		Alias,
 		Runbook,
 		AccessRequest,
+		GuardrailRule,
 		Worker:
 		return true
 	}

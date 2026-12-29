@@ -52,6 +52,9 @@ func applySessionRuleSets(ctx context.Context, cfg *SessionConfig, sets *service
 		if err != nil {
 			return errors.Wrap(ctx, err, op, errors.WithMsg("analyzer rule set refused"), errors.WithCode(errors.InvalidParameter))
 		}
+		if in != nil {
+			in.PrincipalId = principalId
+		}
 		cfg.Analyzer = in
 	}
 	return nil
