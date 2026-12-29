@@ -15,8 +15,6 @@ import (
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/oplog"
-	"github.com/paktek123/hadd/internal/storage/plugin/store"
-	"github.com/paktek123/hadd/internal/storage/storagebucketcredential/managedsecret"
 	"github.com/paktek123/hadd/internal/util"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -71,9 +69,6 @@ func (r *Repository) CreateStorageBucket(ctx context.Context, sb *StorageBucket,
 	if sb.PublicId, err = newStorageBucketId(ctx); err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
-	if sb.StorageBucketCredentialId, err = db.NewPrivateId(ctx, secretIdPrefix); err != nil {
-		return nil, errors.Wrap(ctx, err, op)
-	}
 	// Every key is fetched before the plugin is called, which may rotate the
 	// secret.
 	databaseWrapper, err := r.kms.GetWrapper(ctx, sb.ScopeId, kms.KeyPurposeDatabase)
@@ -122,26 +117,12 @@ func (r *Repository) CreateStorageBucket(ctx context.Context, sb *StorageBucket,
 // insertStorageBucket writes the bucket and its encrypted secret.
 func (r *Repository) insertStorageBucket(ctx context.Context, sb *StorageBucket, persisted *structpb.Struct, databaseWrapper, oplogWrapper wrapping.Wrapper) (*StorageBucket, error) {
 	const op = "plugin.(Repository).insertStorageBucket"
-	plaintext, err := proto.Marshal(persisted)
+	secret, hmac, err := newSecret(ctx, sb.PublicId, persisted, databaseWrapper)
 	if err != nil {
-		return nil, errors.New(ctx, errors.Encode, op, "unable to encode the secret")
-	}
-	secret := &managedsecret.StorageBucketCredential{
-		StorageBucketCredentialManagedSecret: &store.StorageBucketCredentialManagedSecret{
-			PrivateId:       sb.StorageBucketCredentialId,
-			StorageBucketId: sb.PublicId,
-			Secrets:         plaintext,
-		},
-	}
-	if sb.SecretsHmac, err = secret.HmacSecrets(ctx, databaseWrapper); err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
-	if err := secret.Encrypt(ctx, databaseWrapper); err != nil {
-		return nil, errors.Wrap(ctx, err, op)
-	}
-	// The oplog must not hold the plaintext.
-	clear(plaintext)
-	secret.Secrets = nil
+	// The bucket and its secret refer to each other.
+	sb.StorageBucketCredentialId, sb.SecretsHmac = secret.PrivateId, hmac
 
 	var created *StorageBucket
 	_, err = r.writer.DoTx(ctx, db.StdRetryCnt, db.ExpBackoff{}, func(_ db.Reader, w db.Writer) error {
