@@ -65,6 +65,7 @@ fork, which is independent of HashiCorp.
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
 * SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 
 ## 0.23.0 (2026/12/29)
