@@ -64,6 +64,7 @@ import (
 	serversjob "github.com/paktek123/hadd/internal/server/job"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/snapshot"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	pluginstorage "github.com/paktek123/hadd/internal/storage/plugin"
 	"github.com/paktek123/hadd/internal/target"
 	"github.com/paktek123/hadd/internal/types/scope"
@@ -400,7 +401,7 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 					return nil, fmt.Errorf("error creating %s storage plugin: %w", pluginType, err)
 				}
 				conf.ShutdownFuncs = append(conf.ShutdownFuncs, cleanup)
-				c.storagePlugins[registered.GetPublicId()] = storageClient
+				c.storagePlugins[registered.GetPublicId()] = endpointlist.Wrap(storageClient, conf.RawConfig.Controller.StorageBucketAllowedEndpoints)
 			}
 		case enabledPlugin == base.EnabledPluginMinio && !c.conf.SkipPlugins:
 			pluginType := strings.ToLower(enabledPlugin.String())
