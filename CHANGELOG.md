@@ -86,6 +86,10 @@ fork, which is independent of HashiCorp.
   could connect to a covered target cannot weaken it. `require_review` and
   other selectors are refused. Adds migration 145.
   See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+* A `runbook_repository` block now needs a `ref`, a branch or tag, and a
+  runbook is only verified when its pinned commit is in the history of that
+  ref, so commits that were never merged are refused. The server has to allow
+  partial clone filters.
 * The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 
 ## 0.23.0 (2026/12/29)
