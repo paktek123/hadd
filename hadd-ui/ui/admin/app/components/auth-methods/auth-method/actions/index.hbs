@@ -3,7 +3,7 @@
   SPDX-License-Identifier: BUSL-1.1
 }}
 
-{{#if (or @model.isOIDC @model.isLDAP)}}
+{{#if (or @model.isOIDC @model.isLDAP @model.isSAML)}}
   <Hds::Dropdown class='change-state' data-test-change-state as |dd|>
     <dd.Title @text={{t 'actions.change-state'}} />
     <dd.ToggleButton
@@ -50,7 +50,7 @@
           {{t 'resources.auth-method.actions.make-primary'}}
         </dd.Interactive>
       {{/if}}
-      {{#if perms.canCreateAccount}}
+      {{#if (and perms.canCreateAccount (not @model.isSAML))}}
         <dd.Interactive
           @route='scopes.scope.auth-methods.auth-method.accounts.new'
           @model={{@model}}

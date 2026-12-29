@@ -35,7 +35,8 @@ export default class ScopesScopeAuthenticateMethodOidcRoute extends Route {
   model() {
     const scope = this.modelFor('scopes.scope');
     const authMethod = this.modelFor('scopes.scope.authenticate.method');
-    const authenticatorName = `authenticator:${authMethod.type}`;
+    // SAML is polled here too.
+    const authenticatorName = 'authenticator:oidc';
     const oidc = getOwner(this).lookup(authenticatorName);
     // TODO: delegate this call from the session service so that we don't have
     // to look up the authenticator directly

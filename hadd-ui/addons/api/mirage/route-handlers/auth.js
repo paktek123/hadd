@@ -52,6 +52,26 @@ const commandHandlers = {
   },
 
   /**
+   * SAML is polled like OIDC.  The start also returns the code the user types
+   * on the confirmation page.
+   */
+  saml: {
+    start: () =>
+      new Response(
+        200,
+        {},
+        {
+          attributes: {
+            auth_url: 'https://www.duckduckgo.com',
+            token_id: 'token_1234',
+            code: 'ABCD-1234',
+          },
+        },
+      ),
+    token: (...args) => commandHandlers.oidc.token(...args),
+  },
+
+  /**
    * OIDC authentication is a two-step process:
    *
    * 1. `authenticate:start` kicks of authentication by requesting some details
