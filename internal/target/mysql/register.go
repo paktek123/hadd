@@ -109,9 +109,9 @@ func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.Cr
 	}
 	for _, c := range creds {
 		id := c.GetCredentialId()
-		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) ||
-			!(strings.HasPrefix(id, globals.UsernamePasswordCredentialPrefix+"_") ||
-				strings.HasPrefix(id, globals.UsernamePasswordCredentialPreviousPrefix+"_")) {
+		usernamePassword := strings.HasPrefix(id, globals.UsernamePasswordCredentialPrefix+"_") ||
+			strings.HasPrefix(id, globals.UsernamePasswordCredentialPreviousPrefix+"_")
+		if c.GetCredentialPurpose() != string(credential.InjectedApplicationPurpose) || !usernamePassword {
 			return refuse()
 		}
 	}
