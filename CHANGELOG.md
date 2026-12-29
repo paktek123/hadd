@@ -21,6 +21,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect kube` accepts the reply of a Vault generic credential library,
   such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
   to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
+* RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
 * scim: identity providers can now be set up. `hadd auth-methods
   create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
   tokens of an OIDC or LDAP auth method. The grant must name the action;
