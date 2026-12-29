@@ -744,6 +744,12 @@ func (r *Repository) CreateTarget(ctx context.Context, target Target, opt ...Opt
 	return returnedTarget, nil
 }
 
+// hostKeyPolicyHolder is a subtype that stores an ssh host key policy.
+type hostKeyPolicyHolder interface {
+	GetHostKeyPolicyKeys() string
+	GetHostKeyPolicyCas() string
+}
+
 // UpdateTarget will update a target in the repository and return the written
 // target. fieldMaskPaths provides field_mask.proto paths for fields that should
 // be updated.  Fields will be set to NULL if the field is a zero value and
@@ -779,6 +785,12 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		caCertificate, tlsServerName = trust.GetCaCertificate(), trust.GetTlsServerName()
 	}
 
+	// Only ssh targets store a host key policy.
+	policy, hasHostKeyPolicy := target.(hostKeyPolicyHolder)
+	var hostKeys, hostCas string
+	if hasHostKeyPolicy {
+		hostKeys, hostCas = policy.GetHostKeyPolicyKeys(), policy.GetHostKeyPolicyCas()
+	}
 	upstream, hasUpstreamScheme := target.(upstreamSchemeHolder)
 	var upstreamScheme string
 	if hasUpstreamScheme {
@@ -787,6 +799,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 
 	for _, f := range fieldMaskPaths {
 		switch {
+		case strings.EqualFold("hostkeypolicykeys", f) && hasHostKeyPolicy:
+		case strings.EqualFold("hostkeypolicycas", f) && hasHostKeyPolicy:
 		case strings.EqualFold("name", f):
 		case strings.EqualFold("description", f):
 		case strings.EqualFold("defaultport", f):
@@ -824,10 +838,13 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"EnableSessionRecording": target.GetEnableSessionRecording(),
 			"CaCertificate":          caCertificate,
 			"TlsServerName":          tlsServerName,
+			"HostKeyPolicyKeys":      hostKeys,
+			"HostKeyPolicyCas":       hostCas,
 			"UpstreamScheme":         upstreamScheme,
 		},
 		fieldMaskPaths,
-		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording"},
+		// The policy columns are not null: clearing one stores the empty string.
+		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording", "HostKeyPolicyKeys", "HostKeyPolicyCas"},
 	)
 	if len(dbMask) == 0 && len(nullFields) == 0 {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.EmptyFieldMask, op, "empty field mask")
