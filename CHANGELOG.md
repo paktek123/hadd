@@ -65,6 +65,7 @@ fork, which is independent of HashiCorp.
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
 * SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * Guardrail deny rules can be stored through the API, the Go SDK and
   `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
   without a configuration change. A rule names its ssh targets. It needs a grant
