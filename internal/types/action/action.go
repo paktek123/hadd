@@ -80,6 +80,8 @@ const (
 	Approve                            Type = 66
 	Deny                               Type = 67
 	Revoke                             Type = 68
+	Observe                            Type = 69
+	Moderate                           Type = 70
 
 	// When adding new actions, be sure to update:
 	//
@@ -156,6 +158,8 @@ var Map = map[string]Type{
 	Approve.String():                            Approve,
 	Deny.String():                               Deny,
 	Revoke.String():                             Revoke,
+	Observe.String():                            Observe,
+	Moderate.String():                           Moderate,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -238,6 +242,8 @@ func (a Type) String() string {
 		"approve",
 		"deny",
 		"revoke",
+		"observe",
+		"moderate",
 	}[a]
 }
 

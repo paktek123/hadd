@@ -4,7 +4,8 @@
 // Package mcsconnect rewrites the client's MCS Connect Initial PDU
 // (MS-RDPBCGR 2.2.1.3) before the worker sends it to the RDP server. It names
 // the security protocol of the server leg, removes redirection channels and
-// drops the offer of a UDP transport, which would pass around the worker.
+// drops the offer of a UDP transport, which would pass around the worker. It
+// also rewrites the server's reply to match what the client asked for.
 // Nothing calls it yet.
 package mcsconnect
 

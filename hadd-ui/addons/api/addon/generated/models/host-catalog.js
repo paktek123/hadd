@@ -84,7 +84,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: ['aws', 'oci', 'alicloud'],
+      name: ['aws', 'oci', 'alicloud', 'awsrds'],
     },
     isNestedAttribute: true,
     description: '',
@@ -95,7 +95,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: ['aws', 'alicloud'],
+      name: ['aws', 'alicloud', 'awsrds'],
       credentialType: 'static-credential',
     },
     isNestedSecret: true,
@@ -106,7 +106,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: 'aws',
+      name: ['aws', 'awsrds'],
       credentialType: 'static-credential',
     },
     isNestedSecret: true,
@@ -118,7 +118,7 @@ export default class GeneratedHostCatalogModel extends BaseModel {
   @attr('string', {
     for: {
       type: 'plugin',
-      name: ['aws', 'alicloud'],
+      name: ['aws', 'alicloud', 'awsrds'],
       credentialType: 'dynamic-credential',
     },
     isNestedAttribute: true,
@@ -336,4 +336,35 @@ export default class GeneratedHostCatalogModel extends BaseModel {
     description: '',
   })
   access_key_secret;
+
+  // Kubernetes specific
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  api_server;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedAttribute: true,
+    description: '',
+  })
+  ca_certificate;
+
+  @attr('string', {
+    for: {
+      type: 'plugin',
+      name: 'kubernetes',
+    },
+    isNestedSecret: true,
+    description: '',
+  })
+  token;
 }

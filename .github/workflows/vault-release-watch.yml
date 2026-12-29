@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 #
 # Opens a child issue of the Vault compatibility epic (#672) for each Vault
-# release newer than the versions hadd is tested against. Release tags are
+# release newer than the versions hadd is tested against, and for a new patch
+# of an older tested release line. A run opens a limited number of issues;
+# versions that already have one do not count. Release tags are
 # untrusted text: internal/credential/vaultversions/releasewatch lets only
 # version numbers through, and they are never expanded into a script.
 
@@ -46,18 +48,18 @@ jobs:
           work=$(mktemp -d)
           gh api "repos/hashicorp/vault/releases?per_page=100" \
             --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > "$work/tags"
-          go run ./internal/credential/vaultversions/releasewatch < "$work/tags" > "$work/new"
-          if [ ! -s "$work/new" ]; then echo "No newer Vault release"; exit 0; fi
-
           # Open and closed issues. Only maintainers can add the label, so
           # nobody else can hide a release by taking its title.
           gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&labels=roadmap&per_page=100" \
             --jq '.[] | .title' > "$work/titles"
+          sed -nE 's/^Vault ([0-9]+\.[0-9]+\.[0-9]+): add tested support$/\1/p' "$work/titles" > "$work/filed"
+
+          go run ./internal/credential/vaultversions/releasewatch "$work/filed" < "$work/tags" > "$work/new"
+          if [ ! -s "$work/new" ]; then echo "No Vault release to file"; exit 0; fi
 
           while IFS= read -r version; do
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "unexpected version"; exit 1; }
             title="Vault $version: add tested support"
-            if grep -qxF -- "$title" "$work/titles"; then echo "Already filed: $version"; continue; fi
             printf '%s\n' \
               "Part of #$EPIC. A Vault release that is not in the tested list: https://github.com/hashicorp/vault/releases/tag/v$version" \
               "" \

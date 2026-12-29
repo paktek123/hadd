@@ -114,10 +114,16 @@ message Target {
   // authorized_keys entry per line. It is written and read only through the ssh
   // target package, which validates it in both directions.
   // @inject_tag: `gorm:"default:null"`
-  string host_key_policy_keys = 170;
+  string host_key_policy_keys = 170 [(custom_options.v1.mask_mapping) = {
+    this: "HostKeyPolicyKeys"
+    that: "attributes.host_key_policy_keys"
+  }];
 
   // host_key_policy_cas are the trusted upstream host CA public keys, one
   // authorized_keys entry per line, validated like host_key_policy_keys.
   // @inject_tag: `gorm:"default:null"`
-  string host_key_policy_cas = 180;
+  string host_key_policy_cas = 180 [(custom_options.v1.mask_mapping) = {
+    this: "HostKeyPolicyCas"
+    that: "attributes.host_key_policy_cas"
+  }];
 }

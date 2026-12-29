@@ -32,6 +32,7 @@ type Credential struct {
 	//	*Credential_SshPrivateKey
 	//	*Credential_SshCertificate
 	//	*Credential_UsernamePasswordDomain
+	//	*Credential_BearerToken
 	Credential    isCredential_Credential `protobuf_oneof:"credential"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -110,6 +111,15 @@ func (x *Credential) GetUsernamePasswordDomain() *UsernamePasswordDomain {
 	return nil
 }
 
+func (x *Credential) GetBearerToken() *BearerToken {
+	if x != nil {
+		if x, ok := x.Credential.(*Credential_BearerToken); ok {
+			return x.BearerToken
+		}
+	}
+	return nil
+}
+
 type isCredential_Credential interface {
 	isCredential_Credential()
 }
@@ -130,6 +140,10 @@ type Credential_UsernamePasswordDomain struct {
 	UsernamePasswordDomain *UsernamePasswordDomain `protobuf:"bytes,5,opt,name=username_password_domain,json=usernamePasswordDomain,proto3,oneof"`
 }
 
+type Credential_BearerToken struct {
+	BearerToken *BearerToken `protobuf:"bytes,6,opt,name=bearer_token,json=bearerToken,proto3,oneof"`
+}
+
 func (*Credential_UsernamePassword) isCredential_Credential() {}
 
 func (*Credential_SshPrivateKey) isCredential_Credential() {}
@@ -137,6 +151,8 @@ func (*Credential_SshPrivateKey) isCredential_Credential() {}
 func (*Credential_SshCertificate) isCredential_Credential() {}
 
 func (*Credential_UsernamePasswordDomain) isCredential_Credential() {}
+
+func (*Credential_BearerToken) isCredential_Credential() {}
 
 // UsernamePassword is a credential containing a username and a password.
 type UsernamePassword struct {
@@ -387,17 +403,65 @@ func (x *SshCertificate) GetCertificate() string {
 	return ""
 }
 
+// BearerToken is a credential containing a single token. Only http sessions
+// use it.
+type BearerToken struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The token of the credential
+	Token         string `protobuf:"bytes,10,opt,name=token,proto3" json:"token,omitempty"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BearerToken) Reset() {
+	*x = BearerToken{}
+	mi := &file_controller_servers_services_v1_credential_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BearerToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BearerToken) ProtoMessage() {}
+
+func (x *BearerToken) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_credential_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BearerToken.ProtoReflect.Descriptor instead.
+func (*BearerToken) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_credential_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *BearerToken) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 var File_controller_servers_services_v1_credential_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_credential_proto_rawDesc = "" +
 	"\n" +
-	"/controller/servers/services/v1/credential.proto\x12\x1econtroller.servers.services.v1\"\xb8\x03\n" +
+	"/controller/servers/services/v1/credential.proto\x12\x1econtroller.servers.services.v1\"\x8a\x04\n" +
 	"\n" +
 	"Credential\x12_\n" +
 	"\x11username_password\x18\x02 \x01(\v20.controller.servers.services.v1.UsernamePasswordH\x00R\x10usernamePassword\x12W\n" +
 	"\x0fssh_private_key\x18\x03 \x01(\v2-.controller.servers.services.v1.SshPrivateKeyH\x00R\rsshPrivateKey\x12Y\n" +
 	"\x0fssh_certificate\x18\x04 \x01(\v2..controller.servers.services.v1.SshCertificateH\x00R\x0esshCertificate\x12r\n" +
-	"\x18username_password_domain\x18\x05 \x01(\v26.controller.servers.services.v1.UsernamePasswordDomainH\x00R\x16usernamePasswordDomainB\f\n" +
+	"\x18username_password_domain\x18\x05 \x01(\v26.controller.servers.services.v1.UsernamePasswordDomainH\x00R\x16usernamePasswordDomain\x12P\n" +
+	"\fbearer_token\x18\x06 \x01(\v2+.controller.servers.services.v1.BearerTokenH\x00R\vbearerTokenB\f\n" +
 	"\n" +
 	"credentialJ\x04\b\x01\x10\x02R\ruser_password\"J\n" +
 	"\x10UsernamePassword\x12\x1a\n" +
@@ -420,7 +484,10 @@ const file_controller_servers_services_v1_credential_proto_rawDesc = "" +
 	" \x01(\tR\busername\x12\x1f\n" +
 	"\vprivate_key\x18\x14 \x01(\tR\n" +
 	"privateKey\x12 \n" +
-	"\vcertificate\x18\x1e \x01(\tR\vcertificateBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\vcertificate\x18\x1e \x01(\tR\vcertificate\"#\n" +
+	"\vBearerToken\x12\x14\n" +
+	"\x05token\x18\n" +
+	" \x01(\tR\x05tokenBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_credential_proto_rawDescOnce sync.Once
@@ -434,24 +501,26 @@ func file_controller_servers_services_v1_credential_proto_rawDescGZIP() []byte {
 	return file_controller_servers_services_v1_credential_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_credential_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_controller_servers_services_v1_credential_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_controller_servers_services_v1_credential_proto_goTypes = []any{
 	(*Credential)(nil),             // 0: controller.servers.services.v1.Credential
 	(*UsernamePassword)(nil),       // 1: controller.servers.services.v1.UsernamePassword
 	(*UsernamePasswordDomain)(nil), // 2: controller.servers.services.v1.UsernamePasswordDomain
 	(*SshPrivateKey)(nil),          // 3: controller.servers.services.v1.SshPrivateKey
 	(*SshCertificate)(nil),         // 4: controller.servers.services.v1.SshCertificate
+	(*BearerToken)(nil),            // 5: controller.servers.services.v1.BearerToken
 }
 var file_controller_servers_services_v1_credential_proto_depIdxs = []int32{
 	1, // 0: controller.servers.services.v1.Credential.username_password:type_name -> controller.servers.services.v1.UsernamePassword
 	3, // 1: controller.servers.services.v1.Credential.ssh_private_key:type_name -> controller.servers.services.v1.SshPrivateKey
 	4, // 2: controller.servers.services.v1.Credential.ssh_certificate:type_name -> controller.servers.services.v1.SshCertificate
 	2, // 3: controller.servers.services.v1.Credential.username_password_domain:type_name -> controller.servers.services.v1.UsernamePasswordDomain
-	4, // [4:4] is the sub-list for method output_type
-	4, // [4:4] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	5, // 4: controller.servers.services.v1.Credential.bearer_token:type_name -> controller.servers.services.v1.BearerToken
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_credential_proto_init() }
@@ -464,6 +533,7 @@ func file_controller_servers_services_v1_credential_proto_init() {
 		(*Credential_SshPrivateKey)(nil),
 		(*Credential_SshCertificate)(nil),
 		(*Credential_UsernamePasswordDomain)(nil),
+		(*Credential_BearerToken)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -471,7 +541,7 @@ func file_controller_servers_services_v1_credential_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_credential_proto_rawDesc), len(file_controller_servers_services_v1_credential_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

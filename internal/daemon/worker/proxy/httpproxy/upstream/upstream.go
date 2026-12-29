@@ -3,7 +3,7 @@
 
 // Package upstream prepares the connection and requests of an http target
 // session to the application: verified TLS and the injected credential, as set
-// out in docs/rfc/http-target.md. Nothing calls it yet.
+// out in docs/rfc/http-target.md.
 //
 // It fails closed. https is verified against the CA bundle given, or the system
 // roots when there is none, and there is no option to skip verification. A

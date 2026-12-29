@@ -129,6 +129,7 @@ func (q *request) fail(err error) {
 // audit records a change: ids and attribute names, never values.
 func (q *request) audit(groupId string, changed ...string) {
 	const op = "scimhttp.(request).audit"
+	q.writeAudit("group", groupId, changed)
 	if err := event.WriteObservation(q.r.Context(), op, event.WithDetails(
 		"scim_source_id", q.source, "scim_token_id", q.tokenId, "scim_group_id", groupId, "scim_changed", changed)); err != nil {
 		event.WriteError(q.r.Context(), op, err)

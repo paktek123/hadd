@@ -304,6 +304,26 @@ module('Unit | Serializer | host catalog', function (hooks) {
     });
   });
 
+  test('it serializes a new kubernetes plugin with only its own fields', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-catalog', {
+      compositeType: 'kubernetes',
+      name: 'Kubernetes',
+      api_server: 'https://k8s.example.com:6443',
+      ca_certificate: 'certificate',
+      token: 'token',
+      region: 'ignored',
+      worker_filter: 'ignored',
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      api_server: 'https://k8s.example.com:6443',
+      ca_certificate: 'certificate',
+    });
+    assert.deepEqual(result.secrets, { token: 'token' });
+    assert.notOk('worker_filter' in result);
+  });
+
   test('it serializes an existing aws record correctly', function (assert) {
     const store = this.owner.lookup('service:store');
     store.push({
@@ -411,6 +431,7 @@ module('Unit | Serializer | host catalog', function (hooks) {
           fingerprint: null,
           passphrase: null,
           access_key_secret: null,
+          token: null,
         },
         relationships: {},
       },
@@ -476,6 +497,7 @@ module('Unit | Serializer | host catalog', function (hooks) {
           fingerprint: null,
           passphrase: null,
           access_key_secret: null,
+          token: null,
         },
         relationships: {},
       },
@@ -543,6 +565,7 @@ module('Unit | Serializer | host catalog', function (hooks) {
           fingerprint: null,
           passphrase: null,
           access_key_secret: null,
+          token: null,
         },
         relationships: {},
       },
@@ -610,10 +633,28 @@ module('Unit | Serializer | host catalog', function (hooks) {
           fingerprint: null,
           passphrase: null,
           access_key_secret: null,
+          token: null,
         },
         relationships: {},
       },
       included: [],
     });
+  });
+
+  test('it serializes a new awsrds plugin with a role only', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const record = store.createRecord('host-catalog', {
+      compositeType: 'awsrds',
+      name: 'RDS',
+      region: 'region',
+      role_arn: 'role',
+      role_external_id: 'ignored',
+    });
+    const result = record.serialize();
+    assert.deepEqual(result.attributes, {
+      region: 'region',
+      role_arn: 'role',
+    });
+    assert.notOk(result.secrets);
   });
 });
