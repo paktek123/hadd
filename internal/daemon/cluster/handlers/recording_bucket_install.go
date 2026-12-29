@@ -7,7 +7,9 @@ import (
 	"context"
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
+	"github.com/hashicorp/go-bexpr"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
+	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 )
@@ -28,6 +30,32 @@ func (ws *workerServiceServer) SetRecordingBucketRepos(targets target.Repository
 	}
 	d := recordingBucketDeps{
 		states: states,
+		onlyWorker: func(ctx context.Context, sessionId, workerId string) (bool, error) {
+			repo, err := ws.sessionRepoFn()
+			if err != nil {
+				return false, err
+			}
+			return repo.ConnectionsOnlyOnWorker(ctx, sessionId, workerId)
+		},
+		matches: func(ctx context.Context, bucketId, workerId string) (bool, error) {
+			bucketRepo, err := buckets()
+			if err != nil {
+				return false, err
+			}
+			sb, err := bucketRepo.LookupStorageBucket(ctx, bucketId)
+			if err != nil {
+				return false, err
+			}
+			serversRepo, err := ws.serversRepoFn()
+			if err != nil {
+				return false, err
+			}
+			w, err := serversRepo.LookupWorker(ctx, workerId)
+			if err != nil || w == nil {
+				return false, err
+			}
+			return workerMatchesBucketFilter(sb.GetWorkerFilter(), w), nil
+		},
 		target: func(ctx context.Context, id string) (target.Target, error) {
 			repo, err := targets()
 			if err != nil {
@@ -62,4 +90,18 @@ func (ws *workerServiceServer) lookupStoredSession(ctx context.Context, sessionI
 	}
 	s, _, err := repo.LookupSession(ctx, sessionId)
 	return s, err
+}
+
+// workerMatchesBucketFilter reports whether the worker matches the filter. An
+// empty or invalid filter, and one that can not be evaluated, match nothing.
+func workerMatchesBucketFilter(filter string, w *server.Worker) bool {
+	if filter == "" || w == nil {
+		return false
+	}
+	eval, err := bexpr.CreateEvaluator(filter)
+	if err != nil {
+		return false
+	}
+	ok, err := eval.Evaluate(map[string]any{"name": w.GetName(), "tags": w.CanonicalTags()})
+	return err == nil && ok
 }

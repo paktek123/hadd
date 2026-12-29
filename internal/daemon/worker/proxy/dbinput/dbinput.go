@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package dbinput reads the session input of the database protocol handlers
-// (docs/rfc/database-targets.md). Nothing calls it yet.
+// (docs/rfc/database-targets.md).
 package dbinput
 
 import (

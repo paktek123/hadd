@@ -3,7 +3,7 @@
 
 // Package nla performs Network Level Authentication from the worker to an RDP
 // server: CredSSP (MS-CSSP) with NTLMv2 (MS-NLMP), using the injected
-// credential. Nothing calls it yet.
+// credential.
 //
 // NTLMv2 is weaker than Kerberos. A server or account that forbids NTLM cannot
 // be used. As with any NLA sign-in, CredSSP ends by handing the password itself

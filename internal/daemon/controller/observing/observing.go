@@ -104,7 +104,7 @@ type facts struct {
 
 // check says whether the user may watch the session now. A refusal wraps
 // observation.ErrRefused; any other error means that it could not be decided.
-func (s *Service) check(ctx context.Context, sessionId, userId, accountId string) (facts, observation.Reason, error) {
+func (s *Service) check(ctx context.Context, role observation.Role, sessionId, userId, accountId string) (facts, observation.Reason, error) {
 	var f facts
 	repo, err := s.sessions()
 	if err != nil {
@@ -122,7 +122,7 @@ func (s *Service) check(ctx context.Context, sessionId, userId, accountId string
 	}
 	f.session = sess
 
-	granted, err := s.granted(ctx, sess, userId, accountId)
+	granted, err := s.granted(ctx, role, sess, userId, accountId)
 	if err != nil {
 		return f, observation.ReasonNone, err
 	}
@@ -145,7 +145,7 @@ select distinct w.public_id as worker_id, w.address as address
 		sess.ExpirationTime.GetTimestamp().AsTime().After(time.Now())
 
 	reason, err := observation.Allow(observation.Request{
-		Role:          observation.Observer,
+		Role:          role,
 		UserId:        userId,
 		SessionUserId: sess.UserId,
 		Granted:       granted,
@@ -158,7 +158,16 @@ select distinct w.public_id as worker_id, w.address as address
 	return f, reason, err
 }
 
-func (s *Service) granted(ctx context.Context, sess *session.Session, userId, accountId string) (bool, error) {
+func (s *Service) granted(ctx context.Context, role observation.Role, sess *session.Session, userId, accountId string) (bool, error) {
+	var a action.Type
+	switch role {
+	case observation.Observer:
+		a = action.Observe
+	case observation.Moderator:
+		a = action.Moderate
+	default:
+		return false, nil
+	}
 	repo, err := s.iamRepo()
 	if err != nil {
 		return false, err
@@ -189,7 +198,7 @@ func (s *Service) granted(ctx context.Context, sess *session.Session, userId, ac
 		Id:            sess.PublicId,
 		Type:          resource.Session,
 	}
-	return perms.NewACL(grants...).Allowed(res, action.Observe, userId).Authorized, nil
+	return perms.NewACL(grants...).Allowed(res, a, userId).Authorized, nil
 }
 
 func (s *Service) query(ctx context.Context, q string, args []any, newRow func() any, add func(any)) error {
@@ -215,12 +224,20 @@ func hashToken(token string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Issue returns a token for one user to watch one session.
-func (s *Service) Issue(ctx context.Context, sessionId string, o Observer) (*Grant, observation.Reason, error) {
+// MayTerminate says whether the user may end the session as its moderator: the
+// same conditions as for moderating it, so never their own session.
+func (s *Service) MayTerminate(ctx context.Context, sessionId string, o Observer) (observation.Reason, error) {
+	_, reason, err := s.check(ctx, observation.Moderator, sessionId, o.UserId, o.AccountId)
+	return reason, err
+}
+
+// Issue returns a token for one user to watch one session, as an observer or as
+// a moderator.
+func (s *Service) Issue(ctx context.Context, role observation.Role, sessionId string, o Observer) (*Grant, observation.Reason, error) {
 	if sessionId == "" || o.UserId == "" || o.AuthTokenId == "" {
 		return nil, observation.ReasonInvalidRequest, fmt.Errorf("%w: %s", observation.ErrRefused, observation.ReasonInvalidRequest)
 	}
-	f, reason, err := s.check(ctx, sessionId, o.UserId, o.AccountId)
+	f, reason, err := s.check(ctx, role, sessionId, o.UserId, o.AccountId)
 	if err != nil {
 		return nil, reason, err
 	}
@@ -244,9 +261,9 @@ func (s *Service) Issue(ctx context.Context, sessionId string, o Observer) (*Gra
 	}
 	if _, err := s.writer.Exec(ctx, `
 insert into session_observation_token
-  (token_hash, session_id, user_id, auth_token_id, expiration_time)
+  (token_hash, session_id, user_id, auth_token_id, role, expiration_time)
 values
-  (decode(?, 'hex'), ?, ?, ?, ?)`, []any{hashToken(g.Token), sessionId, o.UserId, o.AuthTokenId, g.Expiry}); err != nil {
+  (decode(?, 'hex'), ?, ?, ?, ?, ?)`, []any{hashToken(g.Token), sessionId, o.UserId, o.AuthTokenId, string(role), g.Expiry}); err != nil {
 		return nil, observation.ReasonNone, err
 	}
 	return g, observation.ReasonNone, nil
@@ -256,6 +273,7 @@ values
 type Confirmation struct {
 	SessionId string
 	UserId    string
+	Role      observation.Role
 	Expiry    time.Time
 }
 
@@ -263,6 +281,7 @@ type tokenRow struct {
 	SessionId      string
 	UserId         string
 	AuthAccountId  string
+	Role           string
 	ExpirationTime time.Time
 }
 
@@ -288,7 +307,7 @@ update session_observation_token t
    and a.public_id = t.auth_token_id
    and a.expiration_time > now()
    and not exists (select 1 from iam_user_deactivation d where d.user_id = t.user_id)
-returning t.session_id, t.user_id, a.auth_account_id, t.expiration_time`,
+returning t.session_id, t.user_id, a.auth_account_id, t.role, t.expiration_time`,
 		[]any{hashToken(token), time.Now().Add(-firstUseWithin)},
 		func() any { return &tokenRow{} }, func(r any) { row = r.(*tokenRow) },
 	); err != nil {
@@ -297,7 +316,7 @@ returning t.session_id, t.user_id, a.auth_account_id, t.expiration_time`,
 	if row == nil {
 		return refused(observation.ReasonNotGranted)
 	}
-	f, _, err := s.check(ctx, row.SessionId, row.UserId, row.AuthAccountId)
+	f, _, err := s.check(ctx, observation.Role(row.Role), row.SessionId, row.UserId, row.AuthAccountId)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +327,7 @@ returning t.session_id, t.user_id, a.auth_account_id, t.expiration_time`,
 	if !serving {
 		return refused(observation.ReasonNotLive)
 	}
-	c := &Confirmation{SessionId: row.SessionId, UserId: row.UserId, Expiry: time.Now().Add(confirmationLasts)}
+	c := &Confirmation{SessionId: row.SessionId, UserId: row.UserId, Role: observation.Role(row.Role), Expiry: time.Now().Add(confirmationLasts)}
 	if c.Expiry.After(row.ExpirationTime) {
 		c.Expiry = row.ExpirationTime
 	}

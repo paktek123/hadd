@@ -44,11 +44,17 @@ const ALLOWED_CREDENTIALS_FOR_HTTP = [
   TYPE_CREDENTIAL_JSON,
   TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
 ];
+// A database login takes a user name and password.
+const ALLOWED_CREDENTIALS_FOR_DATABASE = [
+  TYPE_CREDENTIAL_USERNAME_PASSWORD,
+  TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
+];
 
 export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSourcesController extends Controller {
   // =services
 
   @service router;
+  @service intl;
 
   // =attributes
 
@@ -64,7 +70,7 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
    * Provides a filtered list of credential sources available for injection.
    *
    * This list excludes sources that are already added to the target and only
-   * includes sources that are compatible with the target's type (SSH, RDP or HTTP).
+   * includes sources that are compatible with the target's type.
    *
    * @type {Array<CredentialLibraryModel|CredentialModel>}
    */
@@ -92,6 +98,8 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
       allowedTypes = ALLOWED_CREDENTIALS_FOR_RDP;
     } else if (target.type === TYPE_TARGET_HTTP) {
       allowedTypes = ALLOWED_CREDENTIALS_FOR_HTTP;
+    } else if (target.isDatabase && currentCredentialSourceIDs.size === 0) {
+      allowedTypes = ALLOWED_CREDENTIALS_FOR_DATABASE;
     }
 
     if (allowedTypes.length === 0) {
@@ -130,6 +138,14 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
   @notifyError(({ message }) => message, { catch: true })
   @notifySuccess('notifications.add-success')
   async save(target, credentialLibraryIDs) {
+    // A database session is refused unless there is exactly one
+    if (target.isDatabase && credentialLibraryIDs.length > 1) {
+      throw new Error(
+        this.intl.t(
+          'resources.target.injected-application-credential-source.messages.add.only-one',
+        ),
+      );
+    }
     await target.addInjectedApplicationCredentialSources(credentialLibraryIDs);
     this.router.replaceWith(
       'scopes.scope.targets.target.injected-application-credential-sources',

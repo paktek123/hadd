@@ -43,6 +43,9 @@ type Config struct {
 	// Audit records one request. It is required: after it fails no further
 	// request is served on the connection.
 	Audit func(context.Context, requestaudit.Record) error
+	// Masking masks response bodies. It is nil when the session has no
+	// masking rules.
+	Masking *Masking
 }
 
 // Proxy serves one client connection.
@@ -109,6 +112,17 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 	defer cancel()
 	defer p.up.Close()
 
+	var mask *masker
+	if p.cfg.Masking != nil {
+		m, err := newMasker(ctx, p.cfg.SessionId, p.cfg.Masking)
+		if err != nil {
+			_ = conn.Close()
+			return err
+		}
+		mask = m
+		defer func() { _ = m.flush() }()
+	}
+
 	l := &oneConn{done: make(chan struct{})}
 	l.conn = &notifyConn{Conn: conn, closed: l.done}
 	// Cancelling closes the connection, upgraded ones included, and cancels
@@ -127,6 +141,9 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 			// Trailers would carry headers past the checks on headers.
 			pr.Out.Trailer = nil
 			p.cookies.Request(pr.Out.Header)
+			if mask != nil {
+				maskRequest(pr.Out.Header)
+			}
 		},
 		ModifyResponse: func(resp *http.Response) error {
 			// Such a status can not be audited, so it is not passed on.
@@ -134,6 +151,9 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 				return errors.New("http proxy: invalid upstream status")
 			}
 			p.cookies.Response(resp.Header)
+			if mask != nil {
+				return mask.response(resp)
+			}
 			return nil
 		},
 		Transport: p.up.Transport(),
@@ -170,7 +190,7 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 					// The record is written also when the session is ending.
 					err = p.cfg.Audit(context.WithoutCancel(ctx), rec)
 				}
-				if err != nil {
+				if err != nil || (mask != nil && mask.failed.Load()) {
 					failed.Store(true)
 					cancel()
 				}
@@ -182,6 +202,12 @@ func (p *Proxy) Serve(ctx context.Context, conn net.Conn) error {
 				// Another protocol, such as h2c, would carry requests that
 				// are not checked or audited one by one.
 				http.Error(res, "only websocket upgrades are supported", http.StatusBadRequest)
+			case mask != nil && len(r.Header.Values("Upgrade")) > 0:
+				// Frames of another protocol are not masked.
+				http.Error(res, "upgrades are not supported on a masked target", http.StatusBadRequest)
+			case mask != nil && !r.ProtoAtLeast(1, 1):
+				// A body cut off by a masking failure would look complete.
+				http.Error(res, "HTTP/1.1 is required", http.StatusHTTPVersionNotSupported)
 			default:
 				rp.ServeHTTP(res, r)
 			}

@@ -8,6 +8,8 @@ import {
   TYPE_TARGET_SSH,
   TYPE_TARGET_KUBERNETES,
   TYPE_TARGET_HTTP,
+  TYPE_TARGET_POSTGRES,
+  TYPE_TARGET_MYSQL,
 } from '../models/target';
 
 export default class TargetSerializer extends ApplicationSerializer {
@@ -65,8 +67,14 @@ export default class TargetSerializer extends ApplicationSerializer {
       delete serialized?.attributes?.storage_bucket_id;
       delete serialized?.attributes?.enable_session_recording;
     }
-    // The API accepts TLS trust fields on Kubernetes and http targets only
-    if (type !== TYPE_TARGET_KUBERNETES && type !== TYPE_TARGET_HTTP) {
+    // The API accepts TLS trust fields on these target types only
+    const typesWithTLSTrust = [
+      TYPE_TARGET_KUBERNETES,
+      TYPE_TARGET_HTTP,
+      TYPE_TARGET_POSTGRES,
+      TYPE_TARGET_MYSQL,
+    ];
+    if (!typesWithTLSTrust.includes(type)) {
       delete serialized?.attributes?.ca_certificate;
       delete serialized?.attributes?.tls_server_name;
     }
