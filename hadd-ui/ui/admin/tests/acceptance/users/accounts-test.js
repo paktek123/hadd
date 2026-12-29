@@ -540,6 +540,7 @@ module('Acceptance | users | accounts', function (hooks) {
       type: TYPE_AUTH_METHOD_SAML,
     });
     const samlAccountID = 'acctsaml_1234567890';
+    this.server.create('account', { id: samlAccountID, type: 'saml' });
     instances.user.update({
       accountIds: [samlAccountID, ...instances.user.accountIds],
     });
@@ -563,9 +564,15 @@ module('Acceptance | users | accounts', function (hooks) {
       type: TYPE_AUTH_METHOD_SAML,
     });
 
+    this.server.create('account', {
+      scope: instances.scopes.org,
+      authMethod: instances.authMethod,
+      type: TYPE_AUTH_METHOD_PASSWORD,
+    });
+
     await visit(urls.addAccounts);
 
     assert.strictEqual(currentURL(), urls.addAccounts);
+    assert.dom(commonSelectors.TABLE_ROWS).exists();
   });
 });
-
