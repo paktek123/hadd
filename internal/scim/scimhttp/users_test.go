@@ -111,6 +111,14 @@ func TestHandler_Users(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, accountIds, 1)
 
+	// The hadd user is named after the userName, so display names can repeat.
+	hadd, _, err := iamRepo.LookupUser(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, "Alice", hadd.Name)
+	code, got = do("POST", "/Users", user("alice2", `,"displayName":"Alice A"`))
+	require.Equal(t, http.StatusCreated, code, got)
+	assert.Equal(t, "Alice A", got["displayName"])
+
 	code, got = do("GET", "/Users?filter="+url.QueryEscape(`userName eq "alice"`), "")
 	require.Equal(t, http.StatusOK, code, got)
 	assert.EqualValues(t, 1, got["totalResults"])
@@ -120,10 +128,10 @@ func TestHandler_Users(t *testing.T) {
 	ldap.TestAccount(t, conn, am, "carol")
 	local := iam.TestUser(t, iamRepo, org.PublicId, iam.WithName("Local Admin")).PublicId
 	for name, body := range map[string]string{
-		"linked userName":    user("ALICE", ""),
-		"linked externalId":  user("bob", `,"externalId":"e1"`),
-		"existing account":   user("carol", ""),
-		"display name taken": user("bob", `,"displayName":"Local Admin"`),
+		"linked userName":   user("ALICE", ""),
+		"linked externalId": user("bob", `,"externalId":"e1"`),
+		"existing account":  user("carol", ""),
+		"userName taken":    user("Local Admin", ""),
 	} {
 		code, got = do("POST", "/Users", body)
 		assert.Equal(t, http.StatusConflict, code, "%s: %v", name, got)
@@ -146,6 +154,9 @@ func TestHandler_Users(t *testing.T) {
 	code, got = do("PUT", path, user("alice", `,"displayName":"Alice B"`))
 	require.Equal(t, http.StatusOK, code, got)
 	assert.Equal(t, "Alice B", got["displayName"])
+	hadd, _, err = iamRepo.LookupUser(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, "Alice", hadd.Name, "a new display name does not rename the user")
 	assert.Equal(t, false, got["active"])
 	assert.Equal(t, "e1", got["externalId"])
 
@@ -189,5 +200,9 @@ func TestHandler_Users(t *testing.T) {
 	code, got = serve(h, "POST", oidcSource, oidcTok, "/Users", user("sub-1", `,"emails":[{"value":"s@example.com"}]`))
 	require.Equal(t, http.StatusCreated, code, got)
 	assert.Equal(t, "sub-1", got["userName"])
+	assert.Equal(t, "sub-1", got["displayName"])
+	code, got = serve(h, "PATCH", oidcSource, oidcTok, "/Users/"+got["id"].(string), patch(`{"op":"replace","path":"displayName","value":"Sub One"}`))
+	require.Equal(t, http.StatusOK, code, got)
+	assert.Equal(t, "Sub One", got["displayName"])
 	assert.Len(t, got["emails"], 1)
 }

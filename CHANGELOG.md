@@ -269,6 +269,18 @@ fork, which is independent of HashiCorp.
 * Approvers can approve or deny access requests from Microsoft Teams with a `chat_callback` block in the controller configuration (docs/notifier.md). Slack is not supported yet. (#90)
 * feat: the SCIM request handling, which is not served yet, renames a group and changes its members in one transaction. Refs #43.
 * fix: the client cache database is now `~/.hadd/cache.db`, not `~/.boundary/cache.db`, which Boundary CE also uses. The new cache starts empty and refills from the controller. The old file is not read, copied or deleted. Delete it yourself only if you do not use Boundary CE. Closes #1143.
+* fix: in the SCIM storage, which nothing serves yet, a member change that runs while a user is deleted can no longer add the user back. Refs #43.
+* web UI: pin targets and show only the pinned ones. Pins are kept in the browser. Refs #670. Closes #1156.
+* fix: a badly formed alias value is now answered with 400 InvalidArgument naming the `value` field, instead of 500 Internal with the database constraint name. Closes #1135.
+* Notifications: added Approve and Deny buttons to the Slack message format for approvers. Nothing sends it yet, so a Slack callback is still refused. (#90)
+* fix: the web UI tells screen readers which section of the navigation is current. Refs #1169.
+* feat: the controller serves SAML logins for an active SAML auth method. No API or CLI creates or activates one yet. Refs #45.
+* `ssh` targets accept an injected application credential (username and password, SSH private key, or Vault SSH certificate) once they have a host key policy (`host_key_policy_keys`, `host_key_policy_cas`, now accepted by the API). See [SSH credential injection](docs/ssh-credential-injection.md).
+* fix: `hadd database init -format=json` no longer prints plain text lines about skipped resources ahead of the JSON. Closes #1134.
+* Guardrails: the database now keeps each replaced or deleted version of a stored rule. Nothing can store a rule yet. (#88)
+* feat: in the SCIM request handling, which is not served yet, the hadd user is named after the userName and the display name is kept on the account. Refs #42.
+* docs: the event sink examples set `audit_enabled = true`, without which no audit events are sent. Closes #1133.
+* Guardrails: an update that changes nothing no longer reports or audits a new rule version. Nothing can store a rule yet. (#88)
 * feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
 
 ## 0.22.5 (2026/12/26)
