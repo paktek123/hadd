@@ -88,7 +88,6 @@ failed write when audit events are enabled: that still ends the session.
   refused.
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
-- The web UI has no form for these targets yet (#1246).
 - Not yet tried against a real PostgreSQL or MySQL server, a managed database
   service, or with the `psql` or `mysql` clients. The tests use fake servers, so
   treat the connect commands above as untested.

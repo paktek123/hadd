@@ -26,11 +26,17 @@ func okGateInput() RecordingBucketGateInput {
 		RequestingWorkerId:      "w_1234567890",
 		BucketId:                "sb_1234567890",
 		BucketState:             healthyBucketState(),
+
+		WorkerMatchesBucketFilter: true,
 	}
 }
 
 func TestRecordingBucketCredentialAllowed(t *testing.T) {
 	assert.True(t, RecordingBucketCredentialAllowed(okGateInput()))
+
+	unreported := okGateInput()
+	unreported.BucketState = nil
+	assert.True(t, RecordingBucketCredentialAllowed(unreported), "no report is not a refusal")
 
 	tests := map[string]func(*RecordingBucketGateInput){
 		"target does not require recording": func(i *RecordingBucketGateInput) { i.TargetRequiresRecording = false },
@@ -39,9 +45,9 @@ func TestRecordingBucketCredentialAllowed(t *testing.T) {
 		"empty session worker": func(i *RecordingBucketGateInput) {
 			i.SessionWorkerId, i.RequestingWorkerId = "", ""
 		},
-		"empty requesting worker": func(i *RecordingBucketGateInput) { i.RequestingWorkerId = "" },
-		"no bucket id":            func(i *RecordingBucketGateInput) { i.BucketId = "" },
-		"unknown bucket state":    func(i *RecordingBucketGateInput) { i.BucketState = nil },
+		"empty requesting worker":                 func(i *RecordingBucketGateInput) { i.RequestingWorkerId = "" },
+		"no bucket id":                            func(i *RecordingBucketGateInput) { i.BucketId = "" },
+		"worker does not match the bucket filter": func(i *RecordingBucketGateInput) { i.WorkerMatchesBucketFilter = false },
 		"empty bucket state": func(i *RecordingBucketGateInput) {
 			i.BucketState = &plugin.StorageBucketCredentialState{}
 		},

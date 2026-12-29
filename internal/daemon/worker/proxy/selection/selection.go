@@ -90,6 +90,11 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.HttpHandlerName, "http"
+	case pc.MessageIs(&services.RdpSessionInput{}):
+		if pc.UnmarshalTo(&services.RdpSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.RdpHandlerName, "rdp"
 	case pc.MessageIs(&services.DatabaseSessionInput{}):
 		in := &services.DatabaseSessionInput{}
 		if pc.UnmarshalTo(in) != nil {

@@ -78,6 +78,27 @@ fork, which is independent of HashiCorp.
   deployment for now. New database migration
   ([#72](https://github.com/paktek123/hadd/issues/72)).
 * `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
+* AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
+* Guardrail deny rules can be stored through the API, the Go SDK and
+  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
+  without a configuration change. A rule names its ssh targets. It needs a grant
+  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
+  could connect to a covered target cannot weaken it. `require_review` and
+  other selectors are refused. Adds migration 145.
+  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+* A `runbook_repository` block now needs a `ref`, a branch or tag, and a
+  runbook is only verified when its pinned commit is in the history of that
+  ref, so commits that were never merged are refused. The server has to allow
+  partial clone filters.
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
+* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238.
 * Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
   with the `moderate` grant action watch a live session as its moderator, and
   such a user can cancel it without the `cancel` action, never their own. Both
