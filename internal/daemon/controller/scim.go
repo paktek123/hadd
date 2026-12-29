@@ -6,20 +6,13 @@ package controller
 import (
 	"context"
 	"errors"
-	"fmt"
-	"math"
 	"net/http"
 	"net/url"
 	"path"
 	"strings"
-	"time"
 
-	"github.com/hashicorp/go-rate"
 	"github.com/paktek123/hadd/internal/db"
-	"github.com/paktek123/hadd/internal/event"
-	"github.com/paktek123/hadd/internal/ratelimit"
 	"github.com/paktek123/hadd/internal/scim/scimhttp"
-	"github.com/paktek123/hadd/internal/scim/scimresponse"
 	"github.com/paktek123/hadd/internal/scim/scimstore"
 )
 
@@ -59,63 +52,12 @@ func setupScim(ctx context.Context, c *Controller, dbase *db.Db) error {
 	if err != nil {
 		return err
 	}
-	c.scimLimiter = rate.NopLimiter
-	if !c.conf.RawConfig.Controller.ApiRateLimitDisable {
-		if c.scimLimiter, err = newScimLimiter(); err != nil {
-			return err
-		}
+	c.scimLimiter, err = newScimRateLimit(store.ActiveTokenDigests, c.conf.RawConfig.Controller.ApiRateLimitDisable)
+	if err != nil {
+		return err
 	}
 	c.scimHandler, c.scimURL = limitScim(ctx, c.scimLimiter, h), publicUrl
 	return nil
-}
-
-// The limits of SCIM requests. They are apart from api_rate_limit, which is
-// about the actions of the API.
-const (
-	scimIpRequestLimit    = 600
-	scimTotalRequestLimit = 3000
-	scimLimitPeriod       = 30 * time.Second
-	scimLimitQuotas       = 10_000
-	scimLimitName         = "scim"
-)
-
-func newScimLimiter() (ratelimit.Limiter, error) {
-	limit := func(per rate.LimitPer, max uint64) rate.Limit {
-		return &rate.Limited{Resource: scimLimitName, Action: scimLimitName, Per: per, MaxRequests: max, Period: scimLimitPeriod}
-	}
-	return rate.NewLimiter([]rate.Limit{
-		limit(rate.LimitPerTotal, scimTotalRequestLimit),
-		limit(rate.LimitPerIPAddress, scimIpRequestLimit),
-		&rate.Unlimited{Resource: scimLimitName, Action: scimLimitName, Per: rate.LimitPerAuthToken},
-	}, scimLimitQuotas)
-}
-
-// limitScim limits SCIM requests before their token is looked up, per client
-// address and in total.
-func limitScim(ctx context.Context, l ratelimit.Limiter, next http.Handler) http.Handler {
-	const op = "controller.limitScim"
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		info, ok := event.RequestInfoFromContext(r.Context())
-		if !ok || info == nil || info.ClientIp == "" {
-			scimresponse.WriteError(w, http.StatusInternalServerError, "", "internal error")
-			return
-		}
-		allowed, quota, err := l.Allow(scimLimitName, scimLimitName, info.ClientIp, "")
-		var full *rate.ErrLimiterFull
-		switch {
-		case errors.As(err, &full):
-			w.Header().Set("Retry-After", fmt.Sprintf("%.0f", math.Ceil(full.RetryIn.Seconds())))
-			scimresponse.WriteError(w, http.StatusServiceUnavailable, "", "too many requests")
-		case err != nil:
-			event.WriteError(ctx, op, err)
-			scimresponse.WriteError(w, http.StatusInternalServerError, "", "internal error")
-		case !allowed:
-			w.Header().Set("Retry-After", fmt.Sprintf("%.0f", math.Ceil(quota.ResetsIn().Seconds())))
-			scimresponse.WriteError(w, http.StatusTooManyRequests, "", "too many requests")
-		default:
-			next.ServeHTTP(w, r)
-		}
-	})
 }
 
 type scimQueryKey struct{}

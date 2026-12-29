@@ -96,6 +96,9 @@ fork, which is independent of HashiCorp.
   brokered on them
   ([#1246](https://github.com/paktek123/hadd/issues/1246)).
 * A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238.
 
 ## 0.23.0 (2026/12/29)
 
