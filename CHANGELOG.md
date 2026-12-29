@@ -46,6 +46,11 @@ fork, which is independent of HashiCorp.
 * Workers now copy the terminal output of recorded ssh sessions to a bounded
   in-memory broadcaster, ready for live observation (part of #72). Nobody can
   watch a session yet: the worker serves no observer endpoint.
+* Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+* feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet.
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
+* test: the check of what anonymous users can be granted covers the SCIM token
+  actions.
 * Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
   its own TLS protocol name and no client certificate. It stays off until the
   controller can issue observer tokens, so nobody can watch a session yet. The

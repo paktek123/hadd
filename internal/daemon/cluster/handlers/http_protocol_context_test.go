@@ -189,6 +189,8 @@ func TestHttpProtocolContext(t *testing.T) {
 func TestWorkerGetsNoPlainCredentials(t *testing.T) {
 	assert.True(t, workerGetsNoPlainCredentials("thttp_1234567890"))
 	assert.True(t, workerGetsNoPlainCredentials("tssh_1234567890"))
+	assert.True(t, workerGetsNoPlainCredentials("tpg_1234567890"))
+	assert.True(t, workerGetsNoPlainCredentials("tmy_1234567890"))
 	assert.False(t, workerGetsNoPlainCredentials("ttcp_1234567890"))
 }
 
