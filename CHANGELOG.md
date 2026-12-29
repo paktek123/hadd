@@ -99,6 +99,7 @@ fork, which is independent of HashiCorp.
 * fix: SCIM requests with an active token have their own rate limit, so
   requests without one cannot use it up and hold back provisioning or
   deactivation. Closes #1238.
+* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
 
 ## 0.23.0 (2026/12/29)
 
