@@ -53,6 +53,7 @@ const (
 	usernameAttribute     string = "username_attribute"
 	passwordAttribute     string = "password_attribute"
 	domainAttribute       string = "domain_attribute"
+	tokenAttribute        string = "token_attribute"
 	privateKeyAttribute   string = "private_key_attribute"
 	pkPassphraseAttribute string = "private_key_passphrase_attribute"
 )
@@ -84,6 +85,7 @@ var (
 		globals.UnspecifiedCredentialType,
 		globals.UsernamePasswordDomainCredentialType,
 		globals.PasswordCredentialType,
+		globals.BearerTokenCredentialType,
 	}
 
 	validKeyTypes = []string{
@@ -857,6 +859,11 @@ func toProto(ctx context.Context, in credential.Library, opt ...handlers.Option)
 						m[passwordAttribute] = mapping.PasswordAttribute
 					}
 
+				case *vault.BearerTokenOverride:
+					if mapping.TokenAttribute != "" {
+						m[tokenAttribute] = mapping.TokenAttribute
+					}
+
 				case *vault.SshPrivateKeyOverride:
 					if mapping.UsernameAttribute != "" {
 						m[usernameAttribute] = mapping.UsernameAttribute
@@ -1021,6 +1028,13 @@ func toStorageVaultLibrary(ctx context.Context, storeId string, in *pb.Credentia
 		}
 		if len(mapOpts) > 0 {
 			opts = append(opts, vault.WithMappingOverride(vault.NewPasswordOverride(mapOpts...)))
+		}
+
+	case globals.BearerTokenCredentialType:
+		opts = append(opts, vault.WithCredentialType(credentialType))
+		overrides := in.CredentialMappingOverrides.AsMap()
+		if token, ok := overrides[tokenAttribute].(string); ok {
+			opts = append(opts, vault.WithMappingOverride(vault.NewBearerTokenOverride(vault.WithOverrideTokenAttribute(token))))
 		}
 
 	case globals.SshPrivateKeyCredentialType:
@@ -1359,6 +1373,8 @@ func validateMapping(badFields map[string]string, credentialType globals.Credent
 		validFields[domainAttribute] = true
 	case globals.PasswordCredentialType:
 		validFields[passwordAttribute] = true
+	case globals.BearerTokenCredentialType:
+		validFields[tokenAttribute] = true
 	default:
 		badFields[globals.CredentialTypeField] = fmt.Sprintf("Unknown credential type %q", credentialType)
 		return
@@ -1487,6 +1503,18 @@ func getMappingUpdates(credentialType globals.CredentialType, current vault.Mapp
 			ret[passwordAttribute] = new[passwordAttribute]
 		default:
 			ret[passwordAttribute] = currentPass
+		}
+	case globals.BearerTokenCredentialType:
+		var currentToken any
+		if overrides, ok := current.(*vault.BearerTokenOverride); ok {
+			currentToken = overrides.TokenAttribute
+		}
+
+		switch {
+		case masks[tokenAttribute]:
+			ret[tokenAttribute] = new[tokenAttribute]
+		default:
+			ret[tokenAttribute] = currentToken
 		}
 	case globals.SshPrivateKeyCredentialType:
 		var currentUser, currentpPass, currentPk any

@@ -5,8 +5,10 @@
 //
 // A client calls Begin, opens the URL it gets in a browser and then calls Poll.
 // The browser goes to the identity provider and comes back to a confirmation
-// page that names the client. A token is only created once the user confirms,
-// because anybody can start a login and send its link to somebody else.
+// page that names the client. A token is only created once the user confirms and
+// types the code their client shows. The code is not on the page: anybody can
+// start a login and send its link to somebody else, and anybody who learns
+// another client's link can try to sign that client in as themselves.
 package samlhttp
 
 import (
@@ -17,6 +19,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	stderrors "errors"
+	"fmt"
 	"html/template"
 	"net/http"
 	"net/url"
@@ -73,8 +76,8 @@ type Started struct {
 	URL string
 	// PollToken is kept by the client and given to Poll.
 	PollToken string
-	// Code is shown by the client and again on the confirmation page, so that
-	// the user can see that both belong to the same login.
+	// Code is shown by the client only. The user types it on the confirmation
+	// page, which shows that they see this client.
 	Code string
 }
 
@@ -116,7 +119,7 @@ func (h *Handler) Begin(ctx context.Context, authMethodId, clientIp string) (*St
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	if !m.Active {
-		return nil, samllogin.ErrRefused
+		return nil, samllogin.Refused("inactive auth method")
 	}
 	id, err := authtoken.NewAuthTokenId(ctx)
 	if err != nil {
@@ -178,7 +181,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header.Set("X-Content-Type-Options", "nosniff")
 	// The page asks for a click that signs a client in: it must not be framed.
 	header.Set("X-Frame-Options", "DENY")
-	header.Set("Content-Security-Policy", "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	header.Set("Content-Security-Policy", contentSecurityPolicy)
 
 	match := route.FindStringSubmatch(r.URL.Path)
 	if match == nil {
@@ -201,7 +204,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		h.fail(ctx, w, errors.Wrap(ctx, err, op))
+		h.fail(ctx, w, match[1], step, errors.Wrap(ctx, err, op))
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
@@ -214,7 +217,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		err = h.confirm(w, r, m)
 	}
 	if err != nil {
-		h.fail(ctx, w, err)
+		h.fail(ctx, w, m.PublicId, step, err)
 	}
 }
 
@@ -223,7 +226,7 @@ func (h *Handler) begin(w http.ResponseWriter, r *http.Request, m samlstore.Auth
 	ctx := r.Context()
 	sealed := r.URL.Query().Get("request")
 	if _, err := h.open(ctx, m, purposeBegin, sealed); err != nil {
-		return samllogin.ErrRefused
+		return samllogin.Refused("invalid or expired link")
 	}
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
@@ -250,11 +253,16 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request, m samlstore.A
 	}
 	doc, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(r.PostFormValue("SAMLResponse")), ""))
 	if err != nil || len(doc) == 0 {
-		return samllogin.ErrRefused
+		return samllogin.Refused("no response")
 	}
-	accountId, err := h.login.Finish(ctx, m.PublicId, secret, doc)
+	accountId, created, err := h.login.Finish(ctx, m.PublicId, secret, doc)
 	if err != nil {
 		return err
+	}
+	// The answer is only used up and the user only asked to confirm if it is on
+	// record who the identity provider proved.
+	if err := writeAudit(ctx, fmt.Sprintf("saml-response-accepted auth_method=%s account=%s account_created=%t", m.PublicId, accountId, created)); err != nil {
+		return errors.Wrap(ctx, err, op)
 	}
 	hash := sha256.Sum256([]byte(secret))
 	confirm, err := h.seal(ctx, m, purposeConfirm, payload{
@@ -270,7 +278,6 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request, m samlstore.A
 	return confirmPage.Execute(w, map[string]string{
 		"Method":  m.Name,
 		"Client":  begin.ClientIp,
-		"Code":    begin.Code,
 		"Action":  methodURL(m, "confirm"),
 		"Confirm": confirm,
 	})
@@ -281,29 +288,35 @@ func (h *Handler) confirm(w http.ResponseWriter, r *http.Request, m samlstore.Au
 	const op = "samlhttp.(Handler).confirm"
 	ctx := r.Context()
 	if !m.Active {
-		return samllogin.ErrRefused
+		return samllogin.Refused("inactive auth method")
 	}
 	if origin := r.Header.Get("Origin"); origin != "" && origin != originOf(m.APIURL) {
-		return samllogin.ErrRefused
+		return samllogin.Refused("cross-origin confirmation")
 	}
-	secret, _, err := h.fromCookie(r, m)
+	secret, begin, err := h.fromCookie(r, m)
 	if err != nil {
 		return err
 	}
 	p, err := h.open(ctx, m, purposeConfirm, r.PostFormValue("confirm"))
 	if err != nil {
-		return samllogin.ErrRefused
+		return samllogin.Refused("invalid or expired confirmation")
 	}
 	hash := sha256.Sum256([]byte(secret))
-	if subtle.ConstantTimeCompare(hash[:], p.SecretHash) != 1 {
-		return samllogin.ErrRefused
+	// The confirmation and the cookie must be of the same browser and login.
+	if subtle.ConstantTimeCompare(hash[:], p.SecretHash) != 1 || begin.TokenRequestId != p.TokenRequestId {
+		return samllogin.Refused("confirmation of another browser")
+	}
+	// The cookie comes from the link the browser followed, so this is the code
+	// of the client that receives the token.
+	if begin.Code == "" || subtle.ConstantTimeCompare([]byte(normalizeCode(r.PostFormValue("code"))), []byte(normalizeCode(begin.Code))) != 1 {
+		return samllogin.Refused("wrong code")
 	}
 	user, err := h.users.LookupUserWithLogin(ctx, p.AccountId)
 	if err != nil {
 		return errors.Wrap(ctx, err, op)
 	}
 	// Recorded first, so that no token exists without the record.
-	if err := event.WriteObservation(ctx, op, event.WithDetails("saml_login_confirmed_account_id", p.AccountId)); err != nil {
+	if err := writeAudit(ctx, fmt.Sprintf("saml-login-confirmed auth_method=%s account=%s user=%s auth_token=%s", m.PublicId, p.AccountId, user.PublicId, p.TokenRequestId)); err != nil {
 		return errors.Wrap(ctx, err, op)
 	}
 	// The token id comes from Begin, so a login can only be confirmed once.
@@ -319,25 +332,30 @@ func (h *Handler) confirm(w http.ResponseWriter, r *http.Request, m samlstore.Au
 func (h *Handler) fromCookie(r *http.Request, m samlstore.AuthMethod) (string, payload, error) {
 	c, err := r.Cookie(cookieName)
 	if err != nil {
-		return "", payload{}, samllogin.ErrRefused
+		return "", payload{}, samllogin.Refused("no cookie")
 	}
 	secret, sealed, ok := strings.Cut(c.Value, ".")
 	if !ok || len(secret) < 32 {
-		return "", payload{}, samllogin.ErrRefused
+		return "", payload{}, samllogin.Refused("malformed cookie")
 	}
 	p, err := h.open(r.Context(), m, purposeBegin, sealed)
 	if err != nil {
-		return "", payload{}, samllogin.ErrRefused
+		return "", payload{}, samllogin.Refused("invalid or expired cookie")
 	}
 	return secret, p, nil
 }
 
 // fail answers every refusal the same way, so the page says nothing about why.
-func (h *Handler) fail(ctx context.Context, w http.ResponseWriter, err error) {
+// The audit log does: the causes are fixed texts, never a value of the request.
+func (h *Handler) fail(ctx context.Context, w http.ResponseWriter, authMethodId, step string, err error) {
 	const op = "samlhttp.(Handler).fail"
 	status := http.StatusInternalServerError
 	if stderrors.Is(err, samllogin.ErrRefused) {
 		status = http.StatusUnauthorized
+		// The login is refused already, so a failed write is only logged.
+		if auditErr := writeAudit(ctx, fmt.Sprintf("saml-login-refused auth_method=%s step=%s cause=%q", authMethodId, step, refusalCause(err))); auditErr != nil {
+			event.WriteError(ctx, op, auditErr)
+		}
 	}
 	event.WriteError(ctx, op, err)
 	http.Error(w, "Unable to sign in. Start the login again from your client.", status)
@@ -419,6 +437,12 @@ func originOf(apiURL string) string {
 	return strings.ToLower(u.Scheme) + "://" + strings.TrimSuffix(strings.ToLower(u.Host), ":443")
 }
 
+// normalizeCode lets a user type the code in any case, with or without the
+// separator.
+func normalizeCode(s string) string {
+	return strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(s))
+}
+
 // newCode returns a short code a person can compare by eye.
 func newCode() (string, error) {
 	const alphabet = "BCDFGHJKLMNPQRSTVWXZ"
@@ -440,9 +464,9 @@ var confirmPage = template.Must(template.New("confirm").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Confirm sign in</title></head><body>
 <h1>Sign in this client?</h1>
 <p>A client wants to sign in to hadd as you, using {{.Method}}.</p>
-<dl><dt>Client address</dt><dd>{{.Client}}</dd><dt>Code</dt><dd>{{.Code}}</dd></dl>
-<p><strong>Only continue if you started this yourself and your client shows the same code.</strong> If somebody sent you a link, close this page: continuing would give them access as you.</p>
-<form method="post" action="{{.Action}}"><input type="hidden" name="confirm" value="{{.Confirm}}"><button type="submit">Sign in this client</button></form>
+<dl><dt>Client address</dt><dd>{{.Client}}</dd></dl>
+<p><strong>Only continue if you started this yourself.</strong> If somebody sent you a link or a code, close this page: continuing would give them access as you.</p>
+<form method="post" action="{{.Action}}"><input type="hidden" name="confirm" value="{{.Confirm}}"><p><label>Code shown by your client <input type="text" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label></p><button type="submit">Sign in this client</button></form>
 </body></html>
 `))
 

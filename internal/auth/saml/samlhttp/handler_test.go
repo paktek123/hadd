@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -42,7 +43,7 @@ import (
 
 func TestHandler(t *testing.T) {
 	ctx := context.Background()
-	eventConfig := event.TestEventerConfig(t, "TestHandler")
+	eventConfig := event.TestEventerConfig(t, "TestHandler", event.TestWithAuditSink(t))
 	lock := &sync.Mutex{}
 	require.NoError(t, event.InitSysEventer(hclog.New(&hclog.LoggerOptions{Mutex: lock, Name: "test"}), lock, "TestHandler", event.WithEventerConfig(&eventConfig.EventerConfig)))
 	t.Cleanup(func() { event.TestResetSystEventer(t) })
@@ -141,7 +142,7 @@ func TestHandler(t *testing.T) {
 
 	// The account is not linked to a user yet: nothing may vivify one, and no
 	// token exists before confirmation.
-	accountId, err := methods.UpsertAccount(ctx, id, issuer, "alice-id", "", "")
+	accountId, _, err := methods.UpsertAccount(ctx, id, issuer, "alice-id", "", "")
 	require.NoError(t, err)
 	user := iam.TestUser(t, iamRepo, org.PublicId)
 	_, err = iamRepo.AddUserAccounts(ctx, user.PublicId, user.Version, []string{accountId})
@@ -151,9 +152,11 @@ func TestHandler(t *testing.T) {
 	page := post("callback", "https://idp.example.com", cookie, response)
 	require.Equal(t, http.StatusOK, page.Code, page.Body.String())
 	assert.Contains(t, page.Body.String(), "192.0.2.7")
-	assert.Contains(t, page.Body.String(), started.Code)
+	assert.NotContains(t, page.Body.String(), started.Code, "the user has to see it in the client")
 	assert.Contains(t, page.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'")
 	confirm := url.Values{"confirm": {regexp.MustCompile(`name="confirm" value="([^"]+)"`).FindStringSubmatch(page.Body.String())[1]}}
+	// Typed by hand: any case, without the separator.
+	confirm.Set("code", strings.ToLower(strings.ReplaceAll(started.Code, "-", " ")))
 
 	at, err := h.Poll(ctx, id, started.PollToken)
 	require.NoError(t, err)
@@ -179,6 +182,17 @@ func TestHandler(t *testing.T) {
 	_, err = h.Poll(ctx, id, beginValue)
 	assert.Error(t, err, "the value in the link cannot collect the token")
 
+	// Login fixation: somebody who learns a client's link opens it, signs in as
+	// themselves and confirms, so that the client would act as them. They do not
+	// see the code that client shows.
+	for _, guess := range []string{"", "BBBB-BBBB", other.Code} {
+		wrong := url.Values{"confirm": confirm["confirm"], "code": {guess}}
+		assert.Equal(t, http.StatusUnauthorized, post("confirm", browserOrigin, cookie, wrong).Code, "code %q", guess)
+	}
+	at, err = h.Poll(ctx, id, started.PollToken)
+	require.NoError(t, err)
+	assert.Nil(t, at, "no token without the code")
+
 	setState("inactive")
 	assert.Equal(t, http.StatusUnauthorized, post("confirm", browserOrigin, cookie, confirm).Code, "deactivated before confirming")
 	setState("active-public")
@@ -196,6 +210,21 @@ func TestHandler(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, again, "a token is collected once")
 	assert.NotEqual(t, http.StatusOK, post("confirm", "", cookie, confirm).Code, "confirmed once")
+
+	logged, err := os.ReadFile(eventConfig.AuditEvents.Name())
+	require.NoError(t, err)
+	for _, want := range []string{
+		"saml-response-accepted auth_method=" + id + " account=" + accountId + " account_created=false",
+		"saml-login-confirmed auth_method=" + id + " account=" + accountId + " user=" + user.PublicId + " auth_token=" + at.GetPublicId(),
+		"saml-login-refused auth_method=" + id + " step=confirm",
+		"wrong code",
+		"cross-origin confirmation",
+	} {
+		assert.Contains(t, string(logged), want)
+	}
+	for _, secret := range []string{started.Code, started.PollToken, confirm.Get("confirm"), cookie.Value, response.Get("SAMLResponse"), "alice-id"} {
+		assert.NotContains(t, string(logged), secret)
+	}
 
 	h.clock = func() time.Time { return time.Now().Add(lifetime + time.Minute) }
 	_, err = h.Poll(ctx, id, started.PollToken)

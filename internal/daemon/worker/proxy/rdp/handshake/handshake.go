@@ -5,11 +5,12 @@
 // terminates, in the order docs/rfc/rdp-injection-recording.md gives: it reads
 // the client's connection request, signs in to the server with the injected
 // credential over verified TLS, and only then answers the client and passes on
-// its first MCS packet, rewritten. Nothing calls it yet.
+// the MCS connect exchange, rewritten. package relay takes over from there.
+// Nothing calls it yet.
 //
 // The client leg uses TLS without Network Level Authentication, which the RFC
 // allows only on a loopback listener and only once real RDP clients are shown
-// to accept it. No such test has been made.
+// to accept it. FreeRDP 2 and 3 are tested; mstsc is not.
 package handshake
 
 import (
@@ -26,6 +27,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/mcsconnect"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/negotiation"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/nla"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/rdp/relay"
 )
 
 // ErrRefused means a connection must not be opened. The errors carry no
@@ -51,9 +53,10 @@ type Conns struct {
 	Server *tls.Conn
 	// Channels describes the static channels the client asked for, all of
 	// them removed from what the server was sent. It is nil when the client
-	// asked for none. A relay must put them back, as refused, in the server's
-	// reply before it forwards it.
+	// asked for none.
 	Channels *channels.Result
+	// Relay is what package relay needs to join the two legs.
+	Relay relay.Channels
 }
 
 // authenticator signs in to the server; tests replace it.
@@ -143,7 +146,31 @@ func open(ctx context.Context, client, server net.Conn, opts Options, authentica
 	if _, err := serverTLS.Write(rewritten.PDU); err != nil {
 		return nil, ErrRefused
 	}
-	return &Conns{Client: clientTLS, Server: serverTLS, Channels: rewritten.Channels}, nil
+
+	reply, err := readTPKT(serverTLS)
+	if err != nil {
+		return nil, err
+	}
+	var kept []bool
+	if rewritten.Channels != nil {
+		kept = rewritten.Channels.Kept
+	}
+	// The client is given back the channels it asked for, as ones it cannot use.
+	response, err := mcsconnect.RewriteResponse(reply, req.Protocols, kept)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := clientTLS.Write(response.PDU); err != nil {
+		return nil, ErrRefused
+	}
+	allowed := []uint16{response.IOChannel}
+	if response.MessageChannel != 0 {
+		allowed = append(allowed, response.MessageChannel)
+	}
+	return &Conns{
+		Client: clientTLS, Server: serverTLS, Channels: rewritten.Channels,
+		Relay: relay.Channels{Allowed: allowed, Refused: response.Refused},
+	}, nil
 }
 
 // answer selects TLS without Network Level Authentication for the client and

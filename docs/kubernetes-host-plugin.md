@@ -156,6 +156,21 @@ host reaches it with whatever credentials the target sends.
 Set `namespace` on every host set, to a namespace where only people you trust
 with the target can create Services and Pods. Without it, every namespace counts.
 
+## How often hosts are synced
+
+A new or changed host set is synced at once. After that a set is synced every 10
+minutes, so a change in the cluster can take that long to reach hadd. Until then
+a session can be sent to an address a deleted Pod or Service had, which the
+cluster may have given to something else. Set a shorter interval on the set
+where that matters:
+
+```sh
+hadd host-sets create plugin -host-catalog-id hcplg_1234567890 -name web \
+  -string-attr label_selector=app=web -sync-interval 1m
+```
+
+`-sync-interval` also works on `hadd host-sets update plugin`.
+
 ## When a sync fails
 
 If the API server cannot be reached, refuses the token or returns a listing that

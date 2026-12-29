@@ -321,6 +321,84 @@
           ]
         },
         "auth-method": {
+          "create-scim-token": [
+            {
+              "action": "create-scim-token",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "create-scim-token",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "create-scim-token",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
+          "list-scim-tokens": [
+            {
+              "action": "list-scim-tokens",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "list-scim-tokens",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "list-scim-tokens",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
+          "revoke-scim-token": [
+            {
+              "action": "revoke-scim-token",
+              "limit": 100,
+              "per": "total",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "revoke-scim-token",
+              "limit": 100,
+              "per": "auth-token",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            },
+            {
+              "action": "revoke-scim-token",
+              "limit": 100,
+              "per": "ip-address",
+              "period": "1m0s",
+              "resource": "auth-method",
+              "unlimited": false
+            }
+          ],
           "authenticate": [
             {
               "action": "authenticate",
@@ -4257,7 +4335,7 @@
           ]
         }
       },
-      "max_size": 376188,
+      "max_size": 382191,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",
