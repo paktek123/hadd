@@ -52,6 +52,7 @@ policy_engine {
   secret        = "env://PDP_SECRET"             # or file:///abs/path
   timeout       = "2s"                           # optional
   cache_ttl     = "0s"                           # optional, deny-only cache
+  # allow_private_cidrs = ["10.20.0.0/16"]       # optional, private authorizer
 }
 ```
 
@@ -81,6 +82,28 @@ object whose `allow` key is the literal `true` or `false`:
 Anything else denies: a non-2xx status, a body over 64 KiB, a body that is not
 a JSON object, a missing or non-boolean `allow`, a timeout or a transport error.
 The client only sees a generic forbidden error.
+
+### An authorizer on a private address
+
+The controller refuses to dial loopback and private addresses unless you list
+them. To reach a policy service beside the controller or inside your network:
+
+```hcl
+policy_engine {
+  authorizer_id       = "opa"
+  url                 = "https://opa.internal.example.com:8181/v1/authorize"
+  secret              = "env://PDP_SECRET"
+  allow_private_cidrs = ["10.20.30.40/32"]
+}
+```
+
+Each prefix must be inside `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`,
+`172.16.0.0/12`, `192.168.0.0/16` or `fc00::/7`, and must not hold a cloud
+metadata address. Anything else, including a `/0` wildcard, stops the
+controller from starting. Link-local and metadata addresses cannot be allowed.
+Every address the host name resolves to must be public or listed. TLS is still
+required. Keep the list as narrow as the service needs: whoever holds a listed
+address and a certificate for the host name decides what is allowed.
 
 ### Deny-only cache
 
@@ -171,10 +194,12 @@ opa run --server --addr :8181 \
   system.rego policy.rego
 ```
 
-The controller does not dial loopback, private, link-local or other special
-addresses (see [Security and audit](#security-and-audit)), and there is no
-setting that allows one. An OPA on such an address cannot be used: every
-request is denied. The certificate must chain to a root the controller's system
+By default the controller does not dial loopback, private, link-local or other
+special addresses. For an OPA on a loopback or private address, list it in
+`allow_private_cidrs`, as in
+[An authorizer on a private address](#an-authorizer-on-a-private-address);
+otherwise every request is denied. Link-local and other special addresses cannot
+be allowed. The certificate must chain to a root the controller's system
 trusts. On Linux the `SSL_CERT_FILE` environment variable of the controller can
 name a private CA.
 
@@ -303,13 +328,15 @@ allow if {
 | `secret` | string | none (required) | `env://NAME` or absolute `file://`; at least 16 bytes | `"env://PDP_SECRET"` |
 | `timeout` | duration | `2s` | at most `5s` | `"2s"` |
 | `cache_ttl` | duration | `0s` (off) | at most `5s` | `"3s"` |
+| `allow_private_cidrs` | list of CIDRs | empty | loopback or private ranges, no metadata | `["10.20.30.40/32"]` |
 
 ## Security and audit
 
 - TLS 1.2 is the minimum; there is no `skip_verify` or TLS option, and unknown
   keys are rejected. Redirects and proxies are not followed.
 - The authorizer host is dialled through the netguard dialer: loopback, private,
-  link-local and metadata addresses are refused.
+  link-local and metadata addresses are refused. `allow_private_cidrs` opens
+  listed loopback or private ranges; link-local and metadata stay refused.
 - There is no `fail_open`: every error, timeout or invalid response denies.
 - Each decision writes an audit event with operation
   `authorize-session/<allow|deny>/<reason>`. The reasons are `allow`, `deny`,

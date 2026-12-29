@@ -14,8 +14,8 @@
 # jq, python3, openssl, kubectl (no cluster) and go.
 # Optional: PG_BIN, REPO_DIR (the source HADD_BIN was built from), PORT_BASE.
 # Optional, for the policies of docs/policy-engine.md on a real OPA: OPA_BIN,
-# and PDP_ADDR, an address of this host that the controller agrees to dial (it
-# refuses loopback and private ones). Also needs curl, and Linux, where the
+# and PDP_ADDR, an address of this host that the controller agrees to dial (by
+# default it refuses loopback and private ones). Also needs curl, and Linux, where the
 # controller reads SSL_CERT_FILE.
 #
 # Each feature is listed as PASS, FAIL, SKIP (not run) or KNOWN, the last for an
@@ -727,7 +727,7 @@ event_sinks() {
 }
 
 # docs/policy-engine.md. The policy service is on loopback, which the controller
-# refuses to dial, so every decision must be a denial.
+# by default refuses to dial, so every decision must be a denial.
 policy_engine() {
   config_refused 'too many policy_engine blocks' 'policy_engine {
   authorizer_id = "a"
