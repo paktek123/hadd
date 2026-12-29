@@ -46,6 +46,7 @@ func mustStored(t *testing.T, id, scope, name string) runbook.StoredDefinition {
 func TestRowRoundTrip(t *testing.T) {
 	in := mustStored(t, "rb_roundtrip_01", "o_1234567890", "restart")
 	in.Description = "restarts a service"
+	in.Repository = "ops-scripts"
 	in.Selector = runbook.TargetSelector{TargetIDs: []string{"ttcp_1234567890"}}
 	row, err := toRow(in)
 	require.NoError(t, err)

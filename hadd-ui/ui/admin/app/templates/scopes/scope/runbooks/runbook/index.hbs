@@ -37,6 +37,11 @@
     <InfoField @value={{@model.script_path}} as |F|>
       <F.Label>{{t 'resources.runbook.form.script_path.label'}}</F.Label>
     </InfoField>
+    {{#if @model.repository}}
+      <InfoField @value={{@model.repository}} as |F|>
+        <F.Label>{{t 'resources.runbook.form.repository.label'}}</F.Label>
+      </InfoField>
+    {{/if}}
     <InfoField
       @value={{if
         @model.script_sha256

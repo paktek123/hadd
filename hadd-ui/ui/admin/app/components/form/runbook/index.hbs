@@ -46,6 +46,18 @@
       {{t 'resources.runbook.form.script_path.help'}}
     </F.HelperText>
   </Hds::Form::TextInput::Field>
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{this.repository}}
+    name='repository'
+    {{on 'input' (fn this.setValue this 'repository')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.runbook.form.repository.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.runbook.form.repository.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
 
   <Hds::Form::Checkbox::Field
     name='all_targets'

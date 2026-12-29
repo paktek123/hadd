@@ -111,6 +111,7 @@ type writeRunbook struct {
 	Version     uint32                 `json:"version,omitempty"`
 	Parameters  []*writeParameter      `json:"parameters,omitempty"`
 	Selector    *RunbookTargetSelector `json:"selector,omitempty"`
+	Repository  string                 `json:"repository,omitempty"`
 }
 
 // writeBody returns the request body for item. An update replaces the whole
@@ -125,6 +126,7 @@ func writeBody(item *Runbook) *writeRunbook {
 		ScriptPath:  item.ScriptPath,
 		Version:     item.Version,
 		Selector:    item.Selector,
+		Repository:  item.Repository,
 	}
 	for _, p := range item.Parameters {
 		if p == nil {

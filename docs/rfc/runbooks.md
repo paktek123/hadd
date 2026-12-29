@@ -2,9 +2,9 @@
 
 Status: Approved for building (owner decision, 2026-12-27)  
 Tracking: epic #89, issue #192  
-Implemented by: nothing yet; this RFC is docs only. No runbook resource, API,
-CLI or option exists or may be accepted until the enforcing code exists (see
-Rollout slicing).
+Implemented by: definitions (API, CLI, web UI) and verification against
+allow-listed repositories (`docs/runbooks.md`). Running is not yet supported
+(see Rollout slicing).
 
 ## Summary
 
