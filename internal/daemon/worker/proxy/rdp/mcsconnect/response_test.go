@@ -54,6 +54,13 @@ func TestRewriteResponse(t *testing.T) {
 	assert.Equal(t, response(serverCore(0x0b, 0x03), security, serverNet(0xff00, 1004, 0xff02)), got.PDU)
 	assert.Equal(t, []uint16{0xff00, 0xff02}, got.Refused)
 
+	assert.Equal(t, uint16(1003), got.IOChannel)
+	assert.Zero(t, got.MessageChannel)
+
+	got, err = RewriteResponse(response(serverCore(3, 0), serverNet(), block(scMessageChannel, []byte{0xec, 0x03})), 1, nil)
+	require.NoError(t, err)
+	assert.Equal(t, uint16(1004), got.MessageChannel)
+
 	got, err = RewriteResponse(response(serverCore(3, 0), serverNet()), 1, nil)
 	require.NoError(t, err)
 	assert.Equal(t, response(serverCore(1, 0), serverNet()), got.PDU)
@@ -77,6 +84,10 @@ func TestRewriteResponse_Refused(t *testing.T) {
 		"no core data":             {pdu: response(serverNet())},
 		"repeated block":           {pdu: response(serverCore(3, 0), serverNet(), serverNet())},
 		"server uses a refused id": {pdu: response(serverCore(3, 0), serverNet(0xff00)), kept: []bool{true}},
+		"short message channel":    {pdu: response(serverCore(3, 0), serverNet(), block(scMessageChannel, nil))},
+		"message channel zero":     {pdu: response(serverCore(3, 0), serverNet(), block(scMessageChannel, []byte{0, 0}))},
+		"message channel refused":  {pdu: response(serverCore(3, 0), serverNet(), block(scMessageChannel, []byte{0, 0xff}))},
+		"io channel zero":          {pdu: response(serverCore(3, 0), block(scNet, []byte{0, 0, 0, 0}))},
 		"a request, not a reply":   {pdu: packet(core(1))},
 	} {
 		got, err := RewriteResponse(tc.pdu, 1, tc.kept)
