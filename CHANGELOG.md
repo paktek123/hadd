@@ -105,7 +105,7 @@ fork, which is independent of HashiCorp.
   need a recorded session, so neither works in a deployment until ssh targets
   accept recording. Targets can not require a moderator yet. New database
   migration ([#73](https://github.com/paktek123/hadd/issues/73)).
-* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. SAML accounts are not shown. Refs #1272.
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
 
 ## 0.23.0 (2026/12/29)
 
