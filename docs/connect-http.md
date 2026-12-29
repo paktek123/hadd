@@ -112,6 +112,19 @@ hadd targets add-credential-sources -id thttp_1234567890 \
 A `json` credential without a `token` string refuses the session. Vault
 credential libraries cannot supply a bearer token yet.
 
+The token must not contain white space. `-string-kv` trims it from a `file://`
+or `env://` value, but `-object` and the API keep it as sent: a token with a
+trailing newline, as read from a file, is accepted when the session is
+authorized and every connection is then refused.
+
+### Audit events
+
+The worker writes one audit event for each request it forwards, to the audit
+sinks in the worker's configuration. The operation is `http-request`, and the
+details hold the session id, connection id, method, first segment of the path,
+status and request and response byte counts. Headers, bodies, query values and
+later path segments are left out.
+
 Know these limits before you rely on it:
 
 - An application can echo a request header back in a response, credential
