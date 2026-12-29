@@ -24,6 +24,10 @@ import (
 	"github.com/hashicorp/go-secure-stdlib/listenerutil"
 	"github.com/hashicorp/go-secure-stdlib/strutil"
 	"github.com/mr-tron/base58"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/proto"
+
 	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/auth/saml/samlhttp"
@@ -53,6 +57,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/users"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/workers"
 	"github.com/paktek123/hadd/internal/daemon/controller/internal/metric"
+	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
@@ -60,9 +65,6 @@ import (
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/recording/records"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 )
@@ -358,6 +360,12 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create session handler service: %w", err)
 		}
+		observeDb := db.New(c.conf.Database)
+		observers, err := observing.New(observeDb, observeDb, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
+		if err != nil {
+			return fmt.Errorf("failed to create session observing service: %w", err)
+		}
+		ss.SetObserving(observers)
 		services.RegisterSessionServiceServer(s, ss)
 	}
 	if _, ok := currentServices[services.ManagedGroupService_ServiceDesc.ServiceName]; !ok {

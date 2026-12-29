@@ -1,0 +1,48 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// RdpSessionInput is the argument of the rdp worker handler for a session with
+// an injected credential, carried in the protocol_context of the session
+// authorization (docs/rfc/rdp-injection-recording.md). A session without one is
+// relayed and gets PlainRelaySessionInput instead. Every field is non-secret
+// except injected_credential.
+message RdpSessionInput {
+  // session_id is the id of the authorized session.
+  string session_id = 10;
+  // connection_id is the id of the authorized connection; the worker refuses
+  // the session when it does not match the connection being proxied.
+  string connection_id = 20;
+  // target_id is the id of the target.
+  string target_id = 30;
+  // upstream_address is the resolved host:port of the RDP server.
+  string upstream_address = 40;
+  // upstream_server_name is the name the server certificate must be valid for.
+  // It is required.
+  string upstream_server_name = 50;
+  // upstream_ca_pem is the PEM CA bundle that verifies the server. It is
+  // required: system roots are never used.
+  string upstream_ca_pem = 60;
+  // expiration is when the session authorization ends. It is required.
+  google.protobuf.Timestamp expiration = 70;
+  // injected_credential is an RdpInjectedCredential encrypted to the assigned
+  // worker. It is required, and never logged or echoed in errors.
+  bytes injected_credential = 80; // @gotags: `class:"secret"`
+}
+
+// RdpInjectedCredential is the plaintext of
+// RdpSessionInput.injected_credential. It is only decrypted inside the worker
+// and must never be logged.
+message RdpInjectedCredential {
+  string username = 10; // @gotags: `class:"secret"`
+  string password = 20; // @gotags: `class:"secret"`
+  // domain may be empty.
+  string domain = 30; // @gotags: `class:"secret"`
+}

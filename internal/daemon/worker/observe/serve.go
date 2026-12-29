@@ -15,6 +15,8 @@ import (
 type Authorization struct {
 	// SessionId is the only session the observer may watch.
 	SessionId string
+	// UserId is the observer, for the audit events.
+	UserId string
 	// Expiry is when the authorization stops being valid.
 	Expiry time.Time
 }
@@ -25,6 +27,10 @@ type Authorization struct {
 // error when the controller could not be asked.
 type Confirmer func(ctx context.Context, presented string) (Authorization, error)
 
+// Recorder writes the audit event of an observation. It returns an error when
+// the event was not written.
+type Recorder func(ctx context.Context, e observation.Event) error
+
 // Sender delivers output to an observer. It must give up when ctx is done.
 type Sender func(ctx context.Context, p []byte) error
 
@@ -33,10 +39,12 @@ type Sender func(ctx context.Context, p []byte) error
 // observer, and the controller is asked again every recheck: an observer it no
 // longer confirms, for whatever reason, is dropped.
 //
+// Nothing is sent either until record has written that the observer attached.
+//
 // attached reports whether the observer was ever subscribed, so that a caller
 // can tell a refusal from a departure.
-func Serve(ctx context.Context, r *Registry, confirm Confirmer, presented string, recheck time.Duration, send Sender) (reason observation.Reason, attached bool) {
-	if r == nil || confirm == nil || send == nil || presented == "" || recheck <= 0 {
+func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder, presented string, recheck time.Duration, send Sender) (reason observation.Reason, attached bool) {
+	if r == nil || confirm == nil || record == nil || send == nil || presented == "" || recheck <= 0 {
 		return observation.ReasonInvalidRequest, false
 	}
 	var auth Authorization
@@ -57,7 +65,7 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, presented string
 			return observation.ReasonGrantRemoved
 		case err != nil:
 			return observation.ReasonWorkerLost
-		case a.SessionId == "" || (!confirmed.IsZero() && a.SessionId != auth.SessionId):
+		case a.SessionId == "" || a.UserId == "" || (!confirmed.IsZero() && a.UserId != auth.UserId) || (!confirmed.IsZero() && a.SessionId != auth.SessionId):
 			return observation.ReasonNotGranted
 		case !a.Expiry.After(time.Now()):
 			return observation.ReasonExpired
@@ -80,6 +88,17 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, presented string
 		return observation.ReasonNotLive, false
 	}
 	defer o.Close()
+
+	event := observation.Event{Type: observation.Attached, SessionId: auth.SessionId, UserId: auth.UserId, Role: observation.Observer}
+	if err := record(ctx, event); err != nil {
+		return observation.ReasonWorkerLost, false
+	}
+	defer func() {
+		event.Type, event.Reason = observation.Detached, reason
+		// Written after the observer has gone too. The attach event is already
+		// on record if this one can not be written.
+		_ = record(context.WithoutCancel(ctx), event)
+	}()
 
 	tick := time.NewTicker(recheck)
 	defer tick.Stop()

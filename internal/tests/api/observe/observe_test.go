@@ -13,6 +13,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -25,6 +27,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
 	"github.com/paktek123/hadd/internal/daemon/worker/observe"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/session/observation"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
@@ -47,7 +50,25 @@ func TestObserverListener(t *testing.T) {
 		WorkerRPCGracePeriod:   helper.DefaultControllerRPCGracePeriod,
 	})
 	helper.ExpectWorkers(t, c1)
+	// Observing is audited, and is refused without audit events.
+	workerConf, err := config.DevWorker()
+	require.NoError(t, err)
+	workerConf.Worker.Name = "w1"
+	eventsDir := t.TempDir()
+	workerConf.Eventing = &event.EventerConfig{
+		AuditEnabled:        true,
+		ErrorEventsDisabled: true,
+		Sinks: []*event.SinkConfig{{
+			Name:        "file",
+			Type:        event.FileSink,
+			Format:      event.JSONSinkFormat,
+			EventTypes:  []event.Type{event.EveryType},
+			FileConfig:  &event.FileSinkTypeConfig{Path: eventsDir, FileName: "events.log"},
+			AuditConfig: event.DefaultAuditConfig(),
+		}},
+	}
 	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
+		Config:           workerConf,
 		WorkerAuthKms:    c1.Config().WorkerAuthKms,
 		InitialUpstreams: c1.ClusterAddrs(),
 		Logger:           logger.Named("w1"),
@@ -99,24 +120,46 @@ func TestObserverListener(t *testing.T) {
 		return conn, status, err
 	}
 
-	// Until the worker has a way to confirm observers, it asks every client
-	// for the certificate of the session.
+	// Nothing is served for a session the worker has no connection of.
 	_, _, err = dial(observe.Path, observerTLS())
 	require.Error(t, err)
+
+	broadcaster, release := w1.Observers().Join(sid)
+	defer release()
+	refusedToken := func(presented string) string {
+		c, _, err := dial(observe.Path, observerTLS())
+		require.NoError(t, err)
+		require.NoError(t, c.Write(t.Context(), websocket.MessageText, []byte(presented)))
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		_, p, err := c.Read(ctx)
+		assert.Empty(t, p)
+		var ce websocket.CloseError
+		require.ErrorAs(t, err, &ce)
+		return ce.Reason
+	}
+	// The worker asks the controller, which knows no such token.
+	assert.Equal(t, string(observation.ReasonNotGranted), refusedToken("guess"))
+
+	// The controller issues none either: a tcp session is not recorded.
+	req, err := client.NewRequest(c1.Context(), "POST", "sessions/"+sid+":observe", map[string]any{})
+	require.NoError(t, err)
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	res := resp.HttpResponse()
+	defer func() { _ = res.Body.Close() }()
+	assert.Equal(t, http.StatusBadRequest, res.StatusCode)
 
 	until := time.Now().Add(time.Hour)
 	w1.SetObserveConfirmer(func(_ context.Context, presented string) (observe.Authorization, error) {
 		switch presented {
 		case token:
-			return observe.Authorization{SessionId: sid, Expiry: until}, nil
+			return observe.Authorization{SessionId: sid, UserId: "u_1234567890", Expiry: until}, nil
 		case "other-session":
-			return observe.Authorization{SessionId: "s_0000000000", Expiry: until}, nil
+			return observe.Authorization{SessionId: "s_0000000000", UserId: "u_1234567890", Expiry: until}, nil
 		}
 		return observe.Authorization{}, fmt.Errorf("%w: unknown token", observation.ErrRefused)
 	})
-	broadcaster, release := w1.Observers().Join(sid)
-	defer release()
-
 	read := func(c *websocket.Conn) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
@@ -199,4 +242,28 @@ func TestObserverListener(t *testing.T) {
 	for err = nil; err == nil; _, err = read(watching) {
 	}
 	assert.Equal(t, string(observation.ReasonSessionEnded), closeReason(err))
+
+	// Guessing is limited, so that it costs neither sockets nor controller
+	// calls.
+	_, release = w1.Observers().Join(sid)
+	defer release()
+	var limited bool
+	for range 20 {
+		c, status, err := dial(observe.Path, observerTLS())
+		if err != nil {
+			assert.Equal(t, http.StatusTooManyRequests, status)
+			limited = true
+			break
+		}
+		require.NoError(t, c.Write(t.Context(), websocket.MessageText, []byte("guess")))
+		_, _ = read(c)
+	}
+	assert.True(t, limited)
+
+	events, err := os.ReadFile(filepath.Join(eventsDir, "events.log"))
+	require.NoError(t, err)
+	for _, want := range []string{"observer_attached", "observer_detached", "connection_refused", sid} {
+		assert.Contains(t, string(events), want)
+	}
+	assert.NotContains(t, string(events), token)
 }

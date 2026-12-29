@@ -47,8 +47,9 @@ func TestSshSessionTargetSource(t *testing.T) {
 	}
 }
 
-// A tcp or rdp session gets the explicit plain-relay input. An ssh session with no
-// usable target repository, and a missing session, are refused.
+// A tcp session gets the explicit plain-relay input. An ssh session with no
+// usable target repository, an rdp session whose credentials cannot be read, and
+// a missing session, are refused.
 func TestProtocolContextFor(t *testing.T) {
 	t.Parallel()
 	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
@@ -57,7 +58,7 @@ func TestProtocolContextFor(t *testing.T) {
 		return ws.protocolContextFor(sess)(context.Background(), nil, nil, nil, req, nil, "sc_1", nil)
 	}
 
-	for _, id := range []string{"ttcp_1", "trdp_1"} {
+	for _, id := range []string{"ttcp_1"} {
 		pc, err := call(&workerServiceServer{}, &session.Session{PublicId: "s_1", TargetId: id})
 		require.NoError(t, err, id)
 		require.NotNil(t, pc, id)
@@ -71,9 +72,10 @@ func TestProtocolContextFor(t *testing.T) {
 		ws   *workerServiceServer
 		sess *session.Session
 	}{
-		"no repository": {&workerServiceServer{}, sshSess},
-		"factory error": {failing, sshSess},
-		"nil session":   {&workerServiceServer{}, nil},
+		"no repository":                  {&workerServiceServer{}, sshSess},
+		"factory error":                  {failing, sshSess},
+		"nil session":                    {&workerServiceServer{}, nil},
+		"rdp without session repository": {&workerServiceServer{}, &session.Session{PublicId: "s_1", TargetId: "trdp_1"}},
 	} {
 		pc, err := call(tc.ws, tc.sess)
 		require.Error(t, err, name)
@@ -86,9 +88,11 @@ func TestSshSessionProtocolContext(t *testing.T) {
 	t.Parallel()
 	req := &pbs.AuthorizeConnectionRequest{SessionId: "s_1"}
 	call := func(snapshot string, tg target.Target, lookupErr error) (*anypb.Any, error) {
-		sess := &session.Session{PublicId: "s_1", TargetId: "tssh_1234567890", Endpoint: "tcp://example.com:22",
+		sess := &session.Session{
+			PublicId: "s_1", TargetId: "tssh_1234567890", Endpoint: "tcp://example.com:22",
 			ExpirationTime:       &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))},
-			SshHostKeyPolicyKeys: snapshot}
+			SshHostKeyPolicyKeys: snapshot,
+		}
 		return sshSessionProtocolContext(sess, func(context.Context, string) (target.Target, error) {
 			return tg, lookupErr
 		})(context.Background(), nil, nil, nil, req, nil, "sc_1234567890", nil)

@@ -8,6 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paktek123/hadd/globals"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/paktek123/hadd/internal/credential"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/iam"
@@ -18,8 +23,6 @@ import (
 	"github.com/paktek123/hadd/internal/target/tcp"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRepository(t *testing.T) {
@@ -99,10 +102,25 @@ func TestCredentialPurpose(t *testing.T) {
 	ctx := context.Background()
 	hooks := postgres.HooksForTest()
 	lib := func(p credential.Purpose) []*target.CredentialLibrary {
-		l, err := target.NewCredentialLibrary(ctx, "tpg_1", "clvlt_1", p, "vault-generic")
+		l, err := target.NewCredentialLibrary(ctx, "tpg_1", "clvlt_1", p, string(globals.UsernamePasswordCredentialType))
 		require.NoError(t, err)
 		return []*target.CredentialLibrary{l}
 	}
 	assert.NoError(t, hooks.VetCredentialSources(ctx, lib(credential.InjectedApplicationPurpose), nil))
 	assert.Error(t, hooks.VetCredentialSources(ctx, lib(credential.BrokeredPurpose), nil))
+
+	// A library that does not issue a user name and password is refused.
+	other, err := target.NewCredentialLibrary(ctx, "tpg_1", "clvlt_1", credential.InjectedApplicationPurpose, "unspecified")
+	require.NoError(t, err)
+	assert.Error(t, hooks.VetCredentialSources(ctx, []*target.CredentialLibrary{other}, nil))
+
+	static := func(id string, p credential.Purpose) []*target.StaticCredential {
+		c, err := target.NewStaticCredential(ctx, "tpg_1", id, p)
+		require.NoError(t, err)
+		return []*target.StaticCredential{c}
+	}
+	assert.NoError(t, hooks.VetCredentialSources(ctx, nil, static("credup_1", credential.InjectedApplicationPurpose)))
+	assert.Error(t, hooks.VetCredentialSources(ctx, nil, static("credup_1", credential.BrokeredPurpose)))
+	assert.Error(t, hooks.VetCredentialSources(ctx, nil, static("credjson_1", credential.InjectedApplicationPurpose)))
+	assert.Error(t, hooks.VetCredentialSources(ctx, nil, static("credspk_1", credential.InjectedApplicationPurpose)))
 }

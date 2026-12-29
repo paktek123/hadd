@@ -5490,7 +5490,7 @@
     },
     "/v1/sessions/{id}:observe": {
       "post": {
-        "summary": "Observes a live Session (not yet supported).",
+        "summary": "Observes a live Session.",
         "operationId": "SessionService_ObserveSession",
         "responses": {
           "200": {
@@ -12381,7 +12381,34 @@
     },
     "controller.api.services.v1.ObserveSessionResponse": {
       "type": "object",
-      "description": "ObserveSessionResponse gets its fields when the worker can serve observers."
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "title": ""
+        },
+        "observation_token": {
+          "type": "string",
+          "title": ""
+        },
+        "certificate": {
+          "type": "string",
+          "format": "byte",
+          "description": "The certificate the worker presents for the session, to be pinned."
+        },
+        "worker_addresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "expiration_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        }
+      },
+      "description": "ObserveSessionResponse is what an observer needs to connect to the worker\nthat serves the session (docs/rfc/live-sessions.md)."
     },
     "controller.api.services.v1.ReApplyStoragePolicyResponse": {
       "type": "object",

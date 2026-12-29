@@ -38,7 +38,11 @@ const (
 // confirmer returns how to ask the controller, or nil when observers are not
 // served. An observer has tokenWait to send its token and is confirmed again
 // every recheck.
-func Handler(r *Registry, confirmer func() Confirmer, tokenWait, recheck time.Duration) http.Handler {
+//
+// Sessions the worker is not serving are answered without asking anyone, and
+// attempts that are not attached yet, or were turned away, are limited.
+func Handler(r *Registry, confirmer func() Confirmer, record Recorder, tokenWait, recheck time.Duration) http.Handler {
+	limit := &limiter{}
 	return http.HandlerFunc(func(wr http.ResponseWriter, req *http.Request) {
 		var confirm Confirmer
 		if confirmer != nil {
@@ -46,12 +50,32 @@ func Handler(r *Registry, confirmer func() Confirmer, tokenWait, recheck time.Du
 		}
 		// A client with a certificate is the user of a session, who has no
 		// business here.
-		if confirm == nil || req.TLS == nil || len(req.TLS.PeerCertificates) != 0 ||
+		if confirm == nil || record == nil || req.TLS == nil || len(req.TLS.PeerCertificates) != 0 ||
 			!strings.HasPrefix(req.TLS.ServerName, globals.SessionPrefix+"_") {
 			wr.WriteHeader(http.StatusNotFound)
 			return
 		}
 		sessionId := req.TLS.ServerName
+		if _, served := r.Lookup(sessionId); !served {
+			wr.WriteHeader(http.StatusNotFound)
+			return
+		}
+		done, ok := limit.admit(req.RemoteAddr)
+		if !ok {
+			wr.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		// Unless it is attached or says otherwise below, the attempt failed.
+		failed := true
+		defer func() { done(failed) }()
+		// An attached observer no longer takes a place among the pending.
+		recordAttach := func(ctx context.Context, e observation.Event) error {
+			err := record(ctx, e)
+			if e.Type == observation.Attached && err == nil {
+				done(false)
+			}
+			return err
+		}
 
 		conn, err := websocket.Accept(wr, req, &websocket.AcceptOptions{Subprotocols: []string{ALPN}})
 		if err != nil {
@@ -79,9 +103,15 @@ func Handler(r *Registry, confirmer func() Confirmer, tokenWait, recheck time.Du
 		// CloseRead ends ctx when the observer leaves, and closes the
 		// connection if they send anything more.
 		ctx := conn.CloseRead(req.Context())
-		reason, _ := Serve(ctx, r, bound, string(presented), recheck, func(ctx context.Context, p []byte) error {
+		reason, attached := Serve(ctx, r, bound, recordAttach, string(presented), recheck, func(ctx context.Context, p []byte) error {
 			return conn.Write(ctx, websocket.MessageBinary, p)
 		})
+		// The limit is on guessing, not on a token that was good.
+		failed = !attached && reason != observation.ReasonTooManyObservers &&
+			reason != observation.ReasonWorkerLost && reason != observation.ReasonNotLive
+		if !attached && reason != observation.ReasonLeft {
+			_ = record(context.WithoutCancel(req.Context()), observation.Event{Type: observation.ConnectionRefused, SessionId: sessionId, Reason: reason})
+		}
 		_ = conn.Close(websocket.StatusNormalClosure, string(reason))
 	})
 }

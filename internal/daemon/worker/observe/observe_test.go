@@ -116,3 +116,27 @@ func TestBroadcaster(t *testing.T) {
 		}
 	})
 }
+
+// A writer that tells the watched user about observers writes nothing for a new
+// one until it has.
+func TestBroadcaster_WriteTold(t *testing.T) {
+	b := New()
+	told, ok := b.WriteTold(0, []byte("unwatched"))
+	assert.True(t, ok)
+	assert.Zero(t, told)
+
+	first, err := b.Subscribe()
+	require.NoError(t, err)
+	told, ok = b.WriteTold(told, []byte("a"))
+	assert.False(t, ok)
+	assert.Empty(t, first.C())
+	told, ok = b.WriteTold(told, []byte("a"))
+	assert.True(t, ok)
+	assert.Len(t, first.C(), 1)
+
+	second, err := b.Subscribe()
+	require.NoError(t, err)
+	_, ok = b.WriteTold(told, []byte("b"))
+	assert.False(t, ok)
+	assert.Empty(t, second.C())
+}

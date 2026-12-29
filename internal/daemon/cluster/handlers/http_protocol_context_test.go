@@ -191,6 +191,7 @@ func TestWorkerGetsNoPlainCredentials(t *testing.T) {
 	assert.True(t, workerGetsNoPlainCredentials("tssh_1234567890"))
 	assert.True(t, workerGetsNoPlainCredentials("tpg_1234567890"))
 	assert.True(t, workerGetsNoPlainCredentials("tmy_1234567890"))
+	assert.True(t, workerGetsNoPlainCredentials("trdp_1234567890"))
 	assert.False(t, workerGetsNoPlainCredentials("ttcp_1234567890"))
 }
 

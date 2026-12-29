@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package database holds the worker handlers of the postgres and mysql target
-// types (docs/rfc/database-targets.md). They are not registered as protocol
-// handlers, so nothing calls them yet: registration lands with the target
-// types.
+// types (docs/rfc/database-targets.md), and registers them.
 //
 // A session is refused when its input is missing or invalid, and when audit
 // events are disabled unless the operator allows unaudited sessions. A query
@@ -56,8 +54,8 @@ type session struct {
 
 // Handlers are the handlers of one worker.
 type Handlers struct {
-	cfg     Config
-	cancels cancel.Registry
+	allowUnaudited atomic.Bool
+	cancels        cancel.Registry
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -67,7 +65,8 @@ type Handlers struct {
 
 // New returns the handlers.
 func New(cfg Config) *Handlers {
-	h := &Handlers{cfg: cfg, sessions: map[string]*session{}}
+	h := &Handlers{sessions: map[string]*session{}}
+	h.allowUnaudited.Store(cfg.AllowUnaudited)
 	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		return pgrelay.Serve(ctx, client, pgrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
@@ -131,7 +130,8 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		if err != nil {
 			return refuse(err)
 		}
-		if err := queryevent.Check(controlCtx, h.cfg.AllowUnaudited); err != nil {
+		allowUnaudited := h.allowUnaudited.Load()
+		if err := queryevent.Check(controlCtx, allowUnaudited); err != nil {
 			return refuse(err)
 		}
 		s := h.session(in.SessionId, in.Expiration)
@@ -151,7 +151,7 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 			}
 			return pd.Dial(ctx)
 		}
-		write := queryevent.Auditor(h.cfg.AllowUnaudited)
+		write := queryevent.Auditor(allowUnaudited)
 		audit := func(ctx context.Context, r queryaudit.Record) error {
 			if err := write(ctx, r); err != nil {
 				s.end(errSessionOver)
