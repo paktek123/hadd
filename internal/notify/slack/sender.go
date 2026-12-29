@@ -32,6 +32,18 @@ func NewSender(cfg notify.WebhookConfig) (*Sender, error) {
 	return &Sender{n: n}, nil
 }
 
+// NewApproverSender is NewSender for a destination that has a chat callback:
+// its messages also show what an approver must see and carry the buttons the
+// callback reads (FormatForApprover).
+func NewApproverSender(cfg notify.WebhookConfig) (*Sender, error) {
+	cfg.Format = FormatForApprover
+	n, err := notify.NewWebhookNotifier(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return &Sender{n: n}, nil
+}
+
 // Notify formats and delivers ev. It returns an error carrying neither the URL
 // nor event text.
 func (s *Sender) Notify(ctx context.Context, ev notify.Event) error {

@@ -15,11 +15,15 @@ import (
 	"github.com/paktek123/hadd/internal/guardrails"
 )
 
-// RuleSetsConfig holds the masking_rules and guardrail_rules blocks. The
+// RuleSetsConfig holds the masking_rules, guardrail_rules and analyzer_rules
+// blocks. The
 // controller compiles the rules; parsing only checks their shape.
 type RuleSetsConfig struct {
 	Masking    *MaskingRules
 	Guardrails *GuardrailRules
+	// Analyzer is the analyzer_rules blocks. The targets they name require the
+	// analyzer.
+	Analyzer []rulesource.AnalyzerStanza
 }
 
 // MaskingRules is the masking_rules block.
@@ -93,7 +97,12 @@ func parseRuleSets(list *ast.ObjectList) (*RuleSetsConfig, error) {
 		}
 	}
 
-	if out.Masking == nil && out.Guardrails == nil {
+	out.Analyzer, err = parseAnalyzerRules(list)
+	if err != nil {
+		return nil, err
+	}
+
+	if out.Masking == nil && out.Guardrails == nil && out.Analyzer == nil {
 		return nil, nil
 	}
 	return out, nil
