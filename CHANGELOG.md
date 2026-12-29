@@ -290,6 +290,7 @@ fork, which is independent of HashiCorp.
 * feat: the controller serves SCIM on the API listener when `scim_public_url` is set. No API or CLI creates a source or token yet. Refs #40, #42, #43.
 * feat: the controller can build the session of an `http` target for a worker, with the target's injected user name and password encrypted to that worker. `http` targets can not be created yet. Closes #68.
 * Every change of an `ssh` target's host key policy writes an audit event with the actor, the target and SHA-256 fingerprints only (#446).
+* The Vault release watch now limits only the versions that have no issue yet, so filed but untested releases no longer stop it from reporting newer ones.
 * test: the client cache search test no longer hangs at random while cleaning up (#1189).
 * feat: the controller configuration accepts `masking_rules` and `guardrail_rules`, which mask output and refuse commands on `ssh` sessions with injected credentials. Targets named by `required_for` get no other sessions, and none through a worker without rule set support. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). Closes #411.
 * RDP worker library: a handshake that signs in to the RDP server with the injected credential over verified TLS before it answers the client, and removes all static channels from what the server is sent. Nothing calls it yet (Refs #37).
