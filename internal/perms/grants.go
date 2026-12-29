@@ -754,7 +754,7 @@ func (g *Grant) parseAndValidateActions(ctx context.Context) error {
 		if g.actions == nil {
 			g.actions = make(map[action.Type]bool, len(g.actionsBeingParsed))
 		}
-		if am := action.Map[a]; am == action.Unknown {
+		if am := action.Map[a]; am == action.Unknown || am.RouteOnly() {
 			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("unknown action %q", a))
 		} else {
 			g.actions[am] = true

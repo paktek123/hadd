@@ -58,19 +58,19 @@ func TestParseChatCallback(t *testing.T) {
 		return chatTestBase + out
 	}
 	bad := map[string]string{
-		"slack":             replace(`"teams"`, `"slack"`),
-		"unknown provider":  replace(`"teams"`, `"irc"`),
-		"inline secret":     replace("env://CANARY_TOKEN", "CANARY"),
-		"relative file":     replace("env://CANARY_TOKEN", "file://CANARY"),
-		"unknown notifier":  replace(`notifier = "reviewers"`, `notifier = "other"`),
-		"unknown key":       replace("provider =", "skip_verify = true\n  provider ="),
-		"repeated key":      replace("provider =", `provider = "teams"`+"\n  provider ="),
-		"no users":          replace(chatTestUser, ""),
-		"unknown user key":  replace("user_id   =", "email = \"a@example.com\"\n    user_id   ="),
-		"reserved user":     replace("u_1234567890", "u_recovery"),
-		"same user twice":   replace(chatTestUser, chatTestUser+chatTestUser),
-		"two on a notifier": chatTestBase + chatTestBlock + strings.Replace(chatTestBlock, `chat_callback "reviewers"`, `chat_callback "second"`, 1),
-		"duplicate name":    chatTestBase + chatTestBlock + chatTestBlock,
+		"provider of another notifier": replace(`"teams"`, `"slack"`),
+		"unknown provider":             replace(`"teams"`, `"irc"`),
+		"inline secret":                replace("env://CANARY_TOKEN", "CANARY"),
+		"relative file":                replace("env://CANARY_TOKEN", "file://CANARY"),
+		"unknown notifier":             replace(`notifier = "reviewers"`, `notifier = "other"`),
+		"unknown key":                  replace("provider =", "skip_verify = true\n  provider ="),
+		"repeated key":                 replace("provider =", `provider = "teams"`+"\n  provider ="),
+		"no users":                     replace(chatTestUser, ""),
+		"unknown user key":             replace("user_id   =", "email = \"a@example.com\"\n    user_id   ="),
+		"reserved user":                replace("u_1234567890", "u_recovery"),
+		"same user twice":              replace(chatTestUser, chatTestUser+chatTestUser),
+		"two on a notifier":            chatTestBase + chatTestBlock + strings.Replace(chatTestBlock, `chat_callback "reviewers"`, `chat_callback "second"`, 1),
+		"duplicate name":               chatTestBase + chatTestBlock + chatTestBlock,
 		"no requested events": strings.Replace(chatTestBase, `type   = "teams"`, `type   = "teams"
   events = ["approved"]`, 1) + chatTestBlock,
 		"not a teams notifier": strings.Replace(chatTestBase, `type   = "teams"`, `type   = "slack"`, 1) + chatTestBlock,
@@ -83,4 +83,22 @@ func TestParseChatCallback(t *testing.T) {
 			assert.NotContains(t, err.Error(), "CANARY")
 		})
 	}
+}
+
+func TestParseSlackChatCallback(t *testing.T) {
+	c, err := Parse(strings.Replace(chatTestBase, `type   = "teams"`, `type   = "slack"`, 1) + `
+chat_callback "reviewers" {
+  provider = "slack"
+  notifier = "reviewers"
+  secret   = "env://SIGNING"
+  user {
+    workspace = "T0123456789"
+    chat_user = "U0123456789"
+    user_id   = "u_1234567890"
+  }
+}
+`)
+	require.NoError(t, err)
+	require.Len(t, c.ChatCallbacks, 1)
+	assert.Equal(t, identity.Slack, c.ChatCallbacks[0].Provider)
 }

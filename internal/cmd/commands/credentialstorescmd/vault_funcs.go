@@ -4,6 +4,7 @@
 package credentialstorescmd
 
 import (
+	"flag"
 	"fmt"
 
 	"github.com/hashicorp/go-bexpr"
@@ -162,8 +163,8 @@ func extraVaultFlagHandlingFuncImpl(c *VaultCommand, f *base.FlagSets, opts *[]c
 	case "null":
 		*opts = append(*opts, credentialstores.DefaultVaultCredentialStoreClientCertificateKey())
 	default:
-		cer, _ := parseutil.ParsePath(c.flagClientCert)
-		*opts = append(*opts, credentialstores.WithVaultCredentialStoreClientCertificateKey(cer))
+		key, _ := parseutil.ParsePath(c.flagClientCertKey)
+		*opts = append(*opts, credentialstores.WithVaultCredentialStoreClientCertificateKey(key))
 	}
 	switch c.flagWorkerFilter {
 	case "":
@@ -176,9 +177,13 @@ func extraVaultFlagHandlingFuncImpl(c *VaultCommand, f *base.FlagSets, opts *[]c
 		}
 		*opts = append(*opts, credentialstores.WithVaultCredentialStoreWorkerFilter(c.flagWorkerFilter))
 	}
-	if c.flagTlsSkipVerify {
-		*opts = append(*opts, credentialstores.WithVaultCredentialStoreTlsSkipVerify(c.flagTlsSkipVerify))
-	}
+	// Send the setting whenever it was passed, so that false turns TLS
+	// verification back on. Left out, it keeps the stored value.
+	f.Visit(func(fl *flag.Flag) {
+		if fl.Name == tlsSkipVerifyFlagName {
+			*opts = append(*opts, credentialstores.WithVaultCredentialStoreTlsSkipVerify(c.flagTlsSkipVerify))
+		}
+	})
 
 	return true
 }

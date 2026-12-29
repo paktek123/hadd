@@ -18,12 +18,53 @@ controller {
 }
 `
 
-// TestRuleSetStanzasAreRefused checks that a stanza nothing enforces fails the
-// load instead of being silently ignored.
-func TestRuleSetStanzasAreRefused(t *testing.T) {
-	_, err := Parse(minimalControllerHCL + `analyzer_rules "r" { all_targets = true }`)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "analyzer_rules: not yet supported")
+func TestAnalyzerStanzasParse(t *testing.T) {
+	const rule = `analyzer_rules "db" {
+  target_ids = ["tssh_1234567890"]
+  triggers   = ["drop"]
+  low        = "allow"
+  medium     = "warn"
+  high       = "block"
+}
+`
+	c, err := Parse(minimalControllerHCL + rule)
+	require.NoError(t, err)
+	require.Len(t, c.RuleSets.Analyzer, 1)
+	assert.Equal(t, "db", c.RuleSets.Analyzer[0].Id)
+	assert.Equal(t, "block", c.RuleSets.Analyzer[0].High)
+
+	for name, block := range map[string]string{
+		"unknown key":   `analyzer_rules "a" { hgih = "block" }`,
+		"no label":      `analyzer_rules { high = "block" }`,
+		"duplicate":     rule + rule,
+		"wrong type":    `analyzer_rules "a" { triggers = "drop" }`,
+		"duplicate key": `analyzer_rules "a" { high = "block" high = "allow" }`,
+	} {
+		_, err := Parse(minimalControllerHCL + block)
+		assert.Error(t, err, name)
+	}
+}
+
+func TestAnalyzerModelParse(t *testing.T) {
+	const worker = `worker { name = "w" }
+`
+	t.Setenv("TEST_ANALYZER_KEY", "fake-key")
+	c, err := Parse(worker + `analyzer_model { api_key = "env://TEST_ANALYZER_KEY" model = "m" }`)
+	require.NoError(t, err)
+	assert.Equal(t, &AnalyzerModel{ApiKey: "fake-key", Model: "m"}, c.AnalyzerModel)
+
+	for name, in := range map[string]string{
+		"no worker":   `analyzer_model { api_key = "fake-key" }`,
+		"no key":      worker + `analyzer_model { model = "m" }`,
+		"unset key":   worker + `analyzer_model { api_key = "env://TEST_ANALYZER_UNSET" }`,
+		"unknown key": worker + `analyzer_model { api_key = "fake-key" url = "x" }`,
+		"two blocks":  worker + `analyzer_model { api_key = "fake-key" } analyzer_model { api_key = "fake-key" }`,
+		"nested":      `worker { name = "w" analyzer_model { api_key = "fake-key" } }`,
+	} {
+		_, err := Parse(in)
+		require.Error(t, err, name)
+		assert.NotContains(t, err.Error(), "fake-key", name)
+	}
 }
 
 func TestRuleSetStanzasAbsentParses(t *testing.T) {
