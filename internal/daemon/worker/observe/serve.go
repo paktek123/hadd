@@ -17,6 +17,9 @@ type Authorization struct {
 	SessionId string
 	// UserId is the observer, for the audit events.
 	UserId string
+	// Role is what the observer came as. It does not change over one
+	// observation.
+	Role observation.Role
 	// Expiry is when the authorization stops being valid.
 	Expiry time.Time
 }
@@ -65,6 +68,8 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 			return observation.ReasonGrantRemoved
 		case err != nil:
 			return observation.ReasonWorkerLost
+		case (a.Role != observation.Observer && a.Role != observation.Moderator) || (!confirmed.IsZero() && a.Role != auth.Role):
+			return observation.ReasonNotGranted
 		case a.SessionId == "" || a.UserId == "" || (!confirmed.IsZero() && a.UserId != auth.UserId) || (!confirmed.IsZero() && a.SessionId != auth.SessionId):
 			return observation.ReasonNotGranted
 		case !a.Expiry.After(time.Now()):
@@ -89,7 +94,7 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 	}
 	defer o.Close()
 
-	event := observation.Event{Type: observation.Attached, SessionId: auth.SessionId, UserId: auth.UserId, Role: observation.Observer}
+	event := observation.Event{Type: observation.Attached, SessionId: auth.SessionId, UserId: auth.UserId, Role: auth.Role}
 	if err := record(ctx, event); err != nil {
 		return observation.ReasonWorkerLost, false
 	}
