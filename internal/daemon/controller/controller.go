@@ -121,7 +121,9 @@ type Controller struct {
 	// chatCallbackHandlers are the configured chat approval callbacks by path,
 	// built once so each keeps one replay memory.
 	chatCallbackHandlers map[string]http.Handler
-	clusterListener      *base.ServerListener
+	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
+	scimHandler     http.Handler
+	clusterListener *base.ServerListener
 
 	// Used for testing and tracking worker health
 	workerRoutingInfoUpdateTimes *sync.Map
@@ -478,6 +480,9 @@ func New(ctx context.Context, conf *Config) (*Controller, error) {
 	}
 	c.PasswordAuthRepoFn = func() (*password.Repository, error) {
 		return password.NewRepository(ctx, dbase, dbase, c.kms, password.WithRandomReader(c.conf.SecureRandomReader))
+	}
+	if c.scimHandler, err = newScimHandler(ctx, c, dbase); err != nil {
+		return nil, fmt.Errorf("error setting up SCIM: %w", err)
 	}
 	c.AuthMethodRepoFn = func() (*auth.AuthMethodRepository, error) {
 		return auth.NewAuthMethodRepository(ctx, dbase, dbase, c.kms)

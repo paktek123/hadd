@@ -30,6 +30,7 @@ import (
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/perms"
 	"github.com/paktek123/hadd/internal/requests"
+	"github.com/paktek123/hadd/internal/scim/scimtoken"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
@@ -820,6 +821,12 @@ func GetTokenFromRequest(ctx context.Context, kmsCache *kms.Kms, req *http.Reque
 		// We didn't find auth info or a client screwed up and put in a blank
 		// header instead of nothing at all, so return blank which will indicate
 		// the anonymous user
+		return "", "", uint32(AuthTokenTypeUnknown)
+	}
+
+	// A SCIM token is not an auth token. It can contain underscores, so reading
+	// it as one would put part of the secret into events as a token id.
+	if strings.HasPrefix(fullToken, scimtoken.Prefix) {
 		return "", "", uint32(AuthTokenTypeUnknown)
 	}
 

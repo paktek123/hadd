@@ -76,6 +76,7 @@ func (h *handler) registerUsers(mux *http.ServeMux) {
 // auditUser records a change: ids and attribute names, never values.
 func (q *request) auditUser(userId string, changed ...string) {
 	const op = "scimhttp.(request).auditUser"
+	q.writeAudit("user", userId, changed)
 	if err := event.WriteObservation(q.r.Context(), op, event.WithDetails(
 		"scim_source_id", q.source, "scim_token_id", q.tokenId, "scim_user_id", userId, "scim_changed", changed)); err != nil {
 		event.WriteError(q.r.Context(), op, err)

@@ -91,6 +91,9 @@ func createMuxWithEndpoints(c *Controller, props HandlerProperties) (http.Handle
 	for path, h := range c.chatCallbackHandlers {
 		mux.Handle(path, h)
 	}
+	if c.scimHandler != nil {
+		mux.Handle(scimPath, restoreScimQuery(c.scimHandler))
+	}
 
 	isUiRequest := func(req *http.Request) bool {
 		_, p := mux.Handler(req)
@@ -118,7 +121,9 @@ func (c *Controller) apiHandler(props HandlerProperties) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	metricsHandler := metric.InstrumentApiHandler(eventsHandler)
+	// Outside the events handler, so that filters are not logged.
+	scimQueryHandler := hideScimQuery(eventsHandler)
+	metricsHandler := metric.InstrumentApiHandler(scimQueryHandler)
 
 	// This wrap MUST be performed last. If you add a new wrapper, do so above.
 	return listenerutil.WrapCustomHeadersHandler(metricsHandler, props.ListenerConfig, isUiRequest), nil

@@ -265,6 +265,10 @@ type Controller struct {
 	PublicClusterAddr string    `hcl:"public_cluster_addr"`
 	Scheduler         Scheduler `hcl:"scheduler"`
 
+	// ScimPublicUrl is the https address at which identity providers reach the
+	// API listener. SCIM is served only when it is set.
+	ScimPublicUrl string `hcl:"scim_public_url"`
+
 	// AuthTokenTimeToLive is the total valid lifetime of a token denoted by time.Duration
 	AuthTokenTimeToLive         any           `hcl:"auth_token_time_to_live"`
 	AuthTokenTimeToLiveDuration time.Duration `hcl:"-"`
