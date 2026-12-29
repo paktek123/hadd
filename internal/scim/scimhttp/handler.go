@@ -14,6 +14,7 @@ import (
 	stderrors "errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/paktek123/hadd/internal/errors"
@@ -313,24 +314,22 @@ func (q *request) patchGroup() {
 			renames++
 		}
 	}
-	switch {
-	case renames == 0:
-		if err := scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id, changes); err != nil {
-			q.fail(err)
-			return
-		}
-		q.audit(id, "members")
-	case len(changes) == 1:
+	if renames == 1 && len(changes) == 1 {
 		if err := q.rename(ctx, id, changes[0].Name); err != nil {
 			q.fail(err)
 			return
 		}
 		q.audit(id, "displayName")
-	default:
-		// The two cannot be stored in one transaction, and a patch is applied
-		// completely or not at all.
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "rename a group in a request of its own")
-		return
+	} else {
+		if err := scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id, changes); err != nil {
+			q.fail(err)
+			return
+		}
+		changed := []string{"members"}
+		if renames > 0 {
+			changed = append(changed, "displayName")
+		}
+		q.audit(id, changed...)
 	}
 	q.writeGroup(http.StatusOK, id)
 }
@@ -352,9 +351,9 @@ func (q *request) rename(ctx context.Context, groupId, name string) error {
 }
 
 // replaceGroup replaces the displayName, externalId or members of a group.
-// The three are stored separately, so a request that changes more than one of
-// them is refused: a replace is applied completely or not at all. An omitted
-// externalId is kept. Members the source does not manage are never removed.
+// displayName and members are stored in one transaction. externalId is stored
+// separately, so a request that changes it and anything else is refused: a
+// replace is applied completely or not at all. An omitted externalId is kept. Members the source does not manage are never removed.
 func (q *request) replaceGroup() {
 	ctx := q.r.Context()
 	id := q.r.PathValue("id")
@@ -413,18 +412,21 @@ func (q *request) replaceGroup() {
 	case len(changed) == 0:
 		q.writeGroup(http.StatusOK, id)
 		return
-	case len(changed) > 1:
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "change one of displayName, externalId and members per request")
+	case len(changed) > 1 && slices.Contains(changed, "externalId"):
+		scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "change externalId in a request of its own")
 		return
 	}
-	switch changed[0] {
-	case "displayName":
+	switch {
+	case membersChanged:
+		changes := []scimgrouppatch.Change{{Kind: scimgrouppatch.ReplaceMembers, MemberIds: in.MemberIds}}
+		if in.DisplayName != link.DisplayName {
+			changes = append(changes, scimgrouppatch.Change{Kind: scimgrouppatch.Rename, Name: in.DisplayName})
+		}
+		err = scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id, changes)
+	case changed[0] == "displayName":
 		err = q.rename(ctx, id, in.DisplayName)
-	case "externalId":
+	default:
 		err = q.store.UpdateGroupLink(ctx, q.source, id, in.ExternalId)
-	case "members":
-		err = scimsync.ChangeMembers(ctx, q.store, q.iam, q.source, id,
-			[]scimgrouppatch.Change{{Kind: scimgrouppatch.ReplaceMembers, MemberIds: in.MemberIds}})
 	}
 	if err != nil {
 		q.fail(err)

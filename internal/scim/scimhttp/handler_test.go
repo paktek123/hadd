@@ -109,12 +109,25 @@ func TestHandler_Groups(t *testing.T) {
 
 	rename := `{"op":"replace","path":"displayName","value":"sre"}`
 	remove := `{"op":"remove","path":"members"}`
-	code, _ = do("PATCH", source, token, "/Groups/"+id, patch(rename+","+remove))
-	assert.Equal(t, http.StatusBadRequest, code)
+	taken := `{"op":"replace","path":"displayName","value":"admins"}`
+	code, _ = do("PATCH", source, token, "/Groups/"+id, patch(remove+","+taken))
+	assert.Equal(t, http.StatusConflict, code, "name in use")
 	code, got = do("PATCH", source, token, "/Groups/"+id, patch(rename))
 	require.Equal(t, http.StatusOK, code, got)
 	assert.Equal(t, "sre", got["displayName"])
 	assert.Len(t, got["members"], 1, "the refused patch changed nothing")
+
+	both := func(name, members string) string {
+		return patch(fmt.Sprintf(`{"op":"replace","path":"members","value":[%s]},{"op":"replace","path":"displayName","value":%q}`, members, name))
+	}
+	code, got = do("PATCH", source, token, "/Groups/"+id, both("empty", ""))
+	require.Equal(t, http.StatusOK, code, got)
+	assert.Equal(t, "empty", got["displayName"])
+	assert.Empty(t, got["members"])
+	code, got = do("PATCH", source, token, "/Groups/"+id, both("sre", fmt.Sprintf(`{"value":%q}`, alice)))
+	require.Equal(t, http.StatusOK, code, got)
+	assert.Equal(t, "sre", got["displayName"])
+	assert.Len(t, got["members"], 1)
 
 	iam.TestGroupMember(t, conn, id, local)
 	code, got = do("GET", source, token, "/Groups/"+id, "")
