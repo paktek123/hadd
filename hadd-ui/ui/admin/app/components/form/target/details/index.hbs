@@ -211,18 +211,17 @@
       {{/if}}
       <F.Options>
         <option value='https' selected={{not (eq @model.scheme 'http')}}>
-          https
+          {{t 'resources.target.form.scheme.https'}}
         </option>
-        <option value='http' selected={{eq @model.scheme 'http'}}>http</option>
+        <option value='http' selected={{eq @model.scheme 'http'}}>
+          {{t 'resources.target.form.scheme.http'}}
+        </option>
       </F.Options>
     </Hds::Form::Select::Field>
   {{/if}}
 
   {{#if
-    (or
-      @model.isKubernetes
-      (and @model.isHTTP (not (eq @model.scheme 'http')))
-    )
+    (or @model.isKubernetes (and @model.isHTTP (not (eq @model.scheme 'http'))))
   }}
     <Hds::Form::Textarea::Field
       @isOptional={{true}}
