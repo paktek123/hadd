@@ -121,8 +121,8 @@ func (s Service) ListStorageBuckets(ctx context.Context, req *pbs.ListStorageBuc
 	authResults := s.authResult(ctx, req.GetScopeId(), action.List, req.GetRecursive())
 	if authResults.Error != nil {
 		// A recursive list may still be allowed in child scopes.
-		if !((authResults.Error == handlers.ForbiddenError() || authResults.Error == handlers.UnauthenticatedError()) &&
-			req.GetRecursive() && authResults.AuthenticationFinished) {
+		denied := authResults.Error == handlers.ForbiddenError() || authResults.Error == handlers.UnauthenticatedError()
+		if !denied || !req.GetRecursive() || !authResults.AuthenticationFinished {
 			return nil, authResults.Error
 		}
 	}
