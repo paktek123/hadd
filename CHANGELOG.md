@@ -64,6 +64,7 @@ fork, which is independent of HashiCorp.
 * ui: `rdp` targets can be created in the web UI. Injected application
   credentials are not offered on them, because the server refuses them
   ([#1216](https://github.com/paktek123/hadd/issues/1216)).
+* feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before.
 
 ## 0.23.0 (2026/12/29)
 
