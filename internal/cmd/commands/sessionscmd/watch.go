@@ -55,7 +55,7 @@ func (c *WatchCommand) Help() string {
 		"",
 		"    $ hadd sessions watch -id s_1234567890",
 		"",
-		"  Escape sequences that would act on your terminal, such as setting its title or clipboard, are removed from the output.",
+		"  The watched user writes the output, so only text, colors, cursor movement and screen editing reach your terminal. Everything else is removed, so some full screen programs may not look exactly as they do to the user.",
 		"",
 		"  No target accepts session recording yet, so no session can be watched for now.",
 		"",
@@ -187,6 +187,8 @@ func Watch(ctx context.Context, ticket *sessions.ObservationTicket, out io.Write
 	}
 
 	filtered := &terminalFilter{w: out}
+	// However watching ends, what the session changed is put back.
+	defer func() { _ = filtered.restore() }()
 	for {
 		_, p, err := conn.Read(ctx)
 		if err != nil {
