@@ -5,10 +5,9 @@
 // (docs/rfc/notifications.md). It authenticates the chat service, maps the chat
 // user, and hands the decision to decide.Decider. Every failure refuses.
 //
-// It is a library: nothing outside tests imports it, no listener serves it and
-// no configuration creates it, so no chat message can decide a request. It must
-// not be registered before destinations with a callback show approvers what
-// they approve.
+// The controller serves one Handler per configured chat_callback block on the
+// API listener. Approve is taken only for a request that was shown in full to
+// that callback's destination.
 package endpoint
 
 import (
@@ -35,6 +34,26 @@ const (
 	ReasonNotMapped = "not_mapped"
 	ReasonNotShown  = "not_shown"
 )
+
+// Why a request failed authentication.
+const (
+	UnverifiedSignature = "bad_signature"
+	UnverifiedStale     = "stale"
+	UnverifiedReplay    = "replayed"
+	UnverifiedOther     = "malformed"
+)
+
+func unverifiedReason(err error) string {
+	switch {
+	case errors.Is(err, teamscb.ErrSignature), errors.Is(err, slackcb.ErrSignature):
+		return UnverifiedSignature
+	case errors.Is(err, teamscb.ErrStale), errors.Is(err, slackcb.ErrStale):
+		return UnverifiedStale
+	case errors.Is(err, teamscb.ErrReplay), errors.Is(err, slackcb.ErrReplay):
+		return UnverifiedReplay
+	}
+	return UnverifiedOther
+}
 
 // Errors. None carries anything from a request.
 var (
@@ -92,6 +111,9 @@ type Config struct {
 	// every target, the scope and the duration. Without that it cannot be
 	// approved from chat.
 	Shown func(ctx context.Context, requestID string) bool
+	// Refused records a request that failed authentication. reason is one of
+	// the Unverified constants; nothing from the request is passed.
+	Refused func(ctx context.Context, reason string)
 	// PerSecond and Burst limit requests to this callback, counted before they
 	// are authenticated.
 	PerSecond float64
@@ -112,7 +134,7 @@ type Handler struct {
 func New(cfg Config, now func() time.Time) (*Handler, error) {
 	if cfg.Name == "" || (cfg.Provider != identity.Slack && cfg.Provider != identity.Teams) ||
 		cfg.Verify == nil || cfg.Users == nil || cfg.Decider == nil || cfg.Decider.Audit == nil ||
-		cfg.Shown == nil || cfg.PerSecond <= 0 || cfg.Burst < 1 {
+		cfg.Shown == nil || cfg.Refused == nil || cfg.PerSecond <= 0 || cfg.Burst < 1 {
 		return nil, ErrConfig
 	}
 	if now == nil {
@@ -160,6 +182,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
 	case err != nil:
+		h.cfg.Refused(r.Context(), unverifiedReason(err))
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
