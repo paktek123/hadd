@@ -593,6 +593,7 @@ module('Unit | Serializer | target', function (hooks) {
   });
 
   test('it sends TLS trust fields for database targets', function (assert) {
+    assert.expect(4);
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('target');
     ['postgres', 'mysql'].forEach((type) => {
