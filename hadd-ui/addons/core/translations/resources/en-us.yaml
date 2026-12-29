@@ -1321,6 +1321,49 @@ runbook:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
 
+guardrail-rule:
+  title: Guardrail rule
+  title_plural: Guardrail rules
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials.
+  titles:
+    new: New Guardrail Rule
+  actions:
+    delete: Delete Guardrail Rule
+  states:
+    enabled: Enabled
+    disabled: Disabled
+  match_kinds:
+    prefix: Command starts with
+    regexp: Regular expression
+  form:
+    match_kind:
+      label: Match
+    pattern:
+      label: Pattern
+      help: Only commands sent with ssh exec are checked. Sessions on the targets refuse shells and file transfer.
+    target_ids:
+      label: Target IDs
+      help: One SSH target with an injected credential per line.
+    targets:
+      label: Targets
+    message:
+      label: Message
+      help: Shown to a user whose command is blocked.
+    enabled:
+      label: Enabled
+    state:
+      label: State
+  messages:
+    none:
+      title: No guardrail rules
+      description: There are no stored guardrail rules in this scope. Rules in the controller configuration are not listed.
+    unavailable:
+      title: Guardrail rules are not available
+      description: This controller does not serve the guardrail rule API.
+    forbidden:
+      title: You cannot list guardrail rules
+      description: Ask an administrator for a grant on guardrail rules in this scope.
+
 scope-key:
   title_plural: Keys
   description: The keys that encrypt the data of this scope.

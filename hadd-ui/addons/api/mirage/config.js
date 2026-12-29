@@ -587,6 +587,22 @@ function routes() {
     return runbooks.create({ ...attrs, scope: { id: attrs.scopeId } });
   });
 
+  // guardrail rule
+
+  this.get(
+    '/guardrail-rules',
+    ({ guardrailRules }, { queryParams: { scope_id: scopeId } }) => {
+      return guardrailRules.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/guardrail-rules/:id');
+  this.patch('/guardrail-rules/:id');
+  this.del('/guardrail-rules/:id');
+  this.post('/guardrail-rules', function ({ guardrailRules }) {
+    const attrs = this.normalizedRequestAttrs();
+    return guardrailRules.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
   // billing
 
   this.get('/billing:monthly-active-users', () => ({
