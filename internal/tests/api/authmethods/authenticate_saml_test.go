@@ -76,7 +76,7 @@ func TestAuthenticate_Saml(t *testing.T) {
 	_, err = rw.Exec(ctx, `update auth_saml_method set state = 'active-public' where public_id = ?`, []any{id})
 	require.NoError(t, err)
 
-	accountId, err := store.UpsertAccount(ctx, id, issuer, "alice-id", "alice@example.com", "")
+	accountId, _, err := store.UpsertAccount(ctx, id, issuer, "alice-id", "alice@example.com", "")
 	require.NoError(t, err)
 	admin := tc.Client().Clone()
 	admin.SetToken(tc.Token().Token)
@@ -157,11 +157,13 @@ func TestAuthenticate_Saml(t *testing.T) {
 	require.Equal(t, http.StatusOK, page.status, page.body)
 	assert.Equal(t, "same-origin", page.header.Get("Referrer-Policy"))
 	assert.Equal(t, "DENY", page.header.Get("X-Frame-Options"))
+	assert.Contains(t, strings.Join(page.header.Values("Content-Security-Policy"), "; "), "frame-ancestors 'none'",
+		"the listener's default headers do not replace the page's")
 	assert.Contains(t, page.header.Get("Content-Type"), "text/html")
-	assert.Contains(t, page.body, started.Attributes["code"].(string))
+	assert.NotContains(t, page.body, started.Attributes["code"].(string))
 	confirm := regexp.MustCompile(`name="confirm" value="([^"]+)"`).FindStringSubmatch(page.body)[1]
 
-	confirmed := do(http.MethodPost, base+":authenticate:confirm", public, cookie, url.Values{"confirm": {confirm}})
+	confirmed := do(http.MethodPost, base+":authenticate:confirm", public, cookie, url.Values{"confirm": {confirm}, "code": {started.Attributes["code"].(string)}})
 	require.Equal(t, http.StatusOK, confirmed.status, confirmed.body)
 
 	result, err := methods.Authenticate(ctx, id, "token", map[string]any{"token_id": pollToken})

@@ -67,7 +67,13 @@ hadd credential-libraries create vault-generic \
   -vault-path kubernetes/creds/deployer \
   -vault-http-method post \
   -vault-http-request-body '{"kubernetes_namespace": "apps"}'
+hadd targets add-credential-sources \
+  -id <target-id> \
+  -brokered-credential-source <library-id>
 ```
+
+Do not set `-credential-type` on this library. `connect kube` reads the reply of
+a `vault-generic` library on a `kubernetes` target as it is.
 
 ## Connect
 
@@ -96,8 +102,9 @@ Connect flags: `-namespace` sets the default namespace of the generated
 kubeconfig, and arguments after `--` go to `kubectl`. `-host` cannot replace
 the server name stored on the target.
 
-Only brokered credentials are accepted, and exactly one `json` credential per
-session. These shapes work:
+Only brokered credentials are accepted: exactly one per session, either a
+`json` credential or a `vault-generic` library with no credential type. These
+shapes work:
 
 | Secret | Used as |
 | --- | --- |
