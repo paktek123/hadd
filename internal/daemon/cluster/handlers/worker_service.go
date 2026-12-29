@@ -742,6 +742,8 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		return nil, status.Errorf(codes.InvalidArgument, "Did not receive worker id when looking up session")
 	}
 
+	callerKeyId := peerKeyIdFn(ctx)
+
 	sessRepo, err := ws.sessionRepoFn()
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Error getting session repo: %v", err)
@@ -798,9 +800,14 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	if ws.recordingBucketFn != nil {
 		bucketFn = ws.recordingBucketFn
 	}
-	recordingBucket, err := lookupSessionRecordingBucket(ctx, bucketFn, sessionInfo.GetPublicId(), req.WorkerId)
-	if err != nil {
-		return nil, err
+	// The bucket key goes only to the worker that the connection proves the
+	// caller to be, not to the one the request names.
+	var recordingBucket *pbs.RecordingBucket
+	if ws.callerIsWorker(ctx, callerKeyId, req.GetWorkerId()) {
+		recordingBucket, err = lookupSessionRecordingBucket(ctx, bucketFn, sessionInfo.GetPublicId(), req.WorkerId)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	moderated, err := sessRepo.IsModerated(ctx, sessionInfo.GetPublicId())

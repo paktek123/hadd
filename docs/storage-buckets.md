@@ -33,12 +33,31 @@ worker filter says. Changing the name, description or worker filter does not
 call the plugin. Deleting a bucket makes no call to the endpoint: if the plugin
 replaced the key, it deletes that key through AWS IAM.
 
-It connects to the `endpoint_url` of the bucket, and **hadd does not restrict
-that address**. Anyone who may create or update a storage bucket can make the
-controller send requests to any host and port it can reach, including private
-and internal ones. Grant `create` and `update` on storage buckets only to people
-you would trust with that, and limit what the controller can reach on the
-network.
+Anyone who may create or update a storage bucket chooses its `endpoint_url`, so
+the controller only calls the addresses the operator lists in its configuration
+file:
+
+```hcl
+controller {
+  name = "controller-1"
+  # ...
+  storage_bucket_allowed_endpoints = ["https://s3.example.com", "http://10.20.0.5:9000"]
+}
+```
+
+With no list, every `endpoint_url` is refused. A bucket without one uses the AWS
+endpoints, which need no entry. There is no API or database setting for this.
+Set the same list on every controller, and restart it to apply a change.
+
+- An entry is `http://host[:port]` or `https://host[:port]`, with no path or
+  wildcard. The controller does not start with any other value.
+- The scheme, host and port have to match. A host name is compared as text, not
+  by the addresses it resolves to, so list only hosts you control. An
+  `endpoint_url` with a path is refused.
+- A listed store can redirect a request to another address (HTTP 307 or 308).
+- A bucket whose address is not listed can still be moved to a listed one, or
+  deleted.
+- The list covers the controller only, not what workers connect to.
 
 ## Create a bucket
 
@@ -72,11 +91,11 @@ kept, whether or not the bucket is accepted.
 | Attribute | Meaning |
 |---|---|
 | `region` | Required. |
-| `endpoint_url` | The address of an S3-compatible store. Read the section above. |
+| `endpoint_url` | The address of an S3-compatible store. It has to be listed, see above. |
 | `disable_credential_rotation` | `true` keeps the key you gave. See below. |
 | `dual_stack` | `true` uses the store's IPv4 and IPv6 endpoints. |
 
-For an S3-compatible store, add for example
+For an S3-compatible store that the controller lists, add for example
 `-attr endpoint_url=https://s3.example.com` and, because such stores usually
 have no AWS IAM, `-bool-attr disable_credential_rotation=true`.
 
@@ -96,6 +115,19 @@ manage its own access keys.
   rotation on for an existing bucket also rotates the key before the test.
 - Once the key has been rotated, you can turn rotation off only by sending a new
   key pair in the same update.
+
+## What the worker filter protects against
+
+`worker_filter` guards against placement mistakes, not against a hostile
+worker. A worker's tags come from its own configuration, so anyone who controls
+an enrolled worker can make it match. Enrol only workers you trust with the
+bucket's key.
+
+The controller gives the key only over the worker's own connection to it. A
+worker that reaches the controller through another worker gets no key, so a
+recorded session on it is refused.
+
+The controller checks a worker certificate's key id against its own key.
 
 ## Read, change and delete
 

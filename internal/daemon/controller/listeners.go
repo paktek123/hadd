@@ -167,6 +167,8 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 			Storage:             workerAuthStorage,
 			BaseListener:        ln.ClusterListener,
 			TlsHandshakeTimeout: 15 * time.Second,
+
+			GenerateServerCertificatesFunc: cluster.GenerateServerCertificates,
 			Options: []nodee.Option{
 				nodee.WithLogger(eventLogger),
 				nodee.WithRegistrationWrapper(wrapperToUse),
@@ -221,6 +223,7 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 	}
 
 	workerServer := grpc.NewServer(
+		grpc.Creds(cluster.NewPeerKeyCredentials()),
 		grpc.StatsHandler(statsHandler),
 		grpc.MaxRecvMsgSize(math.MaxInt32),
 		grpc.MaxSendMsgSize(math.MaxInt32),

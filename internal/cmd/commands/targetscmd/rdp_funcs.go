@@ -4,14 +4,17 @@
 package targetscmd
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
 	"time"
 
 	"github.com/hashicorp/go-bexpr"
+	"github.com/hashicorp/go-secure-stdlib/parseutil"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/internal/cmd/base"
+	"github.com/paktek123/hadd/internal/target/tlstrust"
 )
 
 func init() {
@@ -27,12 +30,14 @@ func extraRdpActionsFlagsMapFuncImpl() map[string][]string {
 			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter",
 			"enable-session-recording", "storage-bucket-id",
+			"upstream-ca-certificate", "upstream-tls-server-name",
 			"with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
 		},
 		"update": {
 			"address", "default-port", "default-client-port", "session-max-seconds",
 			"session-connection-limit", "egress-worker-filter", "ingress-worker-filter",
 			"enable-session-recording", "storage-bucket-id",
+			"upstream-ca-certificate", "upstream-tls-server-name",
 		},
 	}
 }
@@ -50,6 +55,8 @@ type extraRdpCmdVars struct {
 	flagWithAliasHostId        string
 	flagStorageBucketId        string
 	flagEnableSessionRecording string
+	flagUpstreamCaCertificate  string
+	flagUpstreamTlsServerName  string
 }
 
 func (c *RdpCommand) extraRdpHelpFunc(helpMap map[string]func() string) string {
@@ -157,6 +164,18 @@ func extraRdpFlagsFuncImpl(c *RdpCommand, set *base.FlagSets, f *base.FlagSet) {
 				Name:   "enable-session-recording",
 				Target: &c.flagEnableSessionRecording,
 				Usage:  "A boolean indicating if session recording is enabled for this target.",
+			})
+		case "upstream-ca-certificate":
+			fs.StringVar(&base.StringVar{
+				Name:   "upstream-ca-certificate",
+				Target: &c.flagUpstreamCaCertificate,
+				Usage:  `The PEM CA certificate that verifies the RDP server, or a "file://" or "env://" reference to it. Sessions with an injected credential are refused without one.`,
+			})
+		case "upstream-tls-server-name":
+			fs.StringVar(&base.StringVar{
+				Name:   "upstream-tls-server-name",
+				Target: &c.flagUpstreamTlsServerName,
+				Usage:  "The name the RDP server's certificate is verified against. Sessions with an injected credential are refused without it.",
 			})
 		}
 	}
@@ -274,6 +293,35 @@ func extraRdpFlagsHandlingFuncImpl(c *RdpCommand, _ *base.FlagSets, opts *[]targ
 	default:
 		c.UI.Error(fmt.Sprintf("Invalid bool value for enable-session-recording %v", c.flagEnableSessionRecording))
 		return false
+	}
+
+	switch c.flagUpstreamCaCertificate {
+	case "":
+	case "null":
+		*opts = append(*opts, targets.DefaultRdpTargetCaCertificate())
+	default:
+		ca, err := parseutil.ParsePath(c.flagUpstreamCaCertificate)
+		if err != nil && !errors.Is(err, parseutil.ErrNotAUrl) {
+			c.UI.Error(fmt.Sprintf("Error reading upstream-ca-certificate: %s", err))
+			return false
+		}
+		if ca == "" {
+			c.UI.Error("The upstream-ca-certificate value is empty")
+			return false
+		}
+		// Refuse a key here, so that it is never sent to the controller.
+		if tlstrust.ContainsPrivateKey(ca) {
+			c.UI.Error("The upstream-ca-certificate value contains a private key. Pass a file with certificates only.")
+			return false
+		}
+		*opts = append(*opts, targets.WithRdpTargetCaCertificate(ca))
+	}
+	switch c.flagUpstreamTlsServerName {
+	case "":
+	case "null":
+		*opts = append(*opts, targets.DefaultRdpTargetTlsServerName())
+	default:
+		*opts = append(*opts, targets.WithRdpTargetTlsServerName(c.flagUpstreamTlsServerName))
 	}
 
 	var aliasValue string
