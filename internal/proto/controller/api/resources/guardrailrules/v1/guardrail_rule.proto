@@ -1,0 +1,34 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.resources.guardrailrules.v1;
+
+option go_package = "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/guardrailrules;guardrailrules";
+
+// GuardrailRule is a stored rule that denies matching commands on ssh sessions
+// with injected credentials.
+message GuardrailRule {
+  string id = 10; // @gotags: `class:"public" eventstream:"observation"`
+  // The scope that owns the rule. It cannot change.
+  string scope_id = 20 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string name = 30; // @gotags: `class:"public"`
+  string description = 40; // @gotags: `class:"public"`
+  // "prefix" or "regexp".
+  string match_kind = 50 [json_name = "match_kind"]; // @gotags: `class:"public"`
+  string pattern = 60; // @gotags: `class:"secret"`
+  // "deny". "require_review" is not yet supported.
+  string action = 70; // @gotags: `class:"public"`
+  // The ssh targets, with injected credentials, that the rule applies to.
+  repeated string target_ids = 80 [json_name = "target_ids"]; // @gotags: `class:"public"`
+  // The next four selectors are not yet supported and are refused.
+  bool all_targets = 90 [json_name = "all_targets"]; // @gotags: `class:"public"`
+  repeated string scope_ids = 100 [json_name = "scope_ids"]; // @gotags: `class:"public"`
+  repeated string role_ids = 110 [json_name = "role_ids"]; // @gotags: `class:"public"`
+  repeated string principal_ids = 120 [json_name = "principal_ids"]; // @gotags: `class:"public"`
+  // Shown to a user whose command the rule blocks.
+  string message = 130; // @gotags: `class:"secret"`
+  bool enabled = 140; // @gotags: `class:"public"`
+  uint32 version = 150; // @gotags: `class:"public"`
+}

@@ -60,6 +60,13 @@ fork, which is independent of HashiCorp.
   configuration (`-repository`, or the field in the web UI). The controller then
   fetches the pinned script, checks it and records its SHA-256. Running runbooks
   is still not supported.
+* Guardrail deny rules can be stored through the API, the Go SDK and
+  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
+  without a configuration change. A rule names its ssh targets. It needs a grant
+  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
+  could connect to a covered target cannot weaken it. `require_review` and
+  other selectors are refused. Adds migration 145.
+  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
 
 ## 0.23.0 (2026/12/29)
 
