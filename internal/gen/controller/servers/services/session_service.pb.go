@@ -222,8 +222,10 @@ type LookupSessionResponse struct {
 	// populate it yet; a worker must treat an absent value as "no rule sets" only
 	// when the target does not require them.
 	SessionRuleSets *SessionRuleSets `protobuf:"bytes,160,opt,name=session_rule_sets,json=sessionRuleSets,proto3" json:"session_rule_sets,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The session needs an attached moderator for every connection.
+	Moderated     bool `protobuf:"varint,170,opt,name=moderated,proto3" json:"moderated,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LookupSessionResponse) Reset() {
@@ -368,6 +370,13 @@ func (x *LookupSessionResponse) GetSessionRuleSets() *SessionRuleSets {
 		return x.SessionRuleSets
 	}
 	return nil
+}
+
+func (x *LookupSessionResponse) GetModerated() bool {
+	if x != nil {
+		return x.Moderated
+	}
+	return false
 }
 
 type ActivateSessionRequest struct {
@@ -1084,8 +1093,10 @@ type ConfirmObservationRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	ObservationToken string                 `protobuf:"bytes,1,opt,name=observation_token,json=observationToken,proto3" json:"observation_token,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	WorkerId         string                 `protobuf:"bytes,2,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty" class:"public" eventstream:"observation"`                         // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The holder of the token is watching now.
+	Attached      bool `protobuf:"varint,3,opt,name=attached,proto3" json:"attached,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfirmObservationRequest) Reset() {
@@ -1132,15 +1143,24 @@ func (x *ConfirmObservationRequest) GetWorkerId() string {
 	return ""
 }
 
+func (x *ConfirmObservationRequest) GetAttached() bool {
+	if x != nil {
+		return x.Attached
+	}
+	return false
+}
+
 type ConfirmObservationResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	SessionId      string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`                // @gotags: `class:"public" eventstream:"observation"`
 	UserId         string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty" class:"public" eventstream:"observation"`                         // @gotags: `class:"public" eventstream:"observation"`
 	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expiration_time,json=expirationTime,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
 	// "observe" or "moderate".
-	Role          string `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Role string `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The session needs an attached moderator for every connection.
+	ModerationRequired bool `protobuf:"varint,5,opt,name=moderation_required,json=moderationRequired,proto3" json:"moderation_required,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ConfirmObservationResponse) Reset() {
@@ -1201,6 +1221,13 @@ func (x *ConfirmObservationResponse) GetRole() string {
 	return ""
 }
 
+func (x *ConfirmObservationResponse) GetModerationRequired() bool {
+	if x != nil {
+		return x.ModerationRequired
+	}
+	return false
+}
+
 var File_controller_servers_services_v1_session_service_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
@@ -1220,7 +1247,7 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\rbucket_prefix\x18( \x01(\tR\fbucketPrefix\x12*\n" +
 	"\x11storage_plugin_id\x182 \x01(\tR\x0fstoragePluginId\x12.\n" +
 	"\x13storage_plugin_name\x18< \x01(\tR\x11storagePluginName\x12D\n" +
-	"\x11bucket_attributes\x18F \x01(\v2\x17.google.protobuf.StructR\x10bucketAttributes\"\xd4\x06\n" +
+	"\x11bucket_attributes\x18F \x01(\v2\x17.google.protobuf.StructR\x10bucketAttributes\"\xf3\x06\n" +
 	"\x15LookupSessionResponse\x12c\n" +
 	"\rauthorization\x18\n" +
 	" \x01(\v2=.controller.api.resources.targets.v1.SessionAuthorizationDataR\rauthorization\x12\x1d\n" +
@@ -1241,7 +1268,8 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\vcredentials\x18\x82\x01 \x03(\v2*.controller.servers.services.v1.CredentialB\x02\x18\x01R\vcredentials\x12+\n" +
 	"\x0fpkcs8_host_keys\x18\x8c\x01 \x03(\fB\x02\x18\x01R\rpkcs8HostKeys\x12[\n" +
 	"\x10recording_bucket\x18\x96\x01 \x01(\v2/.controller.servers.services.v1.RecordingBucketR\x0frecordingBucket\x12\\\n" +
-	"\x11session_rule_sets\x18\xa0\x01 \x01(\v2/.controller.servers.services.v1.SessionRuleSetsR\x0fsessionRuleSets\"\xc8\x01\n" +
+	"\x11session_rule_sets\x18\xa0\x01 \x01(\v2/.controller.servers.services.v1.SessionRuleSetsR\x0fsessionRuleSets\x12\x1d\n" +
+	"\tmoderated\x18\xaa\x01 \x01(\bR\tmoderated\"\xc8\x01\n" +
 	"\x16ActivateSessionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -1303,16 +1331,18 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\x06status\x18\x14 \x01(\x0e20.controller.servers.services.v1.CONNECTIONSTATUSR\x06status\"\x86\x01\n" +
 	"\x17CloseConnectionResponse\x12k\n" +
 	"\x13close_response_data\x18\n" +
-	" \x03(\v2;.controller.servers.services.v1.CloseConnectionResponseDataR\x11closeResponseData\"e\n" +
+	" \x03(\v2;.controller.servers.services.v1.CloseConnectionResponseDataR\x11closeResponseData\"\x81\x01\n" +
 	"\x19ConfirmObservationRequest\x12+\n" +
 	"\x11observation_token\x18\x01 \x01(\tR\x10observationToken\x12\x1b\n" +
-	"\tworker_id\x18\x02 \x01(\tR\bworkerId\"\xad\x01\n" +
+	"\tworker_id\x18\x02 \x01(\tR\bworkerId\x12\x1a\n" +
+	"\battached\x18\x03 \x01(\bR\battached\"\xde\x01\n" +
 	"\x1aConfirmObservationResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12C\n" +
 	"\x0fexpiration_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime\x12\x12\n" +
-	"\x04role\x18\x04 \x01(\tR\x04role2\xce\a\n" +
+	"\x04role\x18\x04 \x01(\tR\x04role\x12/\n" +
+	"\x13moderation_required\x18\x05 \x01(\bR\x12moderationRequired2\xce\a\n" +
 	"\x0eSessionService\x12~\n" +
 	"\rLookupSession\x124.controller.servers.services.v1.LookupSessionRequest\x1a5.controller.servers.services.v1.LookupSessionResponse\"\x00\x12\x84\x01\n" +
 	"\x0fActivateSession\x126.controller.servers.services.v1.ActivateSessionRequest\x1a7.controller.servers.services.v1.ActivateSessionResponse\"\x00\x12~\n" +
