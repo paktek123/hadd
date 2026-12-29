@@ -9,8 +9,10 @@ import (
 	"testing"
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
+	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	"github.com/paktek123/hadd/internal/types/scope"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -59,6 +61,8 @@ func TestRecordingBucketDepsLookup(t *testing.T) {
 			source: func(context.Context, string) (recordingBucketSource, error) {
 				return fixedBucketSource{state: state, err: srcErr}, nil
 			},
+			onlyWorker: answer(true, nil),
+			matches:    answer(true, nil),
 		}
 	}
 
@@ -73,7 +77,7 @@ func TestRecordingBucketDepsLookup(t *testing.T) {
 	}{
 		"other worker":     {deps(true, ok, nil), "w_2"},
 		"no recording":     {deps(false, ok, nil), "w_1"},
-		"unhealthy bucket": {deps(true, nil, nil), "w_1"},
+		"unhealthy bucket": {deps(true, &plugin.StorageBucketCredentialState{}, nil), "w_1"},
 		"nothing wired":    {recordingBucketDeps{}, "w_1"},
 	} {
 		got, err := tc.d.lookup(ctx, "s_1", tc.worker)
@@ -117,12 +121,20 @@ func TestRecordingBucketDepsLookupRefusals(t *testing.T) {
 		"canceling":        func(d *recordingBucketDeps) { d.session = sess(session.StatusCanceling, "w_1", nil) },
 		"terminated":       func(d *recordingBucketDeps) { d.session = sess(session.StatusTerminated, "w_1", nil) },
 		"no states":        func(d *recordingBucketDeps) { d.session = sess("", "w_1", nil) },
-		"no worker":        func(d *recordingBucketDeps) { d.session = sess(session.StatusActive, "", nil) },
 		"session error":    func(d *recordingBucketDeps) { d.session = sess(session.StatusActive, "w_1", boom) },
 		"target error":     func(d *recordingBucketDeps) { d.target = tgt("sb_1", boom) },
 		"no bucket":        func(d *recordingBucketDeps) { d.target = tgt("", nil) },
 		"states error":     func(d *recordingBucketDeps) { d.states = states(ok, boom) },
 		"write not usable": func(d *recordingBucketDeps) { d.states = states(writeErr, nil) },
+		"filter mismatch":  func(d *recordingBucketDeps) { d.matches = answer(false, nil) },
+		"filter error":     func(d *recordingBucketDeps) { d.matches = answer(true, boom) },
+		"other connections": func(d *recordingBucketDeps) {
+			d.session, d.onlyWorker = sess(session.StatusActive, "", nil), answer(false, nil)
+		},
+		"connections error": func(d *recordingBucketDeps) {
+			d.session, d.onlyWorker = sess(session.StatusActive, "", nil), answer(true, boom)
+		},
+		"protocol worker is another": func(d *recordingBucketDeps) { d.session = sess(session.StatusActive, "w_2", nil) },
 	}
 	for name, change := range cases {
 		d := recordingBucketDeps{
@@ -132,12 +144,62 @@ func TestRecordingBucketDepsLookupRefusals(t *testing.T) {
 			source: func(context.Context, string) (recordingBucketSource, error) {
 				return fixedBucketSource{state: ok}, nil
 			},
+			onlyWorker: answer(true, nil),
+			matches:    answer(true, nil),
 		}
 		change(&d)
 		got, err := d.lookup(ctx, "s_1", "w_1")
 		require.NoError(t, err, name)
 		assert.Nil(t, got, name)
 	}
+}
+
+// answer is a fixed result for the worker checks.
+func answer(v bool, err error) func(context.Context, string, string) (bool, error) {
+	return func(context.Context, string, string) (bool, error) { return v, err }
+}
+
+// A session without a protocol worker is assigned to the worker its
+// connections are authorized on, and no reported bucket state is needed.
+func TestRecordingBucketDepsLookupConnectionWorker(t *testing.T) {
+	t.Parallel()
+	d := recordingBucketDeps{
+		session: func(context.Context, string) (*session.Session, error) {
+			return &session.Session{TargetId: "tssh_1", States: []*session.State{{Status: session.StatusActive}}}, nil
+		},
+		target: func(context.Context, string) (target.Target, error) {
+			return recordingTarget{record: true, bucket: "sb_1"}, nil
+		},
+		states: func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
+			return nil, nil
+		},
+		source: func(context.Context, string) (recordingBucketSource, error) {
+			return fixedBucketSource{}, nil
+		},
+		onlyWorker: answer(true, nil),
+		matches:    answer(true, nil),
+	}
+	got, err := d.lookup(context.Background(), "s_1", "w_1")
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	assert.Equal(t, "sb_1", got.GetStorageBucketId())
+}
+
+func TestWorkerMatchesBucketFilter(t *testing.T) {
+	t.Parallel()
+	w := server.NewWorker(scope.Global.String(), server.WithName("w"))
+	w.ConfigTags = server.Tags{"type": []string{"recorder"}}
+	for filter, want := range map[string]bool{
+		`"recorder" in "/tags/type"`: true,
+		`"/name" == "w"`:             true,
+		`"other" in "/tags/type"`:    false,
+		`"x" in "/tags/missing"`:     false,
+		`not valid (`:                false,
+		"":                           false,
+	} {
+		assert.Equal(t, want, workerMatchesBucketFilter(filter, w), filter)
+	}
+	assert.False(t, workerMatchesBucketFilter(`"/name" == "w"`, nil))
 }
 
 func TestSetRecordingBucketReposMissingFactory(t *testing.T) {
