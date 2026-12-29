@@ -403,6 +403,15 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &authmethods.SamlAuthMethodAttributes{},
+		outFile:        "authmethods/saml_auth_method_attributes.gen.go",
+		subtypeName:    "SamlAuthMethod",
+		parentTypeName: "AuthMethod",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:     &authmethods.OidcAuthMethodAuthenticateStartResponse{},
 		outFile:     "authmethods/oidc_auth_method_authenticate_start_response.gen.go",
 		subtypeName: "OidcAuthMethod",
