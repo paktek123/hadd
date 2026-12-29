@@ -137,6 +137,12 @@ fork, which is independent of HashiCorp.
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
 * The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
 
 ## 0.23.0 (2026/12/29)
 

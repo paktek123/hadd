@@ -46,7 +46,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Data masking for `ssh` sessions with injected credentials and `http` sessions, and command guardrails for the former, set in the controller configuration; deny rules can also be stored through the API, `hadd guardrail-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
-  | SCIM provisioning of users and groups for OIDC and LDAP auth methods (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
+  | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
   | SAML login, managed with the web UI, API and CLI | [docs/saml.md](docs/saml.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 

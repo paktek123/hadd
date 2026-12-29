@@ -73,6 +73,7 @@ var (
 		action.CreateScimToken.String(),
 		action.ListScimTokens.String(),
 		action.RevokeScimToken.String(),
+		action.UpdateScimSource.String(),
 	}
 	ldapAuthorizedActions = []string{
 		action.NoOp.String(),
@@ -83,6 +84,7 @@ var (
 		action.CreateScimToken.String(),
 		action.ListScimTokens.String(),
 		action.RevokeScimToken.String(),
+		action.UpdateScimSource.String(),
 	}
 )
 
