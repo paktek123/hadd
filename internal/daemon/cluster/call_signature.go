@@ -27,6 +27,9 @@ import (
 const (
 	// callSignatureHeader is the gRPC metadata key of a call's signature.
 	callSignatureHeader = "hadd-worker-call-bin"
+	// relayedCallHeader is the gRPC metadata key that a worker sets on every
+	// call that it passes on for a downstream worker.
+	relayedCallHeader   = "hadd-worker-relayed"
 	callSignatureDomain = "hadd-worker-call-v1"
 
 	// CallSignatureMaxSkew is how far the time of a signature may be from the
@@ -85,8 +88,8 @@ func signCall(ctx context.Context, creds *types.NodeCredentials, method string, 
 
 // SignWorkerCalls returns the interceptor of a worker's connection to its
 // upstream. It signs the worker's own calls with the current node credentials.
-// A call that the worker relays for a downstream worker keeps the signature it
-// came with and is never signed by the relaying worker.
+// A call that the worker relays for a downstream worker is marked as relayed,
+// keeps the signature it came with and is never signed by the relaying worker.
 //
 // When the call can not be signed it is sent as it is, and onError is told why.
 // The controller then accepts it only from the worker it names.
@@ -100,6 +103,7 @@ func SignWorkerCalls(
 			return invoker(ctx, method, req, reply, cc, opts...)
 		}
 		if incoming, relayed := metadata.FromIncomingContext(ctx); relayed {
+			ctx = metadata.AppendToOutgoingContext(ctx, relayedCallHeader, "1")
 			for _, v := range incoming.Get(callSignatureHeader) {
 				ctx = metadata.AppendToOutgoingContext(ctx, callSignatureHeader, v)
 			}
@@ -117,6 +121,14 @@ func SignWorkerCalls(
 		}
 		return invoker(ctx, method, req, reply, cc, opts...)
 	}
+}
+
+// IsRelayedCall reports whether a worker passed the call in ctx on for another
+// worker. The connection that carries such a call says nothing about the worker
+// it came from.
+func IsRelayedCall(ctx context.Context) bool {
+	md, ok := metadata.FromIncomingContext(ctx)
+	return ok && len(md.Get(relayedCallHeader)) > 0
 }
 
 func isSignedMethod(method string) bool {

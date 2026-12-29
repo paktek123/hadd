@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/hashicorp/nodeenrollment/types"
 	"github.com/paktek123/hadd/internal/daemon/cluster"
@@ -21,10 +22,13 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// unprovenWorkerCallMessage is the message of a refused call.
+const unprovenWorkerCallMessage = "the call is not proven to come from the worker it names"
+
 // WorkerCallIdentityInterceptor refuses a worker's call that names a worker
 // which did not make it. A call that names a worker is accepted when that worker
-// is the one whose connection carries it, or signed it, which is how a call that
-// other workers relay is proven. It fails closed.
+// signed it, or when the call was not relayed and that worker is the one whose
+// connection carries it. It fails closed.
 func WorkerCallIdentityInterceptor(
 	serversRepoFn common.ServersRepoFactory,
 	workerAuthRepoFn common.WorkerAuthRepoStorageFactory,
@@ -34,7 +38,7 @@ func WorkerCallIdentityInterceptor(
 		const op = "handlers.WorkerCallIdentityInterceptor"
 		if err := v.verify(ctx, info.FullMethod, req); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("refusing worker call", "method", info.FullMethod))
-			return nil, status.Error(codes.PermissionDenied, "the call is not proven to come from the worker it names")
+			return nil, status.Error(codes.PermissionDenied, unprovenWorkerCallMessage)
 		}
 		return handler(ctx, req)
 	}
@@ -48,6 +52,14 @@ type workerCallVerifier struct {
 	// A connection stays open after its key is replaced, when the key is no
 	// longer on record.
 	peers sync.Map
+}
+
+// resolvedPeer is the worker that a connection key id was on record for.
+type resolvedPeer struct {
+	workerId string
+	// created tells the worker apart from a later one with the same id, as a
+	// KMS worker that is deleted and enrols again has.
+	created time.Time
 }
 
 // namedWorker is how a request names the worker it is from.
@@ -112,17 +124,10 @@ func (v *workerCallVerifier) verifyWorker(
 		return errors.New("the request names no worker")
 	}
 
-	if peerKeyId := cluster.PeerKeyId(ctx); peerKeyId != "" {
-		peerId, ok := v.peers.Load(peerKeyId)
-		if !ok {
-			id, err := repo.LookupWorkerIdByKeyId(ctx, peerKeyId)
-			if err != nil {
-				return err
-			}
-			if id != "" {
-				v.peers.Store(peerKeyId, id)
-			}
-			peerId = id
+	if keyId := cluster.PeerKeyId(ctx); keyId != "" && !cluster.IsRelayedCall(ctx) {
+		peerId, err := v.peerWorkerId(ctx, repo, keyId)
+		if err != nil {
+			return err
 		}
 		if peerId == workerId {
 			return nil
@@ -141,6 +146,42 @@ func (v *workerCallVerifier) verifyWorker(
 		return errors.New("the call is signed by another worker")
 	}
 	return nil
+}
+
+// peerWorkerId returns the id of the worker that the key id of a connection
+// belongs to, or "" when it belongs to none. When the key is no longer on record
+// the worker it was last on record for is returned, if that worker still exists.
+func (v *workerCallVerifier) peerWorkerId(ctx context.Context, repo *server.Repository, keyId string) (string, error) {
+	id, err := repo.LookupWorkerIdByKeyId(ctx, keyId)
+	if err != nil {
+		return "", err
+	}
+	if id != "" {
+		if _, ok := v.peers.Load(keyId); !ok {
+			w, err := repo.LookupWorker(ctx, id)
+			if err != nil {
+				return "", err
+			}
+			if w != nil {
+				v.peers.Store(keyId, resolvedPeer{workerId: id, created: w.GetCreateTime().AsTime()})
+			}
+		}
+		return id, nil
+	}
+	cached, ok := v.peers.Load(keyId)
+	if !ok {
+		return "", nil
+	}
+	peer := cached.(resolvedPeer)
+	w, err := repo.LookupWorker(ctx, peer.workerId)
+	if err != nil {
+		return "", err
+	}
+	if w == nil || !w.GetCreateTime().AsTime().Equal(peer.created) {
+		v.peers.Delete(keyId)
+		return "", nil
+	}
+	return peer.workerId, nil
 }
 
 func (v *workerCallVerifier) signingKey(ctx context.Context, keyId string) ([]byte, error) {

@@ -43,15 +43,28 @@ func TestWorkerConnectionProvesWorker(t *testing.T) {
 
 	// lookup makes a call over w's connection that names workerId. The session
 	// does not exist: only the caller matters here.
-	lookup := func(w *worker.TestWorker, workerId string) codes.Code {
+	lookup := func(w *worker.TestWorker, workerId string) error {
 		cc := w.Worker().GrpcClientConn.Load()
 		if cc == nil {
-			return codes.Unavailable
+			return status.Error(codes.Unavailable, "no connection")
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		_, err := pbs.NewSessionServiceClient(cc).LookupSession(ctx, &pbs.LookupSessionRequest{SessionId: "s_1234567890", WorkerId: workerId})
-		return status.Code(err)
+		return err
+	}
+	// The session lookup of a missing session also answers PermissionDenied, so
+	// a refusal of the caller is told apart by its message.
+	const refusal = "the call is not proven to come from the worker it names"
+	assertRefused := func(err error, msg string) {
+		t.Helper()
+		assert.Equal(t, refusal, status.Convert(err).Message(), msg)
+	}
+	assertAccepted := func(err error, msg string) {
+		t.Helper()
+		require.Error(t, err, msg)
+		assert.NotEqual(t, refusal, status.Convert(err).Message(), msg)
+		assert.NotEqual(t, codes.Unavailable, status.Code(err), msg)
 	}
 
 	// proven returns the worker id of the connection that carries a call of w
@@ -60,7 +73,7 @@ func TestWorkerConnectionProvesWorker(t *testing.T) {
 		mu.Lock()
 		keyId = ""
 		mu.Unlock()
-		lookup(w, workerId)
+		_ = lookup(w, workerId)
 		mu.Lock()
 		defer mu.Unlock()
 		if keyId == "" {
@@ -96,13 +109,15 @@ func TestWorkerConnectionProvesWorker(t *testing.T) {
 	require.NotEqual(t, pkiId, kmsId)
 
 	// A worker can not name another worker.
-	assert.Equal(t, codes.PermissionDenied, lookup(kmsWorker, pkiId))
-	assert.Equal(t, codes.PermissionDenied, lookup(pkiWorker, kmsId))
+	assertAccepted(lookup(kmsWorker, kmsId), "own id")
+	assertAccepted(lookup(pkiWorker, pkiId), "own id")
+	assertRefused(lookup(kmsWorker, pkiId), "another worker")
+	assertRefused(lookup(pkiWorker, kmsId), "another worker")
 	_, err := pbs.NewServerCoordinationServiceClient(kmsWorker.Worker().GrpcClientConn.Load()).RoutingInfo(context.Background(),
 		&pbs.RoutingInfoRequest{WorkerStatus: &servers.ServerWorkerStatus{
 			PublicId: pkiId, Address: "127.0.0.1:1", ReleaseVersion: "Boundary v1.0.0", OperationalState: "active", LocalStorageState: "available",
 		}})
-	assert.Equal(t, codes.PermissionDenied, status.Code(err), "another worker's status")
+	assertRefused(err, "another worker's status")
 
 	// A worker registers through another worker, and its requests arrive with
 	// that worker's key. Its signature proves that they are its own.
@@ -111,5 +126,39 @@ func TestWorkerConnectionProvesWorker(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return proven(child, childId) == pkiId
 	}, 60*time.Second, 500*time.Millisecond, "relayed worker")
-	assert.Equal(t, codes.PermissionDenied, lookup(child, pkiId), "naming the relaying worker")
+	assertAccepted(lookup(child, childId), "relayed, own id")
+	assertRefused(lookup(child, pkiId), "relayed, naming the relaying worker")
+	// status reports the relaying worker over the connection of a relayed one.
+	report := func(w *worker.TestWorker, workerId string) error {
+		_, err := pbs.NewServerCoordinationServiceClient(w.Worker().GrpcClientConn.Load()).RoutingInfo(context.Background(),
+			&pbs.RoutingInfoRequest{WorkerStatus: &servers.ServerWorkerStatus{
+				PublicId: workerId, Address: "127.0.0.1:1", ReleaseVersion: "Boundary v1.0.0", OperationalState: "active", LocalStorageState: "available",
+			}})
+		return err
+	}
+	assertRefused(report(child, pkiId), "relayed, the relaying worker's status")
+
+	// A KMS worker behind a KMS worker.
+	kmsChild := worker.NewTestWorker(t, &worker.TestWorkerOpts{
+		Name:             "kms-child",
+		WorkerAuthKms:    tc.Config().WorkerAuthKms,
+		InitialUpstreams: kmsWorker.ProxyAddrs(),
+	})
+	t.Cleanup(kmsChild.Shutdown)
+	var kmsChildId string
+	require.Eventually(t, func() bool {
+		workers, err := tc.ServersRepo().ListWorkers(context.Background(), []string{"global"})
+		if err != nil {
+			return false
+		}
+		for _, w := range workers {
+			if w.GetName() == "kms-child" {
+				kmsChildId = w.GetPublicId()
+			}
+		}
+		return kmsChildId != "" && proven(kmsChild, kmsChildId) == kmsId
+	}, 60*time.Second, 500*time.Millisecond, "relayed kms worker")
+	assertAccepted(lookup(kmsChild, kmsChildId), "relayed kms, own id")
+	assertRefused(lookup(kmsChild, kmsId), "relayed kms, naming the relaying worker")
+	assertRefused(report(kmsChild, kmsId), "relayed kms, the relaying worker's status")
 }

@@ -94,12 +94,15 @@ func TestWorkerCallSignature(t *testing.T) {
 	})
 	t.Run("a relayed call keeps its signature", func(t *testing.T) {
 		relayed := send(t, signed, other, testSignedMethod, req)
+		assert.True(t, IsRelayedCall(relayed))
+		assert.False(t, IsRelayedCall(signed), "a worker's own call")
 		got, err := CallSignerKeyId(relayed, testSignedMethod, req, load(creds))
 		require.NoError(t, err)
 		assert.Equal(t, keyId, got)
 	})
 	t.Run("a relayed unsigned call is not signed by the relay", func(t *testing.T) {
 		relayed := send(t, metadata.NewIncomingContext(ctx, metadata.MD{}), creds, testSignedMethod, req)
+		assert.True(t, IsRelayedCall(relayed))
 		_, err := CallSignerKeyId(relayed, testSignedMethod, req, load(creds))
 		assert.ErrorContains(t, err, "not signed")
 	})
