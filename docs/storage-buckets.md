@@ -129,6 +129,9 @@ recorded session on it is refused.
 
 The controller checks a worker certificate's key id against its own key.
 
+The controller also checks that a worker's call comes from the worker it names.
+See [worker identity](worker-identity.md).
+
 ## Read, change and delete
 
 ```bash
