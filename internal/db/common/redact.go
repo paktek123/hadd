@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -53,7 +53,9 @@ func RedactURL(dsn string) string {
 // CheckDSN refuses a connection string that the PostgreSQL driver cannot parse.
 // The driver's own error can repeat a password, so it is not returned.
 func CheckDSN(dsn string) error {
-	if _, err := pgconn.ParseConfig(dsn); err != nil {
+	// pgx.ParseConfig is what the driver uses. It checks more options than
+	// pgconn.ParseConfig does.
+	if _, err := pgx.ParseConfig(dsn); err != nil {
 		return fmt.Errorf("invalid database connection string: %s", RedactURL(dsn))
 	}
 	return nil

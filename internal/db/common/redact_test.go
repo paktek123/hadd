@@ -47,6 +47,10 @@ func TestCheckDSN(t *testing.T) {
 		"postgres://u:sekret%zz@host/db",
 		"postgres://u@host/db?password=sekret&sslmode=bogus",
 		"host=h password=sekret port=x",
+		// Options that only pgx, and not pgconn, checks.
+		"postgres://u@host/db?password=sekret&default_query_exec_mode=bogus",
+		"postgres://u@host/db?password=sekret&statement_cache_capacity=bogus",
+		"host=h password=sekret description_cache_capacity=bogus",
 	} {
 		err := CheckDSN(dsn)
 		require.Error(t, err)
