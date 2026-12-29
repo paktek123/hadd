@@ -95,6 +95,7 @@ fork, which is independent of HashiCorp.
   give each one injected user name and password credential. Nothing can be
   brokered on them
   ([#1246](https://github.com/paktek123/hadd/issues/1246)).
+* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
 * feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
 
 ## 0.23.0 (2026/12/29)
