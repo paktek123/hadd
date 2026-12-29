@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -392,6 +393,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 				enableStorageLoopback = true
 			}
 		}
+		maps.Copy(plgClients, conf.TestStoragePluginClients)
 	}
 
 	if w.conf.RawConfig.Worker.RecordingStoragePath != "" && recordingStorageFactory != nil {
@@ -439,6 +441,8 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, &managedSessionSource{
 		manager:  func() session.Manager { return w.sessionManager },
 		workerId: workerId,
+
+		credentials: w.recordingCredentials(workerId),
 	}, event.WriteSysEvent)
 	recordingDeps.Registrar = recordingRegistrar{send: w.sendWhenConnected}
 	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
