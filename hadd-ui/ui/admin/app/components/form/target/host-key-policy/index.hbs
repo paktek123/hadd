@@ -2,10 +2,11 @@
   Copyright hadd contributors 2026
   SPDX-License-Identifier: MIT
 }}
+{{! concat keeps the textarea from writing its text back to the getters }}
 
 <Hds::Form::Textarea::Field
   @isOptional={{true}}
-  @value={{this.keys}}
+  @value={{concat this.keys}}
   @isInvalid={{@model.errors.host_key_policy_keys}}
   name='host_key_policy_keys'
   disabled={{@disabled}}
@@ -27,7 +28,7 @@
 
 <Hds::Form::Textarea::Field
   @isOptional={{true}}
-  @value={{this.cas}}
+  @value={{concat this.cas}}
   @isInvalid={{@model.errors.host_key_policy_cas}}
   name='host_key_policy_cas'
   disabled={{@disabled}}
