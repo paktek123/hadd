@@ -7,6 +7,17 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* Approvers can approve or deny access requests with buttons in Slack, using `provider = "slack"` in a `chat_callback` block (docs/notifier.md). (#90)
+* cli: `hadd credential-stores update vault -vault-tls-skip-verify=false` now
+  turns TLS verification back on. Before, `false` was never sent, so the stored
+  setting stayed. If you tried to turn it off with the CLI, check the store.
+* feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
+* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
+* Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183.
+* cli: `-vault-client-certificate-key` on vault credential stores now sends the
+  key. Before, it sent the value of `-vault-client-certificate` in its place.
+* feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
+
 ## 0.23.0 (2026/12/29)
 
 ### Major changes
@@ -318,23 +329,6 @@ fork, which is independent of HashiCorp.
 * `postgres` and `mysql` target domain types (`tpg_` and `tmy_` ids) with repository support and stored CA and server name. Not reachable yet: no binary imports them, so the API has no such target types (Refs #30, #33).
 * RDP worker library: a relay that lets the client send only on the channels the server gave the worker, answers for removed channels and ends a connection the server tries to redirect. Nothing calls it yet (Refs #37).
 * test: an end to end test of an `http` target covers credential injection, the refusal of requests from other web pages and the audit event of each request, and `docs/connect-http.md` describes those events. Closes #69.
-* cli: `hadd auth-methods update ldap` no longer resets settings you did not
-  pass. Before, any update turned off `start-tls`, `discover-dn`,
-  `anon-group-search`, `enable-groups`, `use-token-groups` and `insecure-tls`,
-  and reset `max-page-size`. Check your LDAP auth methods if you have updated
-  them with the CLI, especially `start_tls` on `ldap://` URLs.
-* http targets: a static `json` credential with a `token` key can be added as an injected application credential, and the worker sends it as `Authorization: Bearer`. Other target types do not accept it. Closes #1144.
-* Approvers can approve or deny access requests with buttons in Slack, using `provider = "slack"` in a `chat_callback` block (docs/notifier.md). (#90)
-* cli: `hadd credential-stores update vault -vault-tls-skip-verify=false` now
-  turns TLS verification back on. Before, `false` was never sent, so the stored
-  setting stayed. If you tried to turn it off with the CLI, check the store.
-* feat: the API gets and lists registered session recordings, in the scope of their storage bucket, with `session-recording` grants `read` and `list`. Download, delete and policy actions are still unimplemented, and no recording can be made until storage buckets can be created. Closes #1174.
-* feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
-* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
-* Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183.
-* cli: `-vault-client-certificate-key` on vault credential stores now sends the
-  key. Before, it sent the value of `-vault-client-certificate` in its place.
-* feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
 
 ## 0.22.5 (2026/12/26)
 
