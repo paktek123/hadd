@@ -48,6 +48,7 @@ fork, which is independent of HashiCorp.
   watch a session yet: the worker serves no observer endpoint.
 * Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
 * feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet.
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
 
 ## 0.23.0 (2026/12/29)
 
