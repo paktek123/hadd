@@ -37,6 +37,8 @@ var (
 		action.ReadSelf,
 		action.Cancel,
 		action.CancelSelf,
+		action.Observe,
+		action.Moderate,
 	)
 
 	// CollectionActions contains the set of actions that can be performed on
@@ -368,6 +370,20 @@ func (s Service) CancelSession(ctx context.Context, req *pbs.CancelSessionReques
 	return &pbs.CancelSessionResponse{Item: item}, nil
 }
 
+// ObserveSession implements the interface pbs.SessionServiceServer. It checks
+// that the caller may observe the session and then refuses: no worker serves
+// observers yet (docs/rfc/live-sessions.md).
+func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequest) (*pbs.ObserveSessionResponse, error) {
+	if err := validateObserveRequest(req); err != nil {
+		return nil, err
+	}
+	authResults := s.authResult(ctx, req.GetId(), action.Observe, true, false)
+	if authResults.Error != nil {
+		return nil, authResults.Error
+	}
+	return nil, handlers.ApiErrorWithCodeAndMessage(codes.Unimplemented, "Observing sessions is not yet supported.")
+}
+
 func (s Service) getFromRepo(ctx context.Context, id string) (*session.Session, error) {
 	repo, err := s.repoFn()
 	if err != nil {
@@ -408,7 +424,7 @@ func (s Service) authResult(ctx context.Context, id string, a action.Type, ignor
 			res.Error = handlers.NotFoundError()
 			return res
 		}
-	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf:
+	case action.Read, action.ReadSelf, action.Cancel, action.CancelSelf, action.Observe:
 		repo, err := s.repoFn()
 		if err != nil {
 			res.Error = err
@@ -557,6 +573,13 @@ func validateListRequest(ctx context.Context, req *pbs.ListSessionsRequest) erro
 	}
 	if len(badFields) > 0 {
 		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", badFields)
+	}
+	return nil
+}
+
+func validateObserveRequest(req *pbs.ObserveSessionRequest) error {
+	if !handlers.ValidId(handlers.Id(req.GetId()), globals.SessionPrefix) {
+		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", map[string]string{"id": "Improperly formatted identifier."})
 	}
 	return nil
 }
