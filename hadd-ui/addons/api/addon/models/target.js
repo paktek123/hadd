@@ -47,7 +47,6 @@ export default class TargetModel extends GeneratedTargetModel {
    */
   @attr('string-array', {
     isNestedAttribute: true,
-    emptyArrayIfMissing: true,
   })
   host_key_policy_keys;
 
@@ -56,7 +55,6 @@ export default class TargetModel extends GeneratedTargetModel {
    */
   @attr('string-array', {
     isNestedAttribute: true,
-    emptyArrayIfMissing: true,
   })
   host_key_policy_cas;
 

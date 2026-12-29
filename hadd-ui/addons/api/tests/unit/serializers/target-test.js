@@ -550,4 +550,17 @@ module('Unit | Serializer | target', function (hooks) {
     assert.notOk('host_key_policy_cas' in ssh);
     assert.notOk('host_key_policy_keys' in serialize(TYPE_TARGET_TCP));
   });
+
+  test('it normalizes a missing host key policy of an ssh target to empty arrays', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const target = store.createRecord('target').constructor;
+    const { attributes } = serializer.normalizeSingleResponse(store, target, {
+      id: '1',
+      type: TYPE_TARGET_SSH,
+    }).data;
+
+    assert.deepEqual(attributes.host_key_policy_keys, []);
+    assert.deepEqual(attributes.host_key_policy_cas, []);
+  });
 });

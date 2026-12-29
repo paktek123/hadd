@@ -54,7 +54,6 @@ module('Unit | Controller | application', function (hooks) {
   });
 
   test('toggleFeature action toggles specified feature', function (assert) {
-    featuresService.disable('ssh-target');
     assert.false(featuresService.isEnabled('ssh-target'));
 
     controller.toggleFeature('ssh-target');

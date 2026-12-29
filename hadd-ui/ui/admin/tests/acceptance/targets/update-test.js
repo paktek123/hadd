@@ -404,6 +404,8 @@ module('Acceptance | targets | update', function (hooks) {
       },
     });
 
+    featuresService.enable('ssh-target');
+
     await visit(urls.targets);
 
     await click(commonSelectors.HREF(urls.sshTarget));
@@ -423,6 +425,8 @@ module('Acceptance | targets | update', function (hooks) {
     const id = urls.sshTarget.split('/').pop();
     const storedKeys = () =>
       this.server.schema.targets.find(id).attributes.host_key_policy_keys;
+
+    featuresService.enable('ssh-target');
 
     await visit(urls.targets);
     await click(commonSelectors.HREF(urls.sshTarget));

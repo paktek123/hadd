@@ -161,6 +161,11 @@ export default class TargetSerializer extends ApplicationSerializer {
     if (!normalized.data.attributes.aliases) {
       normalized.data.attributes.aliases = [];
     }
+    // The same applies to a host key policy the user cleared
+    if (normalized.data.attributes.type === TYPE_TARGET_SSH) {
+      normalized.data.attributes.host_key_policy_keys ??= [];
+      normalized.data.attributes.host_key_policy_cas ??= [];
+    }
 
     return normalized;
   }

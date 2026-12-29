@@ -123,7 +123,6 @@ module('Acceptance | credential-libraries | read', function (hooks) {
       type: TYPE_CREDENTIAL_LIBRARY_VAULT_SSH_CERTIFICATE,
     });
     urls.vaultSshCredentialLibrary = `${urls.credentialLibraries}/${instances.credentialLibrary.id}`;
-    this.owner.lookup('service:features').disable('ssh-target');
     await visit(urls.credentialLibraries);
     const featuresService = this.owner.lookup('service:features');
 

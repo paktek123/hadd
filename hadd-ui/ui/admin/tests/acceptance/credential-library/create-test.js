@@ -368,7 +368,6 @@ module('Acceptance | credential-libraries | create', function (hooks) {
       },
     });
 
-    this.owner.lookup('service:features').disable('ssh-target');
     await visit(urls.newCredentialLibrary);
 
     assert.false(featuresService.isEnabled('ssh-target'));
@@ -450,7 +449,6 @@ module('Acceptance | credential-libraries | create', function (hooks) {
       },
     });
 
-    this.owner.lookup('service:features').disable('ssh-target');
     await visit(`${urls.newCredentialLibrary}?type=vault-ssh-certificate`);
 
     assert.dom(selectors.TYPE_VAULT_SSH_CERT).isNotVisible();
