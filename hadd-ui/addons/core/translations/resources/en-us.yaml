@@ -571,7 +571,10 @@ session-recording:
       no-channels: There are no channels for this connection
       started-no-connections:
         title: Session Recording In Progress
-        description: The Session has started but no connections have been made.
+        description: The upload of this recording has not been reported yet.
+      available-no-connections:
+        title: Recording uploaded
+        description: The web UI cannot play or download this recording yet. Download it with the command hadd session-recordings download.
       unknown-no-connections:
         title: Session Recording Failure
         description: This Session cannot be played back because no connections were established, and the Session has failed.
@@ -974,6 +977,7 @@ target:
       select:
         label: Storage buckets
         description: Sessions will be recorded and stored in this location.
+      requirements: Recording needs a host key policy and one injected application credential source on the target.
   brokered-credential-source:
     title: Brokered Credential
     title_plural: Brokered Credentials

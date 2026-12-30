@@ -223,6 +223,21 @@ module('Unit | Serializer | target', function (hooks) {
     });
   });
 
+  test('it leaves out the storage_bucket_id of a target that does not record', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const record = store.createRecord('target', {
+      type: TYPE_TARGET_SSH,
+      enable_session_recording: false,
+      storage_bucket_id: 'bucketID',
+    });
+
+    const { attributes } = serializer.serialize(record._createSnapshot());
+
+    assert.false(attributes.enable_session_recording);
+    assert.notOk('storage_bucket_id' in attributes);
+  });
+
   test('it serializes the egress_worker_filter attribute if present', function (assert) {
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('target');
