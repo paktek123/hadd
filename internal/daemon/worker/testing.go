@@ -420,6 +420,12 @@ func (tw *TestWorker) AddClusterWorkerMember(t testing.TB, opts *TestWorkerOpts)
 		Logger:                  tw.w.conf.Logger,
 		SuccessfulControllerRPCGracePeriodDuration: opts.SuccessfulControllerRPCGracePeriodDuration,
 		WorkerAuthDebuggingEnabled:                 tw.w.conf.WorkerAuthDebuggingEnabled,
+		WorkerRPCInterval:                          opts.WorkerRPCInterval,
+	}
+	// A new member reports as often as the worker it joins, unless told
+	// otherwise.
+	if nextOpts.WorkerRPCInterval == 0 {
+		nextOpts.WorkerRPCInterval = tw.w.conf.RawConfig.Worker.TestWorkerRPCInterval
 	}
 	if nextOpts.Name == "" {
 		var err error

@@ -254,6 +254,7 @@ fork, which is independent of HashiCorp.
   answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
   `User` schema now says `userName` and `emails` are immutable.
   ([#42](https://github.com/paktek123/hadd/issues/42))
+* Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363).
 
 ## 0.23.0 (2026/12/29)
 
