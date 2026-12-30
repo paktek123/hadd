@@ -143,6 +143,12 @@ const (
        where member_id in (select id
                              from user_accounts)
     ),
+    user_saml_managed_groups (id) as (
+      select managed_group_id
+        from auth_saml_managed_group_member_account
+       where member_id in (select id
+                             from user_accounts)
+    ),
     managed_group_roles (role_id) as (
       select distinct role_id
         from iam_managed_group_role
@@ -150,6 +156,8 @@ const (
                                 from user_oidc_managed_groups)
           or principal_id in (select id
                                 from user_ldap_managed_groups)
+          or principal_id in (select id
+                                from user_saml_managed_groups)
     ),
     group_roles (role_id) as (
       select role_id
@@ -195,6 +203,8 @@ const (
     select 'group' as kind, id from user_oidc_managed_groups
      union
     select 'group' as kind, id from user_ldap_managed_groups
+     union
+    select 'group' as kind, id from user_saml_managed_groups
      union
     select 'role' as kind, role_id from all_associated_roles
      order by 1, 2`

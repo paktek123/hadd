@@ -1234,7 +1234,8 @@ func validateAddRolePrincipalsRequest(req *pbs.AddRolePrincipalsRequest) error {
 		if !handlers.ValidId(handlers.Id(id), globals.GroupPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.UserPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.OidcManagedGroupPrefix) &&
-			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) {
+			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) &&
+			!handlers.ValidId(handlers.Id(id), globals.SamlManagedGroupPrefix) {
 			badFields["principal_ids"] = "Must only have valid user, group, and/or managed group ids."
 			break
 		}
@@ -1261,7 +1262,8 @@ func validateSetRolePrincipalsRequest(req *pbs.SetRolePrincipalsRequest) error {
 		if !handlers.ValidId(handlers.Id(id), globals.GroupPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.UserPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.OidcManagedGroupPrefix) &&
-			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) {
+			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) &&
+			!handlers.ValidId(handlers.Id(id), globals.SamlManagedGroupPrefix) {
 			badFields["principal_ids"] = "Must only have valid user, group, and/or managed group ids."
 			break
 		}
@@ -1291,7 +1293,8 @@ func validateRemoveRolePrincipalsRequest(req *pbs.RemoveRolePrincipalsRequest) e
 		if !handlers.ValidId(handlers.Id(id), globals.GroupPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.UserPrefix) &&
 			!handlers.ValidId(handlers.Id(id), globals.OidcManagedGroupPrefix) &&
-			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) {
+			!handlers.ValidId(handlers.Id(id), globals.LdapManagedGroupPrefix) &&
+			!handlers.ValidId(handlers.Id(id), globals.SamlManagedGroupPrefix) {
 			badFields["principal_ids"] = "Must only have valid user, group, and/or managed group ids."
 			break
 		}

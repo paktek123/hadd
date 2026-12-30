@@ -373,7 +373,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create managed groups handler service: %w", err)
 		}
-		services.RegisterManagedGroupServiceServer(s, mgs)
+		services.RegisterManagedGroupServiceServer(s, mgs.WithSaml(c.samlMethods))
 	}
 	if _, ok := currentServices[services.CredentialStoreService_ServiceDesc.ServiceName]; !ok {
 		cs, err := credentialstores.NewService(

@@ -353,9 +353,12 @@ type SamlAuthMethodAttributes struct {
 	// The service provider entity ID to configure at the identity provider.
 	EntityId string `protobuf:"bytes,70,opt,name=entity_id,proto3" json:"entity_id,omitempty" class:"public"` // @gotags: `class:"public"`
 	// The assertion consumer service URL to configure at the identity provider.
-	AcsUrl        string `protobuf:"bytes,80,opt,name=acs_url,proto3" json:"acs_url,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	AcsUrl string `protobuf:"bytes,80,opt,name=acs_url,proto3" json:"acs_url,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The name of the assertion attribute holding the user's groups, for managed
+	// groups. Can be set on create only.
+	GroupsAttribute *wrapperspb.StringValue `protobuf:"bytes,90,opt,name=groups_attribute,proto3" json:"groups_attribute,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SamlAuthMethodAttributes) Reset() {
@@ -442,6 +445,13 @@ func (x *SamlAuthMethodAttributes) GetAcsUrl() string {
 		return x.AcsUrl
 	}
 	return ""
+}
+
+func (x *SamlAuthMethodAttributes) GetGroupsAttribute() *wrapperspb.StringValue {
+	if x != nil {
+		return x.GroupsAttribute
+	}
+	return nil
 }
 
 // The attributes of an OIDC typed auth method.
@@ -1348,7 +1358,7 @@ const file_controller_api_resources_authmethods_v1_auth_method_proto_rawDesc = "
 	" \x01(\rB>\xa0\xda)\x01\xc2\xdd)6\n" +
 	" attributes.min_login_name_length\x12\x12MinLoginNameLengthR\x15min_login_name_length\x12m\n" +
 	"\x13min_password_length\x18\x14 \x01(\rB;\xa0\xda)\x01\xc2\xdd)3\n" +
-	"\x1eattributes.min_password_length\x12\x11MinPasswordLengthR\x13min_password_length\"\x94\x03\n" +
+	"\x1eattributes.min_password_length\x12\x11MinPasswordLengthR\x13min_password_length\"\xe4\x03\n" +
 	"\x18SamlAuthMethodAttributes\x12\x1a\n" +
 	"\x05state\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\x05state\x12J\n" +
@@ -1358,7 +1368,8 @@ const file_controller_api_resources_authmethods_v1_auth_method_proto_rawDesc = "
 	"\vidp_sso_url\x182 \x01(\tB\x04\xe2A\x01\x03R\vidp_sso_url\x120\n" +
 	"\x10idp_certificates\x18< \x03(\tB\x04\xe2A\x01\x03R\x10idp_certificates\x12\"\n" +
 	"\tentity_id\x18F \x01(\tB\x04\xe2A\x01\x03R\tentity_id\x12\x1e\n" +
-	"\aacs_url\x18P \x01(\tB\x04\xe2A\x01\x03R\aacs_url\"\xb5\v\n" +
+	"\aacs_url\x18P \x01(\tB\x04\xe2A\x01\x03R\aacs_url\x12N\n" +
+	"\x10groups_attribute\x18Z \x01(\v2\x1c.google.protobuf.StringValueB\x04\xa0\xda)\x01R\x10groups_attribute\"\xb5\v\n" +
 	"\x18OidcAuthMethodAttributes\x12\x1a\n" +
 	"\x05state\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\x05state\x12Y\n" +
@@ -1513,30 +1524,31 @@ var file_controller_api_resources_authmethods_v1_auth_method_proto_depIdxs = []i
 	10, // 10: controller.api.resources.authmethods.v1.AuthMethod.authorized_collection_actions:type_name -> controller.api.resources.authmethods.v1.AuthMethod.AuthorizedCollectionActionsEntry
 	12, // 11: controller.api.resources.authmethods.v1.SamlAuthMethodAttributes.api_url_prefix:type_name -> google.protobuf.StringValue
 	12, // 12: controller.api.resources.authmethods.v1.SamlAuthMethodAttributes.idp_metadata:type_name -> google.protobuf.StringValue
-	12, // 13: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.issuer:type_name -> google.protobuf.StringValue
-	12, // 14: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.client_id:type_name -> google.protobuf.StringValue
-	12, // 15: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.client_secret:type_name -> google.protobuf.StringValue
-	15, // 16: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.max_age:type_name -> google.protobuf.UInt32Value
-	12, // 17: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.api_url_prefix:type_name -> google.protobuf.StringValue
-	12, // 18: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.provider_type:type_name -> google.protobuf.StringValue
-	12, // 19: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.upn_domain:type_name -> google.protobuf.StringValue
-	12, // 20: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_dn:type_name -> google.protobuf.StringValue
-	12, // 21: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_attr:type_name -> google.protobuf.StringValue
-	12, // 22: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_filter:type_name -> google.protobuf.StringValue
-	12, // 23: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_dn:type_name -> google.protobuf.StringValue
-	12, // 24: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_attr:type_name -> google.protobuf.StringValue
-	12, // 25: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_filter:type_name -> google.protobuf.StringValue
-	12, // 26: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.client_certificate:type_name -> google.protobuf.StringValue
-	12, // 27: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.client_certificate_key:type_name -> google.protobuf.StringValue
-	12, // 28: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.bind_dn:type_name -> google.protobuf.StringValue
-	12, // 29: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.bind_password:type_name -> google.protobuf.StringValue
-	12, // 30: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.dereference_aliases:type_name -> google.protobuf.StringValue
-	16, // 31: controller.api.resources.authmethods.v1.AuthMethod.AuthorizedCollectionActionsEntry.value:type_name -> google.protobuf.ListValue
-	32, // [32:32] is the sub-list for method output_type
-	32, // [32:32] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	12, // 13: controller.api.resources.authmethods.v1.SamlAuthMethodAttributes.groups_attribute:type_name -> google.protobuf.StringValue
+	12, // 14: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.issuer:type_name -> google.protobuf.StringValue
+	12, // 15: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.client_id:type_name -> google.protobuf.StringValue
+	12, // 16: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.client_secret:type_name -> google.protobuf.StringValue
+	15, // 17: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.max_age:type_name -> google.protobuf.UInt32Value
+	12, // 18: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.api_url_prefix:type_name -> google.protobuf.StringValue
+	12, // 19: controller.api.resources.authmethods.v1.OidcAuthMethodAttributes.provider_type:type_name -> google.protobuf.StringValue
+	12, // 20: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.upn_domain:type_name -> google.protobuf.StringValue
+	12, // 21: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_dn:type_name -> google.protobuf.StringValue
+	12, // 22: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_attr:type_name -> google.protobuf.StringValue
+	12, // 23: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.user_filter:type_name -> google.protobuf.StringValue
+	12, // 24: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_dn:type_name -> google.protobuf.StringValue
+	12, // 25: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_attr:type_name -> google.protobuf.StringValue
+	12, // 26: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.group_filter:type_name -> google.protobuf.StringValue
+	12, // 27: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.client_certificate:type_name -> google.protobuf.StringValue
+	12, // 28: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.client_certificate_key:type_name -> google.protobuf.StringValue
+	12, // 29: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.bind_dn:type_name -> google.protobuf.StringValue
+	12, // 30: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.bind_password:type_name -> google.protobuf.StringValue
+	12, // 31: controller.api.resources.authmethods.v1.LdapAuthMethodAttributes.dereference_aliases:type_name -> google.protobuf.StringValue
+	16, // 32: controller.api.resources.authmethods.v1.AuthMethod.AuthorizedCollectionActionsEntry.value:type_name -> google.protobuf.ListValue
+	33, // [33:33] is the sub-list for method output_type
+	33, // [33:33] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_resources_authmethods_v1_auth_method_proto_init() }

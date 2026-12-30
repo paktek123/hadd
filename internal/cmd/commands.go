@@ -1073,6 +1073,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "create",
 			}
 		}),
+		"managed-groups create saml": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &managedgroupscmd.SamlCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
 		"managed-groups create ldap": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &managedgroupscmd.LdapCommand{
 				Command: base.NewCommand(ui, opts...),
@@ -1087,6 +1093,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		}),
 		"managed-groups update oidc": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &managedgroupscmd.OidcCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"managed-groups update saml": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &managedgroupscmd.SamlCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "update",
 			}

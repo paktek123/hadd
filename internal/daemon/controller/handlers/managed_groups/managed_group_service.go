@@ -6,7 +6,9 @@ package managed_groups
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
+	"strings"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/managedgroups"
 	"github.com/hashicorp/go-bexpr"
@@ -16,6 +18,7 @@ import (
 	ldapstore "github.com/paktek123/hadd/internal/auth/ldap/store"
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	oidcstore "github.com/paktek123/hadd/internal/auth/oidc/store"
+	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
 	requestauth "github.com/paktek123/hadd/internal/daemon/controller/auth"
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
@@ -60,6 +63,12 @@ var (
 			action.Update,
 			action.Delete,
 		),
+		samlstore.Subtype: action.NewActionSet(
+			action.NoOp,
+			action.Read,
+			action.Update,
+			action.Delete,
+		),
 	}
 
 	// CollectionActions contains the set of actions that can be performed on
@@ -98,6 +107,21 @@ type Service struct {
 	oidcRepoFn  common.OidcAuthRepoFactory
 	ldapRepoFn  common.LdapAuthRepoFactory
 	maxPageSize uint
+	samlRepo    *samlstore.Repository
+}
+
+// WithSaml returns the service with SAML managed groups. Without it they
+// cannot be managed.
+func (s Service) WithSaml(repo *samlstore.Repository) Service {
+	s.samlRepo = repo
+	return s
+}
+
+func (s Service) saml(ctx context.Context) (*samlstore.Repository, error) {
+	if s.samlRepo == nil {
+		return nil, errors.New(ctx, errors.Internal, "managed_groups.(Service).saml", "missing saml repository")
+	}
+	return s.samlRepo, nil
 }
 
 var _ pbs.ManagedGroupServiceServer = (*Service)(nil)
@@ -248,6 +272,45 @@ func (s Service) ListManagedGroups(ctx context.Context, req *pbs.ListManagedGrou
 			case *listtoken.RefreshToken:
 				sortBy = "updated_time"
 				listResp, err = oidc.ListManagedGroupsRefreshPage(ctx, grantsHash, pageSize, filterItemFn, listToken, repo, authMethodId)
+				if err != nil {
+					return nil, err
+				}
+			default:
+				return nil, handlers.ApiErrorWithCodeAndMessage(codes.InvalidArgument, "unexpected list token subtype: %T", st)
+			}
+		}
+	case samlstore.Subtype:
+		repo, err := s.saml(ctx)
+		if err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		if req.GetListToken() == "" {
+			sortBy = "created_time"
+			listResp, err = samlstore.ListManagedGroups(ctx, grantsHash, pageSize, filterItemFn, repo, authMethodId)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			listToken, err := handlers.ParseListToken(ctx, req.GetListToken(), resource.ManagedGroup, grantsHash)
+			if err != nil {
+				return nil, err
+			}
+			switch st := listToken.Subtype.(type) {
+			case *listtoken.PaginationToken:
+				sortBy = "created_time"
+				listResp, err = samlstore.ListManagedGroupsNextPage(ctx, grantsHash, pageSize, filterItemFn, listToken, repo, authMethodId)
+				if err != nil {
+					return nil, err
+				}
+			case *listtoken.StartRefreshToken:
+				sortBy = "updated_time"
+				listResp, err = samlstore.ListManagedGroupsRefresh(ctx, grantsHash, pageSize, filterItemFn, listToken, repo, authMethodId)
+				if err != nil {
+					return nil, err
+				}
+			case *listtoken.RefreshToken:
+				sortBy = "updated_time"
+				listResp, err = samlstore.ListManagedGroupsRefreshPage(ctx, grantsHash, pageSize, filterItemFn, listToken, repo, authMethodId)
 				if err != nil {
 					return nil, err
 				}
@@ -480,6 +543,22 @@ func (s Service) getFromRepo(ctx context.Context, id string) (auth.ManagedGroup,
 			}
 		}
 		out = mg
+	case samlstore.Subtype:
+		repo, err := s.saml(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		mg, err := repo.LookupManagedGroup(ctx, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		if mg == nil {
+			return nil, nil, handlers.NotFoundErrorf("ManagedGroup %q doesn't exist.", id)
+		}
+		if memberIds, err = repo.ListMemberIds(ctx, id); err != nil {
+			return nil, nil, err
+		}
+		out = mg
 	default:
 		return nil, nil, handlers.NotFoundErrorf("Unrecognized id.")
 	}
@@ -575,6 +654,12 @@ func (s Service) createInRepo(ctx context.Context, am auth.AuthMethod, item *pb.
 			return nil, handlers.ApiErrorWithCodeAndMessage(codes.Internal, "Unable to create ldap managed group but no error returned from repository.")
 		}
 		out = am
+	case samlstore.Subtype:
+		mg, err := s.createSamlInRepo(ctx, am, item)
+		if err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		out = mg
 	}
 	return out, nil
 }
@@ -677,6 +762,75 @@ func (s Service) updateInRepo(ctx context.Context, scopeId, authMethodId string,
 			return nil, handlers.ApiErrorWithCodeAndMessage(codes.Internal, "Unable to update managed group but no error returned from repository.")
 		}
 		out = mg
+	case samlstore.Subtype:
+		mg, err := s.updateSamlInRepo(ctx, req.GetId(), req.GetUpdateMask().GetPaths(), req.GetItem())
+		if err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		out = mg
+	}
+	return out, nil
+}
+
+func (s Service) createSamlInRepo(ctx context.Context, am auth.AuthMethod, item *pb.ManagedGroup) (*samlstore.ManagedGroup, error) {
+	const op = "managed_groups.(Service).createSamlInRepo"
+	repo, err := s.saml(ctx)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	m, ok := am.(*samlstore.AuthMethod)
+	if !ok {
+		return nil, errors.New(ctx, errors.Internal, op, "not a saml auth method")
+	}
+	if m.GroupsAttribute == "" {
+		return nil, handlers.InvalidArgumentErrorf("Invalid fields provided in request.", map[string]string{
+			globals.AuthMethodIdField: "This auth method has no groups_attribute, so it cannot have managed groups.",
+		})
+	}
+	mg, err := repo.CreateManagedGroup(ctx, m.PublicId, item.GetName().GetValue(), item.GetDescription().GetValue(), item.GetSamlManagedGroupAttributes().GetFilter())
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to create managed group"))
+	}
+	return mg, nil
+}
+
+func (s Service) updateSamlInRepo(ctx context.Context, id string, mask []string, item *pb.ManagedGroup) (*samlstore.ManagedGroup, error) {
+	const op = "managed_groups.(Service).updateSamlInRepo"
+	if item == nil {
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "nil managed group.")
+	}
+	// A SAML managed group is not a proto message, so there is no mask manager.
+	var dbMask []string
+	for _, path := range mask {
+		for _, f := range strings.Split(path, ",") {
+			switch f {
+			case globals.NameField:
+				dbMask = append(dbMask, samlstore.NameField)
+			case globals.DescriptionField:
+				dbMask = append(dbMask, samlstore.DescriptionField)
+			case attrFilterField:
+				dbMask = append(dbMask, samlstore.FilterField)
+			}
+		}
+	}
+	if len(dbMask) == 0 {
+		return nil, handlers.InvalidArgumentErrorf("No valid fields included in the update mask.", map[string]string{"update_mask": "No valid fields provided in the update mask."})
+	}
+	repo, err := s.saml(ctx)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	out, err := repo.UpdateManagedGroup(ctx, samlstore.ManagedGroup{
+		PublicId:    id,
+		Name:        item.GetName().GetValue(),
+		Description: item.GetDescription().GetValue(),
+		Filter:      item.GetSamlManagedGroupAttributes().GetFilter(),
+	}, item.GetVersion(), dbMask)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to update managed group"))
+	}
+	if out == nil {
+		return nil, handlers.NotFoundErrorf("Managed Group %q doesn't exist or incorrect version provided.", id)
 	}
 	return out, nil
 }
@@ -698,6 +852,12 @@ func (s Service) deleteFromRepo(ctx context.Context, scopeId, id string) (bool, 
 			return false, iErr
 		}
 		rows, err = repo.DeleteManagedGroup(ctx, scopeId, id)
+	case samlstore.Subtype:
+		repo, iErr := s.saml(ctx)
+		if iErr != nil {
+			return false, iErr
+		}
+		rows, err = repo.DeleteManagedGroup(ctx, id)
 	}
 	if err != nil {
 		if errors.IsNotFoundError(err) {
@@ -751,6 +911,22 @@ func (s Service) parentAndAuthResult(ctx context.Context, id string, a action.Ty
 				return nil, res
 			}
 			parentId = grp.GetAuthMethodId()
+		case samlstore.Subtype:
+			repo, err := s.saml(ctx)
+			if err != nil {
+				res.Error = err
+				return nil, res
+			}
+			grp, err := repo.LookupManagedGroup(ctx, id)
+			if err != nil {
+				res.Error = err
+				return nil, res
+			}
+			if grp == nil {
+				res.Error = handlers.NotFoundError()
+				return nil, res
+			}
+			parentId = grp.GetAuthMethodId()
 		default:
 			res.Error = errors.New(ctx, errors.InvalidPublicId, op, "unrecognized managed group subtype")
 			return nil, res
@@ -784,6 +960,22 @@ func (s Service) parentAndAuthResult(ctx context.Context, id string, a action.Ty
 		}
 		authMeth = am
 		opts = append(opts, requestauth.WithScopeId(am.GetScopeId()))
+	case samlstore.Subtype:
+		repo, err := s.saml(ctx)
+		if err != nil {
+			res.Error = err
+			return nil, res
+		}
+		am, err := repo.LookupAuthMethod(ctx, parentId)
+		if err != nil {
+			if stderrors.Is(err, samlstore.ErrNotFound) {
+				err = handlers.NotFoundError()
+			}
+			res.Error = err
+			return nil, res
+		}
+		authMeth = &am
+		opts = append(opts, requestauth.WithScopeId(am.ScopeId))
 	default:
 		res.Error = errors.New(ctx, errors.InvalidPublicId, op, "unrecognized auth method subtype")
 		return nil, res
@@ -844,6 +1036,16 @@ func toProto(ctx context.Context, in auth.ManagedGroup, opt ...handlers.Option) 
 		out.Attrs = &pb.ManagedGroup_OidcManagedGroupAttributes{
 			OidcManagedGroupAttributes: attrs,
 		}
+	case *samlstore.ManagedGroup:
+		if outputFields.Has(globals.TypeField) {
+			out.Type = samlstore.Subtype.String()
+		}
+		if !outputFields.Has(globals.AttributesField) {
+			break
+		}
+		out.Attrs = &pb.ManagedGroup_SamlManagedGroupAttributes{
+			SamlManagedGroupAttributes: &pb.SamlManagedGroupAttributes{Filter: i.Filter},
+		}
 	case *ldap.ManagedGroup:
 		if outputFields.Has(globals.TypeField) {
 			out.Type = ldap.Subtype.String()
@@ -877,7 +1079,7 @@ func validateGetRequest(ctx context.Context, req *pbs.GetManagedGroupRequest) er
 	if req == nil {
 		return errors.New(ctx, errors.InvalidParameter, op, "nil request")
 	}
-	return handlers.ValidateGetRequest(handlers.NoopValidatorFn, req, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix)
+	return handlers.ValidateGetRequest(handlers.NoopValidatorFn, req, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix, globals.SamlManagedGroupPrefix)
 }
 
 func validateCreateRequest(ctx context.Context, req *pbs.CreateManagedGroupRequest) error {
@@ -918,6 +1120,16 @@ func validateCreateRequest(ctx context.Context, req *pbs.CreateManagedGroupReque
 				if len(attrs.GroupNames) == 0 {
 					badFields[attrGroupNamesField] = "This field is required."
 				}
+			}
+		case samlstore.Subtype:
+			if req.GetItem().GetType() != "" && req.GetItem().GetType() != samlstore.Subtype.String() {
+				badFields[globals.TypeField] = "Doesn't match the parent resource's type."
+			}
+			filter := req.GetItem().GetSamlManagedGroupAttributes().GetFilter()
+			if filter == "" {
+				badFields[attrFilterField] = "This field is required."
+			} else if _, err := bexpr.CreateEvaluator(filter); err != nil {
+				badFields[attrFilterField] = fmt.Sprintf("Error evaluating submitted filter expression: %v.", err)
 			}
 		default:
 			badFields[globals.AuthMethodIdField] = "Unknown auth method type from ID."
@@ -963,11 +1175,23 @@ func validateUpdateRequest(ctx context.Context, req *pbs.UpdateManagedGroupReque
 					badFields[attrFilterField] = "Field cannot be empty."
 				}
 			}
+		case samlstore.Subtype:
+			if req.GetItem().GetType() != "" && req.GetItem().GetType() != samlstore.Subtype.String() {
+				badFields[globals.TypeField] = "Cannot modify the resource type."
+			}
+			if handlers.MaskContains(req.GetUpdateMask().GetPaths(), attrFilterField) {
+				filter := req.GetItem().GetSamlManagedGroupAttributes().GetFilter()
+				if filter == "" {
+					badFields[attrFilterField] = "Field cannot be empty."
+				} else if _, err := bexpr.CreateEvaluator(filter); err != nil {
+					badFields[attrFilterField] = fmt.Sprintf("Error evaluating submitted filter expression: %v.", err)
+				}
+			}
 		default:
 			badFields[globals.IdField] = "Unrecognized resource type."
 		}
 		return badFields
-	}, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix)
+	}, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix, globals.SamlManagedGroupPrefix)
 }
 
 func validateDeleteRequest(ctx context.Context, req *pbs.DeleteManagedGroupRequest) error {
@@ -975,7 +1199,7 @@ func validateDeleteRequest(ctx context.Context, req *pbs.DeleteManagedGroupReque
 	if req == nil {
 		return errors.New(ctx, errors.InvalidParameter, op, "nil request")
 	}
-	return handlers.ValidateDeleteRequest(handlers.NoopValidatorFn, req, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix)
+	return handlers.ValidateDeleteRequest(handlers.NoopValidatorFn, req, globals.OidcManagedGroupPrefix, globals.LdapManagedGroupPrefix, globals.SamlManagedGroupPrefix)
 }
 
 func validateListRequest(ctx context.Context, req *pbs.ListManagedGroupsRequest) error {
@@ -984,7 +1208,7 @@ func validateListRequest(ctx context.Context, req *pbs.ListManagedGroupsRequest)
 		return errors.New(ctx, errors.InvalidParameter, op, "nil request")
 	}
 	badFields := map[string]string{}
-	if !handlers.ValidId(handlers.Id(req.GetAuthMethodId()), globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix) {
+	if !handlers.ValidId(handlers.Id(req.GetAuthMethodId()), globals.OidcAuthMethodPrefix, globals.LdapAuthMethodPrefix, globals.SamlAuthMethodPrefix) {
 		badFields[globals.AuthMethodIdField] = "Invalid formatted identifier."
 	}
 	if _, err := handlers.NewFilter(ctx, req.GetFilter()); err != nil {
