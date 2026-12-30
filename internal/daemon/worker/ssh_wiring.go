@@ -84,6 +84,11 @@ func installSSHAuditEmitters(write sysEventWriter) {
 	sshproxy.InstallGuardrailsEmitter(guardrailsSysEmitter{write: write})
 }
 
+// installSSHReviewChecker installs what the registered ssh handler asks about
+// commands under a require_review rule. No session has such a rule yet: the
+// compiled rules of a session refuse them.
+func installSSHReviewChecker(c sshproxy.ReviewChecker) { sshproxy.InstallReviewChecker(c) }
+
 // newSSHScratch builds the ssh recording scratch store under the configured
 // recording storage path. It returns nil, nil when no path is configured.
 func newSSHScratch(recordingStoragePath string) (*scratch.Store, error) {

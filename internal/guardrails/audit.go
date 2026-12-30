@@ -23,6 +23,9 @@ const (
 	EventBlocked EventType = "guardrails.blocked"
 	// EventReviewRequested: a command matched a require_review rule.
 	EventReviewRequested EventType = "guardrails.review_requested"
+	// EventReviewUsed: a command matched a require_review rule and ran on an
+	// approval, which is now used up.
+	EventReviewUsed EventType = "guardrails.review_used"
 	// EventSessionTerminated: the session ended after the Nth blocked command.
 	EventSessionTerminated EventType = "guardrails.session_terminated"
 	// EventInteractiveBestEffort: emitted at session start when the operator
@@ -38,6 +41,7 @@ type AuditDecision string
 const (
 	AuditDecisionBlocked           AuditDecision = "blocked"
 	AuditDecisionReviewRequested   AuditDecision = "review_requested"
+	AuditDecisionAllowedByReview   AuditDecision = "allowed_by_review"
 	AuditDecisionTerminated        AuditDecision = "terminated"
 	AuditDecisionAllowedBestEffort AuditDecision = "allowed_best_effort"
 )
@@ -159,6 +163,14 @@ func NewReviewRequestedEvent(sessionID, principalID, ruleID, ruleSetHash string,
 		return Event{}, ErrInvalidAuditInput
 	}
 	return newEvent(EventReviewRequested, sessionID, principalID, ruleID, ruleSetHash, ActionRequireReview, AuditDecisionReviewRequested, 1, ts)
+}
+
+// NewReviewUsedEvent builds an EventReviewUsed. ruleID is required.
+func NewReviewUsedEvent(sessionID, principalID, ruleID, ruleSetHash string, ts time.Time) (Event, error) {
+	if ruleID == "" {
+		return Event{}, ErrInvalidAuditInput
+	}
+	return newEvent(EventReviewUsed, sessionID, principalID, ruleID, ruleSetHash, ActionRequireReview, AuditDecisionAllowedByReview, 1, ts)
 }
 
 // NewSessionTerminatedEvent builds an EventSessionTerminated; blocks is the
