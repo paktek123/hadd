@@ -275,6 +275,7 @@ fork, which is independent of HashiCorp.
 * ui: the page of a session recording shows which masking rule sets its session
   was given, or that this is unknown.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
+* cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
 
 ## 0.23.0 (2026/12/29)
 
