@@ -4,6 +4,7 @@
  */
 
 import Service, { service } from '@ember/service';
+import { waitForPromise } from '@ember/test-waiters';
 
 const toDate = (value) => (value ? new Date(value) : undefined);
 
@@ -51,6 +52,9 @@ export default class ScimService extends Service {
   #call(authMethodID, method, verb, data) {
     const adapter = this.store.adapterFor('auth-method');
     const url = adapter.buildURL('auth-method', authMethodID);
-    return adapter.ajax(`${url}:${method}`, verb, data && { data });
+    // waitForPromise lets the test helpers wait for the response.
+    return waitForPromise(
+      adapter.ajax(`${url}:${method}`, verb, data && { data }),
+    );
   }
 }
