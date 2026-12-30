@@ -1,0 +1,108 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+{{- if not .Values.databaseCommand }}
+{{- $name := include "hadd.fullname" . }}
+{{- $labels := include "hadd.selector" (dict "root" . "component" "controller") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-controller
+data:
+  controller.hcl: |
+    {{- include "hadd.controllerConfig" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-controller
+  labels:
+    {{- $labels | nindent 4 }}
+spec:
+  # One copy only: the configuration names a single controller.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- $labels | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "hadd.controllerConfig" . | sha256sum }}
+    spec:
+      {{- include "hadd.podSettings" . | nindent 6 }}
+      containers:
+        - name: controller
+          image: {{ include "hadd.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["server", "-config", "/etc/hadd/controller.hcl", "-config", "/run/hadd/kms/kms.hcl"]
+          {{- include "hadd.containerSecurity" . | nindent 10 }}
+          ports:
+            - name: api
+              containerPort: 9200
+            - name: cluster
+              containerPort: 9201
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9203/health"]
+            periodSeconds: 5
+          {{- with .Values.controller.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/hadd, readOnly: true}
+            - {name: kms, mountPath: /run/hadd/kms, readOnly: true}
+            - {name: database, mountPath: /run/hadd/database, readOnly: true}
+            - {name: tls, mountPath: /run/hadd/tls, readOnly: true}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}-controller
+        - name: kms
+          secret:
+            secretName: {{ .Values.secrets.controllerKms }}
+        - name: database
+          secret:
+            secretName: {{ .Values.secrets.database }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.secrets.tls }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-controller
+  labels:
+    {{- $labels | nindent 4 }}
+  {{- with .Values.controller.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.controller.service.type }}
+  selector:
+    {{- $labels | nindent 4 }}
+  ports:
+    - name: api
+      port: 9200
+      targetPort: 9200
+---
+# Workers reach the controller here. Never exposed outside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-cluster
+  labels:
+    {{- $labels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- $labels | nindent 4 }}
+  ports:
+    - name: cluster
+      port: 9201
+      targetPort: 9201
+{{- end }}
