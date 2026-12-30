@@ -73,6 +73,10 @@ message ListGuardrailReviewsResponse {
 
 message ApproveGuardrailReviewRequest {
   string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  // Run even though it's blocked: the approval also covers the command if the
+  // AI analyzer rates it block when it is run. Only for reviews of analyzer
+  // rules; it is refused for any other.
+  bool run_even_if_blocked = 2 [json_name = "run_even_if_blocked"]; // @gotags: `class:"public"`
 }
 
 message ApproveGuardrailReviewResponse {}

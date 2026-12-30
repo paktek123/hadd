@@ -10,13 +10,12 @@
 package services
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -54,7 +53,11 @@ type CheckGuardrailReviewRequest struct {
 	SendTime *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=send_time,json=sendTime,proto3" json:"send_time,omitempty" class:"public"` // @gotags: `class:"public"`
 	// approved_only asks only to use up an approval: with none, no review is
 	// recorded. A controller that does not know the field refuses the request.
-	ApprovedOnly  bool `protobuf:"varint,47,opt,name=approved_only,json=approvedOnly,proto3" json:"approved_only,omitempty" class:"public"` // @gotags: `class:"public"`
+	ApprovedOnly bool `protobuf:"varint,47,opt,name=approved_only,json=approvedOnly,proto3" json:"approved_only,omitempty" class:"public"` // @gotags: `class:"public"`
+	// rated_blocked says the analyzer rated the command block, so that only an
+	// approval given with run_even_if_blocked covers it. It goes with
+	// approved_only.
+	RatedBlocked  bool `protobuf:"varint,48,opt,name=rated_blocked,json=ratedBlocked,proto3" json:"rated_blocked,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -134,6 +137,13 @@ func (x *CheckGuardrailReviewRequest) GetSendTime() *timestamppb.Timestamp {
 func (x *CheckGuardrailReviewRequest) GetApprovedOnly() bool {
 	if x != nil {
 		return x.ApprovedOnly
+	}
+	return false
+}
+
+func (x *CheckGuardrailReviewRequest) GetRatedBlocked() bool {
+	if x != nil {
+		return x.RatedBlocked
 	}
 	return false
 }
@@ -230,7 +240,7 @@ var File_controller_servers_services_v1_guardrail_review_check_proto protoreflec
 
 const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc = "" +
 	"\n" +
-	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8a\x02\n" +
+	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaf\x02\n" +
 	"\x1bCheckGuardrailReviewRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -240,7 +250,8 @@ const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc =
 	"\acommand\x18# \x01(\fR\acommand\x12\x14\n" +
 	"\x05nonce\x18( \x01(\fR\x05nonce\x127\n" +
 	"\tsend_time\x18- \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\x12#\n" +
-	"\rapproved_only\x18/ \x01(\bR\fapprovedOnly\"\xcc\x01\n" +
+	"\rapproved_only\x18/ \x01(\bR\fapprovedOnly\x12#\n" +
+	"\rrated_blocked\x180 \x01(\bR\fratedBlocked\"\xcc\x01\n" +
 	"\x1cCheckGuardrailReviewResponse\x12\x1a\n" +
 	"\bapproved\x182 \x01(\bR\bapproved\x12\x1b\n" +
 	"\treview_id\x18< \x01(\tR\breviewId\x12\x1d\n" +

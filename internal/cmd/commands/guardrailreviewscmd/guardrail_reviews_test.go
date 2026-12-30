@@ -7,8 +7,23 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mitchellh/cli"
 	"github.com/paktek123/hadd/api/guardrailreviews"
+	"github.com/paktek123/hadd/internal/cmd/base"
 )
+
+func TestRunEvenIfBlockedIsAnApproveFlag(t *testing.T) {
+	for _, f := range []string{"approve", "deny", "read", "list"} {
+		c := &Command{Command: base.NewCommand(cli.NewMockUi()), Func: f}
+		err := c.Flags().Parse([]string{"-run-even-if-blocked"})
+		if (err == nil) != (f == "approve") {
+			t.Errorf("%s: %v", f, err)
+		}
+		if c.flagRunEvenIfBlocked != (f == "approve") {
+			t.Errorf("%s: flag is %t", f, c.flagRunEvenIfBlocked)
+		}
+	}
+}
 
 func TestItemTableCannotBeRewritten(t *testing.T) {
 	got := itemTable(&guardrailreviews.Review{

@@ -107,7 +107,36 @@ notifier "results" {
 }
 ```
 
-Omitting `events` sends every kind. The filter is applied per destination.
+Omitting `events` sends every access request kind. The filter is applied per
+destination.
+
+### Guardrail command reviews
+
+A destination is told that a command waits for [review](masking-and-guardrails.md#command-reviews)
+only when its `events` name `review_requested`:
+
+```hcl
+notifier "command-reviewers" {
+  type   = "slack"
+  url    = "https://hooks.slack.com/services/<path>"
+  secret = "env://NOTIFY_SECRET"
+  events = ["review_requested"]   # add "requested" to get access requests too
+}
+```
+
+The message has the type `guardrail_review.requested`, the review id, the
+project id, a timestamp and a fixed sentence. It never has the command, the
+rule, the user or the target, and it has no buttons: decide the review with
+`hadd guardrail-reviews` or the web UI. An email has the review id and the
+command to read it. One message is sent when a review is recorded; running the
+same command again while it waits sends nothing.
+
+Reviews from `require_review` rules and from
+[AI analyzer](ai-analyzer.md#approvals) `require_approval` rules are both
+announced. Delivery is in the background and never delays or changes the answer
+to the worker. A delivery that fails after the usual attempts, or more than 32
+at once, is recorded as a system event with the review id only. As for every notifier,
+`access_requests` must be enabled.
 
 ### Refusals (fail closed)
 
@@ -327,7 +356,7 @@ An email message has one of six fixed subjects, for example
 | `type` | string | none (required) | `webhook`, `slack`, `teams`, `email` | `"slack"` |
 | `url` | string | none (required, not for email) | https, no userinfo | `"https://hooks.example.com/x"` |
 | `secret` | string | none (required, not for email) | `env://NAME` or absolute `file://`; at least 16 bytes | `"env://NOTIFY_SECRET"` |
-| `events` | list of string | all kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`, `revoked`; no empty list, no duplicates | `["requested"]` |
+| `events` | list of string | all access request kinds | `requested`, `approved`, `denied`, `expired`, `cancelled`, `revoked`, `review_requested` (never sent unless listed); no empty list, no duplicates | `["requested"]` |
 | `host` | string | none (email) | valid DNS host, at most 253 bytes | `"smtp.example.com"` |
 | `port` | number | none (email) | 1 to 65535 | `465` |
 | `tls_mode` | string | none (email, required) | `implicit` or `starttls` | `"implicit"` |
@@ -357,4 +386,6 @@ An email message has one of six fixed subjects, for example
   5), 16 KiB body (hard maximum 64 KiB).
 - Email: 30 messages per minute per destination (burst 10) and 60 messages per
   minute across all email destinations (burst 20); excess messages are dropped.
+  Guardrail command reviews are counted apart from access requests, with the
+  same limits.
 - Delivery is best-effort. A failed notification never changes request state.

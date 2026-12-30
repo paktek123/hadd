@@ -29,15 +29,15 @@ type reviewChecker struct {
 // response must repeat the session, rule, command hash and fresh nonce, which a
 // relaying worker can neither write nor have from an earlier answer.
 func (c reviewChecker) CheckReview(ctx context.Context, sessionId, ruleId string, command []byte) (bool, error) {
-	return c.check(ctx, sessionId, ruleId, command, false)
+	return c.check(ctx, sessionId, ruleId, command, false, false)
 }
 
 // UseApproval is CheckReview without asking for a review.
-func (c reviewChecker) UseApproval(ctx context.Context, sessionId, ruleId string, command []byte) (bool, error) {
-	return c.check(ctx, sessionId, ruleId, command, true)
+func (c reviewChecker) UseApproval(ctx context.Context, sessionId, ruleId string, command []byte, ratedBlocked bool) (bool, error) {
+	return c.check(ctx, sessionId, ruleId, command, true, ratedBlocked)
 }
 
-func (c reviewChecker) check(ctx context.Context, sessionId, ruleId string, command []byte, approvedOnly bool) (bool, error) {
+func (c reviewChecker) check(ctx context.Context, sessionId, ruleId string, command []byte, approvedOnly, ratedBlocked bool) (bool, error) {
 	if c.send == nil || sessionId == "" || ruleId == "" || len(command) == 0 {
 		return false, errReviewUnchecked
 	}
@@ -51,7 +51,7 @@ func (c reviewChecker) check(ctx context.Context, sessionId, ruleId string, comm
 	// here.
 	resp, err := c.send(ctx, &pbs.CheckGuardrailReviewRequest{
 		SessionId: sessionId, RuleId: ruleId, CommandSha256: bytes.Clone(commandSum), Command: bytes.Clone(command),
-		Nonce: bytes.Clone(nonce), SendTime: timestamppb.Now(), ApprovedOnly: approvedOnly,
+		Nonce: bytes.Clone(nonce), SendTime: timestamppb.Now(), ApprovedOnly: approvedOnly, RatedBlocked: ratedBlocked,
 	})
 	if err != nil {
 		return false, errReviewUnchecked

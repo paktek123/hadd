@@ -173,17 +173,60 @@ func TestAnalyzerSession(t *testing.T) {
 		reviews.err = nil
 		audit.events = nil
 		assert.True(t, send("exec", execPayload("drop table x")))
-		// An approval runs the command whatever the model says this time.
+		// An approved command the model cannot rate runs, and is recorded as
+		// a warning.
 		assert.True(t, send("exec", execPayload("broken")))
+		assert.False(t, reviews.ratedBlocked)
 		assert.Equal(t, []string{"exec", "exec"}, reqTypes(ft))
 		require.Len(t, audit.events, 4)
 		assert.Equal(t, aianalyzer.ReasonApproved, audit.events[1].Reason)
 		assert.Equal(t, aianalyzer.ActionAllow, audit.events[1].Action)
+		assert.Equal(t, aianalyzer.ReasonApprovedUnrated, audit.events[3].Reason)
+		assert.Equal(t, aianalyzer.ActionWarn, audit.events[3].Action)
 
 		// A command of a low level is not asked about.
 		asked := len(reviews.asked)
 		assert.True(t, send("exec", execPayload("ls")))
 		assert.Len(t, reviews.asked, asked)
+	})
+	t.Run("approved but rated block", func(t *testing.T) {
+		prev := installedReviewChecker()
+		t.Cleanup(func() { InstallReviewChecker(prev) })
+		reviews := &fakeReviews{approved: true}
+		InstallReviewChecker(reviews)
+		audit := &fakeAudit{}
+		InstallAnalyzer(&fakeModel{}, audit)
+		p, err := aianalyzer.NewPolicy([]aianalyzer.PolicyRule{{
+			Id: "r", TargetIds: []string{"tssh_1"}, AllStatements: true,
+			Actions: map[aianalyzer.Level]aianalyzer.Action{
+				aianalyzer.LevelLow: aianalyzer.ActionAllow, aianalyzer.LevelMedium: aianalyzer.ActionRequireApproval, aianalyzer.LevelHigh: aianalyzer.ActionBlock,
+			},
+		}})
+		require.NoError(t, err)
+		trigger, table, ok := p.ForTarget("tssh_1")
+		require.True(t, ok)
+		cfg := SessionConfig{Analyzer: &AnalyzerInput{Trigger: trigger, Table: table, RuleId: "r"}, TargetId: "tssh_1", Authorization: okAuth()}
+		cfg.Authorization.SessionId, cfg.Authorization.Expiry = "s_rated", time.Now().Add(time.Hour)
+		opt, err := analyzerOption(ctx, cfg)
+		require.NoError(t, err)
+		var o handleOptions
+		opt(&o)
+		ft := newFakeTarget(t)
+		client, _ := startServe(t, ctx, okAuth(), &analyzerUpstream{inner: ft, analyzer: o.analyzer})
+		send := func() bool {
+			sess, err := client.NewSession()
+			require.NoError(t, err)
+			ok, _ := sess.SendRequest("exec", true, execPayload("drop table x"))
+			return ok
+		}
+		assert.False(t, send(), "the approval does not cover a blocked command")
+		assert.True(t, reviews.ratedBlocked)
+		assert.Empty(t, reqTypes(ft))
+		reviews.coversBlocked = true
+		assert.True(t, send())
+		assert.Equal(t, []string{"exec"}, reqTypes(ft))
+		require.Len(t, audit.events, 3)
+		assert.Equal(t, aianalyzer.ReasonApprovedBlocked, audit.events[2].Reason)
 	})
 	t.Run("no review checker", func(t *testing.T) {
 		prev := installedReviewChecker()

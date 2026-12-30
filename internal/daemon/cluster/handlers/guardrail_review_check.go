@@ -59,13 +59,19 @@ type guardrailReviewCheckHandler struct {
 	writer        db.Writer
 	serversRepoFn common.ServersRepoFactory
 	commands      *reviewdb.CommandStore
+	notifier      ReviewNotifier
+}
+
+// ReviewNotifier is told about each new review. It must not block.
+type ReviewNotifier interface {
+	ReviewRequested(reviewId, projectId string)
 }
 
 var _ UpstreamMessageHandler = (*guardrailReviewCheckHandler)(nil)
 
 // NewGuardrailReviewCheckHandler returns the controller's handler for
 // MSG_TYPE_CHECK_GUARDRAIL_REVIEW.
-func NewGuardrailReviewCheckHandler(ctx context.Context, reader db.Reader, writer db.Writer, serversRepoFn common.ServersRepoFactory, kmsRepo kms.GetWrapperer) (UpstreamMessageHandler, error) {
+func NewGuardrailReviewCheckHandler(ctx context.Context, reader db.Reader, writer db.Writer, serversRepoFn common.ServersRepoFactory, kmsRepo kms.GetWrapperer, notifier ...ReviewNotifier) (UpstreamMessageHandler, error) {
 	const op = "handlers.NewGuardrailReviewCheckHandler"
 	if util.IsNil(reader) || util.IsNil(writer) || serversRepoFn == nil || util.IsNil(kmsRepo) {
 		return nil, herrors.New(ctx, herrors.InvalidParameter, op, "missing database, servers repository or kms")
@@ -74,7 +80,11 @@ func NewGuardrailReviewCheckHandler(ctx context.Context, reader db.Reader, write
 	if err != nil {
 		return nil, herrors.New(ctx, herrors.Internal, op, "the command store could not be built")
 	}
-	return &guardrailReviewCheckHandler{reader: reader, writer: writer, serversRepoFn: serversRepoFn, commands: commands}, nil
+	h := &guardrailReviewCheckHandler{reader: reader, writer: writer, serversRepoFn: serversRepoFn, commands: commands}
+	if len(notifier) > 0 {
+		h.notifier = notifier[0]
+	}
+	return h, nil
 }
 
 // Handler answers the worker that sent the message.
@@ -87,7 +97,8 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	req, ok := request.(*pbs.CheckGuardrailReviewRequest)
 	if keyId == "" || !ok || req.GetSessionId() == "" || !validRuleId(req.GetRuleId()) ||
 		!commandMatches(req.GetCommand(), req.GetCommandSha256()) || len(req.GetNonce()) != reviewCheckNonceLength ||
-		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() {
+		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() ||
+		(req.GetRatedBlocked() && !req.GetApprovedOnly()) {
 		return nil, refused
 	}
 	now := time.Now()
@@ -120,6 +131,7 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	res, err := reviewcheck.Check(ctx, h.reader, h.writer, reviewcheck.Request{
 		SessionId: req.GetSessionId(), RuleId: req.GetRuleId(), WorkerId: workerId, CommandSum: req.GetCommandSha256(),
 		ApprovedOnly: req.GetApprovedOnly(),
+		RatedBlocked: req.GetRatedBlocked(),
 	})
 	switch {
 	case errors.Is(err, reviewcheck.ErrRefused):
@@ -134,6 +146,10 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 		if err := h.commands.Keep(ctx, res.ReviewId, req.GetCommand()); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfo("review_id", res.ReviewId))
 			return nil, failed
+		}
+		// Once per review, and only when an approver can read its command.
+		if res.Created && h.notifier != nil {
+			h.notifier.ReviewRequested(res.ReviewId, res.ProjectId)
 		}
 	}
 	msg := "guardrail review is waiting for a decision"
