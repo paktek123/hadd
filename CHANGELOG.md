@@ -186,6 +186,7 @@ fork, which is independent of HashiCorp.
   focus instead of indenting, and out of the desktop session shell with
   Ctrl+Shift+Tab, as the shell tab says
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
 * feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking it against its signatures. It needs the `download` action, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
 
 ## 0.23.0 (2026/12/29)
