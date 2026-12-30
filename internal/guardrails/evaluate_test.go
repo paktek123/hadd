@@ -163,6 +163,17 @@ func TestWithAllowList(t *testing.T) {
 	// The base set is unchanged.
 	assert.Equal(t, VerdictAllow, base.Evaluate([]byte("whoami")).Verdict)
 
+	t.Run("review rule inside and outside the list", func(t *testing.T) {
+		rs := compileRules(t, rule("review-rm", MatchPrefix, "rm", ActionRequireReview))
+		listed, err := rs.WithAllowList([]string{`^rm -i `})
+		require.NoError(t, err)
+		d := listed.Evaluate([]byte("rm -i foo"))
+		assert.Equal(t, VerdictReview, d.Verdict)
+		assert.Equal(t, "review-rm", d.RuleID)
+		assert.Equal(t, VerdictBlock, listed.Evaluate([]byte("rm -rf foo")).Verdict)
+		// A matching line does not bring the rest of the command into the list.
+		assert.Equal(t, VerdictBlock, listed.Evaluate([]byte("true\nrm -i foo")).Verdict)
+	})
 	t.Run("empty list blocks everything", func(t *testing.T) {
 		none, err := base.WithAllowList(nil)
 		require.NoError(t, err)

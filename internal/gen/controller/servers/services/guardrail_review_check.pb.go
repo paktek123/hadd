@@ -12,6 +12,7 @@ package services
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -42,7 +43,10 @@ type CheckGuardrailReviewRequest struct {
 	// command_sha256 is the SHA-256 of the exact command bytes.
 	CommandSha256 []byte `protobuf:"bytes,30,opt,name=command_sha256,json=commandSha256,proto3" json:"command_sha256,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	// 32 random bytes, new for every request.
-	Nonce         []byte `protobuf:"bytes,40,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	Nonce []byte `protobuf:"bytes,40,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// send_time is when the worker sent the request. The controller refuses a
+	// request that is not recent, and one it has already answered.
+	SendTime      *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=send_time,json=sendTime,proto3" json:"send_time,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -101,6 +105,13 @@ func (x *CheckGuardrailReviewRequest) GetCommandSha256() []byte {
 func (x *CheckGuardrailReviewRequest) GetNonce() []byte {
 	if x != nil {
 		return x.Nonce
+	}
+	return nil
+}
+
+func (x *CheckGuardrailReviewRequest) GetSendTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SendTime
 	}
 	return nil
 }
@@ -197,14 +208,15 @@ var File_controller_servers_services_v1_guardrail_review_check_proto protoreflec
 
 const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc = "" +
 	"\n" +
-	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\"\x92\x01\n" +
+	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcb\x01\n" +
 	"\x1bCheckGuardrailReviewRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
 	" \x01(\tR\tsessionId\x12\x17\n" +
 	"\arule_id\x18\x14 \x01(\tR\x06ruleId\x12%\n" +
 	"\x0ecommand_sha256\x18\x1e \x01(\fR\rcommandSha256\x12\x14\n" +
-	"\x05nonce\x18( \x01(\fR\x05nonce\"\xcc\x01\n" +
+	"\x05nonce\x18( \x01(\fR\x05nonce\x127\n" +
+	"\tsend_time\x18- \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\"\xcc\x01\n" +
 	"\x1cCheckGuardrailReviewResponse\x12\x1a\n" +
 	"\bapproved\x182 \x01(\bR\bapproved\x12\x1b\n" +
 	"\treview_id\x18< \x01(\tR\breviewId\x12\x1d\n" +
@@ -230,13 +242,15 @@ var file_controller_servers_services_v1_guardrail_review_check_proto_msgTypes = 
 var file_controller_servers_services_v1_guardrail_review_check_proto_goTypes = []any{
 	(*CheckGuardrailReviewRequest)(nil),  // 0: controller.servers.services.v1.CheckGuardrailReviewRequest
 	(*CheckGuardrailReviewResponse)(nil), // 1: controller.servers.services.v1.CheckGuardrailReviewResponse
+	(*timestamppb.Timestamp)(nil),        // 2: google.protobuf.Timestamp
 }
 var file_controller_servers_services_v1_guardrail_review_check_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: controller.servers.services.v1.CheckGuardrailReviewRequest.send_time:type_name -> google.protobuf.Timestamp
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_guardrail_review_check_proto_init() }

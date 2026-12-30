@@ -19,14 +19,16 @@ import (
 	nodeenet "github.com/hashicorp/nodeenrollment/net"
 	"github.com/hashicorp/nodeenrollment/protocol"
 	"github.com/hashicorp/nodeenrollment/util/toggledlogger"
+	"google.golang.org/grpc"
+
 	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/daemon/cluster"
+	"github.com/paktek123/hadd/internal/daemon/cluster/handlers"
 	"github.com/paktek123/hadd/internal/daemon/common"
 	"github.com/paktek123/hadd/internal/daemon/controller/internal/metric"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/util"
-	"google.golang.org/grpc"
 )
 
 const (
@@ -234,6 +236,7 @@ func (c *Controller) configureForCluster(ln *base.ServerListener) (func(), error
 				requestMaxDurationInterceptor(c.baseContext, ln.Config.MaxRequestDuration),
 				eventsRequestInterceptor(c.baseContext),  // before we get started, send the required events with the request
 				eventsResponseInterceptor(c.baseContext), // as we finish, send the required events with the response
+				handlers.WorkerCallIdentityInterceptor(c.ServersRepoFn, c.WorkerAuthRepoStorageFn),
 			),
 		),
 	)

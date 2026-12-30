@@ -5,6 +5,8 @@ syntax = "proto3";
 
 package controller.servers.services.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
 
 // CheckGuardrailReviewRequest is sent as an encrypted upstream message
@@ -28,6 +30,10 @@ message CheckGuardrailReviewRequest {
 
   // 32 random bytes, new for every request.
   bytes nonce = 40; // @gotags: `class:"secret"`
+
+  // send_time is when the worker sent the request. The controller refuses a
+  // request that is not recent, and one it has already answered.
+  google.protobuf.Timestamp send_time = 45; // @gotags: `class:"public"`
 }
 
 message CheckGuardrailReviewResponse {

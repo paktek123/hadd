@@ -59,7 +59,9 @@ verifies it. `putty` and `sshpass` are refused for such a session. A plain
 * Any session of an `ssh` target that has a host key policy but no injected
   credential: the worker terminates such a connection and has nothing to log in
   with. Clear the policy to use the target without injection.
-* Session recording on `ssh` targets, which is not supported yet.
+
+With injection set up, the target's sessions can also be
+[recorded](ssh-session-recording.md).
 
 A change to a target's host key policy does not affect sessions that are
 already authorized.

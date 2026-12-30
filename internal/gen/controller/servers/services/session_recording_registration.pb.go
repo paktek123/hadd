@@ -148,6 +148,128 @@ func (x *RegisterSessionRecordingResponse) GetNonce() []byte {
 	return nil
 }
 
+// CompleteSessionRecordingRequest is sent as an encrypted upstream message
+// (MSG_TYPE_COMPLETE_SESSION_RECORDING) once the upload of a recording is
+// verified. Like a registration it has no worker field.
+//
+// The message type is not encrypted, so a relaying worker can change it. No
+// field number of these messages is used by another upstream message, so that
+// no other request reads as this one.
+type CompleteSessionRecordingRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	SessionId string                 `protobuf:"bytes,110,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// 32 random bytes, new for every request.
+	Nonce         []byte `protobuf:"bytes,120,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteSessionRecordingRequest) Reset() {
+	*x = CompleteSessionRecordingRequest{}
+	mi := &file_controller_servers_services_v1_session_recording_registration_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteSessionRecordingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteSessionRecordingRequest) ProtoMessage() {}
+
+func (x *CompleteSessionRecordingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_session_recording_registration_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteSessionRecordingRequest.ProtoReflect.Descriptor instead.
+func (*CompleteSessionRecordingRequest) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_session_recording_registration_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CompleteSessionRecordingRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CompleteSessionRecordingRequest) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+type CompleteSessionRecordingResponse struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	RecordingId string                 `protobuf:"bytes,130,opt,name=recording_id,json=recordingId,proto3" json:"recording_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The session_id of the request.
+	SessionId string `protobuf:"bytes,140,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty" class:"public"` // @gotags: `class:"public"`
+	// The nonce of the request.
+	Nonce         []byte `protobuf:"bytes,150,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteSessionRecordingResponse) Reset() {
+	*x = CompleteSessionRecordingResponse{}
+	mi := &file_controller_servers_services_v1_session_recording_registration_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteSessionRecordingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteSessionRecordingResponse) ProtoMessage() {}
+
+func (x *CompleteSessionRecordingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_session_recording_registration_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteSessionRecordingResponse.ProtoReflect.Descriptor instead.
+func (*CompleteSessionRecordingResponse) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_session_recording_registration_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CompleteSessionRecordingResponse) GetRecordingId() string {
+	if x != nil {
+		return x.RecordingId
+	}
+	return ""
+}
+
+func (x *CompleteSessionRecordingResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CompleteSessionRecordingResponse) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
 var File_controller_servers_services_v1_session_recording_registration_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_session_recording_registration_proto_rawDesc = "" +
@@ -162,7 +284,16 @@ const file_controller_servers_services_v1_session_recording_registration_proto_r
 	"\frecording_id\x18\x1e \x01(\tR\vrecordingId\x12\x1d\n" +
 	"\n" +
 	"session_id\x18( \x01(\tR\tsessionId\x12\x14\n" +
-	"\x05nonce\x182 \x01(\fR\x05nonceBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\x05nonce\x182 \x01(\fR\x05nonce\"V\n" +
+	"\x1fCompleteSessionRecordingRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18n \x01(\tR\tsessionId\x12\x14\n" +
+	"\x05nonce\x18x \x01(\fR\x05nonce\"}\n" +
+	" CompleteSessionRecordingResponse\x12\"\n" +
+	"\frecording_id\x18\x82\x01 \x01(\tR\vrecordingId\x12\x1e\n" +
+	"\n" +
+	"session_id\x18\x8c\x01 \x01(\tR\tsessionId\x12\x15\n" +
+	"\x05nonce\x18\x96\x01 \x01(\fR\x05nonceBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_session_recording_registration_proto_rawDescOnce sync.Once
@@ -176,10 +307,12 @@ func file_controller_servers_services_v1_session_recording_registration_proto_ra
 	return file_controller_servers_services_v1_session_recording_registration_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_session_recording_registration_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_controller_servers_services_v1_session_recording_registration_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_controller_servers_services_v1_session_recording_registration_proto_goTypes = []any{
 	(*RegisterSessionRecordingRequest)(nil),  // 0: controller.servers.services.v1.RegisterSessionRecordingRequest
 	(*RegisterSessionRecordingResponse)(nil), // 1: controller.servers.services.v1.RegisterSessionRecordingResponse
+	(*CompleteSessionRecordingRequest)(nil),  // 2: controller.servers.services.v1.CompleteSessionRecordingRequest
+	(*CompleteSessionRecordingResponse)(nil), // 3: controller.servers.services.v1.CompleteSessionRecordingResponse
 }
 var file_controller_servers_services_v1_session_recording_registration_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -200,7 +333,7 @@ func file_controller_servers_services_v1_session_recording_registration_proto_in
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_session_recording_registration_proto_rawDesc), len(file_controller_servers_services_v1_session_recording_registration_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
