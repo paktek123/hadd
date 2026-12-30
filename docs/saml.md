@@ -15,8 +15,8 @@ methods with the web UI, the API or the CLI. The design is in
   certificate or address, delete the method and create it again, which also
   deletes its accounts.
 - SCIM and IdP initiated login are not supported.
-- The web UI cannot create, show or edit SAML managed groups, though it can add
-  them to roles. Use the API or the CLI.
+- The web UI shows the members of a SAML managed group by ID only, because
+  SAML accounts cannot be read.
 
 ## Set it up
 
@@ -96,9 +96,12 @@ say. A sign-in whose memberships cannot be updated is refused.
 ## In the web UI
 
 In the admin UI, create the method under **Auth Methods**, **New**, **SAML**,
-with the API URL prefix and the metadata XML. The method's page shows the entity
+with the API URL prefix, the metadata XML and, for managed groups, the groups
+attribute. The method's page shows the entity
 ID and ACS URL to give your identity provider. Change the state with the state
-menu, and make the method primary or delete it from the **Manage** menu.
+menu, and make the method primary or delete it from the **Manage** menu. If the
+method has a groups attribute, create its managed groups from the same menu and
+edit them on the **Managed Groups** tab.
 
 To sign in, choose the method on the login page of the admin UI or the desktop
 client. A browser window opens for the identity provider, and the waiting screen

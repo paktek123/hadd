@@ -16,11 +16,13 @@ export default class ScopesScopeAuthMethodsAuthMethodManagedGroupsNewRoute exten
   // =methods
 
   /**
-   * Redirect to parent route when auth-method does not have create authorized action.
+   * Redirect to parent route when auth-method cannot have managed groups or
+   * does not have the create authorized action.
    */
   beforeModel() {
     const authMethod = this.modelFor('scopes.scope.auth-methods.auth-method');
     if (
+      !authMethod.canHaveManagedGroups ||
       this.can.cannot('create model', authMethod, {
         collection: 'managed-groups',
       })

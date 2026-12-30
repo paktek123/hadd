@@ -8,10 +8,26 @@ import { setupTest } from 'ember-qunit';
 import {
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 module('Unit | Serializer | Managed group', function (hooks) {
   setupTest(hooks);
+
+  test('it serializes a SAML filter', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('managed-group');
+    const record = store.createRecord('managed-group', {
+      name: 'Group',
+      auth_method_id: '1234',
+      type: TYPE_AUTH_METHOD_SAML,
+      filter_string: '"admins" in "/groups"',
+    });
+    const snapshot = record._createSnapshot();
+    snapshot.adapterOptions = {};
+    const { attributes } = serializer.serialize(snapshot);
+    assert.deepEqual(attributes, { filter: '"admins" in "/groups"' });
+  });
 
   test('it serializes correctly on create with no filter provided', function (assert) {
     const store = this.owner.lookup('service:store');
