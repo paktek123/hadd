@@ -122,6 +122,8 @@ A recording also says which masking rule sets its session was given, in
 | several values | each of them | the rules differed during the session |
 | no value | `unknown` | it is not known, for example for an older recording |
 
+The web UI shows the same values on the recording's page.
+
 **What the user sends is recorded without masking.** This includes everything
 typed, passwords among it, the command of `ssh host command` and environment
 variables. Anyone who can read a recording can read them.

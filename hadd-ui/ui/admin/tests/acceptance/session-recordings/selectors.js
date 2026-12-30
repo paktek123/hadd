@@ -11,6 +11,7 @@ export const SESSION_RECORDING_PLAYER_LINK =
   '.session-recording-player-header > a';
 export const RETAIN_UNTIL_OPTION = '[data-test-retain-until]';
 export const DELETE_AFTER_OPTION = '[data-test-delete-after]';
+export const MASKING_RULE_SETS = '[data-test-masking-rule-sets]';
 
 // Search and filtering selectors
 export const NO_RESULTS_MSG = '[data-test-no-session-recording-results]';
