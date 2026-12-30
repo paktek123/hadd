@@ -269,6 +269,7 @@ fork, which is independent of HashiCorp.
 * feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50.
 * runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218).
 * Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
+* docs: a proposed design for Kubernetes request audit and session recording, in [docs/rfc/kubernetes-recording.md](docs/rfc/kubernetes-recording.md). Nothing is built yet. Refs #1379, #1350.
 
 ## 0.23.0 (2026/12/29)
 
