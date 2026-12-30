@@ -4361,7 +4361,7 @@
           ]
         }
       },
-      "max_size": 412206,
+      "max_size": 414207,
       "msg": "controller api rate limiter"
     },
     "op": "controller.(rateLimiterConfig).writeSysEvent",
