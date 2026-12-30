@@ -12,7 +12,7 @@
 // this package. None wraps a database error, whose detail could hold the hash.
 //
 // The controller's answer to a worker (internal/guardrails/reviewcheck) uses
-// it, but no worker asks yet and require_review rules are still refused. It
+// it, but require_review rules are still refused. It
 // writes no audit event and authorizes nobody; the caller must do both.
 package reviewdb
 

@@ -5,6 +5,7 @@ package worker
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"testing"
 
@@ -15,11 +16,14 @@ import (
 )
 
 func TestReviewChecker(t *testing.T) {
-	sum := []byte("0123456789abcdef0123456789abcdef")
+	command := []byte("systemctl restart app")
 	answer := func(change func(*pbs.CheckGuardrailReviewResponse)) reviewChecker {
 		return reviewChecker{send: func(_ context.Context, m proto.Message) (proto.Message, error) {
 			req := m.(*pbs.CheckGuardrailReviewRequest)
 			assert.True(t, req.GetSendTime().IsValid())
+			sum := sha256.Sum256(command)
+			assert.Equal(t, command, req.GetCommand())
+			assert.Equal(t, sum[:], req.GetCommandSha256())
 			resp := &pbs.CheckGuardrailReviewResponse{
 				Approved: true, SessionId: req.GetSessionId(), RuleId: req.GetRuleId(),
 				CommandSha256: req.GetCommandSha256(), Nonce: req.GetNonce(),
@@ -29,7 +33,7 @@ func TestReviewChecker(t *testing.T) {
 		}}
 	}
 	check := func(c reviewChecker) (bool, error) {
-		return c.CheckReview(context.Background(), "s_1", "restart", sum)
+		return c.CheckReview(context.Background(), "s_1", "restart", command)
 	}
 
 	ok, err := check(answer(func(*pbs.CheckGuardrailReviewResponse) {}))

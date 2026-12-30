@@ -46,6 +46,7 @@ import (
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	intglobals "github.com/paktek123/hadd/internal/globals"
+	"github.com/paktek123/hadd/internal/guardrails/reviewdb"
 	"github.com/paktek123/hadd/internal/host"
 	"github.com/paktek123/hadd/internal/host/kubecatalog"
 	pluginhost "github.com/paktek123/hadd/internal/host/plugin"
@@ -742,6 +743,13 @@ func (c *Controller) registerJobs() error {
 		return err
 	}
 	if err := recording.RegisterJob(c.baseContext, c.scheduler, rw, rw, c.ControllerExtension, c.kms); err != nil {
+		return err
+	}
+	reviewCommands, err := reviewdb.NewCommandStore(rw, rw, c.kms)
+	if err != nil {
+		return err
+	}
+	if err := reviewdb.RegisterJob(c.baseContext, c.scheduler, reviewCommands); err != nil {
 		return err
 	}
 	runParameters, err := paramstore.New(rw, rw, c.kms)

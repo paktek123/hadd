@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -27,10 +28,12 @@ type reviewChecker struct {
 // CheckReview reports approved only for an answer to this very request: the
 // response must repeat the session, rule, command hash and fresh nonce, which a
 // relaying worker can neither write nor have from an earlier answer.
-func (c reviewChecker) CheckReview(ctx context.Context, sessionId, ruleId string, commandSum []byte) (bool, error) {
-	if c.send == nil || sessionId == "" || ruleId == "" || len(commandSum) == 0 {
+func (c reviewChecker) CheckReview(ctx context.Context, sessionId, ruleId string, command []byte) (bool, error) {
+	if c.send == nil || sessionId == "" || ruleId == "" || len(command) == 0 {
 		return false, errReviewUnchecked
 	}
+	sum := sha256.Sum256(command)
+	commandSum := sum[:]
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return false, errReviewUnchecked
@@ -38,7 +41,7 @@ func (c reviewChecker) CheckReview(ctx context.Context, sessionId, ruleId string
 	// The sender gets its own copies, so the comparison is with what was made
 	// here.
 	resp, err := c.send(ctx, &pbs.CheckGuardrailReviewRequest{
-		SessionId: sessionId, RuleId: ruleId, CommandSha256: bytes.Clone(commandSum),
+		SessionId: sessionId, RuleId: ruleId, CommandSha256: bytes.Clone(commandSum), Command: bytes.Clone(command),
 		Nonce: bytes.Clone(nonce), SendTime: timestamppb.Now(),
 	})
 	if err != nil {
