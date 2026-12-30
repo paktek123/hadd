@@ -1,0 +1,136 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{#if this.isForbidden}}
+  <Hds::ApplicationState data-test-runs-forbidden as |A|>
+    <A.Header @title={{t 'resources.runbook-run.messages.forbidden.title'}} />
+    <A.Body
+      @text={{t 'resources.runbook-run.messages.forbidden.description'}}
+    />
+  </Hds::ApplicationState>
+{{else if this.rows}}
+  {{#if this.shown}}
+    <div data-test-run-shown={{this.shown.id}}>
+      <Hds::Text::Display @tag='h2' @size='300'>
+        {{this.shown.id}}
+      </Hds::Text::Display>
+      <dl class='runbook-run'>
+        <dt>{{t 'form.name.label'}}</dt>
+        <dd data-test-run-name>{{this.shown.name}}</dd>
+        <dt>{{t 'resources.runbook.form.repository.label'}}</dt>
+        <dd data-test-run-repository>{{this.shown.repository}}</dd>
+        <dt>{{t 'resources.runbook.form.commit_sha.label'}}</dt>
+        <dd data-test-run-commit>{{this.shown.commit}}</dd>
+        <dt>{{t 'resources.runbook.form.script_path.label'}}</dt>
+        <dd data-test-run-script-path>{{this.shown.scriptPath}}</dd>
+        <dt>{{t 'resources.runbook.form.verification.label'}}</dt>
+        <dd data-test-run-script-hash>{{this.shown.scriptHash}}</dd>
+        <dt>{{t 'resources.runbook-run.form.target.label'}}</dt>
+        <dd data-test-run-target>{{this.shown.target}}</dd>
+        <dt>{{t 'resources.runbook-run.form.session.label'}}</dt>
+        <dd data-test-run-session>{{this.shown.session}}</dd>
+        <dt>{{t 'resources.runbook-run.form.requester.label'}}</dt>
+        <dd data-test-run-requester>{{this.shown.requester}}</dd>
+      </dl>
+      <Hds::Text::Display @tag='h3' @size='200'>
+        {{t 'resources.runbook.form.parameters.label'}}
+      </Hds::Text::Display>
+      <ul>
+        {{#each this.shown.parameters as |parameter|}}
+          <li class='runbook-run-parameter' data-test-run-parameter>
+            <Hds::Text::Code>{{parameter.name}}</Hds::Text::Code>
+            =
+            <Hds::Text::Code
+              data-test-run-value
+            >{{parameter.value}}</Hds::Text::Code>
+            {{#if parameter.defaultValue}}
+              {{t 'resources.runbook.form.default.label'}}:
+              <Hds::Text::Code
+                data-test-run-default
+              >{{parameter.defaultValue}}</Hds::Text::Code>
+            {{/if}}
+          </li>
+        {{else}}
+          <li>{{t 'resources.runbook-run.messages.no-parameters'}}</li>
+        {{/each}}
+      </ul>
+      <Hds::ButtonSet>
+        {{#if this.shown.canDecide}}
+          <Hds::Button
+            @text={{t 'resources.runbook-run.actions.approve'}}
+            {{on 'click' (fn this.approve this.shown)}}
+            data-test-run-approve
+          />
+          <Hds::Button
+            @text={{t 'resources.runbook-run.actions.deny'}}
+            @color='critical'
+            {{on 'click' (fn this.deny this.shown)}}
+            data-test-run-shown-deny
+          />
+        {{/if}}
+        <Hds::Button
+          @text={{t 'resources.runbook-run.actions.close'}}
+          @color='secondary'
+          {{on 'click' this.close}}
+        />
+      </Hds::ButtonSet>
+    </div>
+  {{/if}}
+
+  <Hds::Table @valign='middle'>
+    <:head as |H|>
+      <H.Tr>
+        <H.Th>{{t 'form.id.label'}}</H.Th>
+        <H.Th>{{t 'resources.runbook-run.form.status.label'}}</H.Th>
+        <H.Th>{{t 'resources.runbook.title'}}</H.Th>
+        <H.Th>{{t 'resources.runbook-run.form.requester.label'}}</H.Th>
+        <H.Th>{{t 'resources.runbook-run.form.target.label'}}</H.Th>
+        <H.Th>{{t 'resources.runbook-run.form.expires.label'}}</H.Th>
+        <H.Th>{{t 'titles.actions'}}</H.Th>
+      </H.Tr>
+    </:head>
+    <:body as |B|>
+      {{#each this.rows key='id' as |run|}}
+        <B.Tr data-test-run={{run.id}}>
+          <B.Td>{{run.id}}</B.Td>
+          <B.Td><Hds::Badge @text={{run.status}} /></B.Td>
+          <B.Td>{{run.runbook_id}}</B.Td>
+          <B.Td>{{run.requester_id}}</B.Td>
+          <B.Td>{{run.target_id}}</B.Td>
+          <B.Td>
+            <time datetime={{format-date-iso run.expireDate}}>
+              {{format-date-iso-human run.expireDate}}
+            </time>
+          </B.Td>
+          <B.Td>
+            {{#if run.canDecide}}
+              <Hds::ButtonSet>
+                <Hds::Button
+                  @text={{t 'actions.view'}}
+                  @color='secondary'
+                  @size='small'
+                  {{on 'click' (fn this.view run)}}
+                  data-test-run-view
+                />
+                <Hds::Button
+                  @text={{t 'resources.runbook-run.actions.deny'}}
+                  @color='critical'
+                  @size='small'
+                  {{on 'click' (fn this.deny run)}}
+                  data-test-run-deny
+                />
+              </Hds::ButtonSet>
+            {{/if}}
+          </B.Td>
+        </B.Tr>
+      {{/each}}
+    </:body>
+  </Hds::Table>
+{{else if this.hasNoRuns}}
+  <Hds::ApplicationState data-test-no-runs as |A|>
+    <A.Header @title={{t 'resources.runbook-run.messages.none.title'}} />
+    <A.Body @text={{t 'resources.runbook-run.messages.none.description'}} />
+  </Hds::ApplicationState>
+{{/if}}

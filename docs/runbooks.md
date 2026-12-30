@@ -343,6 +343,15 @@ target have changed since. Also:
   recorded from `controller.runbookRunAudit`, with ids and parameter names and
   no values. There is no event for how a run finished.
 
+### In the web UI
+
+A project's **Runbook Runs** page lists its runs. For a pending run that is not
+your own, **View** shows the script's commit, path and hash and each value
+beside its default, and offers **Approve** and **Deny**. Values are shown as
+quoted strings, with characters outside printable ASCII written as `\u{…}`.
+The server shows them once to each user, so decide before you leave the page.
+A run is asked for and started outside the web UI.
+
 ## Refusals
 
 | Situation | What you see |

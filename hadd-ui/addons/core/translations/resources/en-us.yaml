@@ -1294,7 +1294,7 @@ credential:
 runbook:
   title: Runbook
   title_plural: Runbooks
-  description: A runbook is a parameterised script pinned to a Git commit. Running a runbook is not yet supported.
+  description: A runbook is a parameterised script pinned to a Git commit. A run is asked for with the CLI and approved by another user.
   titles:
     new: New Runbook
   actions:
@@ -1354,6 +1354,39 @@ runbook:
     forbidden:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
+
+runbook-run:
+  title: Runbook run
+  title_plural: Runbook Runs
+  description: A runbook run waits until another user reads and approves it. Ask for one with the hadd runbooks run command.
+  actions:
+    approve: Approve
+    deny: Deny
+    close: Close
+  form:
+    status:
+      label: Status
+    requester:
+      label: Requester
+    target:
+      label: Target
+    session:
+      label: Session
+    expires:
+      label: Expires
+  questions:
+    read: The values of this run are shown to you only once. Approve or deny the run before you leave this page. Show them now?
+    approve: Approve this run? The script runs with the values shown.
+    deny: Deny this run?
+  messages:
+    no-parameters: No parameters.
+    refused: You may not do this, or the run is no longer pending.
+    none:
+      title: No Runbook Runs
+      description: There are no runbook runs in this project.
+    forbidden:
+      title: You cannot list runbook runs
+      description: Ask an administrator for a grant on runbooks in this project.
 
 masking-rule:
   title: Masking rule

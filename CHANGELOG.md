@@ -271,6 +271,7 @@ fork, which is independent of HashiCorp.
 * Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
 * ui: guardrail command reviews can be listed, read, approved and denied in the web UI, under **Command Reviews** in a project. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
 * runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. The CLI and web UI have no run support yet, and a run's exit status is not recorded (Refs #1218).
+* ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
 
 ## 0.23.0 (2026/12/29)
 
