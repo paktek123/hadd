@@ -31,6 +31,7 @@ type Target struct {
 	HostSourceIds                          []string               `json:"host_source_ids,omitempty"`
 	HostSources                            []*HostSource          `json:"host_sources,omitempty"`
 	SessionMaxSeconds                      uint32                 `json:"session_max_seconds,omitempty"`
+	MfaMaxAgeSeconds                       uint32                 `json:"mfa_max_age_seconds,omitempty"`
 	SessionConnectionLimit                 int32                  `json:"session_connection_limit,omitempty"`
 	WorkerFilter                           string                 `json:"worker_filter,omitempty"`
 	EgressWorkerFilter                     string                 `json:"egress_worker_filter,omitempty"`

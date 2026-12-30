@@ -27,14 +27,14 @@ func init() {
 func extraRdpActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
 		"create": {
-			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag, "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter",
 			"enable-session-recording", "storage-bucket-id",
 			"upstream-ca-certificate", "upstream-tls-server-name",
 			"with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
 		},
 		"update": {
-			"address", "default-port", "default-client-port", "session-max-seconds",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag,
 			"session-connection-limit", "egress-worker-filter", "ingress-worker-filter",
 			"enable-session-recording", "storage-bucket-id",
 			"upstream-ca-certificate", "upstream-tls-server-name",
@@ -46,6 +46,7 @@ type extraRdpCmdVars struct {
 	flagDefaultPort            string
 	flagDefaultClientPort      string
 	flagSessionMaxSeconds      string
+	flagMfaMaxAge              string
 	flagSessionConnectionLimit string
 	flagEgressWorkerFilter     string
 	flagIngressWorkerFilter    string
@@ -110,6 +111,8 @@ func extraRdpFlagsFuncImpl(c *RdpCommand, set *base.FlagSets, f *base.FlagSet) {
 				Target: &c.flagDefaultClientPort,
 				Usage:  "The default client port to set on the target.",
 			})
+		case mfaMaxAgeFlag:
+			mfaMaxAgeVar(fs, &c.flagMfaMaxAge)
 		case "session-max-seconds":
 			fs.StringVar(&base.StringVar{
 				Name:   "session-max-seconds",
@@ -206,6 +209,11 @@ func extraRdpFlagsHandlingFuncImpl(c *RdpCommand, _ *base.FlagSets, opts *[]targ
 			return false
 		}
 		*opts = append(*opts, targets.WithRdpTargetDefaultClientPort(uint32(port)))
+	}
+
+	if err := addMfaMaxAge(c.flagMfaMaxAge, opts); err != nil {
+		c.UI.Error(err.Error())
+		return false
 	}
 
 	switch c.flagSessionMaxSeconds {

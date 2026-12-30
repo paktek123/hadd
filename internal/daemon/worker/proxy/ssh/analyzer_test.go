@@ -150,6 +150,54 @@ func TestAnalyzerSession(t *testing.T) {
 		send("shell", nil) // the fake target answers no shell; it has to get it
 		assert.Equal(t, []string{"exec", "exec", "shell"}, reqTypes(ft))
 	})
+	t.Run("approval policy", func(t *testing.T) {
+		prev := installedReviewChecker()
+		t.Cleanup(func() { InstallReviewChecker(prev) })
+		reviews := &fakeReviews{}
+		InstallReviewChecker(reviews)
+		ft, _, send := start(t, "s_hold", aianalyzer.ActionRequireApproval)
+
+		// A held command asks for a review and does not run.
+		assert.False(t, send("exec", execPayload("drop table x")))
+		assert.False(t, send("shell", nil))
+		// A blocked one only uses an approval that exists.
+		assert.False(t, send("exec", execPayload("broken")))
+		assert.Equal(t, []string{"s_hold analyzer:r", "use s_hold analyzer:r"}, reviews.asked)
+		assert.Empty(t, reqTypes(ft))
+
+		reviews.err = errors.New("unchecked")
+		reviews.approved = true
+		assert.False(t, send("exec", execPayload("drop table x")))
+		assert.Empty(t, reqTypes(ft))
+
+		reviews.err = nil
+		audit.events = nil
+		assert.True(t, send("exec", execPayload("drop table x")))
+		// An approval runs the command whatever the model says this time.
+		assert.True(t, send("exec", execPayload("broken")))
+		assert.Equal(t, []string{"exec", "exec"}, reqTypes(ft))
+		require.Len(t, audit.events, 4)
+		assert.Equal(t, aianalyzer.ReasonApproved, audit.events[1].Reason)
+		assert.Equal(t, aianalyzer.ActionAllow, audit.events[1].Action)
+
+		// A command of a low level is not asked about.
+		asked := len(reviews.asked)
+		assert.True(t, send("exec", execPayload("ls")))
+		assert.Len(t, reviews.asked, asked)
+	})
+	t.Run("no review checker", func(t *testing.T) {
+		prev := installedReviewChecker()
+		t.Cleanup(func() { InstallReviewChecker(prev) })
+		InstallReviewChecker(nil)
+		InstallAnalyzer(&fakeModel{}, &fakeAudit{})
+		sets, _ := analyzerPolicySets(t, aianalyzer.ActionRequireApproval, "tssh_1")
+		in, err := analyzerInputFromRuleSets(ctx, sets, "tssh_1")
+		require.NoError(t, err)
+		cfg := SessionConfig{Analyzer: in, TargetId: "tssh_1", Authorization: okAuth()}
+		cfg.Authorization.SessionId, cfg.Authorization.Expiry = "s_none", time.Now().Add(time.Hour)
+		_, err = analyzerOption(ctx, cfg)
+		assert.Error(t, err)
+	})
 	t.Run("no model", func(t *testing.T) {
 		InstallAnalyzer(nil, nil)
 		_, err := analyzerOption(ctx, SessionConfig{Analyzer: &AnalyzerInput{}})

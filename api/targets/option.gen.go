@@ -779,6 +779,18 @@ func DefaultInjectedApplicationCredentialSourceIds() Option {
 	}
 }
 
+func WithMfaMaxAgeSeconds(inMfaMaxAgeSeconds uint32) Option {
+	return func(o *options) {
+		o.postMap["mfa_max_age_seconds"] = inMfaMaxAgeSeconds
+	}
+}
+
+func DefaultMfaMaxAgeSeconds() Option {
+	return func(o *options) {
+		o.postMap["mfa_max_age_seconds"] = nil
+	}
+}
+
 func WithName(inName string) Option {
 	return func(o *options) {
 		o.postMap["name"] = inName

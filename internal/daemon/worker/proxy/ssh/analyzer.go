@@ -4,6 +4,7 @@
 package ssh
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"sync"
@@ -84,6 +85,36 @@ func (r *analyzerRegistry) get(sessionId string, until time.Time, create func() 
 type sessionAnalyzer struct {
 	*aianalyzer.Analyzer
 	refuseUnseen bool
+	// reviews is set when the rule holds commands for approval, and
+	// sessionId and reviewRuleId are what it is asked about.
+	reviews      ReviewChecker
+	sessionId    string
+	reviewRuleId string
+}
+
+// approved reports whether an approval releases cmd, which v refused. A rule
+// that holds commands for approval releases an approved one whatever the model
+// says about it this time. Every failure is a no.
+func (a *sessionAnalyzer) approved(ctx context.Context, v aianalyzer.Verdict, cmd []byte) (approved bool) {
+	// A command that could not be audited does not run.
+	if isNilValue(a.reviews) || v.Reason == aianalyzer.ReasonAuditError {
+		return false
+	}
+	defer func() {
+		if recover() != nil {
+			approved = false
+		}
+	}()
+	// Only a held command asks for a review. A blocked one can use an approval
+	// that was given when it was held.
+	check := a.reviews.UseApproval
+	if v.Action == aianalyzer.ActionRequireApproval {
+		check = a.reviews.CheckReview
+	}
+	cctx, cancel := context.WithTimeout(ctx, reviewCheckTimeout)
+	defer cancel()
+	ok, err := check(cctx, a.sessionId, a.reviewRuleId, bytes.Clone(cmd))
+	return err == nil && ok && a.Approved(ctx, v) == nil
 }
 
 // AnalyzerInput is the analyzer configuration of one session.
@@ -143,6 +174,13 @@ func analyzerOption(ctx context.Context, cfg SessionConfig) (HandleOption, error
 		return nil, herrors.New(ctx, herrors.InvalidParameter, op, "no statement analyzer model is configured")
 	}
 	id := cfg.Authorization.SessionId
+	var reviews ReviewChecker
+	if cfg.Analyzer.Table.NeedsApprovals() {
+		reviews = installedReviewChecker()
+		if isNilValue(reviews) {
+			return nil, herrors.New(ctx, herrors.InvalidParameter, op, "commands held for approval can not be checked")
+		}
+	}
 	a, err := sessionAnalyze.get(id, cfg.Authorization.Expiry, func() (*sessionAnalyzer, error) {
 		cache, err := aianalyzer.NewCache[aianalyzer.Level](analyzerCacheSize, analyzerCacheTTL)
 		if err != nil {
@@ -165,7 +203,13 @@ func analyzerOption(ctx context.Context, cfg SessionConfig) (HandleOption, error
 		if err != nil {
 			return nil, err
 		}
-		return &sessionAnalyzer{Analyzer: a, refuseUnseen: cfg.Analyzer.Table.OnFailure() == aianalyzer.ActionBlock}, nil
+		return &sessionAnalyzer{
+			Analyzer:     a,
+			refuseUnseen: cfg.Analyzer.Table.OnFailure() == aianalyzer.ActionBlock,
+			reviews:      reviews,
+			sessionId:    id,
+			reviewRuleId: aianalyzer.ReviewRuleId(cfg.Analyzer.RuleId),
+		}, nil
 	})
 	if err != nil {
 		return nil, herrors.New(ctx, herrors.InvalidParameter, op, "statement analyzer unusable")
@@ -222,10 +266,14 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 			c.refused()
 			return false, errAnalyzer
 		}
-		switch a.Evaluate(c.conn.ctx, string(cmd)).Action {
+		switch v := a.Evaluate(c.conn.ctx, string(cmd)); v.Action {
 		case aianalyzer.ActionAllow, aianalyzer.ActionWarn:
 		default:
-			return false, errAnalyzer
+			// An approval covers the command only, not the parameters of a
+			// runbook run, so a run is never released by one.
+			if c.conn.runbookEnv || !a.approved(c.conn.ctx, v, cmd) {
+				return false, errAnalyzer
+			}
 		}
 	case "shell", "subsystem":
 		// The statements typed into these are not seen.

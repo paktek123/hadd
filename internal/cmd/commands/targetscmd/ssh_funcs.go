@@ -24,13 +24,13 @@ func init() {
 func extraSshActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
 		"create": {
-			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag, "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter", "enable-session-recording",
 			"storage-bucket-id", "with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
 			"host-key-policy-key", "host-key-policy-ca",
 		},
 		"update": {
-			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag, "session-connection-limit",
 			"worker-filter", "egress-worker-filter", "ingress-worker-filter", "enable-session-recording",
 			"storage-bucket-id", "require-moderator", "host-key-policy-key", "host-key-policy-ca",
 		},
@@ -41,6 +41,7 @@ type extraSshCmdVars struct {
 	flagDefaultPort            string
 	flagDefaultClientPort      string
 	flagSessionMaxSeconds      string
+	flagMfaMaxAge              string
 	flagSessionConnectionLimit string
 	flagWorkerFilter           string
 	flagEgressWorkerFilter     string
@@ -119,6 +120,8 @@ func extraSshFlagsFuncImpl(c *SshCommand, set *base.FlagSets, f *base.FlagSet) {
 				Target: &c.flagDefaultClientPort,
 				Usage:  "The default client port to set on the target.",
 			})
+		case mfaMaxAgeFlag:
+			mfaMaxAgeVar(fs, &c.flagMfaMaxAge)
 		case "session-max-seconds":
 			fs.StringVar(&base.StringVar{
 				Name:   "session-max-seconds",
@@ -215,6 +218,11 @@ func extraSshFlagsHandlingFuncImpl(c *SshCommand, _ *base.FlagSets, opts *[]targ
 			return false
 		}
 		*opts = append(*opts, targets.WithSshTargetDefaultClientPort(uint32(port)))
+	}
+
+	if err := addMfaMaxAge(c.flagMfaMaxAge, opts); err != nil {
+		c.UI.Error(err.Error())
+		return false
 	}
 
 	switch c.flagSessionMaxSeconds {
