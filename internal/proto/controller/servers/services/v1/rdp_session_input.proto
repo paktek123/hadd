@@ -37,6 +37,15 @@ message RdpSessionInput {
   bytes injected_credential = 80; // @gotags: `class:"secret"`
 }
 
+// RdpRecordedSessionInput is the argument of the rdp worker handler for a
+// session that must be recorded. It is a message of its own, and not a field of
+// RdpSessionInput, so that a worker that cannot record refuses the session
+// instead of relaying it unrecorded.
+message RdpRecordedSessionInput {
+  // session is the session to proxy. It is required.
+  RdpSessionInput session = 10;
+}
+
 // RdpInjectedCredential is the plaintext of
 // RdpSessionInput.injected_credential. It is only decrypted inside the worker
 // and must never be logged.

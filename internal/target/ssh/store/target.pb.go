@@ -87,6 +87,11 @@ type Target struct {
 	// authorized_keys entry per line, validated like host_key_policy_keys.
 	// @inject_tag: `gorm:"default:null"`
 	HostKeyPolicyCas string `protobuf:"bytes,180,opt,name=host_key_policy_cas,json=hostKeyPolicyCas,proto3" json:"host_key_policy_cas,omitempty" gorm:"default:null"`
+	// require_moderator says that sessions of the target need an attached
+	// moderator. It is not a column of target_ssh: the target repository stores it
+	// in target_moderation_requirement.
+	// @inject_tag: `gorm:"-"`
+	RequireModerator bool `protobuf:"varint,190,opt,name=require_moderator,json=requireModerator,proto3" json:"require_moderator,omitempty" gorm:"-"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -247,11 +252,18 @@ func (x *Target) GetHostKeyPolicyCas() string {
 	return ""
 }
 
+func (x *Target) GetRequireModerator() bool {
+	if x != nil {
+		return x.RequireModerator
+	}
+	return false
+}
+
 var File_controller_storage_target_ssh_store_v1_target_proto protoreflect.FileDescriptor
 
 const file_controller_storage_target_ssh_store_v1_target_proto_rawDesc = "" +
 	"\n" +
-	"3controller/storage/target/ssh/store/v1/target.proto\x12&controller.storage.target.ssh.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\xae\v\n" +
+	"3controller/storage/target/ssh/store/v1/target.proto\x12&controller.storage.target.ssh.store.v1\x1a*controller/custom_options/v1/options.proto\x1a/controller/storage/timestamp/v1/timestamp.proto\"\x92\f\n" +
 	"\x06Target\x12\x1b\n" +
 	"\tpublic_id\x18\n" +
 	" \x01(\tR\bpublicId\x12\x1d\n" +
@@ -287,7 +299,9 @@ const file_controller_storage_target_ssh_store_v1_target_proto_rawDesc = "" +
 	"\x14host_key_policy_keys\x18\xaa\x01 \x01(\tB8\xc2\xdd)4\n" +
 	"\x11HostKeyPolicyKeys\x12\x1fattributes.host_key_policy_keysR\x11hostKeyPolicyKeys\x12f\n" +
 	"\x13host_key_policy_cas\x18\xb4\x01 \x01(\tB6\xc2\xdd)2\n" +
-	"\x10HostKeyPolicyCas\x12\x1eattributes.host_key_policy_casR\x10hostKeyPolicyCasB;Z9github.com/paktek123/hadd/internal/target/ssh/store;storeb\x06proto3"
+	"\x10HostKeyPolicyCas\x12\x1eattributes.host_key_policy_casR\x10hostKeyPolicyCas\x12b\n" +
+	"\x11require_moderator\x18\xbe\x01 \x01(\bB4\xc2\xdd)0\n" +
+	"\x10RequireModerator\x12\x1cattributes.require_moderatorR\x10requireModeratorB;Z9github.com/paktek123/hadd/internal/target/ssh/store;storeb\x06proto3"
 
 var (
 	file_controller_storage_target_ssh_store_v1_target_proto_rawDescOnce sync.Once

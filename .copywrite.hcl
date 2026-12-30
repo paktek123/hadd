@@ -92,6 +92,8 @@ project {
     "internal/tests/api/observe/**",
     "internal/daemon/worker/moderation.go",
     "internal/target/tlstrust/**",
+    "internal/target/repository_moderation.go",
+    "internal/target/ssh/moderation.go",
     "internal/aianalyzer/**",
     "internal/auth/saml/**",
     "internal/daemon/worker/proxy/postgres/upstreamauth/**",

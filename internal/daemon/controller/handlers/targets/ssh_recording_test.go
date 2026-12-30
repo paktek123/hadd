@@ -16,7 +16,11 @@ type recordedTarget struct {
 	gateTarget
 	bucket  string
 	sources []target.CredentialSource
+	// moderated is whether the target requires a moderator.
+	moderated bool
 }
+
+func (r *recordedTarget) GetRequireModerator() bool { return r.moderated }
 
 func (r *recordedTarget) GetStorageBucketId() string                      { return r.bucket }
 func (r *recordedTarget) GetCredentialSources() []target.CredentialSource { return r.sources }
@@ -45,6 +49,16 @@ func TestCheckSshRecordingUpdate(t *testing.T) {
 		return &recordedTarget{gateTarget: gateTarget{typ: sshSubtype, recording: enable}, bucket: id}
 	}
 
+	moderatedRecording := func(r *recordedTarget) { recording(r); r.moderated = true }
+	require := func(required bool) *recordedTarget {
+		u := update(false, "")
+		u.moderated = required
+		return u
+	}
+	enableModerated := update(true, bucket)
+	enableModerated.moderated = true
+	moderator := []string{"RequireModerator"}
+
 	tests := []struct {
 		name    string
 		current *recordedTarget
@@ -63,6 +77,14 @@ func TestCheckSshRecordingUpdate(t *testing.T) {
 		{"no credential source", ready(func(r *recordedTarget) { r.sources = nil }), update(true, bucket), both, true},
 		{"only a brokered source", ready(func(r *recordedTarget) { r.sources = brokered }), update(true, bucket), both, true},
 		{"no host key policy", ready(func(r *recordedTarget) { r.keys = nil }), update(true, bucket), both, true},
+		{"require a moderator", ready(recording), require(true), moderator, false},
+		{"require a moderator without recording", ready(nil), require(true), moderator, true},
+		{"enable recording and require a moderator", ready(nil), enableModerated, append([]string{"RequireModerator"}, both...), false},
+		{"stop recording while a moderator is required", ready(moderatedRecording), update(false, ""), []string{"EnableSessionRecording"}, true},
+		{"clear the bucket while a moderator is required", ready(moderatedRecording), update(false, ""), []string{"StorageBucketId"}, true},
+		{"remove the requirement", ready(moderatedRecording), require(false), moderator, false},
+		{"remove the requirement and stop recording", ready(moderatedRecording), require(false), []string{"RequireModerator", "EnableSessionRecording"}, false},
+		{"unrelated update of a moderated target", ready(moderatedRecording), require(false), []string{"Name"}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -112,7 +112,7 @@ func Handler(r *Registry, confirmer func() Confirmer, record Recorder, tokenWait
 		}
 		reason, attached := Serve(ctx, r, bound, recordAttach, string(presented), recheck, func(ctx context.Context, p []byte) error {
 			return conn.Write(ctx, websocket.MessageBinary, p)
-		})
+		}, WithReceipt(conn.Ping))
 		// The limit is on guessing, not on a token that was good.
 		failed = !attached && reason != observation.ReasonTooManyObservers &&
 			reason != observation.ReasonWorkerLost && reason != observation.ReasonNotLive

@@ -368,6 +368,18 @@ message SshTargetAttributes {
       that: "HostKeyPolicyCas"
     }
   ]; // @gotags: `class:"public"`
+
+  // A boolean indicating if a session of the target needs an attached
+  // moderator: no connection is made unless one is watching. It needs session
+  // recording.
+  google.protobuf.BoolValue require_moderator = 70 [
+    json_name = "require_moderator",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.require_moderator"
+      that: "RequireModerator"
+    }
+  ]; // @gotags: `class:"public" eventstream:"observation"`
 }
 
 // RdpTargetAttributes contains attributes relevant to Targets of type "rdp"
