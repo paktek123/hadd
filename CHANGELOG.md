@@ -199,6 +199,7 @@ fork, which is independent of HashiCorp.
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
   migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not.
 * deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256.
 
 ## 0.23.0 (2026/12/29)
