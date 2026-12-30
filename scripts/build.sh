@@ -53,6 +53,9 @@ if [ "${GOOS}x" = "windowsx" ]; then
     BINARY_SUFFIX=".exe"
 fi
 
+# The rdp recording decoder is embedded in the binary.
+bash $DIR/scripts/rdp-decoder.sh
+
 # Build needed plugins first
 if [ "${SKIP_PLUGIN_BUILD}x" == "x" ]; then
     $DIR/scripts/plugins.sh

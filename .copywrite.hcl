@@ -90,6 +90,7 @@ project {
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
     "internal/rdpbitmap/**",
+    "scripts/rdp-decoder.sh",
     "internal/daemon/worker/proxy/dbinput/**",
     "internal/daemon/controller/handlers/targets/database/**",
     "internal/daemon/worker/proxy/database/**",
