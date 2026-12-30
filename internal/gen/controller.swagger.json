@@ -8114,7 +8114,7 @@
         },
         "action": {
           "type": "string",
-          "description": "\"deny\". \"require_review\" is not yet supported."
+          "description": "\"deny\", or \"require_review\" to hold the command until a second user\napproves it."
         },
         "target_ids": {
           "type": "array",

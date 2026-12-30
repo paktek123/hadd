@@ -36,7 +36,8 @@ type GuardrailRule struct {
 	// "prefix" or "regexp".
 	MatchKind string `protobuf:"bytes,50,opt,name=match_kind,proto3" json:"match_kind,omitempty" class:"public"` // @gotags: `class:"public"`
 	Pattern   string `protobuf:"bytes,60,opt,name=pattern,proto3" json:"pattern,omitempty" class:"secret"`       // @gotags: `class:"secret"`
-	// "deny". "require_review" is not yet supported.
+	// "deny", or "require_review" to hold the command until a second user
+	// approves it.
 	Action string `protobuf:"bytes,70,opt,name=action,proto3" json:"action,omitempty" class:"public"` // @gotags: `class:"public"`
 	// The ssh targets, with injected credentials, that the rule applies to.
 	TargetIds []string `protobuf:"bytes,80,rep,name=target_ids,proto3" json:"target_ids,omitempty" class:"public"` // @gotags: `class:"public"`

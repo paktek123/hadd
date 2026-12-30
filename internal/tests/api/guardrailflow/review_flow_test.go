@@ -20,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/api/credentials"
 	"github.com/paktek123/hadd/api/credentialstores"
 	"github.com/paktek123/hadd/api/guardrailreviews"
+	"github.com/paktek123/hadd/api/guardrailrules"
 	"github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/targets"
@@ -172,34 +173,40 @@ func TestRequireReview(t *testing.T) {
 	approver.SetToken(other.Token)
 	reviews := guardrailreviews.NewClient(approver)
 
-	authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
-	require.NoError(t, err)
-	authz, err := authorized.GetSessionAuthorization()
-	require.NoError(t, err)
-	proxyCtx, stopProxy := context.WithCancel(ctx)
-	pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
-	require.NoError(t, err)
-	done := make(chan error, 1)
-	go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
-	t.Cleanup(func() { stopProxy(); <-done })
-	lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	local := pxy.ListenerAddress(lctx)
-	require.NotEmpty(t, local)
-	client, err := ssh.Dial("tcp", local, &ssh.ClientConfig{
-		User:            "ignored",
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
-		Timeout:         10 * time.Second,
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = client.Close() })
-	run := func(cmd string) error {
+	// connect opens a session on the target and returns a function that runs
+	// a command in it. A session has the rules of the time it was created.
+	connect := func() func(string) error {
 		t.Helper()
-		session, err := client.NewSession()
+		authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
 		require.NoError(t, err)
-		_, err = session.Output(cmd)
-		return err
+		authz, err := authorized.GetSessionAuthorization()
+		require.NoError(t, err)
+		proxyCtx, stopProxy := context.WithCancel(ctx)
+		pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
+		require.NoError(t, err)
+		done := make(chan error, 1)
+		go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
+		t.Cleanup(func() { stopProxy(); <-done })
+		lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		local := pxy.ListenerAddress(lctx)
+		require.NotEmpty(t, local)
+		client, err := ssh.Dial("tcp", local, &ssh.ClientConfig{
+			User:            "ignored",
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+			Timeout:         10 * time.Second,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = client.Close() })
+		return func(cmd string) error {
+			t.Helper()
+			session, err := client.NewSession()
+			require.NoError(t, err)
+			_, err = session.Output(cmd)
+			return err
+		}
 	}
+	run := connect()
 	pending := func() *guardrailreviews.Review {
 		t.Helper()
 		list, err := reviews.List(ctx, "p_1234567890")
@@ -244,4 +251,33 @@ func TestRequireReview(t *testing.T) {
 	}
 	require.Error(t, run("restart app"))
 	assert.Equal(t, []string{"uptime", "restart app"}, server.commands())
+
+	// A rule stored through the API holds a command the same way.
+	editors, err := rc.Create(ctx, "p_1234567890", roles.WithName("rule-editors"))
+	require.NoError(t, err)
+	editorsAdded, err := rc.AddPrincipals(ctx, editors.Item.Id, editors.Item.Version, []string{other.UserId})
+	require.NoError(t, err)
+	_, err = rc.AddGrants(ctx, editors.Item.Id, editorsAdded.Item.Version, []string{"type=guardrail-rule;actions=create,list"})
+	require.NoError(t, err)
+	_, err = guardrailrules.NewClient(approver).Create(ctx, &guardrailrules.Rule{
+		ScopeId: "p_1234567890", Name: "review-reload", MatchKind: "prefix", Pattern: "reload",
+		Action: "require_review", TargetIds: []string{target.Item.Id}, Enabled: true,
+	})
+	require.NoError(t, err)
+	run = connect()
+	require.Error(t, run("reload app"))
+	var held string
+	list, err = reviews.List(ctx, "p_1234567890")
+	require.NoError(t, err)
+	for _, r := range list.Items {
+		if strings.HasPrefix(r.RuleId, "grr_") {
+			held = r.Id
+		}
+	}
+	require.NotEmpty(t, held, "no review of the stored rule")
+	_, err = reviews.Approve(ctx, held)
+	require.NoError(t, err)
+	require.NoError(t, run("reload app"))
+	require.Error(t, run("reload app"))
+	assert.Equal(t, []string{"uptime", "restart app", "reload app"}, server.commands())
 }
