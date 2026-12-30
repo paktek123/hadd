@@ -142,7 +142,12 @@ upgrades are relayed, and audited with their byte counts.
 
 On every injected target, creating a `serviceaccounts/token` or a
 `certificatesigningrequests` object is refused: each can hand the user a
-cluster credential of their own (question 8).
+cluster credential of their own (question 8). So is creating a Secret of type
+`kubernetes.io/service-account-token`, which the cluster fills with a
+long-lived token for the service account named on it, for the user to read
+afterwards. To tell, the worker reads the body of every request that can create
+a Secret, server-side apply patches included, without storing it. A body it
+cannot parse is refused.
 
 ## Fail closed
 
@@ -211,9 +216,13 @@ Each is one pull request. No setting is accepted before the worker enforces it.
    and `tar` over a terminal would still move files.
 6. **`port-forward` on a recording target?** Recommendation: refuse.
 7. **`proxy` subresources on a recording target?** Recommendation: refuse.
-8. **Refuse token and certificate requests on injected targets?**
-   Recommendation: yes. Reading Secrets, which can also hold credentials, is
-   left to the role of the injected credential, and the documentation says so.
+8. **Refuse requests that mint credentials on injected targets?** That is
+   `serviceaccounts/token`, `certificatesigningrequests`, and creating a Secret
+   of type `kubernetes.io/service-account-token`: a user who may create Secrets
+   gets a long-lived token that way, even where `serviceaccounts/token` is
+   refused. Recommendation: yes, all three. Reading Secrets that already exist,
+   which can also hold credentials, is left to the role of the injected
+   credential, and the documentation says so.
 9. **Record request and response bodies?** Recommendation: not in this epic.
    Without bodies nothing needs redacting, and nothing can be redacted wrongly.
    The cost is that the audit says which object changed, not how.
