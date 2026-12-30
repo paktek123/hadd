@@ -10,12 +10,13 @@
 package services
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const (
@@ -50,7 +51,10 @@ type CheckGuardrailReviewRequest struct {
 	Nonce []byte `protobuf:"bytes,40,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	// send_time is when the worker sent the request. The controller refuses a
 	// request that is not recent, and one it has already answered.
-	SendTime      *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=send_time,json=sendTime,proto3" json:"send_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	SendTime *timestamppb.Timestamp `protobuf:"bytes,45,opt,name=send_time,json=sendTime,proto3" json:"send_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	// approved_only asks only to use up an approval: with none, no review is
+	// recorded. A controller that does not know the field refuses the request.
+	ApprovedOnly  bool `protobuf:"varint,47,opt,name=approved_only,json=approvedOnly,proto3" json:"approved_only,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,6 +129,13 @@ func (x *CheckGuardrailReviewRequest) GetSendTime() *timestamppb.Timestamp {
 		return x.SendTime
 	}
 	return nil
+}
+
+func (x *CheckGuardrailReviewRequest) GetApprovedOnly() bool {
+	if x != nil {
+		return x.ApprovedOnly
+	}
+	return false
 }
 
 type CheckGuardrailReviewResponse struct {
@@ -219,7 +230,7 @@ var File_controller_servers_services_v1_guardrail_review_check_proto protoreflec
 
 const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc = "" +
 	"\n" +
-	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe5\x01\n" +
+	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8a\x02\n" +
 	"\x1bCheckGuardrailReviewRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -228,7 +239,8 @@ const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc =
 	"\x0ecommand_sha256\x18\x1e \x01(\fR\rcommandSha256\x12\x18\n" +
 	"\acommand\x18# \x01(\fR\acommand\x12\x14\n" +
 	"\x05nonce\x18( \x01(\fR\x05nonce\x127\n" +
-	"\tsend_time\x18- \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\"\xcc\x01\n" +
+	"\tsend_time\x18- \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\x12#\n" +
+	"\rapproved_only\x18/ \x01(\bR\fapprovedOnly\"\xcc\x01\n" +
 	"\x1cCheckGuardrailReviewResponse\x12\x1a\n" +
 	"\bapproved\x182 \x01(\bR\bapproved\x12\x1b\n" +
 	"\treview_id\x18< \x01(\tR\breviewId\x12\x1d\n" +
@@ -250,12 +262,14 @@ func file_controller_servers_services_v1_guardrail_review_check_proto_rawDescGZI
 	return file_controller_servers_services_v1_guardrail_review_check_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_guardrail_review_check_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
-var file_controller_servers_services_v1_guardrail_review_check_proto_goTypes = []any{
-	(*CheckGuardrailReviewRequest)(nil),  // 0: controller.servers.services.v1.CheckGuardrailReviewRequest
-	(*CheckGuardrailReviewResponse)(nil), // 1: controller.servers.services.v1.CheckGuardrailReviewResponse
-	(*timestamppb.Timestamp)(nil),        // 2: google.protobuf.Timestamp
-}
+var (
+	file_controller_servers_services_v1_guardrail_review_check_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+	file_controller_servers_services_v1_guardrail_review_check_proto_goTypes  = []any{
+		(*CheckGuardrailReviewRequest)(nil),  // 0: controller.servers.services.v1.CheckGuardrailReviewRequest
+		(*CheckGuardrailReviewResponse)(nil), // 1: controller.servers.services.v1.CheckGuardrailReviewResponse
+		(*timestamppb.Timestamp)(nil),        // 2: google.protobuf.Timestamp
+	}
+)
 var file_controller_servers_services_v1_guardrail_review_check_proto_depIdxs = []int32{
 	2, // 0: controller.servers.services.v1.CheckGuardrailReviewRequest.send_time:type_name -> google.protobuf.Timestamp
 	1, // [1:1] is the sub-list for method output_type

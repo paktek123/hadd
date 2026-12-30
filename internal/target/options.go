@@ -58,6 +58,7 @@ type options struct {
 	WithStorageBucketId        string
 	WithEnableSessionRecording bool
 	WithRequireModerator       bool
+	WithMfaMaxAgeSeconds       uint32
 	WithCaCertificate          string
 	WithTlsServerName          string
 	WithUpstreamScheme         string
@@ -274,6 +275,15 @@ func WithHostKeyPolicy(keys, cas []string) Option {
 func WithEnableSessionRecording(enable bool) Option {
 	return func(o *options) {
 		o.WithEnableSessionRecording = enable
+	}
+}
+
+// WithMfaMaxAgeSeconds makes a new or updated target need a second factor
+// verified at most that many seconds before a session is authorized. Zero
+// removes the requirement on update.
+func WithMfaMaxAgeSeconds(seconds uint32) Option {
+	return func(o *options) {
+		o.WithMfaMaxAgeSeconds = seconds
 	}
 }
 

@@ -54,7 +54,12 @@ func TestNewPolicyRefusesInvalidRules(t *testing.T) {
 
 	t.Run("require approval", func(t *testing.T) {
 		_, err := NewPolicy(with(func(r *PolicyRule) { r.Actions[LevelHigh] = ActionRequireApproval }))
-		assert.ErrorIs(t, err, ErrApprovalNotServed)
+		assert.NoError(t, err)
+		long := strings.Repeat("a", policyIdMaxLength)
+		_, err = NewPolicy(with(func(r *PolicyRule) { r.Id = long }))
+		assert.NoError(t, err)
+		_, err = NewPolicy(with(func(r *PolicyRule) { r.Id, r.Actions[LevelHigh] = long, ActionRequireApproval }))
+		assert.ErrorIs(t, err, ErrInvalidPolicy, "the id of its reviews would not fit")
 	})
 }
 

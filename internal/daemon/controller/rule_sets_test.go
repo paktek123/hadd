@@ -103,7 +103,7 @@ func TestLoadRuleSets(t *testing.T) {
 	require.NoError(t, c.ReloadRuleSets(ctx, parse(masking+analyzer)))
 	assert.Equal(t, []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_ANALYZER}, required())
 	// An action nothing serves refuses the reload.
-	require.Error(t, c.ReloadRuleSets(ctx, parse(strings.Replace(analyzer, `"block"`, `"require_approval"`, 1))))
+	require.Error(t, c.ReloadRuleSets(ctx, parse(strings.Replace(analyzer, `"block"`, `"hold"`, 1))))
 
 	// Removing one block stops requiring it.
 	require.NoError(t, c.ReloadRuleSets(ctx, parse(masking)))

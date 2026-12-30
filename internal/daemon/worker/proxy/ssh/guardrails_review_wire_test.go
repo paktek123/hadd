@@ -18,6 +18,10 @@ func (neverApproves) CheckReview(context.Context, string, string, []byte) (bool,
 	return false, nil
 }
 
+func (neverApproves) UseApproval(context.Context, string, string, []byte) (bool, error) {
+	return false, nil
+}
+
 type discardGuardrails struct{}
 
 func (discardGuardrails) Emit(context.Context, guardrails.Event) error { return nil }

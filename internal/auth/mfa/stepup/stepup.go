@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package stepup decides whether a second factor was verified recently enough
-// for a sensitive action such as connecting to a protected target. Nothing
-// calls it yet: no target can require MFA.
+// for a sensitive action such as connecting to a protected target.
 package stepup
 
 import (
