@@ -241,6 +241,7 @@ fork, which is independent of HashiCorp.
 * feat: the web UI manages SAML managed groups. You can set the groups attribute when you create a SAML auth method, and create, edit and delete its managed groups. Members are shown by ID. Refs #45, #670.
 * Masking rules can be stored through the API, the Go SDK and `hadd masking-rules`. They name targets, only add redactions and need an explicit `masking-rule` grant, which `type=*` does not cover. Run `hadd database migrate`. Closes #1261.
 * Guardrails: add the API to list, read, approve and deny command reviews (`/v1/guardrail-reviews`), with a new `guardrail-review` grant type that `type=*` does not cover. Adds a database migration. `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends any of them is disconnected, so that the recording can be played back (#39).
 
 ## 0.23.0 (2026/12/29)
 
