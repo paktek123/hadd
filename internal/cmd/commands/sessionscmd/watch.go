@@ -66,7 +66,7 @@ func (c *WatchCommand) Help() string {
 			"",
 			"  The output is filtered as for \"hadd sessions watch\".",
 			"",
-			"  No target accepts session recording yet, so no session can be moderated for now.",
+			"  A moderator who falls more than a few seconds behind the session is dropped and no longer counts. A target can be set to need a moderator with \"hadd targets update ssh -require-moderator true\".",
 			"",
 		}) + c.Flags().Help()
 	}
@@ -79,7 +79,7 @@ func (c *WatchCommand) Help() string {
 		"",
 		"  The watched user writes the output, so only text, colors, cursor movement and screen editing reach your terminal. Everything else is removed, so some full screen programs may not look exactly as they do to the user.",
 		"",
-		"  No target accepts session recording yet, so no session can be watched for now.",
+		"  Only sessions of ssh targets that record them can be watched.",
 		"",
 	}) + c.Flags().Help()
 }

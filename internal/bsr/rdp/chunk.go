@@ -9,7 +9,7 @@
 // bsr.Inbound is client to server, bsr.Outbound is server to client.
 //
 // The packets carry keystrokes, including passwords typed in the session, so a
-// recording is secret material. Nothing records them yet.
+// recording is secret material.
 package rdp
 
 import (

@@ -189,8 +189,9 @@ module('Acceptance | storage-buckets | list', function (hooks) {
 
   test('user cannot navigate to index when feature is disabled', async function (assert) {
     featuresService.enable('byow');
+    featuresService.disable('ssh-session-recording');
     await visit(urls.globalScope);
-    assert.false(featuresService.isEnabled('ssh-session-recording'));
+
     assert
       .dom(commonSelectors.SIDEBAR_NAV_LINK(urls.storageBuckets))
       .doesNotExist();

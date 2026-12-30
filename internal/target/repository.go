@@ -167,6 +167,9 @@ func (r *Repository) LookupTargetForSessionAuthorization(ctx context.Context, pu
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
+	if err := hydrateModeration(ctx, r.reader, subtype); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
 	subtype.SetHostSources(hostSources)
 	subtype.SetCredentialSources(credSources)
 	subtype.SetProxyServerCertificate(cert)
@@ -267,6 +270,9 @@ func (r *Repository) LookupTarget(ctx context.Context, publicIdOrName string, op
 	}
 	subtype, err := target.targetSubtype(ctx, address)
 	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if err := hydrateModeration(ctx, r.reader, subtype); err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	subtype.SetHostSources(hostSources)
@@ -452,6 +458,9 @@ func (r *Repository) queryTargets(ctx context.Context, query string, args []any,
 			}
 			targets = append(targets, subtype)
 		}
+		if err := hydrateModeration(ctx, r, targets...); err != nil {
+			return err
+		}
 		transactionTimestamp, err = r.Now(ctx)
 		return err
 	}); err != nil {
@@ -615,6 +624,11 @@ func (r *Repository) CreateTarget(ctx context.Context, target Target, opt ...Opt
 	}
 	if target.GetPublicId() != "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "public id not empty")
+	}
+	// A moderator can only watch a recorded session, and recording is set with
+	// an update.
+	if h, ok := target.(moderationHolder); ok && h.GetRequireModerator() {
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "a new target can not require a moderator")
 	}
 
 	t := target.Clone()
@@ -797,6 +811,13 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		upstreamScheme = upstream.GetUpstreamScheme()
 	}
 
+	// Only ssh targets can require a moderator.
+	moderation, hasModeration := target.(moderationHolder)
+	var requireModerator bool
+	if hasModeration {
+		requireModerator = moderation.GetRequireModerator()
+	}
+
 	for _, f := range fieldMaskPaths {
 		switch {
 		case strings.EqualFold("hostkeypolicykeys", f) && hasHostKeyPolicy:
@@ -816,6 +837,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("cacertificate", f) && hasTLSTrust:
 		case strings.EqualFold("tlsservername", f) && hasTLSTrust:
 		case strings.EqualFold("upstreamscheme", f) && hasUpstreamScheme:
+		case strings.EqualFold("requiremoderator", f) && hasModeration:
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -841,10 +863,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"HostKeyPolicyKeys":      hostKeys,
 			"HostKeyPolicyCas":       hostCas,
 			"UpstreamScheme":         upstreamScheme,
+			"RequireModerator":       requireModerator,
 		},
 		fieldMaskPaths,
 		// The policy columns are not null: clearing one stores the empty string.
-		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording", "HostKeyPolicyKeys", "HostKeyPolicyCas"},
+		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording", "HostKeyPolicyKeys", "HostKeyPolicyCas", "RequireModerator"},
 	)
 	if len(dbMask) == 0 && len(nullFields) == 0 {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.EmptyFieldMask, op, "empty field mask")
@@ -856,8 +879,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	var addressEndpoint string
 	var updateAddress, deleteAddress bool
 	var filteredDbMask, filteredNullFields []string
+	var updateModeration bool
 	for _, f := range dbMask {
 		switch {
+		case strings.EqualFold("RequireModerator", f):
+			updateModeration = true
 		case strings.EqualFold("Address", f):
 			updateAddress = true
 			address, err := util.ParseAddress(ctx, target.GetAddress())
@@ -872,6 +898,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	}
 	for _, f := range nullFields {
 		switch {
+		case strings.EqualFold("RequireModerator", f):
+			updateModeration = true
 		case strings.EqualFold("Address", f):
 			deleteAddress = true
 		default:
@@ -882,7 +910,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	// If the Address field is the only present change, then we must still
 	// update the target's version because a target address is a child object
 	// of the target.
-	if (len(filteredDbMask) == 0 && len(filteredNullFields) == 0) && (updateAddress || deleteAddress) {
+	if (len(filteredDbMask) == 0 && len(filteredNullFields) == 0) && (updateAddress || deleteAddress || updateModeration) {
 		target.SetVersion(version + 1)
 		filteredDbMask = append(filteredDbMask, "Version")
 	}
@@ -911,6 +939,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			}
 			if rowsUpdated > 1 {
 				return errors.New(ctx, errors.MultipleRecords, op, "more than 1 target resource would have been updated")
+			}
+			if rowsUpdated == 0 {
+				// The version is not the target's: roll back, so that nothing
+				// below is written.
+				return errNoTargetUpdated
 			}
 
 			if hostSources, err = fetchHostSources(ctx, read, t.GetPublicId()); err != nil {
@@ -962,11 +995,25 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			if address != nil {
 				t.SetAddress(address.GetAddress())
 			}
+			if updateModeration {
+				// The version check above keeps this from racing another
+				// change of the target: an update of another version has
+				// already returned.
+				if err := storeModerationRequirement(ctx, w, t.GetPublicId(), requireModerator); err != nil {
+					return errors.Wrap(ctx, err, op)
+				}
+			}
+			if err := hydrateModeration(ctx, read, t); err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
 			returnedTarget = t.Clone()
 
 			return nil
 		},
 	)
+	if errors.Is(err, errNoTargetUpdated) {
+		return nil, db.NoRowsAffected, nil
+	}
 	if err != nil {
 		if errors.IsUniqueError(err) {
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.NotUnique, op, fmt.Sprintf("target %s already exists in project %s", target.GetName(), target.GetProjectId()))

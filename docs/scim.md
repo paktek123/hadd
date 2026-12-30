@@ -50,6 +50,9 @@ working at once.
 There is no command that removes a provisioning source. Revoke its tokens to
 stop provisioning. Deleting the auth method removes the source.
 
+In the web UI, the SCIM tab of the auth method does the same. It shows to users
+who have these grants.
+
 ## Only provisioned users can sign in
 
 Once an auth method has a SCIM source, which the first token creates, **only

@@ -52,11 +52,11 @@ delete from guardrail_review_command c
 // CommandStore keeps what the approver of a review is shown: the command after
 // the masking detectors, encrypted with the database key of the target's
 // project. The command as typed is never stored. The database deletes the
-// command when the review is denied, used or marked expired; DeleteExpired
-// deletes those of reviews that lapsed without either.
+// command when the review is denied, used or marked expired; a controller job
+// (RegisterJob) deletes those of reviews that lapsed without either.
 //
-// Nothing outside tests stores or reads a command yet. CommandStore authorizes
-// nobody: a caller of Get must check that the reader may approve the review.
+// The controller stores the command when a worker asks about it; nothing reads
+// one yet. CommandStore authorizes nobody: a caller of Get must check that the reader may approve the review.
 type CommandStore struct {
 	reader db.Reader
 	writer db.Writer

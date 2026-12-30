@@ -88,7 +88,7 @@ module(
     });
 
     test('cannot enable session recording for a target without proper authorization', async function (assert) {
-      assert.false(featuresService.isEnabled('ssh-session-recording'));
+      featuresService.disable('ssh-session-recording');
 
       await visit(urls.target);
 

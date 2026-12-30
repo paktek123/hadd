@@ -133,6 +133,9 @@ func (r *Repository) AddTargetCredentialSources(ctx context.Context, targetId st
 			if address != nil {
 				updatedTarget.SetAddress(address.GetAddress())
 			}
+			if err := hydrateModeration(ctx, reader, updatedTarget); err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
 			return nil
 		},
 	)

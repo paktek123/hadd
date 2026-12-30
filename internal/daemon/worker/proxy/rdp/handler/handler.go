@@ -16,6 +16,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"errors"
+	"fmt"
 	"math/big"
 	"net"
 	"strconv"
@@ -39,6 +40,9 @@ const handshakeTimeout = 2 * time.Minute
 var (
 	errRefused    = errors.New("rdp session refused")
 	errConnection = errors.New("rdp connection ended with an error")
+	// errNotRecorded wraps errRefused.
+	errNotRecorded     = fmt.Errorf("%w: the session cannot be recorded", errRefused)
+	errRecordingFailed = errors.New("rdp session recording failed")
 )
 
 func init() {
@@ -57,6 +61,8 @@ type input struct {
 	serverName string
 	credential nla.Credential
 	expiration time.Time
+	// record is set when the session must be recorded.
+	record bool
 }
 
 // decode reads and checks pb. Anything missing or invalid is an error, so the
@@ -66,7 +72,14 @@ func decode(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any, connId strin
 		return nil, errRefused
 	}
 	in := &services.RdpSessionInput{}
-	if pb.UnmarshalTo(in) != nil {
+	record := pb.MessageIs(&services.RdpRecordedSessionInput{})
+	if record {
+		recorded := &services.RdpRecordedSessionInput{}
+		if pb.UnmarshalTo(recorded) != nil || recorded.GetSession() == nil {
+			return nil, errRefused
+		}
+		in = recorded.GetSession()
+	} else if pb.UnmarshalTo(in) != nil {
 		return nil, errRefused
 	}
 	exp := in.GetExpiration()
@@ -96,6 +109,7 @@ func decode(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any, connId strin
 		serverName: in.GetUpstreamServerName(),
 		credential: nla.Credential{User: cred.GetUsername(), Domain: cred.GetDomain(), Password: cred.GetPassword()},
 		expiration: exp.AsTime(),
+		record:     record,
 	}, nil
 }
 
@@ -148,19 +162,47 @@ func newHandler(open opener) proxy.Handler {
 		if err != nil {
 			return refuse(errRefused)
 		}
+		// A session that must be recorded is refused before the server is
+		// reached when the recording can not be started.
+		var recording Recording
+		abandon := func() {
+			if recording != nil {
+				recording.Abandon()
+			}
+		}
+		if in.record {
+			recorder := installedRecorder()
+			if recorder == nil {
+				return refuse(errNotRecorded)
+			}
+			recording, err = recorder.Start(controlCtx, in.sessionId, connId)
+			if err != nil || recording == nil {
+				// The error is dropped, as it may hold what it read.
+				recording = nil
+				return refuse(errNotRecorded)
+			}
+		}
 		// The worker expects the server to have been reached when the handler
 		// returns.
 		server, err := pd.Dial(controlCtx)
 		if err != nil {
+			abandon()
 			return refuse(errors.New("cannot reach the rdp server"))
 		}
 		// In case the returned function is never called.
-		unused := context.AfterFunc(dataCtx, func() { _ = server.Close() })
+		unused := context.AfterFunc(dataCtx, func() { _ = server.Close(); abandon() })
 		return func() {
 			if !unused() {
 				_ = conn.Close()
 				return
 			}
+			// Nothing has been recorded until the relay starts.
+			relayed := false
+			defer func() {
+				if !relayed {
+					abandon()
+				}
+			}()
 			defer server.Close()
 			defer conn.Close()
 			ctx, stop := context.WithDeadline(dataCtx, in.expiration)
@@ -183,8 +225,24 @@ func newHandler(open opener) proxy.Handler {
 				failed()
 				return
 			}
-			if relay.Run(ctx, conns.Client, conns.Server, conns.Relay) != nil {
+			relayed = true
+			if recording == nil {
+				if relay.Run(ctx, conns.Client, conns.Server, conns.Relay) != nil {
+					failed()
+				}
+				return
+			}
+			// A packet that can not be recorded is not forwarded and ends the
+			// connection.
+			if relay.RunCaptured(ctx, conns.Client, conns.Server, conns.Relay, recording.Capture) != nil {
 				failed()
+			}
+			// Finishing the recording uploads it, which takes a while: the
+			// connections are closed first.
+			_ = conn.Close()
+			_ = server.Close()
+			if recording.Close() != nil {
+				event.WriteError(dataCtx, op, errRecordingFailed, event.WithInfo("session_id", in.sessionId, "connection_id", connId))
 			}
 		}, nil
 	}

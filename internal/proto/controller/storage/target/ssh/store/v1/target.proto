@@ -126,4 +126,13 @@ message Target {
     this: "HostKeyPolicyCas"
     that: "attributes.host_key_policy_cas"
   }];
+
+  // require_moderator says that sessions of the target need an attached
+  // moderator. It is not a column of target_ssh: the target repository stores it
+  // in target_moderation_requirement.
+  // @inject_tag: `gorm:"-"`
+  bool require_moderator = 190 [(custom_options.v1.mask_mapping) = {
+    this: "RequireModerator"
+    that: "attributes.require_moderator"
+  }];
 }

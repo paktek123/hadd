@@ -57,6 +57,7 @@ type options struct {
 	WithAddress                string
 	WithStorageBucketId        string
 	WithEnableSessionRecording bool
+	WithRequireModerator       bool
 	WithCaCertificate          string
 	WithTlsServerName          string
 	WithUpstreamScheme         string
@@ -273,6 +274,14 @@ func WithHostKeyPolicy(keys, cas []string) Option {
 func WithEnableSessionRecording(enable bool) Option {
 	return func(o *options) {
 		o.WithEnableSessionRecording = enable
+	}
+}
+
+// WithRequireModerator makes sessions of an ssh target need an attached
+// moderator. It is set with an update, not on a new target.
+func WithRequireModerator(required bool) Option {
+	return func(o *options) {
+		o.WithRequireModerator = required
 	}
 }
 
