@@ -101,6 +101,13 @@ Router.map(function () {
         });
       });
 
+      this.route('masking-rules', function () {
+        this.route('new');
+        this.route('masking-rule', { path: ':masking_rule_id' }, function () {
+          this.route('edit');
+        });
+      });
+
       this.route('guardrail-rules', function () {
         this.route('new');
         this.route('guardrail-rule', { path: ':guardrail_rule_id' }, function () {

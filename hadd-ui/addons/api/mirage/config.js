@@ -603,6 +603,22 @@ function routes() {
     return guardrailRules.create({ ...attrs, scope: { id: attrs.scopeId } });
   });
 
+  // masking rule
+
+  this.get(
+    '/masking-rules',
+    ({ maskingRules }, { queryParams: { scope_id: scopeId } }) => {
+      return maskingRules.where((item) => item.scope?.id === scopeId);
+    },
+  );
+  this.get('/masking-rules/:id');
+  this.patch('/masking-rules/:id');
+  this.del('/masking-rules/:id');
+  this.post('/masking-rules', function ({ maskingRules }) {
+    const attrs = this.normalizedRequestAttrs();
+    return maskingRules.create({ ...attrs, scope: { id: attrs.scopeId } });
+  });
+
   // billing
 
   this.get('/billing:monthly-active-users', () => ({

@@ -1332,6 +1332,57 @@ runbook:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
 
+masking-rule:
+  title: Masking rule
+  title_plural: Masking rules
+  description: A masking rule redacts matching text in what a target sends back.
+  titles:
+    new: New Masking Rule
+  actions:
+    delete: Delete Masking Rule
+  states:
+    enabled: Enabled
+    disabled: Disabled
+  detectors:
+    credit_card: Credit card number
+    iban: IBAN
+    email: Email address
+    aws_access_key: AWS access key
+    jwt: JSON Web Token
+    private_key: Private key
+    github_token: GitHub token
+    slack_token: Slack token
+    us_ssn: US social security number
+    regex: Regular expression
+  form:
+    detector:
+      label: Detector
+    regex:
+      label: Pattern
+      help: An RE2 regular expression, at most 512 bytes.
+    replacement:
+      label: Replacement
+      help: Literal text written instead of a match. Left empty, the match is replaced by a label naming the detector.
+    target_ids:
+      label: Target IDs
+      help: One target per line. Each is an HTTP, PostgreSQL or MySQL target, or an SSH target with an injected credential, in this scope or below.
+    targets:
+      label: Targets
+    enabled:
+      label: Enabled
+    state:
+      label: State
+  messages:
+    none:
+      title: No masking rules
+      description: There are no stored masking rules in this scope. Rules in the controller configuration are not listed.
+    unavailable:
+      title: Masking rules are not available
+      description: This controller does not serve the masking rule API.
+    forbidden:
+      title: You cannot list masking rules
+      description: Ask an administrator for a grant on masking rules in this scope.
+
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules

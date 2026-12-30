@@ -1,0 +1,32 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.masking-rule.titles.new')}}
+<Breadcrumbs::Item
+  @text={{t 'resources.masking-rule.titles.new'}}
+  @route='scopes.scope.masking-rules.new'
+/>
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <PH.Title>{{t 'resources.masking-rule.titles.new'}}</PH.Title>
+      <PH.Description>
+        {{t 'resources.masking-rule.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <Form::MaskingRule
+      @model={{@model}}
+      @submit={{fn this.save @model}}
+      @cancel={{this.cancel}}
+    />
+  </page.body>
+</Rose::Layout::Page>
