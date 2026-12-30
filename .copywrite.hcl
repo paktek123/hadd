@@ -59,6 +59,7 @@ project {
     "internal/db/schema/migrations/oss/postgres/165/**",
     "internal/db/schema/migrations/oss/postgres/160/**",
     "internal/db/schema/migrations/oss/postgres/164/**",
+    "internal/db/schema/migrations/oss/postgres/167/**",
     "internal/db/sqltest/tests/runbook/**",
     "internal/masking/**",
     "internal/guardrails/**",
