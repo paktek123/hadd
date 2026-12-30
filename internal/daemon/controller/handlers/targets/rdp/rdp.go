@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/protobuf/ptypes/wrappers"
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/session"
@@ -56,6 +57,12 @@ func (a *attribute) Options() []target.Option {
 	if v := a.GetTlsServerName().GetValue(); v != "" {
 		opts = append(opts, target.WithTlsServerName(v))
 	}
+	if a.GetEnableSessionRecording().GetValue() {
+		opts = append(opts, target.WithEnableSessionRecording(true))
+	}
+	if id := a.GetStorageBucketId().GetValue(); id != "" {
+		opts = append(opts, target.WithStorageBucketId(id))
+	}
 	return opts
 }
 
@@ -84,8 +91,11 @@ func (a *attribute) Vet() map[string]string {
 
 func (a *attribute) VetForUpdate(p []string) map[string]string {
 	badFields := map[string]string{}
-	if handlers.MaskContains(p, storageBucketIdField) || handlers.MaskContains(p, enableRecordingField) {
-		vetRecording(a.RdpTargetAttributes, badFields)
+	// The service checks the recording fields together with the stored target.
+	if handlers.MaskContains(p, storageBucketIdField) {
+		if id := a.GetStorageBucketId().GetValue(); id != "" && !handlers.ValidId(handlers.Id(id), globals.PluginStorageBucketPrefix) {
+			badFields[storageBucketIdField] = "Incorrectly formatted identifier."
+		}
 	}
 	// A trust field named in the mask with no value clears it.
 	if handlers.MaskContains(p, caCertificateField) || handlers.MaskContains(p, tlsServerNameField) {
@@ -114,14 +124,15 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 	return badFields
 }
 
-// vetRecording rejects attempts to enable session recording, which is not
-// supported by this build. Leaving the fields unset or false/empty is allowed.
+// vetRecording rejects the recording settings on a new target: recording needs
+// an injected credential, which a new target does not have yet. Leaving the
+// fields unset or false/empty is allowed.
 func vetRecording(a *pb.RdpTargetAttributes, badFields map[string]string) {
 	if a.GetEnableSessionRecording().GetValue() {
-		badFields[enableRecordingField] = "Session recording is not supported."
+		badFields[enableRecordingField] = "Add an injected application credential source to the target, then enable session recording with an update."
 	}
 	if a.GetStorageBucketId().GetValue() != "" {
-		badFields[storageBucketIdField] = "Storage buckets are not supported."
+		badFields[storageBucketIdField] = "Set the storage bucket with the update that enables session recording."
 	}
 }
 
@@ -169,6 +180,12 @@ func setAttributes(t target.Target, out *pb.Target) error {
 		if v := tt.GetTlsServerName(); v != "" {
 			attrs.RdpTargetAttributes.TlsServerName = wrapperspb.String(v)
 		}
+	}
+	if t.GetEnableSessionRecording() {
+		attrs.RdpTargetAttributes.EnableSessionRecording = wrapperspb.Bool(true)
+	}
+	if id := t.GetStorageBucketId(); id != "" {
+		attrs.RdpTargetAttributes.StorageBucketId = wrapperspb.String(id)
 	}
 
 	out.Attrs = attrs

@@ -52,11 +52,11 @@ func checkSshInjectedSources(ctx context.Context, t target.Target, ids []string)
 	return nil
 }
 
-// checkSshRecordingKeepsSource refuses to leave a recorded ssh target without
-// an injected credential source. ids are the injected sources the target would
-// have afterwards.
-func checkSshRecordingKeepsSource(t target.Target, ids []string) error {
-	if t.GetType() != sshSubtype || !t.GetEnableSessionRecording() || len(ids) > 0 {
+// checkRecordingKeepsSource refuses to leave a recorded ssh or rdp target
+// without an injected credential source. ids are the injected sources the
+// target would have afterwards.
+func checkRecordingKeepsSource(t target.Target, ids []string) error {
+	if (t.GetType() != sshSubtype && t.GetType() != rdpSubtype) || !t.GetEnableSessionRecording() || len(ids) > 0 {
 		return nil
 	}
 	return handlers.InvalidArgumentErrorf("Errors in provided fields.", map[string]string{
