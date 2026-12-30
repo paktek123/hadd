@@ -182,6 +182,10 @@ fork, which is independent of HashiCorp.
 * worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222).
 * feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet. **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
 * feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* ui: keyboard users can move out of the code editor with Tab, which now moves
+  focus instead of indenting, and out of the desktop session shell with
+  Ctrl+Shift+Tab, as the shell tab says
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
 * security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
 
 ## 0.23.0 (2026/12/29)
