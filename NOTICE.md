@@ -23,7 +23,8 @@ files in:
 - `internal/db/schema/migrations/oss/postgres/116` (access request terminal-state fix, replaces a function from upstream-headed migration 114)
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
-- `internal/masking`, its migration `internal/db/schema/migrations/oss/postgres/153` and its sqltests `internal/db/sqltest/tests/masking`
+- `internal/masking`, its migrations `internal/db/schema/migrations/oss/postgres/153` and `163` and its sqltests `internal/db/sqltest/tests/masking`
+- `api/maskingrules`, `internal/cmd/commands/maskingrulescmd`, `internal/daemon/controller/handlers/maskingrules`, the masking rule API protos (`internal/proto/controller/api/resources/maskingrules`, `internal/proto/controller/api/services/v1/masking_rule_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/maskingrules`, `internal/gen/controller/api/services/masking_rule_service*.go`)
 - `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137` and `155` and its sqltests `internal/db/sqltest/tests/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`

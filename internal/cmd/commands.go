@@ -27,6 +27,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/commands/hostsetscmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/logout"
 	"github.com/paktek123/hadd/internal/cmd/commands/managedgroupscmd"
+	"github.com/paktek123/hadd/internal/cmd/commands/maskingrulescmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/policiescmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/rolescmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/runbookscmd"
@@ -1384,6 +1385,41 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		}),
 		"guardrail-rules delete": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &guardrailrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "delete",
+			}
+		}),
+		"masking-rules": func() (cli.Command, error) {
+			return &maskingrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+			}, nil
+		},
+		"masking-rules create": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &maskingrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
+		"masking-rules read": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &maskingrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "read",
+			}
+		}),
+		"masking-rules list": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &maskingrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list",
+			}
+		}),
+		"masking-rules update": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &maskingrulescmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"masking-rules delete": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &maskingrulescmd.Command{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "delete",
 			}

@@ -222,9 +222,9 @@ function calls are refused, by owner decision). Every other handler refuses a
 session with a rule set.
 
 The controller also adds stored rules from the `masking_rule` table to a
-session's set (#1261). Nothing writes that table yet.
+session's set (#1261). The masking rule API, SDK and `hadd masking-rules` write
+that table, with the `masking-rule` resource type (owner decision, #1261).
 
-Not built: an API for stored rules (#1261; needs the separate security review of
-the schema and grant names), scope, role and principal selectors, and a masking
+Not built: scope, role and principal selectors, and a masking
 flag and rule-set hash on recording records. Partial and hash replacements are
 not built, by owner decision (#1262).

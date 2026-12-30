@@ -272,6 +272,11 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			services.RegisterGuardrailRuleServiceServer(s, gs)
 		}
 	}
+	if _, ok := currentServices[services.MaskingRuleService_ServiceDesc.ServiceName]; !ok {
+		if ms := buildMaskingRuleServer(c.baseContext, c); ms != nil {
+			services.RegisterMaskingRuleServiceServer(s, ms)
+		}
+	}
 	// The access request grant overlay of the target service is only built
 	// when this is true.
 	_, accessRequestAPI := currentServices[services.AccessRequestService_ServiceDesc.ServiceName]
@@ -512,6 +517,9 @@ func registerGrpcGatewayEndpoints(ctx context.Context, gwMux *runtime.ServeMux, 
 	}
 	if err := services.RegisterGuardrailRuleServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register guardrail rule service handler: %w", err)
+	}
+	if err := services.RegisterMaskingRuleServiceHandler(ctx, gwMux, conn); err != nil {
+		return fmt.Errorf("failed to register masking rule service handler: %w", err)
 	}
 	if err := services.RegisterAccessRequestServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register access request service handler: %w", err)

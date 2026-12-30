@@ -44,7 +44,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
-  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration; deny rules can also be stored through the API, `hadd guardrail-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
+  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration; guardrail deny rules can also be stored through the API, `hadd guardrail-rules` and the web UI, and masking rules through the API and `hadd masking-rules` | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
@@ -60,9 +60,9 @@ Documentation: <https://paktek123.github.io/hadd/>
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
 - RDP session recording
-- Approval of commands the AI analyzer flags, masking or analyzer rules managed through the API, and guardrail rules in the web UI
+- Approval of commands the AI analyzer flags, analyzer rules managed through the API, and guardrail rules in the web UI
 - RDP credential injection and session recording
-- Approval of commands the AI analyzer flags, masking or analyzer rules managed through the API
+- Approval of commands the AI analyzer flags, analyzer rules managed through the API
 - Watching and moderating live sessions (recorded `ssh` sessions only, not yet tried end to end)
 - Multi-factor authentication
 

@@ -153,8 +153,7 @@ hadd guardrail-rules update -id grr_1234567890 -version 1 -enabled=false
 hadd guardrail-rules delete -id grr_1234567890 -version 2
 ```
 
-Masking rules cannot be stored this way. A stored rule is narrower than a
-configured one:
+A stored guardrail rule is narrower than a configured one:
 
 - `action` is `deny`. `require_review` is refused.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
@@ -180,6 +179,51 @@ every target in it, so that user cannot weaken rules there.
 
 Each change writes an audit event with the rule id, the scope, the user and the
 versions, never the pattern or the message.
+
+## Masking rules stored through the API
+
+Masking rules can also be stored through the API and managed with
+`hadd masking-rules`, without a restart or reload. They apply to sessions
+created after the change.
+
+```bash
+hadd masking-rules create -scope-id p_1234567890 -name ssn \
+  -detector us_ssn -target-id tssh_1234567890
+hadd masking-rules create -scope-id p_1234567890 -name internal-key \
+  -detector regex -regex 'key-[0-9a-f]{32}' -replacement '[key]' \
+  -target-id tssh_1234567890
+hadd masking-rules list -scope-id p_1234567890
+hadd masking-rules update -id mkr_1234567890 -version 1 -enabled=false
+hadd masking-rules delete -id mkr_1234567890 -version 2
+```
+
+- Stored rules only add redactions. They cannot turn off or narrow a rule of
+  the configuration.
+- A rule names its targets (`-target-id`, up to 100). Each is an `http`,
+  `postgres` or `mysql` target, or an `ssh` target with an injected credential,
+  in the scope that owns the rule or below it. Selecting all targets, a scope, a
+  role or a user is refused.
+- A target with a stored rule gets no session unless the worker can apply it.
+  The same happens when the controller cannot read the stored rules, or when the
+  stored and configured rules of a target come to more than 32. The API counts
+  only the stored ones.
+
+Nobody has access to these rules by default. A grant has to name the type:
+`type=*` does not cover it.
+
+```
+type=masking-rule;actions=create,list
+ids=*;type=masking-rule;actions=read,update,delete
+```
+
+**Separation of duties** is the same as for guardrail rules: disabling or
+deleting an enabled rule, or changing its detector, pattern or targets, is
+refused for a user who could connect to one of its targets, or who has an
+approved access request. Another administrator has to make the change.
+
+Each change writes an audit event with the rule id, the scope, the user and the
+versions, never the pattern or the replacement. A change that cannot be audited
+is refused.
 
 ## What guardrails do not do
 
