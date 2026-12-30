@@ -22,9 +22,9 @@ import (
 // and throws, so that mongosh fails, when one does not hold.
 const script = `
 function check(name, ok) { if (!ok) { throw new Error("failed: " + name) } print("ok " + name) }
-function refused(name, command) {
+function refused(name, command, database = "admin") {
   let code
-  try { code = db.getSiblingDB("admin").runCommand(command).code } catch (e) { code = e.code }
+  try { code = db.getSiblingDB(database).runCommand(command).code } catch (e) { code = e.code }
   check("refused " + name, code === 13)
 }
 db.items.drop()
@@ -42,6 +42,18 @@ check("server error", code === 11000)
 refused("createUser", {createUser: "other", pwd: "not-a-real-password", roles: []})
 refused("updateUser", {updateUser: "app", pwd: "not-a-real-password"})
 refused("logout", {logout: 1})
+check("lookup", db.items.aggregate([{$limit: 1}, {$lookup: {from: "items", localField: "n", foreignField: "n", as: "same"}}]).toArray()[0].same.length === 1)
+check("explain", db.items.find({n: 3}).explain().ok === 1)
+db.items.aggregate([{$match: {n: 3}}, {$out: "copy"}])
+check("out", db.copy.countDocuments() === 1)
+db.copy.renameCollection("copy2")
+check("rename", db.getCollectionNames().includes("copy2"))
+db.copy2.drop()
+refused("insert on admin", {insert: "system.users", documents: [{}]})
+refused("find on local", {find: "startup_log"}, "local")
+refused("system collection", {find: "system.views"}, "app")
+refused("out to admin", {aggregate: "items", pipeline: [{$out: {db: "admin", coll: "x"}}], cursor: {}}, "app")
+refused("rename to admin", {renameCollection: "app.items", to: "admin.items"})
 const users = db.runCommand({connectionStatus: 1}).authInfo.authenticatedUsers
 check("signed in as the injected user", users.length === 1 && users[0].user === "app")
 db.items.drop()

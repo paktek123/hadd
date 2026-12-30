@@ -253,7 +253,12 @@ func (h *harness) outcomes() []string {
 }
 
 func cmd(name string, more ...wire.Field) wire.Doc {
-	return append(append(wire.Doc{{Name: name, Value: int32(1)}}, more...), wire.Field{Name: "$db", Value: "app"})
+	var value any = int32(1)
+	switch name {
+	case "find", "insert", "count":
+		value = "items"
+	}
+	return append(append(wire.Doc{{Name: name, Value: value}}, more...), wire.Field{Name: "$db", Value: "app"})
 }
 
 func TestServe_Commands(t *testing.T) {
@@ -314,6 +319,7 @@ func TestServe_Refused(t *testing.T) {
 		cmd("find", wire.Field{Name: "$audit", Value: wire.Doc{}}),
 		cmd("find", wire.Field{Name: "$impersonatedUser", Value: "root"}),
 		cmd("find", wire.Field{Name: "$tenant", Value: "other"}),
+		{{Name: "insert", Value: "system.users"}, {Name: "$db", Value: "admin"}},
 	}
 	for _, c := range commands {
 		reply := h.run(c)
@@ -329,6 +335,29 @@ func TestServe_Refused(t *testing.T) {
 	assert.Equal(t, "other refused", got[9], "a name the client chose is not recorded")
 }
 
+// The names of document sequences are checked as the fields of the body are.
+func TestServe_RefusedSequence(t *testing.T) {
+	fake := &fakeServer{password: testPassword}
+	h := start(t, fake, nil)
+	for i, name := range []string{"$audit", "documents"} {
+		section := append([]byte{0}, cmd("insert").Encode()...)
+		sequence := append([]byte(name+"\x00"), wire.Doc{}.Encode()...)
+		section = append(binary.LittleEndian.AppendUint32(append(section, 1), uint32(4+len(sequence))), sequence...)
+		id := int32(i + 1)
+		require.NoError(t, wire.Write(h.client, wire.Message{RequestID: id, OpCode: wire.OpMsg, Body: wire.MsgBody(0, section)}))
+		doc, _, err := readReply(h.client, id, wire.MaxMessage)
+		require.NoError(t, err)
+		if name == "documents" {
+			assert.Empty(t, replyCode(doc))
+		} else {
+			assert.Equal(t, "13", replyCode(doc))
+		}
+	}
+	require.NoError(t, h.client.Close())
+	require.NoError(t, h.end())
+	assert.Equal(t, []string{"insert"}, fake.seen())
+}
+
 func TestServe_EndsConnection(t *testing.T) {
 	for name, send := range map[string]func(h *harness) error{
 		"unacknowledged write": func(h *harness) error { return h.send(wire.FlagMoreToCome, cmd("insert")) },
@@ -341,6 +370,11 @@ func TestServe_EndsConnection(t *testing.T) {
 			b = append(b, make([]byte, 8)...)
 			b = append(b, cmd("ping").Encode()...)
 			return wire.Write(h.client, wire.Message{RequestID: 1, OpCode: wire.OpQuery, Body: b})
+		},
+		"sequence without a name end": func(h *harness) error {
+			section := append([]byte{0}, cmd("ping").Encode()...)
+			section = append(section, 1, 6, 0, 0, 0, 'a', 'b')
+			return wire.Write(h.client, wire.Message{RequestID: 1, OpCode: wire.OpMsg, Body: wire.MsgBody(0, section)})
 		},
 		"two bodies": func(h *harness) error {
 			section := append([]byte{0}, cmd("ping").Encode()...)

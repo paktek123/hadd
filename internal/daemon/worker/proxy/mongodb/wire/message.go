@@ -83,6 +83,9 @@ type Msg struct {
 	Body []byte
 	// Sections are all sections as received, without the flags and checksum.
 	Sections []byte
+	// Sequences are the names of the document sequences, which a server reads
+	// as fields of the body.
+	Sequences []string
 }
 
 // ParseMsg reads the body of an OP_MSG. It needs exactly one section of kind 0
@@ -122,10 +125,11 @@ func ParseMsg(b []byte) (Msg, error) {
 			}
 			m.Body = b[:n]
 		case 1:
-			_, docs, ok := cstring(b[4:n])
+			name, docs, ok := cstring(b[4:n])
 			if !ok {
 				return m, ErrMalformed
 			}
+			m.Sequences = append(m.Sequences, name)
 			for len(docs) > 0 {
 				size, ok := valueSize(TypeDocument, docs)
 				if !ok {

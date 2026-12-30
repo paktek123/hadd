@@ -41,17 +41,31 @@ Each connection of a driver is one proxied connection with its own login.
 The handshake may use `OP_QUERY`. Everything else must be `OP_MSG`. The
 command is the first field of its body, and only these are passed to the server:
 
-`abortTransaction`, `aggregate`, `buildInfo`, `collMod`, `collStats`,
-`commitTransaction`, `connectionStatus`, `count`, `create`, `createIndexes`,
-`dbStats`, `delete`, `distinct`, `drop`, `dropDatabase`, `dropIndexes`,
-`endSessions`, `explain`, `find`, `findAndModify`, `getMore`, `insert`,
-`killCursors`, `listCollections`, `listDatabases`, `listIndexes`, `ping`,
-`renameCollection`, `update`.
+`aggregate`, `buildInfo`, `collMod`, `collStats`, `connectionStatus`, `count`,
+`create`, `createIndexes`, `dbStats`, `delete`, `distinct`, `drop`,
+`dropDatabase`, `dropIndexes`, `endSessions`, `explain`, `find`,
+`findAndModify`, `getMore`, `insert`, `killCursors`, `listCollections`,
+`listDatabases`, `listIndexes`, `ping`, `renameCollection`, `update`.
+
+The server keeps its own data, users and roles among it, in the `admin`,
+`config` and `local` databases and in `system.` collections, so:
+
+* Nothing is passed on for `config` or `local`. For `admin` only `buildInfo`,
+  `connectionStatus`, `endSessions`, `listDatabases`, `ping` and
+  `renameCollection` are.
+* A command that names a `system.` collection is refused, as is one that names a
+  collection in any way but by its name.
+* Both names of a rename are checked, and so is the command inside `explain`.
+* In a pipeline, only known stages are passed on. Every database and collection
+  that `$lookup`, `$graphLookup`, `$unionWith`, `$out` or `$merge` names is
+  checked, in nested pipelines and view definitions too.
 
 Any other command, among them every command that logs in or out or changes a
 user or a role, is answered with error 13 (`Unauthorized`) and not passed on.
-So is a command with a `$audit`, `$tenant` or `$impersonat...` field. The
-connection goes on, as tools send such commands on their own when they start.
+So is a command with a field given twice, with a `$audit`, `$tenant` or
+`$impersonat...` field, or with a document sequence other than the documents of
+an `insert`, `update` or `delete`. The connection goes on, as tools send such
+commands on their own when they start.
 
 The connection ends on a message that cannot be parsed, another opcode, an
 unknown required flag, or an unacknowledged write (`w: 0`). The flag that lets a

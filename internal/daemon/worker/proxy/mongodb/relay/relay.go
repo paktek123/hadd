@@ -47,22 +47,6 @@ var (
 	ErrAudit = errors.New("mongodb query audit failed")
 )
 
-// allowed are the commands passed to the server. None of them changes who is
-// logged in, or a user or a role.
-var allowed = map[string]bool{
-	"abortTransaction": true, "aggregate": true, "buildInfo": true, "buildinfo": true,
-	"collMod": true, "collStats": true, "commitTransaction": true, "connectionStatus": true,
-	"count": true, "create": true, "createIndexes": true, "dbStats": true, "delete": true,
-	"distinct": true, "drop": true, "dropDatabase": true, "dropIndexes": true,
-	"endSessions": true, "explain": true, "find": true, "findAndModify": true, "getMore": true,
-	"insert": true, "killCursors": true, "listCollections": true, "listDatabases": true,
-	"listIndexes": true, "ping": true, "renameCollection": true, "update": true,
-}
-
-// refusedFields are top level fields that ask the server to act as someone
-// else.
-var refusedFields = []string{"$audit", "$tenant", "$impersonat"}
-
 // Config is what one connection needs.
 type Config struct {
 	SessionId    string
@@ -235,14 +219,7 @@ func (s *session) message(ctx context.Context, m wire.Message) error {
 	if isHello(name) {
 		return s.reply(m.RequestID, s.hello())
 	}
-	permitted := allowed[name]
-	for _, e := range els {
-		for _, f := range refusedFields {
-			if strings.HasPrefix(e.Name, f) {
-				permitted = false
-			}
-		}
-	}
+	permitted := permit(els, msg.Sequences)
 	record, err := queryaudit.NewCommand(s.cfg.SessionId, s.cfg.ConnectionId, name, m.Len(), "")
 	if err != nil {
 		return ErrAudit
