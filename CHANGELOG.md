@@ -196,6 +196,7 @@ fork, which is independent of HashiCorp.
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
   migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 
