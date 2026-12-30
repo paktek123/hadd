@@ -18,6 +18,7 @@ const DOWNLOAD = '[data-test-recording-download]';
 module('Acceptance | session-recordings | whole recording', function (hooks) {
   setupApplicationTest(hooks);
   setupSqlite(hooks);
+  hooks.afterEach(() => sinon.restore());
 
   hooks.beforeEach(function () {
     setRunOptions({ rules: { 'color-contrast': { enabled: false } } });
@@ -43,16 +44,13 @@ module('Acceptance | session-recordings | whole recording', function (hooks) {
     await this.visitRecording(['read', 'download']);
     const save = sinon.stub(HTMLAnchorElement.prototype, 'click');
 
-    try {
-      await click(DOWNLOAD);
-      assert.true(save.calledOnce);
-      assert.strictEqual(
-        save.firstCall.thisValue.download,
-        `${this.recording.id}.cast`,
-      );
-    } finally {
-      save.restore();
-    }
+    await click(DOWNLOAD);
+    assert.true(save.calledOnce);
+    assert.strictEqual(
+      save.firstCall.thisValue.download,
+      `${this.recording.id}.cast`,
+    );
+    save.restore();
 
     await click(PLAY);
     await waitFor(`${selectors.SESSION_RECORDING_PLAYER} .ap-player`);
