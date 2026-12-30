@@ -53,7 +53,7 @@ jobs:
             -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign \
             -keyout ca.key -out ca.pem
           openssl req -newkey rsa:2048 -nodes -subj /CN=db.test -keyout server.key -out server.csr
-          printf 'subjectAltName=DNS:db.test,DNS:localhost\nextendedKeyUsage=serverAuth,clientAuth\n' > ext
+          printf 'subjectAltName=DNS:db.test,IP:127.0.0.1\nextendedKeyUsage=serverAuth,clientAuth\n' > ext
           openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 \
             -extfile ext -out server.crt
           cat server.crt server.key > server.pem
