@@ -571,6 +571,11 @@ session-recording:
   up: '{bytes} up'
   down: '{bytes} down'
   duration: '{time} duration'
+  masking:
+    label: Masking rule sets
+    none: none (no rule set was given; the built-in detectors still apply)
+    differed: the rules differed during the session
+    unknown: unknown
   questions:
     delete: Are you sure you want to delete this recording?
   filters:
