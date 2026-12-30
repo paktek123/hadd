@@ -39,6 +39,11 @@ encrypted the same way as an
 **hadd can not play back or download an `rdp` recording yet** (#39). Turn it on
 only if keeping the encrypted recording is useful to you without that.
 
+Downloading an `rdp` recording has its own action, `download-rdp`, for example
+`ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
+`download`, which is for `ssh` recordings, includes it. Until a download exists,
+a user with the grant is told so.
+
 The storage bucket and the workers are set up as for
 [SSH session recording](ssh-session-recording.md#what-you-need)
 (`recording_storage_path` and a `kms` block with the purpose `bsr`). Upgrade all
