@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": { "type": "object" },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array" },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "controllerKms": { "type": "string", "minLength": 1 },
+        "workerKms": { "type": "string", "minLength": 1 },
+        "database": { "type": "string", "minLength": 1 },
+        "tls": { "type": "string", "minLength": 1 }
+      }
+    },
+    "controller": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "service": { "$ref": "#/definitions/service" },
+        "resources": { "type": "object" }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "publicAddress": { "type": "string" },
+        "service": { "$ref": "#/definitions/service" },
+        "resources": { "type": "object" }
+      }
+    },
+    "databaseCommand": { "enum": ["", "init", "migrate"] }
+  },
+  "definitions": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "annotations": { "type": "object" }
+      }
+    }
+  }
+}
