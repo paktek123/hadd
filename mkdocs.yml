@@ -48,6 +48,7 @@ nav:
   - Home: index.md
   - Access and sessions:
       - Access requests: access-requests.md
+      - Multi-factor authentication: mfa.md
       - Runbooks: runbooks.md
       - Target aliases: target-aliases.md
       - SSH credential injection: ssh-credential-injection.md

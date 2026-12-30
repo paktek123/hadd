@@ -61,6 +61,8 @@ project {
     "internal/db/sqltest/tests/runbook/**",
     "internal/masking/**",
     "internal/guardrails/**",
+    "api/guardrailreviews/**",
+    "internal/cmd/commands/guardrailreviewscmd/**",
     "internal/daemon/controller/handlers/guardrailreviews/**",
     "internal/proto/controller/api/resources/guardrailreviews/**",
     "internal/proto/controller/api/services/v1/guardrail_review_service.proto",

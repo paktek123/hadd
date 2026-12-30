@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -28,6 +29,20 @@ const (
 // ErrInvalid is returned for a request that must be refused as a whole.
 var ErrInvalid = errors.New("scimgrouppatch: invalid or unsupported patch request")
 
+// ErrNoTarget is returned for a remove without a path (RFC 7644 3.5.2.2). It
+// is also an ErrInvalid.
+var ErrNoTarget = fmt.Errorf("%w: remove needs a path", ErrInvalid)
+
+const attributePrefix = "urn:ietf:params:scim:schemas:core:2.0:Group:"
+
+// attributePath takes the URN of the core Group schema off a path.
+func attributePath(path string) string {
+	if len(path) > len(attributePrefix) && strings.EqualFold(path[:len(attributePrefix)], attributePrefix) {
+		return path[len(attributePrefix):]
+	}
+	return path
+}
+
 // Kind says what a Change does.
 type Kind int
 
@@ -36,13 +51,15 @@ const (
 	RemoveMembers
 	ReplaceMembers // an empty list empties the group
 	Rename
+	SetExternalId
 )
 
 // Change is one operation. Changes must be applied in order.
 type Change struct {
-	Kind      Kind
-	MemberIds []string
-	Name      string
+	Kind       Kind
+	MemberIds  []string
+	Name       string
+	ExternalId string
 }
 
 type member struct {
@@ -75,47 +92,101 @@ func Parse(body []byte) ([]Change, error) {
 	var out []Change
 	for _, op := range r.Operations {
 		verb := strings.ToLower(op.Op)
-		var c Change
-		switch {
-		case strings.EqualFold(op.Path, "members") && (verb == "add" || verb == "replace"):
-			ids, ok := members(op.Value)
+		if verb == "remove" && op.Path == "" {
+			return nil, ErrNoTarget
+		}
+		if op.Path == "" {
+			changes, ok := attributes(verb, op.Value)
 			if !ok {
 				return nil, ErrInvalid
 			}
-			c = Change{Kind: AddMembers, MemberIds: ids}
-			if verb == "replace" {
-				c.Kind = ReplaceMembers
-			}
-		case verb == "remove" && strings.EqualFold(op.Path, "members"):
-			// Without a value this means every member (RFC 7644 3.5.2.2); a
-			// value lists the members to remove, as some providers send it.
-			if len(op.Value) == 0 {
-				c = Change{Kind: ReplaceMembers}
-				break
-			}
-			ids, ok := members(op.Value)
-			if !ok || len(ids) == 0 {
-				return nil, ErrInvalid
-			}
-			c = Change{Kind: RemoveMembers, MemberIds: ids}
-		case verb == "remove" && len(op.Value) == 0:
-			id, ok := filteredMember(op.Path)
-			if !ok {
-				return nil, ErrInvalid
-			}
-			c = Change{Kind: RemoveMembers, MemberIds: []string{id}}
-		case verb == "replace" && strings.EqualFold(op.Path, "displayName"):
-			var name string
-			if err := json.Unmarshal(op.Value, &name); err != nil || strings.TrimSpace(name) == "" || len(name) > maxValue {
-				return nil, ErrInvalid
-			}
-			c = Change{Kind: Rename, Name: name}
-		default:
+			out = append(out, changes...)
+			continue
+		}
+		c, ok := change(verb, attributePath(op.Path), op.Value)
+		if !ok {
 			return nil, ErrInvalid
 		}
 		out = append(out, c)
 	}
 	return out, nil
+}
+
+// change reads one operation that has a path.
+func change(verb, path string, value json.RawMessage) (Change, bool) {
+	set := verb == "add" || verb == "replace"
+	switch {
+	case strings.EqualFold(path, "members") && set:
+		ids, ok := members(value)
+		if !ok {
+			return Change{}, false
+		}
+		if verb == "replace" {
+			return Change{Kind: ReplaceMembers, MemberIds: ids}, true
+		}
+		return Change{Kind: AddMembers, MemberIds: ids}, true
+	case verb == "remove" && strings.EqualFold(path, "members"):
+		// Without a value this means every member (RFC 7644 3.5.2.2); a
+		// value lists the members to remove, as some providers send it.
+		if len(value) == 0 {
+			return Change{Kind: ReplaceMembers}, true
+		}
+		ids, ok := members(value)
+		if !ok || len(ids) == 0 {
+			return Change{}, false
+		}
+		return Change{Kind: RemoveMembers, MemberIds: ids}, true
+	case verb == "remove" && len(value) == 0:
+		id, ok := filteredMember(path)
+		if !ok {
+			return Change{}, false
+		}
+		return Change{Kind: RemoveMembers, MemberIds: []string{id}}, true
+	case set && (strings.EqualFold(path, "displayName") || strings.EqualFold(path, "externalId")):
+		var s string
+		if err := json.Unmarshal(value, &s); err != nil || strings.TrimSpace(s) == "" || len(s) > maxValue {
+			return Change{}, false
+		}
+		if strings.EqualFold(path, "displayName") {
+			return Change{Kind: Rename, Name: s}, true
+		}
+		return Change{Kind: SetExternalId, ExternalId: s}, true
+	}
+	return Change{}, false
+}
+
+// attributes reads an add or replace without a path: its value holds the
+// attributes. The id, which some providers repeat, is read only and ignored.
+func attributes(verb string, value json.RawMessage) ([]Change, bool) {
+	var attrs map[string]json.RawMessage
+	if (verb != "add" && verb != "replace") || json.Unmarshal(value, &attrs) != nil {
+		return nil, false
+	}
+	named := map[string]json.RawMessage{}
+	for k, v := range attrs {
+		name := strings.ToLower(attributePath(k))
+		if _, twice := named[name]; twice {
+			return nil, false
+		}
+		named[name] = v
+	}
+	delete(named, "id")
+	var out []Change
+	// A fixed order: the result must not depend on map iteration.
+	for _, name := range []string{"displayname", "externalid", "members"} {
+		v, ok := named[name]
+		if !ok {
+			continue
+		}
+		delete(named, name)
+		c, ok := change(verb, name, v)
+		// Adding no members says nothing.
+		if !ok || (c.Kind == AddMembers && len(c.MemberIds) == 0) {
+			return nil, false
+		}
+		out = append(out, c)
+	}
+	return out, len(out) > 0 && len(named) == 0
 }
 
 func members(raw json.RawMessage) ([]string, bool) {
