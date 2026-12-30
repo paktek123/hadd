@@ -221,6 +221,7 @@ func toProto(ctx context.Context, rec *records.Recording, authResults auth.Verif
 	set(globals.EndpointField, func() { out.Endpoint = rec.Endpoint })
 	set("retain_until", func() { out.RetainUntil = protoTime(rec.RetainUntil) })
 	set("delete_after", func() { out.DeleteAfter = protoTime(rec.DeleteAfter) })
+	set("masking_rule_set_hashes", func() { out.MaskingRuleSetHashes = rec.MaskingRuleSetHashes })
 	set("create_time_values", func() { out.CreateTimeValues = createTimeValues(rec) })
 	set(globals.AuthorizedActionsField, func() { out.AuthorizedActions = actions.Strings() })
 	return out, true
