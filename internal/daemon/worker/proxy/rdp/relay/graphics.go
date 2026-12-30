@@ -11,8 +11,8 @@ import (
 // A recording has to be played back by a decoder that knows bitmap updates
 // only: uncompressed, interleaved RLE and RDP 6.0 bitmaps. So on a recorded
 // connection the client is made to offer no drawing orders, bulk compression,
-// surface commands or lossy bitmaps, and a server that sends other graphics all
-// the same is refused. Section numbers are of MS-RDPBCGR.
+// surface commands or lossy bitmaps, and a server that sends other graphics
+// updates all the same is refused. Bitmap data is not looked at. Section numbers are of MS-RDPBCGR.
 
 const (
 	// Flags of the basic security header (2.2.8.1.1.2.1).

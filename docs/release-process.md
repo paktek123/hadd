@@ -52,7 +52,9 @@ The next version is computed from the highest of the latest `v*` release tag,
    version it would produce).
 2. When a threshold is met (the major one first) it opens a pull request `Release vX.Y.Z` from the branch
    `claude/release-vX.Y.Z`. That pull request only changes:
-   * `version/VERSION` to `X.Y.Z`, and
+   * `version/VERSION` to `X.Y.Z`,
+   * `version` and `appVersion` in `deploy/helm/hadd/Chart.yaml` to `X.Y.Z`, by
+     running `scripts/sync-chart-version.sh`, and
    * `CHANGELOG.md`: the `Unreleased (hadd)` section becomes
      `## X.Y.Z (YYYY/MM/DD)`, grouped into major and minor changes, and a fresh empty
      `Unreleased` section is added above it.
@@ -70,6 +72,17 @@ The next version is computed from the highest of the latest `v*` release tag,
    `SHA256SUMS`, signs it, and creates the GitHub release and tag `vX.Y.Z` with the
    changelog section as the release notes. The publish job waits for the owner to approve
    it (see [Signing](#signing)).
+
+## Deployment files
+
+The Helm chart carries the hadd version it was released with. A Go test,
+`internal/tests/deploy`, fails when the chart and `version/VERSION` differ. CI
+tests only the packages whose Go files a pull request changes, so a release pull
+request does not run it: the full test run on `main` does.
+
+No release publishes a container image yet, so there is no image tag to update:
+the chart requires `image.tag`, and the manifests and Compose file name an image
+that you build.
 
 ## Manual runs
 

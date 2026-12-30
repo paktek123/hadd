@@ -244,7 +244,8 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
-* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends any of them is disconnected, so that the recording can be played back (#39).
+* deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked.
 
 ## 0.23.0 (2026/12/29)
 
