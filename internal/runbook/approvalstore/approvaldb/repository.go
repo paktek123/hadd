@@ -9,8 +9,7 @@
 // Errors are those of approvalstore, or ErrStore. None wraps a database error,
 // whose detail could hold a fingerprint.
 //
-// It is a library: only package runrequest, which no API uses, stores approvals
-// with it, so no run can be requested or approved. It writes no audit event; the
+// Package runrequest stores approvals with it. It writes no audit event; the
 // caller must.
 package approvaldb
 

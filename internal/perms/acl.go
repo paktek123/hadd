@@ -239,9 +239,8 @@ func (a ACL) Allowed(r Resource, aType action.Type, userId string, opt ...Option
 	for _, grant := range grants {
 		var outputFieldsOnly bool
 		// Runbooks are opt-in: a wildcard type grant (type=*) never covers
-		// them, and the execute action is never authorized until the runbook
-		// executor exists (enforcement-first, fail closed).
-		if r.Type == resource.Runbook && (grant.Type == resource.All || aType == action.Execute) {
+		// them. Running and approving a run also have to be named (below).
+		if r.Type == resource.Runbook && grant.Type == resource.All {
 			continue
 		}
 		// Access requests are opt-in too: a wildcard type grant (type=*) never
@@ -279,7 +278,8 @@ func (a ACL) Allowed(r Resource, aType action.Type, userId string, opt ...Option
 			// We don't have this action, but it's a subaction and we have the
 			// parent action. As an example, if we are looking for "read:self"
 			// and have "read", this is sufficient.
-		case grant.ActionSet[action.All] && r.Type != resource.AccessRequest && !aType.ExplicitOnly():
+		case grant.ActionSet[action.All] && r.Type != resource.AccessRequest && !aType.ExplicitOnly() &&
+			(r.Type != resource.Runbook || (aType != action.Execute && aType != action.Approve)):
 			// All actions are allowed. This never applies to access requests,
 			// where every action (including approve) must be named, nor to
 			// explicit only actions.
