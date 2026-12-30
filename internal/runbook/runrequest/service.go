@@ -8,9 +8,9 @@
 // again from the stored values and the current definition, so a run whose
 // definition, script, values, session or target has changed is refused.
 //
-// It is a library: no API uses it, so no run can be requested, seen, decided or
-// started. It does not limit the session to the run; a caller of Start must
-// send the worker the run or refuse the connection.
+// No API uses it yet, so no run can be requested, seen or decided. The
+// controller uses the Starter half when a worker asks to authorize a connection.
+// A session with a run gets that run or no connection.
 //
 // Errors are those of this package. None carries a value, script text or a
 // database error.
@@ -58,8 +58,8 @@ var (
 )
 
 const (
-	// The session must be the user's, an ssh session, live, and carry no
-	// connection but the one named.
+	// The session must be an ssh session, live, not moderated (the worker runs
+	// no runbook on one) and carry no connection but the one named.
 	sessionQuery = `
 select s.user_id, s.target_id, s.project_id
   from session s
@@ -70,6 +70,7 @@ select s.user_id, s.target_id, s.project_id
    and s.expiration_time > now()
    and not exists (select 1 from session_state st
                     where st.session_id = s.public_id and st.state in ('canceling', 'terminated'))
+   and not exists (select 1 from session_moderation m where m.session_id = s.public_id)
    and not exists (select 1 from session_connection c
                     where c.session_id = s.public_id and c.public_id <> @connection)`
 
@@ -82,6 +83,13 @@ select session_id, runbook_id from runbook_run where approval_id = @approval`
 
 	sessionRunQuery = `
 select approval_id from runbook_run where session_id = @session`
+
+	refusedQuery = `
+select r.runbook_id, a.requester_id, s.target_id
+  from runbook_run r
+  join runbook_approval a on a.public_id = r.approval_id
+  join session s on s.public_id = r.session_id
+ where r.session_id = @session and s.target_id is not null`
 
 	approvedQuery = `
 select public_id from runbook_approval
@@ -417,6 +425,68 @@ func (s *Service) load(ctx context.Context, approvalID, connectionID string) (pe
 		return pending{}, ErrChanged
 	}
 	return p, nil
+}
+
+// Starter is the half of a Service that starts approved runs.
+type Starter struct{ s *Service }
+
+// NewStarter returns a Starter. It needs no Access and no Authorizer.
+func NewStarter(d Deps) (*Starter, error) {
+	for _, v := range []any{d.Reader, d.Writer, d.Kms, d.Definitions, d.Fetcher, d.Events} {
+		if util.IsNil(v) {
+			return nil, ErrStore
+		}
+	}
+	approvals, err := approvaldb.New(d.Reader, d.Writer)
+	if err != nil {
+		return nil, ErrStore
+	}
+	params, err := paramstore.New(d.Reader, d.Writer, d.Kms)
+	if err != nil {
+		return nil, ErrStore
+	}
+	return &Starter{s: &Service{Deps: d, approvals: approvals, params: params, now: time.Now}}, nil
+}
+
+// Start is Service.Start.
+func (st *Starter) Start(ctx context.Context, sessionID, connectionID string) (string, run.Request, error) {
+	return st.s.Start(ctx, sessionID, connectionID)
+}
+
+// HasRun reports whether the session was asked to run a runbook. Such a session
+// gets its run or nothing, whatever state the run is in.
+func (st *Starter) HasRun(ctx context.Context, sessionID string) (bool, error) {
+	var id string
+	return st.s.row(ctx, sessionRunQuery, []any{sql.Named("session", sessionID)}, &id)
+}
+
+// Refused records that a connection of the session's run was refused. The event
+// names the commit and script of the definition as it is now, and no parameter.
+func (st *Starter) Refused(ctx context.Context, sessionID string) error {
+	var runbookID, requester, target string
+	found, err := st.s.row(ctx, refusedQuery, []any{sql.Named("session", sessionID)}, &runbookID, &requester, &target)
+	switch {
+	case err != nil:
+		return err
+	case !found:
+		return ErrNoRun
+	}
+	def, err := st.s.Definitions.Get(ctx, runbookID)
+	if err != nil {
+		return ErrStore
+	}
+	ev, err := runbook.NewEvent(runbook.EventInput{
+		Type: runbook.EventRunRejected, RunbookId: runbookID, CommitSHA: def.SourceCommitSHA,
+		ScriptSHA256: def.ScriptSHA256, PrincipalId: requester, TargetId: target, SessionId: sessionID,
+		Outcome: runbook.OutcomeRejected, Timestamp: st.s.now().UTC(),
+	})
+	if err != nil {
+		return ErrAudit
+	}
+	if err := st.s.Events.Emit(ctx, ev); err != nil {
+		return ErrAudit
+	}
+	return nil
 }
 
 // Parameter is one value of a run as an approver is shown it.

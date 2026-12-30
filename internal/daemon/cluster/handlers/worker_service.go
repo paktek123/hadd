@@ -29,6 +29,7 @@ import (
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	intglobals "github.com/paktek123/hadd/internal/globals"
 	"github.com/paktek123/hadd/internal/kms"
+	"github.com/paktek123/hadd/internal/runbook/source"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
@@ -53,6 +54,10 @@ type workerServiceServer struct {
 	controllerExt       intglobals.ControllerExtension
 	// targetRepoFn is nil unless the controller installed it.
 	targetRepoFn target.RepositoryFactory
+
+	// runbookRuns and runbookFetcher are nil until SetRunbookRuns.
+	runbookRuns    runbookRuns
+	runbookFetcher source.Fetcher
 	// kubernetesTargetRepoFn is nil unless the controller installed it.
 	kubernetesTargetRepoFn target.RepositoryFactory
 	// ruleSetSource is nil unless the controller installed a holder.
