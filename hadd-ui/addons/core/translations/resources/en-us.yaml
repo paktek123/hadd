@@ -1444,7 +1444,7 @@ guardrail-review:
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules
-  description: A guardrail rule denies matching commands on SSH sessions with injected credentials.
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them.
   titles:
     new: New Guardrail Rule
   actions:
@@ -1452,6 +1452,9 @@ guardrail-rule:
   states:
     enabled: Enabled
     disabled: Disabled
+  rule_actions:
+    deny: Deny
+    require_review: Require review
   match_kinds:
     prefix: Command starts with
     regexp: Regular expression
@@ -1471,6 +1474,9 @@ guardrail-rule:
       help: Shown to a user whose command is blocked.
     enabled:
       label: Enabled
+    action:
+      label: Action
+      review_help: The command is held until another user approves it under Command Reviews. Nobody may approve without a grant on guardrail reviews, and workers have to be upgraded first.
     state:
       label: State
   messages:
