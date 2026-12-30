@@ -42,6 +42,7 @@ module('Acceptance | policies | update', function (hooks) {
 
     features = this.owner.lookup('service:features');
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
   });
 
   test('users can update forever select option to a custom input', async function (assert) {

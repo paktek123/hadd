@@ -46,6 +46,8 @@ module('Acceptance | storage-buckets | create', function (hooks) {
 
     features = this.owner.lookup('service:features');
     features.enable('ssh-session-recording');
+    features.enable('storage-bucket-minio');
+    features.enable('storage-bucket-role-arn');
   });
 
   test('users can create a new storage bucket aws plugin type with global scope', async function (assert) {

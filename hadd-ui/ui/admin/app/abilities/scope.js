@@ -14,6 +14,17 @@ export default class OverrideScopeAbility extends OverrideModelAbility {
   // =attributes
 
   /**
+   * The hadd API does not serve storage policies.
+   * @type {boolean}
+   */
+  get hasStoragePolicies() {
+    return (
+      this.features.isEnabled('ssh-session-recording') &&
+      this.features.isEnabled('storage-policy')
+    );
+  }
+
+  /**
    * Creating a resource is allowed only if a create grant is present
    * and collection-specific criteria are met.
    * @type {boolean}
@@ -21,10 +32,11 @@ export default class OverrideScopeAbility extends OverrideModelAbility {
   get canCreate() {
     switch (this.collection) {
       case 'storage-buckets':
-      case 'policies':
         return (
           this.features.isEnabled('ssh-session-recording') && super.canCreate
         );
+      case 'policies':
+        return this.hasStoragePolicies && super.canCreate;
       default:
         return super.canCreate;
     }
@@ -39,10 +51,11 @@ export default class OverrideScopeAbility extends OverrideModelAbility {
     switch (this.collection) {
       case 'session-recordings':
       case 'storage-buckets':
-      case 'policies':
         return (
           this.features.isEnabled('ssh-session-recording') && super.canList
         );
+      case 'policies':
+        return this.hasStoragePolicies && super.canList;
       default:
         return super.canList;
     }
@@ -53,7 +66,7 @@ export default class OverrideScopeAbility extends OverrideModelAbility {
    * @type {boolean}
    */
   get canAttachStoragePolicy() {
-    return this.features.isEnabled('ssh-session-recording')
+    return this.hasStoragePolicies
       ? this.hasAuthorizedAction('attach-storage-policy')
       : false;
   }
@@ -63,7 +76,7 @@ export default class OverrideScopeAbility extends OverrideModelAbility {
    * @type {boolean}
    */
   get canDetachStoragePolicy() {
-    return this.features.isEnabled('ssh-session-recording')
+    return this.hasStoragePolicies
       ? this.hasAuthorizedAction('detach-storage-policy')
       : false;
   }
