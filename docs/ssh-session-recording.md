@@ -5,8 +5,8 @@ and upload each recording to a [storage bucket](storage-buckets.md).
 
 Before you rely on it:
 
-- There is no playback or download yet
-  ([#14](https://github.com/paktek123/hadd/issues/14)).
+- A recording can be [downloaded](#play-back-a-recording) once it is
+  `available`. There is no playback in the web UI.
 - A recording record is `started` until the worker reports a verified upload,
   and then `available`. A report that never arrives leaves it `started`, so
   look in the bucket before you conclude that a recording is missing.
@@ -65,6 +65,42 @@ hadd targets update ssh -id <target id> -enable-session-recording=false
 This also applies to sessions that are already authorized: connections they
 open afterwards are not recorded. A connection that is already open goes on
 being recorded.
+
+## Play back a recording
+
+Download a recording as an [asciicast](https://docs.asciinema.org/) and play it
+with `asciinema`:
+
+```bash
+hadd session-recordings download -id <session recording id> -output session.cast
+asciinema play session.cast
+```
+
+The id of the recorded session works too. The download needs the `download`
+action on the recording, for example the grant
+`ids=*;type=session-recording;actions=list,read,download`.
+
+The controller reads the recording from the storage bucket, so every controller
+needs:
+
+- the same `kms` block with the purpose `bsr` as the workers;
+- the storage plugin of the bucket enabled, and a custom `endpoint_url` listed,
+  as for any other use of the bucket.
+
+The whole recording is checked against its signatures before anything is sent.
+A recording with a changed or missing object is refused.
+
+The file holds the terminal output of the session's shells and commands, in
+time order; channels that were open at the same time are interleaved. It does
+not hold what was typed, other than what the terminal echoed, or the command
+line of an `exec` request. File transfers over SFTP and port forwards are not
+in it. A session that ran no shell or command has nothing to download.
+
+`hadd session-recordings export` and `video/webm` are not supported.
+
+A recording made before this release can be downloaded only if its session had
+not yet been deleted when the controllers were upgraded. Terminated sessions
+are deleted after about an hour.
 
 ## Masking
 

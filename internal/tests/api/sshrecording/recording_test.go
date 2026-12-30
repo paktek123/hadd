@@ -9,9 +9,11 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -35,7 +37,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
-	"github.com/paktek123/hadd/internal/plugin/loopback"
+	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -142,17 +144,21 @@ func TestRecordedSshSession(t *testing.T) {
 	})
 	helper.ExpectWorkers(t, c1)
 
-	lp, err := loopback.NewLoopbackPlugin()
-	require.NoError(t, err)
-	store := &recordingStore{StoragePluginServiceClient: loopback.NewWrappingPluginStorageClient(lp)}
+	// The worker and the controller share the in memory store.
+	store := &recordingStore{StoragePluginServiceClient: c1.StoragePluginClient(controller.DefaultTestPluginId)}
+	require.NotNil(t, store.StoragePluginServiceClient)
 	workerConf, err := config.DevWorker()
 	require.NoError(t, err)
 	workerConf.Worker.Name = "w1"
-	// The key that wraps the keys of a recording.
+	// The key that wraps the keys of a recording, which the controller has too.
+	bsrSeal := slices.IndexFunc(conf.Seals, func(k *configutil.KMS) bool {
+		return slices.Contains(k.Purpose, globals.KmsPurposeBsr)
+	})
+	require.NotEqual(t, -1, bsrSeal)
 	workerConf.Seals = append(workerConf.Seals, &configutil.KMS{
 		Type:    "aead",
 		Purpose: []string{globals.KmsPurposeBsr},
-		Config:  map[string]string{"aead_type": "aes-gcm", "key": config.DevKeyGeneration(), "key_id": "bsr"},
+		Config:  maps.Clone(conf.Seals[bsrSeal].Config),
 	})
 	recordingPath := t.TempDir()
 	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
@@ -271,6 +277,8 @@ func TestRecordedSshSession(t *testing.T) {
 			recordings.Items[0].State == "available"
 	}, 30*time.Second, 100*time.Millisecond)
 
+	downloadRecording(t, client, c1, authz.SessionId)
+
 	// Recording can be turned off again, and the credential then removed.
 	current, err := tcl.Read(ctx, target.Item.Id)
 	require.NoError(t, err)
@@ -280,4 +288,63 @@ func TestRecordedSshSession(t *testing.T) {
 	_, err = tcl.RemoveCredentialSources(ctx, target.Item.Id, off.Item.Version,
 		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
 	require.NoError(t, err)
+}
+
+// downloadRecording checks the asciicast of the recorded session, by session
+// id and recording id, also once the session itself is deleted.
+func downloadRecording(t *testing.T, client *api.Client, c *controller.TestController, sessionId string) {
+	t.Helper()
+	ctx := t.Context()
+	rc := sessionrecordings.NewClient(client)
+	list, err := rc.List(ctx, "global", sessionrecordings.WithRecursive(true))
+	require.NoError(t, err)
+	require.Len(t, list.Items, 1)
+	recordingId := list.Items[0].Id
+	assert.Contains(t, list.Items[0].AuthorizedActions, "download")
+
+	download := func(id string) {
+		t.Helper()
+		r, err := rc.Download(ctx, id)
+		require.NoError(t, err)
+		defer r.Close()
+		got, err := io.ReadAll(r)
+		require.NoError(t, err)
+		lines := strings.Split(strings.TrimSpace(string(got)), "\n")
+		require.Len(t, lines, 2, "%s", got)
+		var header struct {
+			Version, Width, Height int
+		}
+		require.NoError(t, json.Unmarshal([]byte(lines[0]), &header), "%s", got)
+		assert.Equal(t, 2, header.Version)
+		assert.Positive(t, header.Width)
+		var event []any
+		require.NoError(t, json.Unmarshal([]byte(lines[1]), &event), "%s", got)
+		require.Len(t, event, 3)
+		assert.Equal(t, []any{"o", "recorded\n"}, event[1:])
+	}
+	download(sessionId)
+	download(recordingId)
+
+	// A refused download answers with the API error.
+	refusedWith := func(kind string, r io.ReadCloser, err error) {
+		t.Helper()
+		assert.Nil(t, r)
+		assert.ErrorContains(t, err, `"kind":"`+kind+`"`)
+	}
+	r, err := rc.Download(ctx, recordingId, sessionrecordings.WithMimeType("video/webm"))
+	refusedWith("InvalidArgument", r, err)
+	r, err = rc.Download(ctx, "sr_doesnotexist")
+	refusedWith("NotFound", r, err)
+	anonymous := client.Clone()
+	anonymous.SetToken("")
+	r, err = sessionrecordings.NewClient(anonymous).Download(ctx, recordingId)
+	refusedWith("Unauthenticated", r, err)
+
+	// Terminated sessions are deleted after a while; their recordings stay.
+	rw := db.New(c.DbConn())
+	n, err := rw.Exec(ctx, "delete from session where public_id = ?", []any{sessionId})
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	download(recordingId)
+	download(sessionId)
 }

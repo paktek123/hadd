@@ -84,7 +84,7 @@ func TestGetAndListRecordings(t *testing.T) {
 
 	srv, err := session_recordings.NewServiceFn(ctx,
 		func() (*records.Repository, error) { return records.NewRepository(ctx, rw, rw) },
-		iamRepoFn, nil, new(atomic.Int64), kmsCache, 0, nil)
+		iamRepoFn, nil, new(atomic.Int64), kmsCache, 0, nil, session_recordings.Storage{})
 	require.NoError(t, err)
 
 	// caller returns the context of a user with grant in roleScope.
@@ -118,7 +118,7 @@ func TestGetAndListRecordings(t *testing.T) {
 	assert.Equal(t, "first", item.GetCreateTimeValues().GetTarget().GetName())
 	assert.Equal(t, composed.UserId, item.GetCreateTimeValues().GetUser().GetId())
 	// Only the actions the service implements are offered.
-	assert.ElementsMatch(t, []string{"no-op", "read"}, item.GetAuthorizedActions())
+	assert.ElementsMatch(t, []string{"no-op", "read", "download"}, item.GetAuthorizedActions())
 
 	bySession, err := get(admin, globalSession)
 	require.NoError(t, err)

@@ -39,7 +39,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | AWS RDS host catalogs | [docs/aws-rds-host-plugin.md](docs/aws-rds-host-plugin.md) |
   | Kubernetes host catalogs (the operator allows private API server ranges) | [docs/kubernetes-host-plugin.md](docs/kubernetes-host-plugin.md) |
   | SSH credential injection: the worker logs in to the SSH server with a credential the user never sees | [docs/ssh-credential-injection.md](docs/ssh-credential-injection.md) |
-  | SSH session recording to a storage bucket (no playback yet; not yet tried against Amazon S3 or an S3-compatible server) | [docs/ssh-session-recording.md](docs/ssh-session-recording.md) |
+  | SSH session recording to a storage bucket, with asciicast download (not yet tried against Amazon S3 or an S3-compatible server) | [docs/ssh-session-recording.md](docs/ssh-session-recording.md) |
   | RDP credential injection: the worker signs in to the RDP server with a credential the user never sees (not yet tried against Windows or `mstsc`) | [docs/rdp-credential-injection.md](docs/rdp-credential-injection.md) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
