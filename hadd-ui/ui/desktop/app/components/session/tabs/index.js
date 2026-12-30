@@ -29,6 +29,23 @@ export const leaveShellOnShortcut = (event) => {
   return true;
 };
 
+// On Windows, Ctrl+C copies the selection, as on the other OS's, and only
+// interrupts when nothing is selected. xterm holds a key back only when its
+// handler returns false itself, not a promise of it, so this must stay
+// synchronous.
+export const copySelectionOnShortcut = (event, xterm) => {
+  const { ctrlKey, code, type } = event;
+  if (!(ctrlKey && code === 'KeyC' && type === 'keydown')) {
+    return false;
+  }
+  const selection = xterm.getSelection();
+  if (!selection) {
+    return false;
+  }
+  navigator.clipboard.writeText(selection);
+  return true;
+};
+
 // This dynamically sets the terminal container's height inline so we have an accurate
 // height for the terminal container. This is necessary because we don't have an
 // intrinsic height from our parent containers and we don't have any content yet from
@@ -70,24 +87,11 @@ export default class SessionTerminalTabsComponent extends Component {
     const termContainer = document.getElementById(`terminal-container`);
     calculateTerminalContainerHeight(termContainer);
 
-    /**
-     * Custom key event handler for windows to achieve Ctrl+C as on the other OS's
-     */
-    const copySelection = async (arg) => {
-      if (arg.ctrlKey && arg.code === 'KeyC' && arg.type === 'keydown') {
-        const selection = xterm.getSelection();
-        if (selection) {
-          await navigator.clipboard.writeText(selection);
-          return false;
-        }
-      }
-      return true;
-    };
     xterm.attachCustomKeyEventHandler((event) => {
       if (leaveShellOnShortcut(event)) {
         return false;
       }
-      return isWindows ? copySelection(event) : true;
+      return !(isWindows && copySelectionOnShortcut(event, xterm));
     });
 
     xterm.loadAddon(fitAddon);
