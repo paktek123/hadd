@@ -67,6 +67,14 @@ export default class TargetSerializer extends ApplicationSerializer {
       delete serialized?.attributes?.storage_bucket_id;
       delete serialized?.attributes?.enable_session_recording;
     }
+    // A target that stops recording keeps its storage bucket, and the API
+    // refuses a bucket sent for a target that does not record.
+    if (
+      !serialized?.attributes?.enable_session_recording &&
+      serialized?.attributes?.storage_bucket_id
+    ) {
+      delete serialized.attributes.storage_bucket_id;
+    }
     // The API accepts TLS trust fields on these target types only
     const typesWithTLSTrust = [
       TYPE_TARGET_KUBERNETES,

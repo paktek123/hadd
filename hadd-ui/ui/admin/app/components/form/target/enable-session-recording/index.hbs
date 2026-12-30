@@ -5,6 +5,9 @@
 
 <Rose::Form @onSubmit={{@submit}} @cancel={{@cancel}} as |form|>
   <div class='enable-session-recording-toggle'>
+    <Hds::Text::Body @tag='p' @color='faint'>
+      {{t 'resources.target.enable-session-recording.form.requirements'}}
+    </Hds::Text::Body>
     <Hds::Form::Toggle::Field
       name='target-enable-session-recording'
       checked={{@model.enable_session_recording}}

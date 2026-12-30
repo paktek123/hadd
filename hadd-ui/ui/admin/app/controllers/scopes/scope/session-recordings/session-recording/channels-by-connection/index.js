@@ -11,6 +11,7 @@ import { confirm } from 'core/decorators/confirm';
 import { notifySuccess, notifyError } from 'core/decorators/notify';
 import {
   STATE_SESSION_RECORDING_STARTED,
+  STATE_SESSION_RECORDING_AVAILABLE,
   STATE_SESSION_RECORDING_UNKNOWN,
 } from 'api/models/session-recording';
 
@@ -42,6 +43,18 @@ export default class ScopesScopeSessionRecordingsSessionRecordingChannelsByConne
     return (
       this.model?.sessionRecording?.connection_recordings?.length === 0 &&
       this.model?.sessionRecording?.state === STATE_SESSION_RECORDING_UNKNOWN
+    );
+  }
+
+  /**
+   * Returns true if the session recording is uploaded and no connections of
+   * it are reported.
+   * @type {boolean}
+   */
+  get isSessionAvailableWithNoConnections() {
+    return (
+      this.model?.sessionRecording?.connection_recordings?.length === 0 &&
+      this.model?.sessionRecording?.state === STATE_SESSION_RECORDING_AVAILABLE
     );
   }
 
