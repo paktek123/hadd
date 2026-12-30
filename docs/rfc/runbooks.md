@@ -155,10 +155,16 @@ decision on your own run, and no approval without having seen the values.
 the defaults, commit and target, works out the binding again from the stored
 values before a run is shown, approved or started, checks that the stored
 project is the target's project, holds only an HMAC of the binding keyed from
-the project's database key, and uses an approval up when it starts. No API uses
-it. Still missing before a run can be requested: the API and its grants, limiting
-the session to the run, giving the worker the run, and the finished and refused
-events.
+the project's database key, and uses an approval up when it starts. A moderated
+session gets no run.
+
+When a worker asks to authorize a connection of a session with a run, the
+controller gives it that run, encrypted to the worker, or refuses the
+connection: before approval, a second time, and when the target has neither a
+host key policy nor an injected credential, since the worker would only relay
+such a session. Each start and refusal is audited, and no run starts while audit
+events are off. Still missing before a run can be requested: the API and its
+grants, and the finished event.
 
 ## Audit
 

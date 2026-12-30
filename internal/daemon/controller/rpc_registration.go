@@ -59,6 +59,11 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 	)
 	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn, c.conf.RawConfig.Controller.StorageBucketAllowedEndpoints)
 	workerService.SetTargetRepo(c.TargetRepoFn)
+	runbookStarter, runbookScripts, err := buildRunbookStarter(ctx, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the runbook run store: %w", op, err)
+	}
+	workerService.SetRunbookRuns(runbookStarter, runbookScripts)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	rw := db.New(c.conf.Database)
 	storedRules, err := ruledb.New(ctx, rw, rw)
@@ -107,6 +112,11 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 	)
 	workerService.SetRecordingBucketRepos(c.TargetRepoFn, c.PluginStorageBucketRepoFn, c.PluginRepoFn, c.conf.RawConfig.Controller.StorageBucketAllowedEndpoints)
 	workerService.SetTargetRepo(c.TargetRepoFn)
+	runbookStarter, runbookScripts, err := buildRunbookStarter(ctx, db.New(c.conf.Database), c.kms, c.conf.RawConfig.RunbookRepositories)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the runbook run store: %w", op, err)
+	}
+	workerService.SetRunbookRuns(runbookStarter, runbookScripts)
 	workerService.SetRuleSetSource(c.ruleSetHolder)
 	rw := db.New(c.conf.Database)
 	storedRules, err := ruledb.New(ctx, rw, rw)
