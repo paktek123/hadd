@@ -11,10 +11,12 @@ import (
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/iam"
 	hostplugin "github.com/paktek123/hadd/internal/plugin"
+	"github.com/paktek123/hadd/internal/recording/records"
 	"github.com/paktek123/hadd/internal/recording/registry"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	"github.com/paktek123/hadd/internal/target/rdp"
 	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,9 +49,10 @@ func TestRegister(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	makeTarget := ssh.TestTarget
 	newSession := func(name string, opt ...target.Option) string {
 		t.Helper()
-		tar := ssh.TestTarget(ctx, t, conn, composed.ProjectId, name, opt...)
+		tar := makeTarget(ctx, t, conn, composed.ProjectId, name, opt...)
 		c := composed
 		c.TargetId = tar.GetPublicId()
 		// The session reaches the target's own address, not a host.
@@ -136,4 +139,31 @@ func TestRegister(t *testing.T) {
 	exec(`update target_ssh set enable_session_recording = false, storage_bucket_id = null where public_id = ?`, targetId)
 	exec(`update target_ssh set storage_bucket_id = 'sb_registry001', enable_session_recording = true where public_id = ?`, targetId)
 	refused(moved, worker)
+
+	// An rdp target is registered and completed in the same way, and its
+	// recording says which type it is of.
+	makeTarget = rdp.TestTarget
+	rdpSession := newSession("rdp recorded", recorded...)
+	connect("sc_7777777777", rdpSession, worker)
+	refused(rdpSession, other)
+	rdpId, err := registry.Register(ctx, rw, rdpSession, worker)
+	require.NoError(t, err)
+	done, err := registry.Complete(ctx, rw, rdpSession, worker)
+	require.NoError(t, err)
+	assert.Equal(t, rdpId, done)
+	repo, err := records.NewRepository(ctx, rw, rw)
+	require.NoError(t, err)
+	rec, err := repo.Lookup(ctx, rdpId)
+	require.NoError(t, err)
+	require.NotNil(t, rec)
+	assert.Equal(t, "rdp", rec.Target.Type)
+	assert.Equal(t, "rdp recorded", rec.Target.Name)
+	rec, err = repo.Lookup(ctx, id)
+	require.NoError(t, err)
+	require.NotNil(t, rec)
+	assert.Equal(t, "ssh", rec.Target.Type)
+
+	rdpOff := newSession("rdp not recorded")
+	connect("sc_8888888888", rdpOff, worker)
+	refused(rdpOff, worker)
 }
