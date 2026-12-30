@@ -11,7 +11,14 @@ setting requires users to enrol: each user chooses to. The design is in
 
 ## Enrol
 
-Log in with the password account, then run:
+Log in with the password account, then use the web UI or the CLI.
+
+In the web UI, choose **Second factor** in the user menu. Enter your current
+password and choose **Set up a second factor**. Add the secret or the setup URL
+to your authenticator app, enter the code the app shows, and store the recovery
+codes. No QR code is shown.
+
+With the CLI, run:
 
 ```bash
 hadd accounts enrol-mfa -id <account id>
@@ -77,7 +84,10 @@ lock was the reason.
 hadd accounts remove-mfa -id <account id>
 ```
 
-This asks for your password and a code or a recovery code, and deletes the
+In the web UI, the **Second factor** page does the same. The page does not show
+whether you have a factor, so it offers both set up and remove.
+
+Removing asks for your password and a code or a recovery code, and deletes the
 factor with its recovery codes. Changing or setting the password does not remove
 the factor.
 
@@ -88,6 +98,9 @@ A user who has lost both the app and the recovery codes needs an administrator:
 ```bash
 hadd accounts reset-mfa -id <account id>
 ```
+
+In the web UI, open the account under its auth method and choose **Manage**,
+then **Reset second factor**.
 
 No code or password of the user is needed, and a lock is removed with the
 factor. The account then logs in with its password alone, so check who is asking
@@ -100,6 +113,50 @@ For all accounts that the role applies to:
 hadd roles add-grants -id <role id> \
   -grant "ids=*;type=account;actions=read,reset-mfa"
 ```
+
+## Require a recent second factor on a target
+
+A target can require that the person connecting signed in with a second factor
+a short while ago.
+
+The requirement only protects accounts that have already set up MFA, because
+enrolment is self-service, so get users enrolled before relying on it.
+
+```shell-session
+$ hadd targets update ssh -id tssh_1234567890 -mfa-max-age-seconds 15m
+```
+
+The value is a number of seconds or a duration, at most 12 hours. Every target
+type takes it, at create or with an update. `null` removes the requirement. In
+the API the field is `mfa_max_age_seconds`. Changing it needs the `update`
+action on the target.
+
+### What is checked
+
+`authorize-session`, which `hadd connect` uses, is refused unless all of these
+hold:
+
+- the auth token was issued by signing in with a password and then a code;
+- that sign-in is no older than the target allows;
+- the factor used is still enrolled. Removing or replacing it ends this.
+
+When a connection is refused, sign in again with your password and code, then
+retry:
+
+```shell-session
+$ hadd authenticate password -auth-method-id ampw_1234567890 -login-name alice
+```
+
+A code cannot be added to a token you already hold.
+
+### Limits
+
+- Only password accounts have a second factor here. A user who signs in with
+  OIDC, LDAP or SAML cannot connect to a target with this requirement, even if
+  the identity provider asked for a second factor.
+- The check is made when the session is authorized. A session that already
+  exists runs until it ends, so set `session_max_seconds` to limit it.
+- Auth tokens issued before an upgrade to this version carry no verification.
 
 ## What is stored and recorded
 

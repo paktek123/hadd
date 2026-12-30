@@ -27,13 +27,13 @@ func init() {
 func extraPostgresActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
 		"create": {
-			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag, "session-connection-limit",
 			"egress-worker-filter", "ingress-worker-filter",
 			"with-alias-value", "with-alias-scope-id", "with-alias-authorize-session-host-id",
 			"upstream-ca-certificate", "upstream-tls-server-name",
 		},
 		"update": {
-			"address", "default-port", "default-client-port", "session-max-seconds",
+			"address", "default-port", "default-client-port", "session-max-seconds", mfaMaxAgeFlag,
 			"session-connection-limit", "egress-worker-filter", "ingress-worker-filter",
 			"upstream-ca-certificate", "upstream-tls-server-name",
 		},
@@ -44,6 +44,7 @@ type extraPostgresCmdVars struct {
 	flagDefaultPort            string
 	flagDefaultClientPort      string
 	flagSessionMaxSeconds      string
+	flagMfaMaxAge              string
 	flagSessionConnectionLimit string
 	flagEgressWorkerFilter     string
 	flagIngressWorkerFilter    string
@@ -119,6 +120,8 @@ func extraPostgresFlagsFuncImpl(c *PostgresCommand, set *base.FlagSets, f *base.
 				Target: &c.flagDefaultClientPort,
 				Usage:  "The default client port to set on the target.",
 			})
+		case mfaMaxAgeFlag:
+			mfaMaxAgeVar(fs, &c.flagMfaMaxAge)
 		case "session-max-seconds":
 			fs.StringVar(&base.StringVar{
 				Name:   "session-max-seconds",
@@ -191,6 +194,11 @@ func extraPostgresFlagsHandlingFuncImpl(c *PostgresCommand, _ *base.FlagSets, op
 			return false
 		}
 		*opts = append(*opts, targets.WithPostgresTargetDefaultClientPort(uint32(port)))
+	}
+
+	if err := addMfaMaxAge(c.flagMfaMaxAge, opts); err != nil {
+		c.UI.Error(err.Error())
+		return false
 	}
 
 	switch c.flagSessionMaxSeconds {
