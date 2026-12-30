@@ -9,6 +9,7 @@ package aianalyzer
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Level is the risk level a classifier gives a statement.
@@ -64,6 +65,9 @@ const reviewRulePrefix = "analyzer:"
 // ReviewRuleId is the rule id under which the reviews of an analyzer rule are
 // kept.
 func ReviewRuleId(ruleId string) string { return reviewRulePrefix + ruleId }
+
+// IsReviewRuleId reports whether the rule id of a review names an analyzer rule.
+func IsReviewRuleId(id string) bool { return strings.HasPrefix(id, reviewRulePrefix) }
 
 // ErrInvalidTable is returned by NewTable for a missing or unknown entry.
 var ErrInvalidTable = errors.New("aianalyzer: invalid action table")

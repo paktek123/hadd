@@ -166,3 +166,12 @@ func TestEmailFailureEventHoldsOnlyCounts(t *testing.T) {
 		assert.Equal(t, reflect.Int, typ.Field(i).Type.Kind(), typ.Field(i).Name)
 	}
 }
+
+func TestBuildEmailMessageForReview(t *testing.T) {
+	p := EmailMessageParams{From: "boundary@example.com", To: []string{"ops@example.com"}, ControllerAddr: "https://boundary.example.com/"}
+	msg, err := BuildEmailMessage(p, notify.KindReviewRequested, "grrv_1234567890", time.Unix(1, 0))
+	require.NoError(t, err)
+	assert.Contains(t, string(msg), "Subject: hadd guardrail review: review needed")
+	assert.Contains(t, string(msg), "Review: grrv_1234567890\r\nRead it: hadd guardrail-reviews read -id grrv_1234567890 -addr https://boundary.example.com\r\n")
+	assert.NotContains(t, string(msg), "/access-requests/")
+}

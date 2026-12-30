@@ -104,7 +104,13 @@ update guardrail_review set state = @state, approver_id = @approver
 
 	consumeQuery = `
 update guardrail_review set state = 'consumed'
- where public_id = @id and ` + matches + ` and state = 'approved' and expire_time > now()`
+ where public_id = @id and ` + matches + ` and state = 'approved' and expire_time > now()
+   and (run_even_if_blocked or not @blocked)`
+
+	approveBlockedQuery = `
+update guardrail_review set state = 'approved', approver_id = @approver, run_even_if_blocked = true
+ where public_id = @id and state = 'pending' and requester_id <> @approver and expire_time > now()
+   and rule_id like 'analyzer:%'`
 
 	lookupQuery = `
 select requester_id, state, expire_time > now() from guardrail_review where public_id = @id`
@@ -177,7 +183,21 @@ func (r *Repository) Decide(ctx context.Context, id, approverID string, approve 
 	if approve {
 		state = "approved"
 	}
-	n, err := r.writer.Exec(ctx, decideQuery, []any{sql.Named("id", id), sql.Named("approver", approverID), sql.Named("state", state)})
+	return r.decide(ctx, id, approverID, decideQuery, sql.Named("state", state))
+}
+
+// ApproveEvenIfBlocked approves a pending review of an analyzer rule so that
+// the command also runs when it is rated block at the time it is run. The
+// caller must already have checked that approverID is allowed to decide it.
+func (r *Repository) ApproveEvenIfBlocked(ctx context.Context, id, approverID string) error {
+	if id == "" || approverID == "" {
+		return ErrInvalid
+	}
+	return r.decide(ctx, id, approverID, approveBlockedQuery)
+}
+
+func (r *Repository) decide(ctx context.Context, id, approverID, query string, more ...any) error {
+	n, err := r.writer.Exec(ctx, query, append([]any{sql.Named("id", id), sql.Named("approver", approverID)}, more...))
 	if err != nil {
 		return ErrStore
 	}
@@ -214,6 +234,16 @@ func (r *Repository) Decide(ctx context.Context, id, approverID string, approve 
 // Consume uses the approval of the binding, once, and returns the id of its
 // review. Without a live approval it returns ErrNotApproved.
 func (r *Repository) Consume(ctx context.Context, b Binding) (string, error) {
+	return r.consume(ctx, b, false)
+}
+
+// ConsumeBlocked is Consume for a command rated block: it uses only an approval
+// given with ApproveEvenIfBlocked, and leaves any other in place.
+func (r *Repository) ConsumeBlocked(ctx context.Context, b Binding) (string, error) {
+	return r.consume(ctx, b, true)
+}
+
+func (r *Repository) consume(ctx context.Context, b Binding, blocked bool) (string, error) {
 	if b.commandHash == "" {
 		return "", ErrInvalid
 	}
@@ -224,11 +254,12 @@ func (r *Repository) Consume(ctx context.Context, b Binding) (string, error) {
 	case !found || state != "approved":
 		return "", ErrNotApproved
 	}
-	n, err := r.writer.Exec(ctx, consumeQuery, b.args(sql.Named("id", id)))
+	n, err := r.writer.Exec(ctx, consumeQuery, b.args(sql.Named("id", id), sql.Named("blocked", blocked)))
 	if err != nil {
 		return "", ErrStore
 	}
-	// Another use of the same approval got there first.
+	// Another use got there first, or the approval does not cover a blocked
+	// command.
 	if n != 1 {
 		return "", ErrNotApproved
 	}

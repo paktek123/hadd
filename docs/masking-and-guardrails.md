@@ -141,7 +141,7 @@ starting. Each rule label has to be unique within its block.
 ## Command reviews
 
 [AI analyzer](ai-analyzer.md#approvals) rules with `require_approval` use the
-same reviews.
+same reviews. Only their approvals can use `-run-even-if-blocked`.
 
 A command that matches a `require_review` rule, from the controller
 configuration or stored through the API,
@@ -151,9 +151,10 @@ approves it, running the same command again succeeds, one time. A review and its
 approval lapse after at most an hour. A command that also matches a `deny` rule
 is denied, and cannot be approved.
 
-The person who ran the command is not told that a review is waiting, and
-approvers are not notified: they have to list the reviews. A runbook run is
-never released by an approval.
+The person who ran the command is not told that a review is waiting. Approvers
+are told only through [notifier destinations that ask for it](notifier.md#guardrail-command-reviews);
+otherwise they have to list the reviews. A runbook run is never released by an
+approval.
 
 A worker that cannot ask for approvals refuses sessions that have such a rule.
 Upgrade workers before adding one.

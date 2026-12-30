@@ -15,7 +15,12 @@ func init() {
 	controllerRegisterUpstreamMessageHandlerFunctions = append(controllerRegisterUpstreamMessageHandlerFunctions,
 		func(ctx context.Context, c *Controller) error {
 			rw := db.New(c.conf.Database)
-			h, err := handlers.NewGuardrailReviewCheckHandler(ctx, rw, rw, c.ServersRepoFn, c.kms)
+			var notifiers []handlers.ReviewNotifier
+			// Set while the API services are registered, which happens first.
+			if c.reviewNotifier != nil {
+				notifiers = append(notifiers, c.reviewNotifier)
+			}
+			h, err := handlers.NewGuardrailReviewCheckHandler(ctx, rw, rw, c.ServersRepoFn, c.kms, notifiers...)
 			if err != nil {
 				return err
 			}
