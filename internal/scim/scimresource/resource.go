@@ -6,7 +6,6 @@
 package scimresource
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -120,7 +119,7 @@ func NewGroup(m Meta, g scimgroup.Group) (Group, error) {
 }
 
 // Write sends a resource. A status of 201 also sets the Location header.
-func Write[T User | Group](w http.ResponseWriter, status int, resource T) {
+func Write[T User | Group](w http.ResponseWriter, status int, resource T, selection ...Selection) {
 	var location string
 	switch r := any(resource).(type) {
 	case User:
@@ -128,7 +127,11 @@ func Write[T User | Group](w http.ResponseWriter, status int, resource T) {
 	case Group:
 		location = r.Meta.Location
 	}
-	b, err := json.Marshal(resource)
+	var s Selection
+	if len(selection) > 0 {
+		s = selection[0]
+	}
+	b, err := Encode(s, resource)
 	if err != nil {
 		scimresponse.WriteError(w, http.StatusInternalServerError, "", "could not encode the resource")
 		return
