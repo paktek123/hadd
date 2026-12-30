@@ -6,12 +6,15 @@
 package sshrecording_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -35,12 +38,13 @@ import (
 	"github.com/paktek123/hadd/api/storagebuckets"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/globals"
+	"github.com/paktek123/hadd/internal/bsr"
 	"github.com/paktek123/hadd/internal/cmd/commands/sessionscmd"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
+	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/event"
-	"github.com/paktek123/hadd/internal/plugin/loopback"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -54,14 +58,27 @@ type recordingStore struct {
 
 	mu   sync.Mutex
 	keys []string
+	// output is the content of the uploaded channel output files.
+	output [][]byte
 }
 
 func (s *recordingStore) PutObject(ctx context.Context, req *plgpb.PutObjectRequest, opts ...grpc.CallOption) (*plgpb.PutObjectResponse, error) {
+	var content []byte
+	if strings.HasSuffix(req.GetKey(), "/messages-outbound.data") {
+		b, err := os.ReadFile(req.GetPath())
+		if err != nil {
+			return nil, err
+		}
+		content = b
+	}
 	res, err := s.StoragePluginServiceClient.PutObject(ctx, req, opts...)
 	if err == nil {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.keys = append(s.keys, req.GetKey())
+		if content != nil {
+			s.output = append(s.output, content)
+		}
 	}
 	return res, err
 }
@@ -70,6 +87,12 @@ func (s *recordingStore) uploaded() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.keys)
+}
+
+func (s *recordingStore) uploadedOutput() [][]byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.output)
 }
 
 func signer(t *testing.T) ssh.Signer {
@@ -302,17 +325,21 @@ func TestRecordedSshSession(t *testing.T) {
 	})
 	helper.ExpectWorkers(t, c1)
 
-	lp, err := loopback.NewLoopbackPlugin()
-	require.NoError(t, err)
-	store := &recordingStore{StoragePluginServiceClient: loopback.NewWrappingPluginStorageClient(lp)}
+	// The worker and the controller share the in memory store.
+	store := &recordingStore{StoragePluginServiceClient: c1.StoragePluginClient(controller.DefaultTestPluginId)}
+	require.NotNil(t, store.StoragePluginServiceClient)
 	workerConf, err := config.DevWorker()
 	require.NoError(t, err)
 	workerConf.Worker.Name = "w1"
-	// The key that wraps the keys of a recording.
+	// The key that wraps the keys of a recording, which the controller has too.
+	bsrSeal := slices.IndexFunc(conf.Seals, func(k *configutil.KMS) bool {
+		return slices.Contains(k.Purpose, globals.KmsPurposeBsr)
+	})
+	require.NotEqual(t, -1, bsrSeal)
 	workerConf.Seals = append(workerConf.Seals, &configutil.KMS{
 		Type:    "aead",
 		Purpose: []string{globals.KmsPurposeBsr},
-		Config:  map[string]string{"aead_type": "aes-gcm", "key": config.DevKeyGeneration(), "key_id": "bsr"},
+		Config:  maps.Clone(conf.Seals[bsrSeal].Config),
 	})
 	// Nobody watches a session unless it can be audited.
 	workerConf.Eventing = &event.EventerConfig{
@@ -434,8 +461,8 @@ func TestRecordedSshSession(t *testing.T) {
 		_, err := os.Stat(scratch)
 		return errors.Is(err, fs.ErrNotExist)
 	}, 30*time.Second, 100*time.Millisecond, "uploaded: %v", store.uploaded())
-	bsr := authz.SessionId + "/" + authz.SessionId + ".bsr/"
-	assert.Subset(t, store.uploaded(), []string{bsr + "session-meta.json", bsr + "session-recording-summary.json", bsr + "SHA256SUM.sig"})
+	dir := authz.SessionId + "/" + authz.SessionId + ".bsr/"
+	assert.Subset(t, store.uploaded(), []string{dir + "session-meta.json", dir + "session-recording-summary.json", dir + "SHA256SUM.sig"})
 
 	// The worker then reports the upload.
 	require.Eventually(t, func() bool {
@@ -443,6 +470,18 @@ func TestRecordedSshSession(t *testing.T) {
 		return err == nil && len(recordings.Items) == 1 && recordings.Items[0].StorageBucketId == bucket.Item.Id &&
 			recordings.Items[0].State == "available"
 	}, 30*time.Second, 100*time.Millisecond)
+
+	// The bucket holds the output encrypted; the download below decrypts it.
+	outputs := store.uploadedOutput()
+	require.Len(t, outputs, 1)
+	assert.NotContains(t, string(outputs[0]), "recorded")
+	scanner, err := bsr.NewChunkScanner(ctx, bytes.NewReader(outputs[0]))
+	require.NoError(t, err)
+	head, err := scanner.Scan(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, bsr.SealedEncryption, head.(*bsr.HeaderChunk).Encryption)
+
+	downloadRecording(t, client, c1, authz.SessionId)
 
 	moderatedSession(t, client.Clone(), c1.UnprivilegedToken(), client, c1.Token().Token, c1.Token().Id, target.Item.Id)
 
@@ -455,4 +494,63 @@ func TestRecordedSshSession(t *testing.T) {
 	_, err = tcl.RemoveCredentialSources(ctx, target.Item.Id, off.Item.Version,
 		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
 	require.NoError(t, err)
+}
+
+// downloadRecording checks the asciicast of the recorded session, by session
+// id and recording id, also once the session itself is deleted.
+func downloadRecording(t *testing.T, client *api.Client, c *controller.TestController, sessionId string) {
+	t.Helper()
+	ctx := t.Context()
+	rc := sessionrecordings.NewClient(client)
+	list, err := rc.List(ctx, "global", sessionrecordings.WithRecursive(true))
+	require.NoError(t, err)
+	require.Len(t, list.Items, 1)
+	recordingId := list.Items[0].Id
+	assert.Contains(t, list.Items[0].AuthorizedActions, "download")
+
+	download := func(id string) {
+		t.Helper()
+		r, err := rc.Download(ctx, id)
+		require.NoError(t, err)
+		defer r.Close()
+		got, err := io.ReadAll(r)
+		require.NoError(t, err)
+		lines := strings.Split(strings.TrimSpace(string(got)), "\n")
+		require.Len(t, lines, 2, "%s", got)
+		var header struct {
+			Version, Width, Height int
+		}
+		require.NoError(t, json.Unmarshal([]byte(lines[0]), &header), "%s", got)
+		assert.Equal(t, 2, header.Version)
+		assert.Positive(t, header.Width)
+		var event []any
+		require.NoError(t, json.Unmarshal([]byte(lines[1]), &event), "%s", got)
+		require.Len(t, event, 3)
+		assert.Equal(t, []any{"o", "recorded\n"}, event[1:])
+	}
+	download(sessionId)
+	download(recordingId)
+
+	// A refused download answers with the API error.
+	refusedWith := func(kind string, r io.ReadCloser, err error) {
+		t.Helper()
+		assert.Nil(t, r)
+		assert.ErrorContains(t, err, `"kind":"`+kind+`"`)
+	}
+	r, err := rc.Download(ctx, recordingId, sessionrecordings.WithMimeType("video/webm"))
+	refusedWith("InvalidArgument", r, err)
+	r, err = rc.Download(ctx, "sr_doesnotexist")
+	refusedWith("NotFound", r, err)
+	anonymous := client.Clone()
+	anonymous.SetToken("")
+	r, err = sessionrecordings.NewClient(anonymous).Download(ctx, recordingId)
+	refusedWith("Unauthenticated", r, err)
+
+	// Terminated sessions are deleted after a while; their recordings stay.
+	rw := db.New(c.DbConn())
+	n, err := rw.Exec(ctx, "delete from session where public_id = ?", []any{sessionId})
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	download(recordingId)
+	download(sessionId)
 }
