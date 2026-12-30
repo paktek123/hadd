@@ -244,6 +244,7 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
 * ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670))
 
 ## 0.23.0 (2026/12/29)

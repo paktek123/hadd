@@ -4,9 +4,12 @@
 is a chart for one controller and one worker. If you would rather not use Helm,
 use the [Kubernetes manifests](kubernetes-deploy.md).
 
-**The chart has not yet run pods in a cluster.** A Kubernetes API server accepted
-what it renders in a server-side dry run, and the configuration was tried with
-`hadd` run directly against PostgreSQL.
+**CI runs this chart on a kind cluster** ([`deploy-e2e`](https://github.com/paktek123/hadd/actions/workflows/deploy-e2e.yml)):
+it starts the pods, initializes the database, opens a `tcp` session through the
+worker, runs the upgrade steps with the same build and opens a session again.
+PostgreSQL runs in the same cluster there, and the client connects through
+`kubectl port-forward`. Other clusters, exposed Services, a cloud KMS and an
+upgrade between releases are not covered.
 
 You need:
 
