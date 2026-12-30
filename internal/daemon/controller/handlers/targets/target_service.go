@@ -250,8 +250,12 @@ func (s Service) ListTargets(ctx context.Context, req *pbs.ListTargetsRequest) (
 		// to a domain type. This would allow filtering to happen in the domain, and we could
 		// remove this callback altogether.
 		filterItemFn = func(ctx context.Context, item target.Target) (bool, error) {
-			pbItem, err := toProto(ctx, item, newOutputOpts(ctx, item, authResults, authzScopes)...)
+			opts := newOutputOpts(ctx, item, authResults, authzScopes)
+			pbItem, err := toProto(ctx, item, opts...)
 			if err != nil {
+				return false, err
+			}
+			if err := s.setMfaMaxAge(ctx, handlers.GetOpts(opts...).WithOutputFields, item.GetPublicId(), pbItem); err != nil {
 				return false, err
 			}
 			filterable, err := subtypes.Filterable(ctx, pbItem)
@@ -312,11 +316,23 @@ func (s Service) ListTargets(ctx context.Context, req *pbs.ListTargetsRequest) (
 		}
 	}
 
-	finalItems := make([]*pb.Target, 0, len(listResp.Items))
+	ids := make([]string, 0, len(listResp.Items))
 	for _, item := range listResp.Items {
-		item, err := toProto(ctx, item, newOutputOpts(ctx, item, authResults, authzScopes)...)
+		ids = append(ids, item.GetPublicId())
+	}
+	mfaAges, err := s.mfaMaxAges(ctx, ids...)
+	if err != nil {
+		return nil, err
+	}
+	finalItems := make([]*pb.Target, 0, len(listResp.Items))
+	for _, t := range listResp.Items {
+		opts := newOutputOpts(ctx, t, authResults, authzScopes)
+		item, err := toProto(ctx, t, opts...)
 		if err != nil {
 			return nil, err
+		}
+		if age, ok := mfaAges[t.GetPublicId()]; ok && handlers.GetOpts(opts...).WithOutputFields.Has(mfaMaxAgeField) {
+			item.MfaMaxAgeSeconds = wrapperspb.UInt32(age)
 		}
 		finalItems = append(finalItems, item)
 	}
@@ -379,6 +395,9 @@ func (s Service) GetTarget(ctx context.Context, req *pbs.GetTargetRequest) (*pbs
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.GetTargetResponse{Item: item}, nil
 }
@@ -436,6 +455,9 @@ func (s Service) CreateTarget(ctx context.Context, req *pbs.CreateTargetRequest)
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.CreateTargetResponse{Item: item, Uri: fmt.Sprintf("targets/%s", item.GetId())}, nil
 }
@@ -474,6 +496,9 @@ func (s Service) UpdateTarget(ctx context.Context, req *pbs.UpdateTargetRequest)
 
 	item, err := toProto(ctx, t, outputOpts...)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
 		return nil, err
 	}
 
@@ -536,6 +561,9 @@ func (s Service) AddTargetHostSources(ctx context.Context, req *pbs.AddTargetHos
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.AddTargetHostSourcesResponse{Item: item}, nil
 }
@@ -576,6 +604,9 @@ func (s Service) SetTargetHostSources(ctx context.Context, req *pbs.SetTargetHos
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.SetTargetHostSourcesResponse{Item: item}, nil
 }
@@ -614,6 +645,9 @@ func (s Service) RemoveTargetHostSources(ctx context.Context, req *pbs.RemoveTar
 
 	item, err := toProto(ctx, t, outputOpts...)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
 		return nil, err
 	}
 
@@ -657,6 +691,9 @@ func (s Service) AddTargetCredentialSources(ctx context.Context, req *pbs.AddTar
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.AddTargetCredentialSourcesResponse{Item: item}, nil
 }
@@ -698,6 +735,9 @@ func (s Service) SetTargetCredentialSources(ctx context.Context, req *pbs.SetTar
 	if err != nil {
 		return nil, err
 	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
+		return nil, err
+	}
 
 	return &pbs.SetTargetCredentialSourcesResponse{Item: item}, nil
 }
@@ -737,6 +777,9 @@ func (s Service) RemoveTargetCredentialSources(ctx context.Context, req *pbs.Rem
 
 	item, err := toProto(ctx, t, outputOpts...)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.setMfaMaxAge(ctx, outputFields, t.GetPublicId(), item); err != nil {
 		return nil, err
 	}
 
@@ -815,6 +858,10 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	// system state, no real reason to allow it to then connect to systems)
 	if authResults.AuthTokenId == "" {
 		return nil, handlers.ForbiddenError()
+	}
+
+	if err := s.requireStepUp(ctx, roundTripTarget.GetPublicId(), authResults.AuthTokenId); err != nil {
+		return nil, err
 	}
 
 	if roundTripTarget.GetDefaultPort() == 0 {
@@ -1329,6 +1376,9 @@ func (s Service) createInRepo(ctx context.Context, item *pb.Target) (target.Targ
 	}
 
 	createOptions := []target.Option{}
+	if item.GetMfaMaxAgeSeconds() != nil {
+		createOptions = append(createOptions, target.WithMfaMaxAgeSeconds(item.GetMfaMaxAgeSeconds().GetValue()))
+	}
 	if len(item.GetWithAliases()) > 0 {
 		writeAliases := make([]*talias.Alias, 0, len(item.GetWithAliases()))
 		for _, a := range item.GetWithAliases() {
@@ -1383,6 +1433,12 @@ func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, 
 	if item.GetAddress() != nil {
 		dbMask = append(dbMask, "Address")
 		opts = append(opts, target.WithAddress(strings.TrimSpace(item.GetAddress().GetValue())))
+	}
+	var mfaOpts []target.Option
+	if handlers.MaskContains(mask, mfaMaxAgeField) {
+		// Named in the mask with no value, the requirement is removed.
+		dbMask = append(dbMask, target.MfaMaxAgeField)
+		mfaOpts = append(mfaOpts, target.WithMfaMaxAgeSeconds(item.GetMfaMaxAgeSeconds().GetValue()))
 	}
 	subtype := target.SubtypeFromId(id)
 
@@ -1450,7 +1506,7 @@ func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, 
 			}
 		}
 	}
-	out, rowsUpdated, err := repo.UpdateTarget(ctx, u, version, dbMask, opts...)
+	out, rowsUpdated, err := repo.UpdateTarget(ctx, u, version, dbMask, append(opts, mfaOpts...)...)
 	if err != nil {
 		// Only the database sees both the stored and the new settings of an
 		// http target.
@@ -1967,8 +2023,14 @@ func validateCreateRequest(req *pbs.CreateTargetRequest) error {
 				badFields[globals.SessionConnectionLimitField] = "This must be -1 (unlimited) or greater than zero."
 			}
 		}
+		if msg := mfaMaxAgeError(item.GetMfaMaxAgeSeconds()); msg != "" {
+			badFields[mfaMaxAgeField] = msg
+		}
 		if item.GetSessionMaxSeconds() != nil && item.GetSessionMaxSeconds().GetValue() == 0 {
 			badFields[globals.SessionMaxSecondsField] = "This must be greater than zero."
+		}
+		if msg := mfaMaxAgeError(item.GetMfaMaxAgeSeconds()); msg != "" {
+			badFields[mfaMaxAgeField] = msg
 		}
 		if item.GetType() == "" {
 			badFields[globals.TypeField] = "This is a required field."
@@ -2038,6 +2100,9 @@ func validateUpdateRequest(req *pbs.UpdateTargetRequest) error {
 		}
 		if item.GetSessionMaxSeconds() != nil && item.GetSessionMaxSeconds().GetValue() == 0 {
 			badFields[globals.SessionMaxSecondsField] = "This must be greater than zero."
+		}
+		if msg := mfaMaxAgeError(item.GetMfaMaxAgeSeconds()); msg != "" {
+			badFields[mfaMaxAgeField] = msg
 		}
 		if len(item.GetWithAliases()) > 0 {
 			badFields[globals.WithAliasesField] = "This field can only be set at target creation time."

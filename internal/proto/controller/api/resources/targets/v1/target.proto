@@ -154,6 +154,14 @@ message Target {
     }
   ]; // @gotags: `class:"public"`
 
+  // When set, authorizing a session needs an auth token that was issued with a
+  // second factor at most this many seconds ago. At most 43200 (12 hours).
+  // Set to 0 or null to remove the requirement.
+  google.protobuf.UInt32Value mfa_max_age_seconds = 190 [
+    json_name = "mfa_max_age_seconds",
+    (custom_options.v1.generate_sdk_option) = true
+  ]; // @gotags: `class:"public"`
+
   // Maximum number of connections allowed in a Session.  Unlimited is indicated by the value -1.
   google.protobuf.Int32Value session_connection_limit = 130 [
     json_name = "session_connection_limit",

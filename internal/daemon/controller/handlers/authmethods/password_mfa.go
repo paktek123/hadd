@@ -141,5 +141,13 @@ func (s Service) completeMfa(ctx context.Context, scopeId, authMethodId string, 
 	case err != nil:
 		return nil, errors.Wrap(ctx, err, op)
 	}
-	return s.issuePwToken(ctx, claims.AccountId)
+	tok, err := s.issuePwToken(ctx, claims.AccountId)
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	// The token is not handed out unless the verification is on record.
+	if err := factors.RecordTokenVerification(ctx, tok.GetId()); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	return tok, nil
 }
