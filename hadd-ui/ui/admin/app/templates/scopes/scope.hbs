@@ -233,6 +233,14 @@
       {{t 'resources.masking-rule.title_plural'}}
     </LinkTo>
 
+    {{#if @model.isProject}}
+      {{! The server does not report this collection, so it is always listed }}
+      <LinkTo @route='scopes.scope.guardrail-reviews'>
+        <Hds::Icon @name='shield-check' />
+        {{t 'resources.guardrail-review.title_plural'}}
+      </LinkTo>
+    {{/if}}
+
     {{! The server does not report this collection, so it is always listed }}
     <LinkTo @route='scopes.scope.guardrail-rules'>
       <Hds::Icon @name='shield' />

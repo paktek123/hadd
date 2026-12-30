@@ -35,10 +35,10 @@ func TestRunbookGrantParsing(t *testing.T) {
 	_, err := Parse(ctx, GrantTuple{RoleScopeId: "o_1234567890", GrantScopeId: "o_1234567890", Grant: "ids=*;type=runbook;actions=frobnicate"})
 	require.Error(t, err)
 
-	// A grant that only names execute would authorize nothing, so it is
-	// rejected at parse time (fail closed until the executor exists).
-	_, err = Parse(ctx, GrantTuple{RoleScopeId: "o_1234567890", GrantScopeId: "o_1234567890", Grant: "ids=*;type=runbook;actions=execute"})
-	require.Error(t, err)
+	for _, a := range []string{"execute", "approve"} {
+		_, err = Parse(ctx, GrantTuple{RoleScopeId: "o_1234567890", GrantScopeId: "o_1234567890", Grant: "ids=*;type=runbook;actions=" + a})
+		require.NoError(t, err, a)
+	}
 	assert.Equal(t, "runbook", resource.Runbook.String())
 	assert.Equal(t, "runbooks", resource.Runbook.PluralString())
 }
@@ -50,7 +50,7 @@ func TestRunbookWildcardDoesNotGrantRunbooks(t *testing.T) {
 		"ids=*;type=*;actions=*",
 		"ids=*;type=*;actions=read,update,delete,create,list",
 	)
-	for _, a := range []action.Type{action.Create, action.List, action.Read, action.Update, action.Delete, action.Execute} {
+	for _, a := range []action.Type{action.Create, action.List, action.Read, action.Update, action.Delete, action.Execute, action.Approve} {
 		res := acl.Allowed(Resource{ScopeId: scopeId, Type: resource.Runbook}, a, "u_1234567890")
 		assert.False(t, res.Authorized, "wildcard grant must not authorize %s on runbooks", a)
 		res = acl.Allowed(Resource{ScopeId: scopeId, Id: "rb_1234567890", Type: resource.Runbook}, a, "u_1234567890")
@@ -61,7 +61,7 @@ func TestRunbookWildcardDoesNotGrantRunbooks(t *testing.T) {
 	assert.True(t, res.Authorized)
 }
 
-func TestRunbookExplicitGrantAndExecuteDenied(t *testing.T) {
+func TestRunbookExecuteAndApproveAreNamed(t *testing.T) {
 	t.Parallel()
 	const scopeId = "o_1234567890"
 	acl := runbookACL(t, scopeId,
@@ -77,14 +77,17 @@ func TestRunbookExplicitGrantAndExecuteDenied(t *testing.T) {
 		assert.True(t, res.Authorized, a.String())
 	}
 
-	// execute is defined but never authorized until the executor exists, even
-	// when named explicitly or covered by an explicit type=runbook;actions=*.
-	acl = runbookACL(t, scopeId,
-		"ids=*;type=runbook;actions=read,execute",
-		"ids=*;type=runbook;actions=*",
-	)
-	res := acl.Allowed(Resource{ScopeId: scopeId, Id: "rb_1234567890", Type: resource.Runbook}, action.Execute, "u_1234567890")
-	assert.False(t, res.Authorized)
-	res = acl.Allowed(Resource{ScopeId: scopeId, Id: "rb_1234567890", Type: resource.Runbook}, action.Read, "u_1234567890")
-	assert.True(t, res.Authorized)
+	// Running and approving a run have to be named: actions=* does not give
+	// them to a role that had it before runbooks could be run.
+	id := Resource{ScopeId: scopeId, Id: "rb_1234567890", Type: resource.Runbook}
+	acl = runbookACL(t, scopeId, "ids=*;type=runbook;actions=*")
+	assert.True(t, acl.Allowed(id, action.Read, "u_1234567890").Authorized)
+	assert.False(t, acl.Allowed(id, action.Execute, "u_1234567890").Authorized)
+	assert.False(t, acl.Allowed(id, action.Approve, "u_1234567890").Authorized)
+	acl = runbookACL(t, scopeId, "ids=*;type=runbook;actions=execute")
+	assert.True(t, acl.Allowed(id, action.Execute, "u_1234567890").Authorized)
+	assert.False(t, acl.Allowed(id, action.Approve, "u_1234567890").Authorized)
+	acl = runbookACL(t, scopeId, "ids=*;type=runbook;actions=approve")
+	assert.True(t, acl.Allowed(id, action.Approve, "u_1234567890").Authorized)
+	assert.False(t, acl.Allowed(id, action.Execute, "u_1234567890").Authorized)
 }

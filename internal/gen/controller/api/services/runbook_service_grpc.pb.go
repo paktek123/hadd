@@ -22,11 +22,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RunbookService_GetRunbook_FullMethodName    = "/controller.api.services.v1.RunbookService/GetRunbook"
-	RunbookService_ListRunbooks_FullMethodName  = "/controller.api.services.v1.RunbookService/ListRunbooks"
-	RunbookService_CreateRunbook_FullMethodName = "/controller.api.services.v1.RunbookService/CreateRunbook"
-	RunbookService_UpdateRunbook_FullMethodName = "/controller.api.services.v1.RunbookService/UpdateRunbook"
-	RunbookService_DeleteRunbook_FullMethodName = "/controller.api.services.v1.RunbookService/DeleteRunbook"
+	RunbookService_GetRunbook_FullMethodName        = "/controller.api.services.v1.RunbookService/GetRunbook"
+	RunbookService_ListRunbooks_FullMethodName      = "/controller.api.services.v1.RunbookService/ListRunbooks"
+	RunbookService_CreateRunbook_FullMethodName     = "/controller.api.services.v1.RunbookService/CreateRunbook"
+	RunbookService_UpdateRunbook_FullMethodName     = "/controller.api.services.v1.RunbookService/UpdateRunbook"
+	RunbookService_DeleteRunbook_FullMethodName     = "/controller.api.services.v1.RunbookService/DeleteRunbook"
+	RunbookService_RequestRunbookRun_FullMethodName = "/controller.api.services.v1.RunbookService/RequestRunbookRun"
+	RunbookService_ListRunbookRuns_FullMethodName   = "/controller.api.services.v1.RunbookService/ListRunbookRuns"
+	RunbookService_ShowRunbookRun_FullMethodName    = "/controller.api.services.v1.RunbookService/ShowRunbookRun"
+	RunbookService_DecideRunbookRun_FullMethodName  = "/controller.api.services.v1.RunbookService/DecideRunbookRun"
 )
 
 // RunbookServiceClient is the client API for RunbookService service.
@@ -43,6 +47,18 @@ type RunbookServiceClient interface {
 	UpdateRunbook(ctx context.Context, in *UpdateRunbookRequest, opts ...grpc.CallOption) (*UpdateRunbookResponse, error)
 	// DeleteRunbook removes a runbook definition.
 	DeleteRunbook(ctx context.Context, in *DeleteRunbookRequest, opts ...grpc.CallOption) (*DeleteRunbookResponse, error)
+	// RequestRunbookRun asks to run a runbook over one of the caller's ssh
+	// sessions. The run waits for another user's approval.
+	RequestRunbookRun(ctx context.Context, in *RequestRunbookRunRequest, opts ...grpc.CallOption) (*RequestRunbookRunResponse, error)
+	// ListRunbookRuns returns the runs of a scope the caller asked for or may
+	// approve. It returns no parameter values.
+	ListRunbookRuns(ctx context.Context, in *ListRunbookRunsRequest, opts ...grpc.CallOption) (*ListRunbookRunsResponse, error)
+	// ShowRunbookRun returns a waiting run with its parameter values, once for
+	// each user.
+	ShowRunbookRun(ctx context.Context, in *ShowRunbookRunRequest, opts ...grpc.CallOption) (*ShowRunbookRunResponse, error)
+	// DecideRunbookRun approves another user's waiting run, or with approve
+	// false refuses it.
+	DecideRunbookRun(ctx context.Context, in *DecideRunbookRunRequest, opts ...grpc.CallOption) (*DecideRunbookRunResponse, error)
 }
 
 type runbookServiceClient struct {
@@ -103,6 +119,46 @@ func (c *runbookServiceClient) DeleteRunbook(ctx context.Context, in *DeleteRunb
 	return out, nil
 }
 
+func (c *runbookServiceClient) RequestRunbookRun(ctx context.Context, in *RequestRunbookRunRequest, opts ...grpc.CallOption) (*RequestRunbookRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestRunbookRunResponse)
+	err := c.cc.Invoke(ctx, RunbookService_RequestRunbookRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runbookServiceClient) ListRunbookRuns(ctx context.Context, in *ListRunbookRunsRequest, opts ...grpc.CallOption) (*ListRunbookRunsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRunbookRunsResponse)
+	err := c.cc.Invoke(ctx, RunbookService_ListRunbookRuns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runbookServiceClient) ShowRunbookRun(ctx context.Context, in *ShowRunbookRunRequest, opts ...grpc.CallOption) (*ShowRunbookRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ShowRunbookRunResponse)
+	err := c.cc.Invoke(ctx, RunbookService_ShowRunbookRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runbookServiceClient) DecideRunbookRun(ctx context.Context, in *DecideRunbookRunRequest, opts ...grpc.CallOption) (*DecideRunbookRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DecideRunbookRunResponse)
+	err := c.cc.Invoke(ctx, RunbookService_DecideRunbookRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RunbookServiceServer is the server API for RunbookService service.
 // All implementations must embed UnimplementedRunbookServiceServer
 // for forward compatibility.
@@ -117,6 +173,18 @@ type RunbookServiceServer interface {
 	UpdateRunbook(context.Context, *UpdateRunbookRequest) (*UpdateRunbookResponse, error)
 	// DeleteRunbook removes a runbook definition.
 	DeleteRunbook(context.Context, *DeleteRunbookRequest) (*DeleteRunbookResponse, error)
+	// RequestRunbookRun asks to run a runbook over one of the caller's ssh
+	// sessions. The run waits for another user's approval.
+	RequestRunbookRun(context.Context, *RequestRunbookRunRequest) (*RequestRunbookRunResponse, error)
+	// ListRunbookRuns returns the runs of a scope the caller asked for or may
+	// approve. It returns no parameter values.
+	ListRunbookRuns(context.Context, *ListRunbookRunsRequest) (*ListRunbookRunsResponse, error)
+	// ShowRunbookRun returns a waiting run with its parameter values, once for
+	// each user.
+	ShowRunbookRun(context.Context, *ShowRunbookRunRequest) (*ShowRunbookRunResponse, error)
+	// DecideRunbookRun approves another user's waiting run, or with approve
+	// false refuses it.
+	DecideRunbookRun(context.Context, *DecideRunbookRunRequest) (*DecideRunbookRunResponse, error)
 	mustEmbedUnimplementedRunbookServiceServer()
 }
 
@@ -141,6 +209,18 @@ func (UnimplementedRunbookServiceServer) UpdateRunbook(context.Context, *UpdateR
 }
 func (UnimplementedRunbookServiceServer) DeleteRunbook(context.Context, *DeleteRunbookRequest) (*DeleteRunbookResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteRunbook not implemented")
+}
+func (UnimplementedRunbookServiceServer) RequestRunbookRun(context.Context, *RequestRunbookRunRequest) (*RequestRunbookRunResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RequestRunbookRun not implemented")
+}
+func (UnimplementedRunbookServiceServer) ListRunbookRuns(context.Context, *ListRunbookRunsRequest) (*ListRunbookRunsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRunbookRuns not implemented")
+}
+func (UnimplementedRunbookServiceServer) ShowRunbookRun(context.Context, *ShowRunbookRunRequest) (*ShowRunbookRunResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ShowRunbookRun not implemented")
+}
+func (UnimplementedRunbookServiceServer) DecideRunbookRun(context.Context, *DecideRunbookRunRequest) (*DecideRunbookRunResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DecideRunbookRun not implemented")
 }
 func (UnimplementedRunbookServiceServer) mustEmbedUnimplementedRunbookServiceServer() {}
 func (UnimplementedRunbookServiceServer) testEmbeddedByValue()                        {}
@@ -253,6 +333,78 @@ func _RunbookService_DeleteRunbook_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunbookService_RequestRunbookRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestRunbookRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunbookServiceServer).RequestRunbookRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunbookService_RequestRunbookRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunbookServiceServer).RequestRunbookRun(ctx, req.(*RequestRunbookRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunbookService_ListRunbookRuns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRunbookRunsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunbookServiceServer).ListRunbookRuns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunbookService_ListRunbookRuns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunbookServiceServer).ListRunbookRuns(ctx, req.(*ListRunbookRunsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunbookService_ShowRunbookRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ShowRunbookRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunbookServiceServer).ShowRunbookRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunbookService_ShowRunbookRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunbookServiceServer).ShowRunbookRun(ctx, req.(*ShowRunbookRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RunbookService_DecideRunbookRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DecideRunbookRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunbookServiceServer).DecideRunbookRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunbookService_DecideRunbookRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunbookServiceServer).DecideRunbookRun(ctx, req.(*DecideRunbookRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RunbookService_ServiceDesc is the grpc.ServiceDesc for RunbookService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -279,6 +431,22 @@ var RunbookService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteRunbook",
 			Handler:    _RunbookService_DeleteRunbook_Handler,
+		},
+		{
+			MethodName: "RequestRunbookRun",
+			Handler:    _RunbookService_RequestRunbookRun_Handler,
+		},
+		{
+			MethodName: "ListRunbookRuns",
+			Handler:    _RunbookService_ListRunbookRuns_Handler,
+		},
+		{
+			MethodName: "ShowRunbookRun",
+			Handler:    _RunbookService_ShowRunbookRun_Handler,
+		},
+		{
+			MethodName: "DecideRunbookRun",
+			Handler:    _RunbookService_DecideRunbookRun_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
