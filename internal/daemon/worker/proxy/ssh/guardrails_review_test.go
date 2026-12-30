@@ -32,6 +32,12 @@ func (f *fakeReviews) CheckReview(_ context.Context, sessionId, ruleId string, c
 	return f.approved, f.err
 }
 
+func (f *fakeReviews) UseApproval(_ context.Context, sessionId, ruleId string, command []byte) (bool, error) {
+	f.asked = append(f.asked, "use "+sessionId+" "+ruleId)
+	f.command = command
+	return f.approved, f.err
+}
+
 func TestGuardrails_Review(t *testing.T) {
 	const cmd = "reboot now " + guardCanary
 	run := func(t *testing.T, em *guardrails.RecordingEmitter, c ReviewChecker, command string) (bool, []string) {

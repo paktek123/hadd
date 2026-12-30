@@ -28,10 +28,7 @@ const (
 
 // Errors of the policy functions. They are fixed strings and never carry rule
 // ids, triggers or target ids.
-var (
-	ErrInvalidPolicy     = errors.New("aianalyzer: invalid analyzer policy")
-	ErrApprovalNotServed = errors.New("aianalyzer: the require_approval action is not yet supported")
-)
+var ErrInvalidPolicy = errors.New("aianalyzer: invalid analyzer policy")
 
 // PolicyRule is the analyzer's configuration for a set of targets.
 type PolicyRule struct {
@@ -111,15 +108,16 @@ func NewPolicy(rules []PolicyRule) (Policy, error) {
 		slices.Sort(triggers)
 		r.Triggers = slices.Compact(triggers)
 
-		if _, err := NewTable(r.Actions); err != nil {
+		table, err := NewTable(r.Actions)
+		if err != nil {
+			return Policy{}, ErrInvalidPolicy
+		}
+		// The id of the reviews has to fit the review store.
+		if table.NeedsApprovals() && len(ReviewRuleId(r.Id)) > policyIdMaxLength {
 			return Policy{}, ErrInvalidPolicy
 		}
 		actions := make(map[Level]Action, len(r.Actions))
 		for l, a := range r.Actions {
-			// Nothing holds a statement for approval yet.
-			if a == ActionRequireApproval {
-				return Policy{}, ErrApprovalNotServed
-			}
 			actions[l] = a
 		}
 		r.Actions = actions
