@@ -22,12 +22,16 @@ func init() {
 }
 
 type extraSamlCmdVars struct {
-	flagState        string
-	flagApiUrlPrefix string
-	flagIdpMetadata  string
+	flagState           string
+	flagApiUrlPrefix    string
+	flagIdpMetadata     string
+	flagGroupsAttribute string
 }
 
-const idpMetadataFlagName = "idp-metadata"
+const (
+	idpMetadataFlagName     = "idp-metadata"
+	groupsAttributeFlagName = "groups-attribute"
+)
 
 func extraSamlSynopsisFuncImpl(c *SamlCommand) string {
 	if c.Func == "change-state" {
@@ -38,7 +42,7 @@ func extraSamlSynopsisFuncImpl(c *SamlCommand) string {
 
 func extraSamlActionsFlagsMapFuncImpl() map[string][]string {
 	return map[string][]string{
-		"create":       {apiUrlPrefixFlagName, idpMetadataFlagName},
+		"create":       {apiUrlPrefixFlagName, idpMetadataFlagName, groupsAttributeFlagName},
 		"change-state": {idFlagName, stateFlagName, "version"},
 	}
 }
@@ -58,6 +62,12 @@ func extraSamlFlagsFuncImpl(c *SamlCommand, set *base.FlagSets, _ *base.FlagSet)
 				Name:   idpMetadataFlagName,
 				Target: &c.flagIdpMetadata,
 				Usage:  `The SAML metadata XML of the identity provider, usually as "file://<path>".`,
+			})
+		case groupsAttributeFlagName:
+			f.StringVar(&base.StringVar{
+				Name:   groupsAttributeFlagName,
+				Target: &c.flagGroupsAttribute,
+				Usage:  "The assertion attribute holding the user's groups, for managed groups.",
 			})
 		case stateFlagName:
 			f.StringVar(&base.StringVar{
@@ -107,6 +117,9 @@ func extraSamlFlagHandlingFuncImpl(c *SamlCommand, _ *base.FlagSets, opts *[]aut
 			return false
 		}
 		*opts = append(*opts, authmethods.WithSamlAuthMethodIdpMetadata(metadata))
+	}
+	if c.flagGroupsAttribute != "" {
+		*opts = append(*opts, authmethods.WithSamlAuthMethodGroupsAttribute(c.flagGroupsAttribute))
 	}
 	if c.Func == "change-state" && c.flagState == "" {
 		c.UI.Error(fmt.Sprintf("-%s is required", stateFlagName))

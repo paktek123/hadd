@@ -128,6 +128,13 @@
               {{t 'resources.target.form.sidebar.help'}}
             </Hds::Text::Body>
             {{#if @model.enable_session_recording}}
+              {{#if @model.require_moderator}}
+                <Hds::Badge
+                  data-test-moderator-required
+                  @text={{t 'resources.target.form.sidebar.moderator-required'}}
+                  @icon='eye'
+                />
+              {{/if}}
               {{#if this.storageBucket.isUnknown}}
                 <LinkListPanel as |P|>
                   <P.Item @color='boundary' @text={{this.storageBucket.name}}>

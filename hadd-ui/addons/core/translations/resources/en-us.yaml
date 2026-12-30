@@ -947,6 +947,7 @@ target:
       label: Session Recording
       help: Record SSH sessions on this target and save them to a storage bucket.
       link: Session Recording settings
+      moderator-required: Moderator required
   questions:
     delete-host-sources:
       title: Remove associated host sources?
@@ -980,6 +981,9 @@ target:
         label: Storage buckets
         description: Sessions will be recorded and stored in this location.
       requirements: Recording needs a host key policy and one injected application credential source on the target.
+      moderator:
+        label: Require a moderator
+        description: No connection is made unless a moderator is watching. A moderator watches with the command hadd sessions moderate. Applies to sessions authorized after you save.
   brokered-credential-source:
     title: Brokered Credential
     title_plural: Brokered Credentials

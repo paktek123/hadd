@@ -6,7 +6,11 @@
 import GeneratedManagedGroupModel from '../generated/models/managed-group';
 import { attr } from '@ember-data/model';
 import { A } from '@ember/array';
-import { TYPE_AUTH_METHOD_OIDC, TYPE_AUTH_METHOD_LDAP } from './auth-method';
+import {
+  TYPE_AUTH_METHOD_OIDC,
+  TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
+} from './auth-method';
 
 export default class ManagedGroupModel extends GeneratedManagedGroupModel {
   // =attributes
@@ -34,5 +38,12 @@ export default class ManagedGroupModel extends GeneratedManagedGroupModel {
    */
   get isLDAP() {
     return this.type === TYPE_AUTH_METHOD_LDAP;
+  }
+
+  /**
+   * @type {boolean}
+   */
+  get isSAML() {
+    return this.type === TYPE_AUTH_METHOD_SAML;
   }
 }

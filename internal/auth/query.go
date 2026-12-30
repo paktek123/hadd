@@ -113,6 +113,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'ldap' as subtype
       from ldap
      union
@@ -168,6 +169,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'oidc' as subtype
       from oidc
      union
@@ -223,6 +225,7 @@ final as (
            password_conf_id,
            min_login_name_length,
            min_password_length,
+           null as groups_attribute,
            'password' as subtype
       from password
      union
@@ -278,6 +281,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           groups_attribute,
            'saml' as subtype
       from saml
 )
@@ -368,6 +372,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'ldap' as subtype
       from ldap
      union
@@ -423,6 +428,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'oidc' as subtype
       from oidc
      union
@@ -478,6 +484,7 @@ final as (
            password_conf_id,
            min_login_name_length,
            min_password_length,
+           null as groups_attribute,
            'password' as subtype
       from password
      union
@@ -533,6 +540,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           groups_attribute,
            'saml' as subtype
       from saml
 )
@@ -623,6 +631,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'ldap' as subtype
       from ldap
      union
@@ -678,6 +687,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'oidc' as subtype
       from oidc
      union
@@ -733,6 +743,7 @@ final as (
            password_conf_id,
            min_login_name_length,
            min_password_length,
+           null as groups_attribute,
            'password' as subtype
       from password
      union
@@ -788,6 +799,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           groups_attribute,
            'saml' as subtype
       from saml
 )
@@ -879,6 +891,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'ldap' as subtype
       from ldap
      union
@@ -934,6 +947,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           null as groups_attribute,
            'oidc' as subtype
       from oidc
      union
@@ -989,6 +1003,7 @@ final as (
            password_conf_id,
            min_login_name_length,
            min_password_length,
+           null as groups_attribute,
            'password' as subtype
       from password
      union
@@ -1044,6 +1059,7 @@ final as (
            null as password_conf_id,
            null::integer as min_login_name_length,
            null::integer as min_password_length,
+           groups_attribute,
            'saml' as subtype
       from saml
 )

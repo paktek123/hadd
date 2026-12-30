@@ -75,6 +75,11 @@ message ManagedGroup {
       (custom_options.v1.generate_sdk_option) = true,
       (custom_options.v1.subtype) = "ldap"
     ];
+    SamlManagedGroupAttributes saml_managed_group_attributes = 103 [
+      (google.api.field_visibility).restriction = "INTERNAL",
+      (custom_options.v1.generate_sdk_option) = true,
+      (custom_options.v1.subtype) = "saml"
+    ];
   }
 
   // Output only. The IDs of the current set of members (accounts) that are associated with this ManagedGroup.
@@ -106,6 +111,20 @@ message LdapManagedGroupAttributes {
     (custom_options.v1.mask_mapping) = {
       this: "attributes.group_names"
       that: "GroupNames"
+    }
+  ]; // @gotags: `class:"public"`
+}
+
+// Attributes associated only with ManagedGroups with type "saml".
+message SamlManagedGroupAttributes {
+  // The boolean expression filter to use to determine membership. The groups of
+  // the user's assertion are at "/groups".
+  string filter = 10 [
+    json_name = "filter",
+    (custom_options.v1.generate_sdk_option) = true,
+    (custom_options.v1.mask_mapping) = {
+      this: "attributes.filter"
+      that: "Filter"
     }
   ]; // @gotags: `class:"public"`
 }

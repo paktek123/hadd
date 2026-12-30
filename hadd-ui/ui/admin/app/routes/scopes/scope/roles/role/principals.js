@@ -8,6 +8,7 @@ import { service } from '@ember/service';
 import {
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 export default class ScopesScopeRolesRolePrincipalsRoute extends Route {
@@ -86,7 +87,7 @@ export default class ScopesScopeRolesRolePrincipalsRoute extends Route {
   async getManagedGroups(ids) {
     let managedGroups = [];
     if (ids?.length) {
-      // Collect all oidc and ldap type auth methods.
+      // Collect all auth methods of the types that have managed groups.
       const authMethods = await this.store.query('auth-method', {
         scope_id: 'global',
         recursive: true,
@@ -95,6 +96,7 @@ export default class ScopesScopeRolesRolePrincipalsRoute extends Route {
             type: [
               { equals: TYPE_AUTH_METHOD_OIDC },
               { equals: TYPE_AUTH_METHOD_LDAP },
+              { equals: TYPE_AUTH_METHOD_SAML },
             ],
           },
         },

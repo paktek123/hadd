@@ -323,4 +323,37 @@ module('Acceptance | targets | enable session recording', function (hooks) {
       storageBucketOne.name,
     );
   });
+
+  test('a moderator can be required only while sessions are recorded', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
+          enabled: false,
+        },
+      },
+    });
+
+    featuresService.enable('ssh-session-recording');
+    await visit(urls.target);
+    await click(selectors.ENABLE_RECORDING_BTN);
+
+    assert.dom(selectors.FIELD_REQUIRE_MODERATOR_TOGGLE).doesNotExist();
+
+    await click(selectors.FIELD_ENABLE_RECORDING_TOGGLE);
+    await select(selectors.FIELD_STORAGE_BUCKET_DROPDOWN, storageBucketOne.id);
+    await click(selectors.FIELD_REQUIRE_MODERATOR_TOGGLE);
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.strictEqual(currentURL(), urls.target);
+    assert.dom(selectors.MODERATOR_REQUIRED_BADGE).isVisible();
+
+    // Turning recording off removes the requirement with it
+    await click(selectors.RECORDING_SETTINGS_LINK);
+    assert.dom(selectors.FIELD_REQUIRE_MODERATOR_TOGGLE).isChecked();
+    await click(selectors.FIELD_ENABLE_RECORDING_TOGGLE);
+    assert.dom(selectors.FIELD_REQUIRE_MODERATOR_TOGGLE).doesNotExist();
+    await click(selectors.FIELD_ENABLE_RECORDING_TOGGLE);
+    assert.dom(selectors.FIELD_REQUIRE_MODERATOR_TOGGLE).isNotChecked();
+  });
 });
