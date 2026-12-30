@@ -115,6 +115,8 @@ project {
     "internal/bsr/playback/**",
     "internal/bsr/ssh/recorder/**",
     "internal/bsr/rdp/**",
+    "internal/daemon/worker/rdp_recording.go",
+    "internal/daemon/worker/rdp_recording_test.go",
     "internal/cmd/commands/connect/kube_credentials.go",
     "internal/cmd/commands/connect/kube_credentials_test.go",
     "internal/cmd/commands/connect/kubeconfig.go",

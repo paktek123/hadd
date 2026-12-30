@@ -454,7 +454,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 	}
 	// rdp recordings use the same store, bucket and controller as ssh ones.
 	rdpDeps := rdpRecordingDeps{
-		Scratch:   recordingDeps.Scratch,
+		Scratch:   w.sshScratch,
 		Finalizer: recordingDeps.Finalizer,
 		Bucket:    recordingDeps.Bucket,
 		Registrar: registrar,
