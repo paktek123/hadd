@@ -116,6 +116,38 @@ module('Unit | Serializer | target', function (hooks) {
     });
   });
 
+  test('it sends require_moderator only for ssh targets, and false only when it was removed', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const serializer = store.serializerFor('target');
+    const serialize = (record) => {
+      const snapshot = record._createSnapshot();
+      snapshot.adapterOptions = {};
+      return serializer.serialize(snapshot).attributes ?? {};
+    };
+
+    const tcp = store.createRecord('target', {
+      type: TYPE_TARGET_TCP,
+      require_moderator: true,
+    });
+    assert.false('require_moderator' in serialize(tcp));
+
+    const unset = store.createRecord('target', { type: TYPE_TARGET_SSH });
+    assert.false('require_moderator' in serialize(unset));
+
+    store.push({
+      data: {
+        id: '1',
+        type: 'target',
+        attributes: { type: TYPE_TARGET_SSH, require_moderator: true },
+      },
+    });
+    const moderated = store.peekRecord('target', '1');
+    assert.true(serialize(moderated).require_moderator);
+
+    moderated.require_moderator = false;
+    assert.false(serialize(moderated).require_moderator);
+  });
+
   test('it serializes only host sources and version when an `adapterOptions.hostSetIDs` array is passed', function (assert) {
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('target');

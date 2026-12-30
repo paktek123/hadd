@@ -75,6 +75,8 @@ moderator. Enable recording first, then require the moderator:
 hadd targets update ssh -id tssh_1234567890 -require-moderator true
 ```
 
+In the web UI, the switch is in the Session Recording settings of the target.
+
 A new target can not require one, and recording can not be turned off while the
 requirement is set. The setting applies to sessions authorized after it is
 changed. Set it to `false` to remove it.
