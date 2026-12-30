@@ -180,6 +180,28 @@ every target in it, so that user cannot weaken rules there.
 Each change writes an audit event with the rule id, the scope, the user and the
 versions, never the pattern or the message.
 
+### Command reviews
+
+`hadd guardrail-reviews` lists, reads, approves and denies the reviews of
+commands held back for a second person. **No review is created yet**, because
+`require_review` is still refused.
+
+```bash
+hadd guardrail-reviews list -scope-id p_1234567890
+hadd guardrail-reviews read -id <review id>
+hadd guardrail-reviews approve -id <review id>
+hadd guardrail-reviews deny -id <review id>
+```
+
+A grant has to name the type: `type=*` does not cover it. Reading a command
+needs both `read` and `approve`. Nobody can decide their own review, and a
+command with a masked part can only be denied.
+
+```
+type=guardrail-review;actions=list
+ids=*;type=guardrail-review;actions=read,approve,deny
+```
+
 ## Masking rules stored through the API
 
 Masking rules can also be stored through the API and managed with
