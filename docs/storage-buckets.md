@@ -1,10 +1,7 @@
 # Storage buckets
 
 A storage bucket tells hadd where an object store is and which key to use with
-it. It is where session recordings will go.
-
-**Nothing records into a storage bucket yet.** You can create and manage them,
-and that is all. See [the design](rfc/ssh-session-recording.md).
+it. It is where [SSH session recordings](ssh-session-recording.md) go.
 
 ## Before you start
 
