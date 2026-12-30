@@ -249,6 +249,13 @@ message SamlAuthMethodAttributes {
     json_name = "acs_url",
     (google.api.field_behavior) = OUTPUT_ONLY
   ]; // @gotags: `class:"public"`
+
+  // The name of the assertion attribute holding the user's groups, for managed
+  // groups. Can be set on create only.
+  google.protobuf.StringValue groups_attribute = 90 [
+    json_name = "groups_attribute",
+    (custom_options.v1.generate_sdk_option) = true
+  ]; // @gotags: `class:"public"`
 }
 
 // The attributes of an OIDC typed auth method.

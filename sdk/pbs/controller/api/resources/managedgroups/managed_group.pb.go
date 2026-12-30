@@ -57,6 +57,7 @@ type ManagedGroup struct {
 	//	*ManagedGroup_Attributes
 	//	*ManagedGroup_OidcManagedGroupAttributes
 	//	*ManagedGroup_LdapManagedGroupAttributes
+	//	*ManagedGroup_SamlManagedGroupAttributes
 	Attrs isManagedGroup_Attrs `protobuf_oneof:"attrs"`
 	// Output only. The IDs of the current set of members (accounts) that are associated with this ManagedGroup.
 	MemberIds []string `protobuf:"bytes,110,rep,name=member_ids,proto3" json:"member_ids,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
@@ -193,6 +194,15 @@ func (x *ManagedGroup) GetLdapManagedGroupAttributes() *LdapManagedGroupAttribut
 	return nil
 }
 
+func (x *ManagedGroup) GetSamlManagedGroupAttributes() *SamlManagedGroupAttributes {
+	if x != nil {
+		if x, ok := x.Attrs.(*ManagedGroup_SamlManagedGroupAttributes); ok {
+			return x.SamlManagedGroupAttributes
+		}
+	}
+	return nil
+}
+
 func (x *ManagedGroup) GetMemberIds() []string {
 	if x != nil {
 		return x.MemberIds
@@ -224,11 +234,17 @@ type ManagedGroup_LdapManagedGroupAttributes struct {
 	LdapManagedGroupAttributes *LdapManagedGroupAttributes `protobuf:"bytes,102,opt,name=ldap_managed_group_attributes,json=ldapManagedGroupAttributes,proto3,oneof"`
 }
 
+type ManagedGroup_SamlManagedGroupAttributes struct {
+	SamlManagedGroupAttributes *SamlManagedGroupAttributes `protobuf:"bytes,103,opt,name=saml_managed_group_attributes,json=samlManagedGroupAttributes,proto3,oneof"`
+}
+
 func (*ManagedGroup_Attributes) isManagedGroup_Attrs() {}
 
 func (*ManagedGroup_OidcManagedGroupAttributes) isManagedGroup_Attrs() {}
 
 func (*ManagedGroup_LdapManagedGroupAttributes) isManagedGroup_Attrs() {}
+
+func (*ManagedGroup_SamlManagedGroupAttributes) isManagedGroup_Attrs() {}
 
 // Attributes associated only with ManagedGroups with type "oidc".
 type OidcManagedGroupAttributes struct {
@@ -322,11 +338,58 @@ func (x *LdapManagedGroupAttributes) GetGroupNames() []string {
 	return nil
 }
 
+// Attributes associated only with ManagedGroups with type "saml".
+type SamlManagedGroupAttributes struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The boolean expression filter to use to determine membership. The groups of
+	// the user's assertion are at "/groups".
+	Filter        string `protobuf:"bytes,10,opt,name=filter,proto3" json:"filter,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SamlManagedGroupAttributes) Reset() {
+	*x = SamlManagedGroupAttributes{}
+	mi := &file_controller_api_resources_managedgroups_v1_managed_group_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SamlManagedGroupAttributes) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SamlManagedGroupAttributes) ProtoMessage() {}
+
+func (x *SamlManagedGroupAttributes) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_resources_managedgroups_v1_managed_group_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SamlManagedGroupAttributes.ProtoReflect.Descriptor instead.
+func (*SamlManagedGroupAttributes) Descriptor() ([]byte, []int) {
+	return file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SamlManagedGroupAttributes) GetFilter() string {
+	if x != nil {
+		return x.Filter
+	}
+	return ""
+}
+
 var File_controller_api_resources_managedgroups_v1_managed_group_proto protoreflect.FileDescriptor
 
 const file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDesc = "" +
 	"\n" +
-	"=controller/api/resources/managedgroups/v1/managed_group.proto\x12)controller.api.resources.managedgroups.v1\x1a.controller/api/resources/scopes/v1/scope.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1bgoogle/api/visibility.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\"\xe7\a\n" +
+	"=controller/api/resources/managedgroups/v1/managed_group.proto\x12)controller.api.resources.managedgroups.v1\x1a.controller/api/resources/scopes/v1/scope.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1bgoogle/api/visibility.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\"\x92\t\n" +
 	"\fManagedGroup\x12\x0e\n" +
 	"\x02id\x18\n" +
 	" \x01(\tR\x02id\x12C\n" +
@@ -346,7 +409,9 @@ const file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDesc
 	"\x1doidc_managed_group_attributes\x18e \x01(\v2E.controller.api.resources.managedgroups.v1.OidcManagedGroupAttributesB\x1c\xa0\xda)\x01\x9a\xe3)\x04oidc\xfa\xd2\xe4\x93\x02\n" +
 	"\x12\bINTERNALH\x00R\x1aoidcManagedGroupAttributes\x12\xa8\x01\n" +
 	"\x1dldap_managed_group_attributes\x18f \x01(\v2E.controller.api.resources.managedgroups.v1.LdapManagedGroupAttributesB\x1c\xa0\xda)\x01\x9a\xe3)\x04ldap\xfa\xd2\xe4\x93\x02\n" +
-	"\x12\bINTERNALH\x00R\x1aldapManagedGroupAttributes\x12\x1e\n" +
+	"\x12\bINTERNALH\x00R\x1aldapManagedGroupAttributes\x12\xa8\x01\n" +
+	"\x1dsaml_managed_group_attributes\x18g \x01(\v2E.controller.api.resources.managedgroups.v1.SamlManagedGroupAttributesB\x1c\xa0\xda)\x01\x9a\xe3)\x04saml\xfa\xd2\xe4\x93\x02\n" +
+	"\x12\bINTERNALH\x00R\x1asamlManagedGroupAttributes\x12\x1e\n" +
 	"\n" +
 	"member_ids\x18n \x03(\tR\n" +
 	"member_ids\x12/\n" +
@@ -359,7 +424,11 @@ const file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDesc
 	"\x1aLdapManagedGroupAttributes\x12N\n" +
 	"\vgroup_names\x18d \x03(\tB,\xa0\xda)\x01\xc2\xdd)$\n" +
 	"\x16attributes.group_names\x12\n" +
-	"GroupNamesR\vgroup_namesB\\ZZgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/managedgroups;managedgroupsb\x06proto3"
+	"GroupNamesR\vgroup_names\"Y\n" +
+	"\x1aSamlManagedGroupAttributes\x12;\n" +
+	"\x06filter\x18\n" +
+	" \x01(\tB#\xa0\xda)\x01\xc2\xdd)\x1b\n" +
+	"\x11attributes.filter\x12\x06FilterR\x06filterB\\ZZgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/managedgroups;managedgroupsb\x06proto3"
 
 var (
 	file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDescOnce sync.Once
@@ -373,30 +442,32 @@ func file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDescG
 	return file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDescData
 }
 
-var file_controller_api_resources_managedgroups_v1_managed_group_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_controller_api_resources_managedgroups_v1_managed_group_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_controller_api_resources_managedgroups_v1_managed_group_proto_goTypes = []any{
 	(*ManagedGroup)(nil),               // 0: controller.api.resources.managedgroups.v1.ManagedGroup
 	(*OidcManagedGroupAttributes)(nil), // 1: controller.api.resources.managedgroups.v1.OidcManagedGroupAttributes
 	(*LdapManagedGroupAttributes)(nil), // 2: controller.api.resources.managedgroups.v1.LdapManagedGroupAttributes
-	(*scopes.ScopeInfo)(nil),           // 3: controller.api.resources.scopes.v1.ScopeInfo
-	(*wrapperspb.StringValue)(nil),     // 4: google.protobuf.StringValue
-	(*timestamppb.Timestamp)(nil),      // 5: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),            // 6: google.protobuf.Struct
+	(*SamlManagedGroupAttributes)(nil), // 3: controller.api.resources.managedgroups.v1.SamlManagedGroupAttributes
+	(*scopes.ScopeInfo)(nil),           // 4: controller.api.resources.scopes.v1.ScopeInfo
+	(*wrapperspb.StringValue)(nil),     // 5: google.protobuf.StringValue
+	(*timestamppb.Timestamp)(nil),      // 6: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),            // 7: google.protobuf.Struct
 }
 var file_controller_api_resources_managedgroups_v1_managed_group_proto_depIdxs = []int32{
-	3, // 0: controller.api.resources.managedgroups.v1.ManagedGroup.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
-	4, // 1: controller.api.resources.managedgroups.v1.ManagedGroup.name:type_name -> google.protobuf.StringValue
-	4, // 2: controller.api.resources.managedgroups.v1.ManagedGroup.description:type_name -> google.protobuf.StringValue
-	5, // 3: controller.api.resources.managedgroups.v1.ManagedGroup.created_time:type_name -> google.protobuf.Timestamp
-	5, // 4: controller.api.resources.managedgroups.v1.ManagedGroup.updated_time:type_name -> google.protobuf.Timestamp
-	6, // 5: controller.api.resources.managedgroups.v1.ManagedGroup.attributes:type_name -> google.protobuf.Struct
+	4, // 0: controller.api.resources.managedgroups.v1.ManagedGroup.scope:type_name -> controller.api.resources.scopes.v1.ScopeInfo
+	5, // 1: controller.api.resources.managedgroups.v1.ManagedGroup.name:type_name -> google.protobuf.StringValue
+	5, // 2: controller.api.resources.managedgroups.v1.ManagedGroup.description:type_name -> google.protobuf.StringValue
+	6, // 3: controller.api.resources.managedgroups.v1.ManagedGroup.created_time:type_name -> google.protobuf.Timestamp
+	6, // 4: controller.api.resources.managedgroups.v1.ManagedGroup.updated_time:type_name -> google.protobuf.Timestamp
+	7, // 5: controller.api.resources.managedgroups.v1.ManagedGroup.attributes:type_name -> google.protobuf.Struct
 	1, // 6: controller.api.resources.managedgroups.v1.ManagedGroup.oidc_managed_group_attributes:type_name -> controller.api.resources.managedgroups.v1.OidcManagedGroupAttributes
 	2, // 7: controller.api.resources.managedgroups.v1.ManagedGroup.ldap_managed_group_attributes:type_name -> controller.api.resources.managedgroups.v1.LdapManagedGroupAttributes
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	3, // 8: controller.api.resources.managedgroups.v1.ManagedGroup.saml_managed_group_attributes:type_name -> controller.api.resources.managedgroups.v1.SamlManagedGroupAttributes
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_resources_managedgroups_v1_managed_group_proto_init() }
@@ -408,6 +479,7 @@ func file_controller_api_resources_managedgroups_v1_managed_group_proto_init() {
 		(*ManagedGroup_Attributes)(nil),
 		(*ManagedGroup_OidcManagedGroupAttributes)(nil),
 		(*ManagedGroup_LdapManagedGroupAttributes)(nil),
+		(*ManagedGroup_SamlManagedGroupAttributes)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -415,7 +487,7 @@ func file_controller_api_resources_managedgroups_v1_managed_group_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDesc), len(file_controller_api_resources_managedgroups_v1_managed_group_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

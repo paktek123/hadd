@@ -47,6 +47,8 @@ module('Acceptance | storage-buckets | update', function (hooks) {
 
     features = this.owner.lookup('service:features');
     features.enable('ssh-session-recording');
+    features.enable('storage-bucket-minio');
+    features.enable('storage-bucket-role-arn');
   });
 
   test('can save changes to an existing storage-bucket', async function (assert) {

@@ -67,6 +67,14 @@ export default class TargetSerializer extends ApplicationSerializer {
       delete serialized?.attributes?.storage_bucket_id;
       delete serialized?.attributes?.enable_session_recording;
     }
+    // A target that stops recording keeps its storage bucket, and the API
+    // refuses a bucket sent for a target that does not record.
+    if (
+      !serialized?.attributes?.enable_session_recording &&
+      serialized?.attributes?.storage_bucket_id
+    ) {
+      delete serialized.attributes.storage_bucket_id;
+    }
     // The API accepts TLS trust fields on these target types only
     const typesWithTLSTrust = [
       TYPE_TARGET_KUBERNETES,
@@ -87,7 +95,26 @@ export default class TargetSerializer extends ApplicationSerializer {
       serialized.attributes.tls_server_name = null;
     }
     this.serializeHostKeyPolicy(snapshot, serialized);
+    this.serializeRequireModerator(snapshot, serialized);
     return serialized;
+  }
+
+  /**
+   * The API accepts `require_moderator` on ssh targets that record sessions.
+   * `false` is sent only when the user removed the requirement.
+   * @param {Snapshot} snapshot
+   * @param {object} serialized
+   */
+  serializeRequireModerator(snapshot, serialized) {
+    const attributes = serialized?.attributes;
+    if (!attributes || !('require_moderator' in attributes)) return;
+    if (snapshot.record.type !== TYPE_TARGET_SSH) {
+      delete attributes.require_moderator;
+    } else if (!attributes.require_moderator) {
+      if (!snapshot.changedAttributes().require_moderator) {
+        delete attributes.require_moderator;
+      }
+    }
   }
 
   /**
@@ -185,6 +212,8 @@ export default class TargetSerializer extends ApplicationSerializer {
     if (normalized.data.attributes.type === TYPE_TARGET_SSH) {
       normalized.data.attributes.host_key_policy_keys ??= [];
       normalized.data.attributes.host_key_policy_cas ??= [];
+      // The API leaves it out when no moderator is required
+      normalized.data.attributes.require_moderator ??= false;
     }
 
     return normalized;

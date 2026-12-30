@@ -19,6 +19,7 @@ type SamlAuthMethodAttributes struct {
 	IdpCertificates []string `json:"idp_certificates,omitempty"`
 	EntityId        string   `json:"entity_id,omitempty"`
 	AcsUrl          string   `json:"acs_url,omitempty"`
+	GroupsAttribute string   `json:"groups_attribute,omitempty"`
 }
 
 func AttributesMapToSamlAuthMethodAttributes(in map[string]any) (*SamlAuthMethodAttributes, error) {

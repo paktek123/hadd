@@ -15,6 +15,18 @@ export default class FormEnableSessionRecordingIndexComponent extends Component 
   toggleSessionRecording() {
     this.args.model.enable_session_recording =
       !this.args.model.enable_session_recording;
+    // Only a target that records sessions can require a moderator
+    if (!this.args.model.enable_session_recording) {
+      this.args.model.require_moderator = false;
+    }
+  }
+
+  /**
+   * toggle whether a session of the target needs an attached moderator
+   */
+  @action
+  toggleRequireModerator({ target: { checked } }) {
+    this.args.model.require_moderator = checked;
   }
 
   @action

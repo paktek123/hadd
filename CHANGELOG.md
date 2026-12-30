@@ -209,6 +209,32 @@ fork, which is independent of HashiCorp.
   target sends back, not what the user types or sends.
 * feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
 * fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14.
+* ci: deploy the Kubernetes manifests and the Helm chart to a kind cluster, open a session, upgrade and open one again. Refs #1256.
+* Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38).
+* Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670))
+* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
+  tokens and to set whether only provisioned users can sign in, for users
+  granted those actions
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* Guardrails: add the access rules for command reviews: only reviewers of the target's project see them, nobody decides their own, and a review whose command is missing or partly masked cannot be approved. No API uses them and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* runbooks: add the access rules for a requested run, so that only the requester and deciders can see its parameter values, each once and audited, and nobody can decide their own run. Adds a database migration. No API uses them and runbooks still cannot be run (Refs #1218).
+* Workers can record an rdp session that requires it: an encrypted recording of the packets, refused before the server is reached when it can not be started, and ended when a packet can not be written. Such a session is sent as its own message, so a worker that can not record refuses it. The controller does not send it yet and rdp targets still refuse the session recording settings (#38).
+* Masking: the database now keeps, for each session recording, the hash of
+  every masking rule set its session was given, or that it was given none. The
+  built-in detectors of recordings apply in either case. The API does not show
+  it yet. Adds a database migration.
+  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
+* An `ssh` target that records sessions can require a moderator
+  (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
+  connection is made unless a moderator is watching. A required moderator who is
+  more than 5 seconds behind the session is dropped and no longer counts.
+  ([#73](https://github.com/paktek123/hadd/issues/73))
+* An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
+* RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
+* ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)).
+* feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there, but cannot create or edit them. Refs #45, #49.
 * Masking rules can be stored through the API, the Go SDK and `hadd masking-rules`. They name targets, only add redactions and need an explicit `masking-rule` grant, which `type=*` does not cover. Run `hadd database migrate`. Closes #1261.
 
 ## 0.23.0 (2026/12/29)

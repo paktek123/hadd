@@ -1446,13 +1446,11 @@ func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, 
 		}
 		return nil, nil, nil, errors.Wrap(ctx, err, op, errors.WithMsg("unable to update target"))
 	}
-	hs := out.GetHostSources()
-	cl := out.GetCredentialSources()
-
+	// There is no target to read when nothing was updated.
 	if rowsUpdated == 0 {
 		return nil, nil, nil, handlers.NotFoundErrorf("Target %q not found or incorrect version provided.", id)
 	}
-	return out, hs, cl, nil
+	return out, out.GetHostSources(), out.GetCredentialSources(), nil
 }
 
 func (s Service) deleteFromRepo(ctx context.Context, id string) (bool, error) {

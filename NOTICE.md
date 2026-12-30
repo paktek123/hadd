@@ -19,13 +19,13 @@ files in:
 
 - `internal/accessrequest`
 - the access request API protos (`internal/proto/controller/api/resources/accessrequests`, `internal/proto/controller/api/services/v1/access_request_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/accessrequests`, `internal/gen/controller/api/services/access_request_service*.go`)
-- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115` and `154` and its sqltest `internal/db/sqltest/tests/runbook`
+- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115`, `154` and `160` and its sqltest `internal/db/sqltest/tests/runbook`
 - `internal/db/schema/migrations/oss/postgres/116` (access request terminal-state fix, replaces a function from upstream-headed migration 114)
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
-- `internal/masking`, its migrations `internal/db/schema/migrations/oss/postgres/153` and `163` and its sqltests `internal/db/sqltest/tests/masking`
+- `internal/masking`, its migrations `internal/db/schema/migrations/oss/postgres/153`, `159` and `163`, its sqltests `internal/db/sqltest/tests/masking` and `internal/db/sqltest/tests/recording/recording_session_masking.sql`, and `internal/recording/maskingrecord`
 - `api/maskingrules`, `internal/cmd/commands/maskingrulescmd`, `internal/daemon/controller/handlers/maskingrules`, the masking rule API protos (`internal/proto/controller/api/resources/maskingrules`, `internal/proto/controller/api/services/v1/masking_rule_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/maskingrules`, `internal/gen/controller/api/services/masking_rule_service*.go`)
-- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137` and `155` and its sqltests `internal/db/sqltest/tests/guardrails`
+- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137`, `155` and `158` and its sqltests `internal/db/sqltest/tests/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/dbinput`
@@ -42,7 +42,7 @@ files in:
 - `internal/host/alicloudecs` and `plugins/boundary/mains/alicloud`
 - `internal/notify` (including `slack` and `teams`), and `chat_callback*.go` in `internal/cmd/config` and `internal/daemon/controller`
 - `internal/netguard`
-- `internal/daemon/worker/proxy/rdp`
+- `internal/daemon/worker/proxy/rdp`, and `rdp_recording*.go` in `internal/daemon/worker`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
@@ -57,6 +57,8 @@ files in:
   `internal/db/sqltest/tests/session/session_moderation.sql` and
   `internal/tests/api/observe`, and `internal/daemon/worker/moderation.go`
 - `internal/target/tlstrust`
+- `internal/target/repository_moderation.go` and
+  `internal/target/ssh/moderation.go`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`

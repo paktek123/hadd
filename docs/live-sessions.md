@@ -6,7 +6,6 @@ session.
 
 > Only [recorded `ssh` sessions](ssh-session-recording.md) can be watched or
 > moderated; the controller refuses both commands for every other session.
-> They have not yet been tried end to end.
 
 ## Business case
 
@@ -69,9 +68,18 @@ must be reachable from where you run it.
 
 ## Moderated sessions
 
-> No target can be set to require a moderator yet
-> ([#73](https://github.com/paktek123/hadd/issues/73)). This is how such a
-> session behaves.
+An `ssh` target that [records sessions](ssh-session-recording.md) can require a
+moderator. Enable recording first, then require the moderator:
+
+```shell
+hadd targets update ssh -id tssh_1234567890 -require-moderator true
+```
+
+In the web UI, the switch is in the Session Recording settings of the target.
+
+A new target can not require one, and recording can not be turned off while the
+requirement is set. The setting applies to sessions authorized after it is
+changed. Set it to `false` to remove it.
 
 A session that requires a moderator carries nothing unless one is watching.
 
@@ -79,6 +87,8 @@ A session that requires a moderator carries nothing unless one is watching.
   the session is canceled or expires. No more than 8 connections of a session
   wait at once.
 - When the last moderator leaves, the user's connections end.
+- A moderator who is more than 5 seconds behind the session, for example on a
+  slow link or with a paused terminal, is dropped and no longer counts.
 - Only what the moderator is shown is carried: a shell, or a command run with a
   terminal. Commands without a terminal, file transfers, forwarding and
   environment variables are refused.

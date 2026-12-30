@@ -4,8 +4,8 @@
 package ssh
 
 import (
+	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"strings"
@@ -79,10 +79,10 @@ func WithGuardrails(compiled *guardrails.Compiled, emitter guardrails.Emitter, o
 
 // ReviewChecker asks whether a command that a require_review rule matched may
 // run. approved is true only when an approval covering this exact command was
-// used up by this call. It is given the SHA-256 of the command, never the
-// command.
+// used up by this call. The command is for the controller to show an approver:
+// an implementation must send it encrypted and never log it.
 type ReviewChecker interface {
-	CheckReview(ctx context.Context, sessionId, ruleId string, commandSum []byte) (approved bool, err error)
+	CheckReview(ctx context.Context, sessionId, ruleId string, command []byte) (approved bool, err error)
 }
 
 // reviewCheckTimeout bounds how long a command waits for the review check.
@@ -107,8 +107,7 @@ func (g *guardChannel) approvedByReview(ruleId, ruleSetHash string, cmd []byte) 
 	}()
 	ctx, cancel := context.WithTimeout(g.conn.ctx, reviewCheckTimeout)
 	defer cancel()
-	sum := sha256.Sum256(cmd)
-	ok, err := u.cfg.reviews.CheckReview(ctx, u.sessionId, ruleId, sum[:])
+	ok, err := u.cfg.reviews.CheckReview(ctx, u.sessionId, ruleId, bytes.Clone(cmd))
 	if err != nil || !ok {
 		return false
 	}

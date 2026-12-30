@@ -56,6 +56,7 @@ module('Acceptance | policies | list', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     await visit(urls.globalScope);
 
     assert.true(
@@ -80,6 +81,7 @@ module('Acceptance | policies | list', function (hooks) {
 
   test('user cannot navigate to index without either list or create actions', async function (assert) {
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
 
     instances.scopes.global.authorized_collection_actions['policies'] = [];
 
@@ -118,6 +120,7 @@ module('Acceptance | policies | list', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
 
     instances.scopes.global.authorized_collection_actions['policies'] =
       instances.scopes.global.authorized_collection_actions['policies'].filter(
@@ -150,6 +153,7 @@ module('Acceptance | policies | list', function (hooks) {
 
   test('user can navigate to index with only list action', async function (assert) {
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
 
     instances.scopes.global.authorized_collection_actions['policies'] =
       instances.scopes.global.authorized_collection_actions['policies'].filter(
@@ -179,9 +183,8 @@ module('Acceptance | policies | list', function (hooks) {
   });
 
   test('user cannot navigate to index when feature is disabled', async function (assert) {
+    featuresService.disable('ssh-session-recording');
     await visit(urls.globalScope);
-
-    assert.false(featuresService.isEnabled('ssh-session-recording'));
 
     assert.dom(commonSelectors.HREF(urls.policies)).doesNotExist();
   });
@@ -197,6 +200,7 @@ module('Acceptance | policies | list', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     await visit(urls.globalScope);
     instances.policy = this.server.create('policy', {
       scope: instances.scopes.global,

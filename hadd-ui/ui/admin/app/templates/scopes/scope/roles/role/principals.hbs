@@ -56,7 +56,10 @@
         <:body as |B|>
           <B.Tr>
             <B.Td>
-              {{#if (can 'readPrincipal role' B.data)}}
+              {{! A SAML managed group has no page in this UI. }}
+              {{#if
+                (and (can 'readPrincipal role' B.data) (not B.data.isSAML))
+              }}
                 <LinkToPrincipal @model={{B.data}} />
               {{else}}
                 {{B.data.displayName}}

@@ -15,6 +15,10 @@ const licensedFeatures = {
   'ssh-target': false,
   'ssh-session-recording': false,
   'rdp-target': false,
+  // Parts of session recording that the hadd API does not serve.
+  'storage-policy': false,
+  'storage-bucket-minio': false,
+  'storage-bucket-role-arn': false,
 };
 // Base edition declares available features, disabled by default.
 const baseEdition = {
@@ -38,10 +42,14 @@ featureEditions.oss = {
   'ldap-auth-methods': true,
   'ssh-target': true,
   'rdp-target': true,
+  'ssh-session-recording': true,
 };
 featureEditions.enterprise = {
   ...featureEditions.oss,
   'worker-filter': true,
+  'storage-policy': true,
+  'storage-bucket-minio': true,
+  'storage-bucket-role-arn': true,
 };
 featureEditions.hcp = {
   ...featureEditions.enterprise,

@@ -220,6 +220,30 @@ an approval, which does not cover its parameters, and the limit on blocked
 commands is checked again after the answer. Sessions still refuse `require_review` rules,
 nothing but a test approves a review, and `require_review` is still refused.
 
+## What an approver is shown
+
+`reviewdb.CommandStore` keeps the command of a pending review (decision 7):
+
+- It hashes the bytes itself and refuses a command that is not the one the
+  review is bound to.
+- It stores only the output of the default masking detectors, encrypted with
+  the database key of the target's project, and reports whether anything was
+  masked. An approver cannot see a masked part; the approval API must say so.
+- It returns printable ASCII and line feeds; other characters show as `\u{hex}`.
+- The database deletes the command when the review is denied, used or marked
+  expired, and a controller job deletes those of lapsed reviews.
+
+The worker sends the command in its encrypted review check. The controller
+checks it against the hash and keeps it while the review is pending. No API
+shows it yet; the approval API must refuse to approve a review that has no
+stored command.
+
+`internal/guardrails/reviewaccess` applies the access rules: only reviewers of
+the target's project list and see pending reviews, views and decisions are
+audited with ids only, no one decides their own review, and a review is approved
+only when its command is stored with nothing masked. A masked command can only
+be denied. No API uses it.
+
 ## Appendix A: required safeguards
 
 * Enforcement-first: no rule storage, API, CLI or option may be accepted until

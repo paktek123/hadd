@@ -5,6 +5,9 @@
 
 <Rose::Form @onSubmit={{@submit}} @cancel={{@cancel}} as |form|>
   <div class='enable-session-recording-toggle'>
+    <Hds::Text::Body @tag='p' @color='faint'>
+      {{t 'resources.target.enable-session-recording.form.requirements'}}
+    </Hds::Text::Body>
     <Hds::Form::Toggle::Field
       name='target-enable-session-recording'
       checked={{@model.enable_session_recording}}
@@ -55,6 +58,30 @@
           </F.Error>
         {{/if}}
       </Hds::Form::Select::Field>
+      {{#if @model.isSSH}}
+        <Hds::Form::Toggle::Field
+          name='target-require-moderator'
+          checked={{@model.require_moderator}}
+          {{on 'change' this.toggleRequireModerator}}
+          as |F|
+        >
+          <F.Label>{{t
+              'resources.target.enable-session-recording.form.moderator.label'
+            }}</F.Label>
+          <F.HelperText>
+            {{t
+              'resources.target.enable-session-recording.form.moderator.description'
+            }}
+          </F.HelperText>
+          {{#if @model.errors.require_moderator}}
+            <F.Error as |E|>
+              {{#each @model.errors.require_moderator as |error|}}
+                <E.Message>{{error.message}}</E.Message>
+              {{/each}}
+            </F.Error>
+          {{/if}}
+        </Hds::Form::Toggle::Field>
+      {{/if}}
     {{/if}}
 
     <Hds::Link::Standalone

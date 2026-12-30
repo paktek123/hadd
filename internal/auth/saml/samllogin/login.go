@@ -129,10 +129,27 @@ func (s *Service) Finish(ctx context.Context, authMethodId, browserSecret string
 	case err != nil:
 		return "", false, errors.Wrap(ctx, err, op)
 	}
-	// No attribute mapping is stored yet, so email and name stay empty.
+	var groups []string
+	if m.GroupsAttribute != "" {
+		mapped, err := attributes.Map(attributes.Mapping{Groups: m.GroupsAttribute}, subject, a.Attributes)
+		if err != nil {
+			return "", false, refused("groups attribute")
+		}
+		if _, ok := a.Attributes[m.GroupsAttribute]; ok {
+			groups = append([]string{}, mapped.Groups...)
+		}
+	}
+	// Email and name are not mapped, so they stay empty.
 	accountId, created, err = s.methods.UpsertAccount(ctx, m.PublicId, m.Issuer, subject, "", "")
 	if err != nil {
 		return "", false, errors.Wrap(ctx, err, op)
+	}
+	// A sign-in whose memberships cannot be brought up to date is refused, so
+	// that nobody keeps a membership the assertion no longer supports.
+	if m.GroupsAttribute != "" {
+		if err := s.methods.SetMemberships(ctx, m.PublicId, accountId, groups); err != nil {
+			return "", false, errors.Wrap(ctx, err, op)
+		}
 	}
 	return accountId, created, nil
 }

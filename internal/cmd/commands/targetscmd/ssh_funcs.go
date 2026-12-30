@@ -32,7 +32,7 @@ func extraSshActionsFlagsMapFuncImpl() map[string][]string {
 		"update": {
 			"address", "default-port", "default-client-port", "session-max-seconds", "session-connection-limit",
 			"worker-filter", "egress-worker-filter", "ingress-worker-filter", "enable-session-recording",
-			"storage-bucket-id", "host-key-policy-key", "host-key-policy-ca",
+			"storage-bucket-id", "require-moderator", "host-key-policy-key", "host-key-policy-ca",
 		},
 	}
 }
@@ -48,6 +48,7 @@ type extraSshCmdVars struct {
 	flagAddress                string
 	flagStorageBucketId        string
 	flagEnableSessionRecording string
+	flagRequireModerator       string
 	flagWithAliasValue         string
 	flagWithAliasScopeId       string
 	flagWithAliasHostId        string
@@ -159,6 +160,12 @@ func extraSshFlagsFuncImpl(c *SshCommand, set *base.FlagSets, f *base.FlagSet) {
 				Name:   "enable-session-recording",
 				Target: &c.flagEnableSessionRecording,
 				Usage:  "A boolean indicating if session recording is enabled for this target.",
+			})
+		case "require-moderator":
+			fs.StringVar(&base.StringVar{
+				Name:   "require-moderator",
+				Target: &c.flagRequireModerator,
+				Usage:  "A boolean indicating if a session of this target needs an attached moderator. It needs session recording.",
 			})
 		case "with-alias-value":
 			fs.StringVar(&base.StringVar{
@@ -307,6 +314,17 @@ func extraSshFlagsHandlingFuncImpl(c *SshCommand, _ *base.FlagSets, opts *[]targ
 		*opts = append(*opts, targets.WithSshTargetEnableSessionRecording(true))
 	default:
 		c.UI.Error(fmt.Sprintf("Invalid bool value for enable-session-recording %v", c.flagEnableSessionRecording))
+		return false
+	}
+
+	switch c.flagRequireModerator {
+	case "":
+	case "false":
+		*opts = append(*opts, targets.WithSshTargetRequireModerator(false))
+	case "true":
+		*opts = append(*opts, targets.WithSshTargetRequireModerator(true))
+	default:
+		c.UI.Error(fmt.Sprintf("Invalid bool value for require-moderator %v", c.flagRequireModerator))
 		return false
 	}
 

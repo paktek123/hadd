@@ -19,7 +19,8 @@ export default class PolicyAbility extends ModelAbility {
    * session-recording feature flag is enabled.
    */
   get canRead() {
-    return this.features.isEnabled('ssh-session-recording')
+    return this.features.isEnabled('ssh-session-recording') &&
+      this.features.isEnabled('storage-policy')
       ? super.canRead
       : false;
   }
@@ -29,7 +30,8 @@ export default class PolicyAbility extends ModelAbility {
    * session-recording feature flag is enabled.
    */
   get canUpdate() {
-    return this.features.isEnabled('ssh-session-recording')
+    return this.features.isEnabled('ssh-session-recording') &&
+      this.features.isEnabled('storage-policy')
       ? super.canUpdate
       : false;
   }
@@ -39,7 +41,8 @@ export default class PolicyAbility extends ModelAbility {
    * session-recording feature flag is enabled.
    */
   get canDelete() {
-    return this.features.isEnabled('ssh-session-recording')
+    return this.features.isEnabled('ssh-session-recording') &&
+      this.features.isEnabled('storage-policy')
       ? super.canDelete
       : false;
   }

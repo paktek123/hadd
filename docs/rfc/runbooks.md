@@ -148,6 +148,13 @@ once and audited by name; approvers see the values, the defaults, the commit and
 the target; the approval binding is recomputed from the decrypted values; and no one
 approves their own run.
 
+`internal/runbook/runaccess` applies the rules on who may read and decide: the
+requester and the deciders only, each shown the values once and audited, no
+decision on your own run, and no approval without having seen the values. No
+API uses it. Still missing before anything stores a value: showing the
+defaults, commit and target, recomputing the binding, and checking that the
+stored project is the target's project.
+
 ## Audit
 
 Events: run requested, started, finished (with exit status), refused. Fields:
