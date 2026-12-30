@@ -33,6 +33,15 @@
       <Session::Details @model={{@model}} />
     </T.Panel>
     <T.Panel>
+      <Hds::Text::Body
+        @tag='p'
+        @size='100'
+        @color='faint'
+        id='terminal-exit-hint'
+        data-test-shell-exit-hint
+      >
+        {{t 'resources.session.shell-exit-hint'}}
+      </Hds::Text::Body>
       <div id='terminal-container'></div>
     </T.Panel>
   </Hds::Tabs>
