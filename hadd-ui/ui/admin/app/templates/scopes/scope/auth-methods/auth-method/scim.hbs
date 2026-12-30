@@ -1,0 +1,205 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'scim.title')}}
+<Breadcrumbs::Item
+  @text={{t 'scim.title'}}
+  @route='scopes.scope.auth-methods.auth-method.scim'
+/>
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Breadcrumb>
+        <Breadcrumbs::Container />
+      </PH.Breadcrumb>
+      <AuthMethods::AuthMethod::Header
+        @model={{@model.authMethod}}
+        @header={{PH}}
+      />
+      <PH.Actions>
+        <AuthMethods::AuthMethod::Actions
+          @model={{@model.authMethod}}
+          @changeState={{this.authMethods.changeState}}
+          @removeAsPrimary={{this.authMethods.removeAsPrimary}}
+          @makePrimary={{this.authMethods.makePrimary}}
+          @delete={{this.authMethods.delete}}
+        />
+      </PH.Actions>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.navigation>
+    <AuthMethods::AuthMethod::Nav @model={{@model.authMethod}} />
+  </page.navigation>
+
+  <page.body>
+    <Hds::Text::Body @tag='p'>{{t 'scim.description'}}</Hds::Text::Body>
+
+    {{#if this.shownToken}}
+      <Hds::Alert
+        @type='inline'
+        @color='warning'
+        @onDismiss={{this.dismissToken}}
+        data-test-scim-new-token
+        as |A|
+      >
+        <A.Title>{{t 'scim.new-token.title'}}</A.Title>
+        <A.Description>{{t 'scim.new-token.description'}}</A.Description>
+        <A.Generic>
+          <Hds::Form::Label>{{t 'scim.token'}}</Hds::Form::Label>
+          <Hds::Copy::Snippet
+            @textToCopy={{this.shownToken.token}}
+            @color='secondary'
+          />
+          <Hds::Form::Label>{{t 'scim.base-url'}}</Hds::Form::Label>
+          <Hds::Copy::Snippet
+            @textToCopy={{this.shownToken.baseURL}}
+            @color='secondary'
+          />
+        </A.Generic>
+      </Hds::Alert>
+    {{/if}}
+
+    {{#if (can 'createScimToken auth-method' @model.authMethod)}}
+      <form {{on 'submit' this.submit}}>
+        <Hds::Form::Select::Field
+          @width='15rem'
+          data-test-scim-lifetime
+          {{on 'change' this.setLifetime}}
+          as |F|
+        >
+          <F.Label>{{t 'scim.lifetime.label'}}</F.Label>
+          <F.Options>
+            {{#each this.lifetimes as |days|}}
+              <option value={{days}} selected={{eq days this.lifetime}}>
+                {{t 'scim.lifetime.days' days=days}}
+              </option>
+            {{/each}}
+          </F.Options>
+        </Hds::Form::Select::Field>
+        {{! The first token turns the refusal on. }}
+        <Hds::Text::Body @tag='p' @color='faint'>
+          {{t 'scim.create-help'}}
+        </Hds::Text::Body>
+        <Hds::Button
+          type='submit'
+          @text={{t 'scim.actions.create'}}
+          disabled={{this.isCreating}}
+          data-test-scim-create
+        />
+      </form>
+    {{/if}}
+
+    {{#if (can 'updateScimSource auth-method' @model.authMethod)}}
+      <Hds::ButtonSet>
+        {{! Without the list the current setting is unknown. }}
+        {{#if (or (not this.list) (not this.list.requireProvisionedUsers))}}
+          <Hds::Button
+            @color='secondary'
+            @text={{t 'scim.actions.require-provisioned'}}
+            data-test-scim-require-provisioned
+            {{on 'click' this.requireProvisionedUsers}}
+          />
+        {{/if}}
+        {{#if (or (not this.list) this.list.requireProvisionedUsers)}}
+          <Hds::Button
+            @color='critical'
+            @text={{t 'scim.actions.allow-unprovisioned'}}
+            data-test-scim-allow-unprovisioned
+            {{on 'click' this.allowUnprovisionedUsers}}
+          />
+        {{/if}}
+      </Hds::ButtonSet>
+    {{/if}}
+
+    {{#if this.list}}
+      <Hds::Text::Body @tag='p' data-test-scim-setting>
+        {{#if this.list.requireProvisionedUsers}}
+          {{t 'scim.setting.required'}}
+        {{else}}
+          {{t 'scim.setting.not-required'}}
+        {{/if}}
+      </Hds::Text::Body>
+
+      {{#if this.list.baseURL}}
+        <Hds::Form::Label>{{t 'scim.base-url'}}</Hds::Form::Label>
+        <Hds::Copy::Snippet
+          @textToCopy={{this.list.baseURL}}
+          @color='secondary'
+        />
+      {{/if}}
+
+      {{#if this.list.tokens}}
+        <Hds::Table @valign='middle'>
+          <:head as |H|>
+            <H.Tr>
+              <H.Th>{{t 'form.id.label'}}</H.Th>
+              <H.Th>{{t 'scim.table.status'}}</H.Th>
+              <H.Th>{{t 'scim.table.created'}}</H.Th>
+              <H.Th>{{t 'scim.table.expires'}}</H.Th>
+              <H.Th>{{t 'titles.actions'}}</H.Th>
+            </H.Tr>
+          </:head>
+          <:body as |B|>
+            {{#each this.list.tokens as |token|}}
+              <B.Tr data-test-scim-token={{token.id}}>
+                <B.Td>
+                  <Hds::Copy::Snippet
+                    @textToCopy={{token.id}}
+                    @color='secondary'
+                  />
+                </B.Td>
+                <B.Td data-test-scim-token-status>
+                  {{#if token.revoked_time}}
+                    <Hds::Badge @text={{t 'scim.states.revoked'}} />
+                  {{else if (scim-expired token.expiration_time)}}
+                    <Hds::Badge
+                      @text={{t 'scim.states.expired'}}
+                      @color='warning'
+                    />
+                  {{else}}
+                    <Hds::Badge
+                      @text={{t 'scim.states.active'}}
+                      @color='success'
+                    />
+                  {{/if}}
+                </B.Td>
+                <B.Td>
+                  <time datetime={{format-date-iso token.created_time}}>
+                    {{format-date-iso-human token.created_time}}
+                  </time>
+                </B.Td>
+                <B.Td>
+                  <time datetime={{format-date-iso token.expiration_time}}>
+                    {{format-date-iso-human token.expiration_time}}
+                  </time>
+                </B.Td>
+                <B.Td>
+                  {{#unless token.revoked_time}}
+                    {{#if
+                      (can 'revokeScimToken auth-method' @model.authMethod)
+                    }}
+                      <Hds::Button
+                        @color='critical'
+                        @text={{t 'scim.actions.revoke'}}
+                        data-test-scim-revoke={{token.id}}
+                        {{on 'click' (fn this.revoke token)}}
+                      />
+                    {{/if}}
+                  {{/unless}}
+                </B.Td>
+              </B.Tr>
+            {{/each}}
+          </:body>
+        </Hds::Table>
+      {{else}}
+        <Hds::Text::Body @tag='p' data-test-scim-none>
+          {{t 'scim.none'}}
+        </Hds::Text::Body>
+      {{/if}}
+    {{/if}}
+  </page.body>
+</Rose::Layout::Page>

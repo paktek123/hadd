@@ -213,6 +213,17 @@ fork, which is independent of HashiCorp.
 * Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38).
 * Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670))
+* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
+  tokens and to set whether only provisioned users can sign in, for users
+  granted those actions
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* Workers can record an rdp session that requires it: an encrypted recording of the packets, refused before the server is reached when it can not be started, and ended when a packet can not be written. Such a session is sent as its own message, so a worker that can not record refuses it. The controller does not send it yet and rdp targets still refuse the session recording settings (#38).
+* Masking: the database now keeps, for each session recording, the hash of
+  every masking rule set its session was given, or that it was given none. The
+  built-in detectors of recordings apply in either case. The API does not show
+  it yet. Adds a database migration.
+  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
 * An `ssh` target that records sessions can require a moderator
   (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
   connection is made unless a moderator is watching. A required moderator who is

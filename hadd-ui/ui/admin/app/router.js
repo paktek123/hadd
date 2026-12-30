@@ -72,6 +72,7 @@ Router.map(function () {
             });
             this.route('new');
           });
+          this.route('scim');
           this.route('managed-groups', function () {
             this.route(
               'managed-group',
