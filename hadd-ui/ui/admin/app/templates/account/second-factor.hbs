@@ -1,0 +1,37 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.second-factor.title')}}
+
+<Rose::Layout::Centered>
+  <Rose::Layout::Page as |page|>
+
+    <page.body>
+      <Rose::Frame>
+        <:header>
+          <Image @name='logo-app-background' />
+          <Hds::Text::Display @tag='h2' @size='400' @weight='bold'>{{t
+              'resources.second-factor.title'
+            }}</Hds::Text::Display>
+        </:header>
+        <:body>
+          {{#if (can 'manageSecondFactor account' @model)}}
+            <SecondFactor @account={{@model}} />
+          {{else}}
+            <Hds::Text::Body @tag='p' data-test-second-factor-unavailable>
+              {{t 'resources.second-factor.messages.unavailable'}}
+            </Hds::Text::Body>
+          {{/if}}
+          <Hds::Link::Standalone
+            @icon='arrow-left'
+            @text={{t 'actions.back'}}
+            @route='index'
+          />
+        </:body>
+      </Rose::Frame>
+    </page.body>
+
+  </Rose::Layout::Page>
+</Rose::Layout::Centered>

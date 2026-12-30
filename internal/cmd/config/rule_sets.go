@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/hcl"
 	"github.com/hashicorp/hcl/hcl/ast"
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
-	"github.com/paktek123/hadd/internal/guardrails"
 )
 
 // RuleSetsConfig holds the masking_rules, guardrail_rules and analyzer_rules
@@ -85,10 +84,6 @@ func parseRuleSets(list *ast.ObjectList) (*RuleSetsConfig, error) {
 			s := decoded[0]
 			if err := checkRuleSelectors(s.AppliesTo); err != nil {
 				return nil, fmt.Errorf("guardrail_rules: rule %d: %w", r.index, err)
-			}
-			// Nothing can approve a command that waits for a review.
-			if s.Action == string(guardrails.ActionRequireReview) {
-				return nil, fmt.Errorf("guardrail_rules: rule %d: require_review is not yet supported", r.index)
 			}
 			if err := checkRequired(requiredFor, len(rules), s.AppliesTo); err != nil {
 				return nil, fmt.Errorf("guardrail_rules: rule %d: %w", r.index, err)

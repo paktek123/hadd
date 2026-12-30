@@ -85,8 +85,8 @@ func installSSHAuditEmitters(write sysEventWriter) {
 }
 
 // installSSHReviewChecker installs what the registered ssh handler asks about
-// commands under a require_review rule. No session has such a rule yet: the
-// compiled rules of a session refuse them.
+// commands under a require_review rule. Without it, a session that has such a
+// rule is refused.
 func installSSHReviewChecker(c sshproxy.ReviewChecker) { sshproxy.InstallReviewChecker(c) }
 
 // newSSHScratch builds the ssh recording scratch store under the configured

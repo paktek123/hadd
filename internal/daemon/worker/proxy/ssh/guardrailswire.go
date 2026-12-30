@@ -90,7 +90,12 @@ func guardrailOptions(ctx context.Context, cfg SessionConfig) ([]HandleOption, e
 	if len(in.Rules) == 0 {
 		return nil, errNew(ctx, op, "guardrails apply but no rules were supplied")
 	}
-	compiled, err := guardrails.Compile(in.Rules, in.Session, in.Limits)
+	// A require_review rule is only accepted when there is something to ask
+	// for the approval.
+	reviews := installedReviewChecker()
+	limits := in.Limits
+	limits.ReviewsSupported = reviews != nil
+	compiled, err := guardrails.Compile(in.Rules, in.Session, limits)
 	if err != nil || compiled == nil {
 		return nil, errNew(ctx, op, "guardrail rules do not compile")
 	}
@@ -99,7 +104,7 @@ func guardrailOptions(ctx context.Context, cfg SessionConfig) ([]HandleOption, e
 	if compiled.Len() == 0 {
 		return nil, errNew(ctx, op, "guardrails apply but no rule applies to this session")
 	}
-	gopts := []GuardrailOption{WithGuardrailPrincipalId(in.PrincipalID), withGuardrailReviews(installedReviewChecker())}
+	gopts := []GuardrailOption{WithGuardrailPrincipalId(in.PrincipalID), withGuardrailReviews(reviews)}
 	if in.BlockLimit != 0 {
 		gopts = append(gopts, WithGuardrailBlockLimit(in.BlockLimit))
 	}

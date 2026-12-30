@@ -245,6 +245,19 @@ fork, which is independent of HashiCorp.
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
 * deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
+* Guardrails: add `hadd guardrail-reviews` (`list`, `read`, `approve`, `deny`) and the Go SDK package `api/guardrailreviews` for command reviews. No review is created yet, as `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* docs: a page on multi-factor authentication for password accounts: enrolment, login, recovery codes, lockout, removal and reset (docs/mfa.md). Refs #53.
+* SCIM: the endpoint is checked by tests against RFC 7643 and 7644.
+  It serves single `Schemas` and `ResourceTypes` documents, takes `attributes`
+  and `excludedAttributes`, accepts names with their schema URN and group
+  `PATCH` without a path (as Okta renames groups) or of `externalId`, and
+  answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
+  `User` schema now says `userName` and `emails` are immutable.
+  ([#42](https://github.com/paktek123/hadd/issues/42))
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked.
+* runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218).
+* Guardrails: a `require_review` rule of the controller configuration is now accepted. A matched `ssh` command is refused and a review is recorded; once another user approves it (`hadd guardrail-reviews`), the same command runs one time. Workers that cannot ask for approvals refuse such sessions, so upgrade workers first. Stored guardrail rules still refuse `require_review` ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670))
 * Session recordings show which masking rule sets their session was given, in
   the API, the Go SDK (`MaskingRuleSetHashes`) and
   `hadd session-recordings read`. An empty value means no rule set and no value

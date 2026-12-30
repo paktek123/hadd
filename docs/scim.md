@@ -107,6 +107,29 @@ provisioned group has no grants until you add it to a role.
 Users that existed before are not adopted. A create for a login name or subject
 that already has an account is refused with `409`.
 
+## What the endpoint does and does not do
+
+The endpoint is checked against RFC 7643 and RFC 7644 by
+`internal/scim/scimhttp/conformance_test.go`. It serves `ServiceProviderConfig`,
+`ResourceTypes`, `Schemas`, `Users` and `Groups`, and takes `attributes` and
+`excludedAttributes` on users and groups.
+
+It deliberately does less than the RFC in these places:
+
+- Filters are `eq` on one attribute: `userName` or `externalId` for users,
+  `displayName` or `externalId` for groups.
+- There is no bulk, sorting, ETag, `/.search` or `/Me`.
+- A user `PATCH` cannot remove an attribute, and a `PUT` that leaves
+  `displayName`, `externalId` or `active` out keeps the stored value.
+- `userName` and `emails` do not change after the user is created. A new
+  `userName` is refused; new `emails` in a `PUT` are ignored.
+- One user request changes `displayName` or `externalId`, not both, and a group
+  `externalId` changes in a request of its own.
+- A deleted user is not removed from hadd, so the same `userName` cannot be
+  created again until an administrator deletes the hadd user and account.
+- `meta.lastModified` follows the hadd user or group. It does not move for
+  every change to a user's `displayName`, `externalId` or `active`.
+
 ## Okta
 
 1. Add a SCIM application: either your own app integration with SCIM
