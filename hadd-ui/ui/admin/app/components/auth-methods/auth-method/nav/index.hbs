@@ -23,4 +23,10 @@
       </nav.link>
     {{/if}}
   {{/if}}
+
+  {{#if (can 'manageScim auth-method' @model)}}
+    <nav.link @route='scopes.scope.auth-methods.auth-method.scim'>
+      {{t 'scim.title'}}
+    </nav.link>
+  {{/if}}
 </Rose::Nav::Tabs>
