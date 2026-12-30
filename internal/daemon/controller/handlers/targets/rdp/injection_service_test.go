@@ -35,6 +35,7 @@ import (
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
+	hostplugin "github.com/paktek123/hadd/internal/plugin"
 	"github.com/paktek123/hadd/internal/requests"
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
@@ -156,6 +157,54 @@ func TestInjectedCredential(t *testing.T) {
 	stored, err := sessionRepo.ListSessionCredentials(ctx, proj.GetPublicId(), sess.PublicId)
 	require.NoError(t, err)
 	assert.Len(t, stored, 1)
+
+	// Recording is enabled on a target with an injected credential, which can
+	// then not be removed.
+	plg := hostplugin.TestPlugin(t, conn, "rdp-recording-test", hostplugin.WithStorageFlag(true))
+	_, err = rw.DoTx(ctx, 0, db.ExpBackoff{}, func(_ db.Reader, w db.Writer) error {
+		if _, err := w.Exec(ctx, `insert into storage_plugin_storage_bucket
+			(public_id, scope_id, plugin_id, bucket_name, worker_filter, secrets_hmac, storage_bucket_credential_id)
+			values ('sb_rdprecord1', 'global', ?, 'bucket', '"x" in "/tags/x"', 'hmac', 'sbc_rdprecord1')`,
+			[]any{plg.GetPublicId()}); err != nil {
+			return err
+		}
+		_, err := w.Exec(ctx, `insert into storage_bucket_credential (private_id, storage_bucket_id)
+			values ('sbc_rdprecord1', 'sb_rdprecord1')`, nil)
+		return err
+	})
+	require.NoError(t, err)
+	record := func(enable bool, bucket string) error {
+		_, err := s.UpdateTarget(authCtx, &pbs.UpdateTargetRequest{
+			Id: id,
+			Item: &pb.Target{
+				Version: read().GetVersion(),
+				Attrs: &pb.Target_RdpTargetAttributes{RdpTargetAttributes: &pb.RdpTargetAttributes{
+					EnableSessionRecording: wrapperspb.Bool(enable),
+					StorageBucketId:        wrapperspb.String(bucket),
+				}},
+			},
+			UpdateMask: &field_mask.FieldMask{Paths: []string{"attributes.enable_session_recording", "attributes.storage_bucket_id"}},
+		})
+		return err
+	}
+	remove := func() error {
+		_, err := s.RemoveTargetCredentialSources(authCtx, &pbs.RemoveTargetCredentialSourcesRequest{
+			Id: id, Version: read().GetVersion(), InjectedApplicationCredentialSourceIds: []string{domainCred.GetPublicId()},
+		})
+		return err
+	}
+	invalid(record(true, ""))
+	require.NoError(t, record(true, "sb_rdprecord1"))
+	assert.True(t, read().GetRdpTargetAttributes().GetEnableSessionRecording().GetValue())
+	assert.Equal(t, "sb_rdprecord1", read().GetRdpTargetAttributes().GetStorageBucketId().GetValue())
+	invalid(remove())
+	_, err = s.SetTargetCredentialSources(authCtx, &pbs.SetTargetCredentialSourcesRequest{Id: id, Version: read().GetVersion()})
+	invalid(err)
+	require.NoError(t, record(false, ""))
+	assert.Nil(t, read().GetRdpTargetAttributes().GetEnableSessionRecording())
+	assert.Nil(t, read().GetRdpTargetAttributes().GetStorageBucketId())
+	require.NoError(t, remove())
+	invalid(record(true, "sb_rdprecord1"))
 }
 
 // injectionTestCA returns a freshly generated self-signed CA certificate.
