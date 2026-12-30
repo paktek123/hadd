@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strconv"
@@ -27,6 +28,19 @@ const (
 
 // ErrInvalid is returned for a request that must be refused as a whole.
 var ErrInvalid = errors.New("scimpatch: invalid or unsupported patch request")
+
+// ErrNoTarget is returned for a remove without a path (RFC 7644 3.5.2.2). It
+// is also an ErrInvalid.
+var ErrNoTarget = fmt.Errorf("%w: remove needs a path", ErrInvalid)
+
+// attributeName takes the URN of the core User schema off a name.
+func attributeName(name string) string {
+	const prefix = "urn:ietf:params:scim:schemas:core:2.0:User:"
+	if len(name) > len(prefix) && strings.EqualFold(name[:len(prefix)], prefix) {
+		return name[len(prefix):]
+	}
+	return name
+}
 
 // UserChanges are the attributes to change. A nil field is left as it is.
 type UserChanges struct {
@@ -64,6 +78,9 @@ func ParseUser(body []byte) (UserChanges, error) {
 		return UserChanges{}, ErrInvalid
 	}
 	for _, op := range r.Operations {
+		if strings.EqualFold(op.Op, "remove") && op.Path == "" {
+			return UserChanges{}, ErrNoTarget
+		}
 		if !strings.EqualFold(op.Op, "replace") && !strings.EqualFold(op.Op, "add") {
 			return UserChanges{}, ErrInvalid
 		}
@@ -80,7 +97,7 @@ func ParseUser(body []byte) (UserChanges, error) {
 		for k, v := range attrs {
 			// Two spellings of one attribute would apply in map order.
 			for other := range attrs {
-				if other != k && strings.EqualFold(other, k) {
+				if other != k && strings.EqualFold(attributeName(other), attributeName(k)) {
 					return UserChanges{}, ErrInvalid
 				}
 			}
@@ -93,6 +110,7 @@ func ParseUser(body []byte) (UserChanges, error) {
 }
 
 func (c *UserChanges) set(path string, raw json.RawMessage) bool {
+	path = attributeName(path)
 	if strings.EqualFold(path, "active") {
 		b, ok := boolean(raw)
 		if !ok {
@@ -148,7 +166,7 @@ func Deactivates(body []byte) bool {
 		if !strings.EqualFold(op.Op, "replace") && !strings.EqualFold(op.Op, "add") {
 			continue
 		}
-		if strings.EqualFold(op.Path, "active") && isFalse(op.Value) {
+		if strings.EqualFold(attributeName(op.Path), "active") && isFalse(op.Value) {
 			return true
 		}
 		if op.Path == "" && ResourceDeactivates(op.Value) {
@@ -165,7 +183,7 @@ func ResourceDeactivates(body []byte) bool {
 		return false
 	}
 	for k, v := range attrs {
-		if strings.EqualFold(k, "active") && isFalse(v) {
+		if strings.EqualFold(attributeName(k), "active") && isFalse(v) {
 			return true
 		}
 	}

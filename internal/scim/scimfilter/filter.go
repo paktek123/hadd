@@ -51,7 +51,9 @@ func Parse(filter string, allowed ...string) (Filter, error) {
 		return Filter{}, ErrUnsupported
 	}
 	for _, a := range allowed {
-		if strings.EqualFold(a, attr) {
+		// The name may carry the URN of its core schema (RFC 7644 3.10).
+		if strings.EqualFold(a, attr) || strings.EqualFold("urn:ietf:params:scim:schemas:core:2.0:User:"+a, attr) && (a == "userName" || a == "externalId") ||
+			strings.EqualFold("urn:ietf:params:scim:schemas:core:2.0:Group:"+a, attr) && (a == "displayName" || a == "externalId") {
 			return Filter{Attribute: a, Value: value}, nil
 		}
 	}

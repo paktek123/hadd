@@ -169,7 +169,7 @@ func (q *request) writeUser(status int, userId string) {
 		q.fail(err)
 		return
 	}
-	scimresource.Write(q.w, status, res)
+	scimresource.Write(q.w, status, res, q.selection())
 }
 
 func (q *request) getUser() {
@@ -198,14 +198,20 @@ func (q *request) listUsers() {
 		q.fail(err)
 		return
 	}
-	var out []scimresource.User
+	var out []json.RawMessage
+	selection := q.selection()
 	for _, link := range links {
 		res, err := q.userResource(ctx, link)
 		if err != nil {
 			q.fail(err)
 			return
 		}
-		out = append(out, res)
+		encoded, err := scimresource.Encode(selection, res)
+		if err != nil {
+			q.internal(err)
+			return
+		}
+		out = append(out, encoded)
 	}
 	scimresponse.WriteList(q.w, out, total, start)
 }
@@ -251,7 +257,7 @@ func (q *request) createUser() {
 	}
 	in, err := scimuser.Parse(b)
 	if err != nil || len(in.Email) > maxEmail {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid user")
+		scimresponse.WriteError(q.w, http.StatusBadRequest, bodyErrorType(b, "invalidValue"), "invalid user")
 		return
 	}
 	// A userName or externalId already linked is refused before anything is
@@ -431,7 +437,7 @@ func (q *request) replaceUser() {
 		Active *bool `json:"active"`
 	}
 	if err != nil || json.Unmarshal(b, &sent) != nil {
-		q.refuse(link.UserId, scimpatch.ResourceDeactivates(b), "invalidValue", "invalid user")
+		q.refuse(link.UserId, scimpatch.ResourceDeactivates(b), bodyErrorType(b, "invalidValue"), "invalid user")
 		return
 	}
 	q.apply(link, scimpatch.UserChanges{Active: sent.Active, UserName: &in.UserName, DisplayName: &in.DisplayName, ExternalId: &in.ExternalId})
@@ -444,7 +450,11 @@ func (q *request) patchUser() {
 	}
 	changes, err := scimpatch.ParseUser(b)
 	if err != nil {
-		q.refuse(link.UserId, scimpatch.Deactivates(b), "invalidPath", "unsupported patch")
+		scimType := bodyErrorType(b, "invalidPath")
+		if stderrors.Is(err, scimpatch.ErrNoTarget) {
+			scimType = "noTarget"
+		}
+		q.refuse(link.UserId, scimpatch.Deactivates(b), scimType, "unsupported patch")
 		return
 	}
 	q.apply(link, changes)

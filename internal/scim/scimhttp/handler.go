@@ -11,6 +11,7 @@ package scimhttp
 
 import (
 	"context"
+	"encoding/json"
 	stderrors "errors"
 	"io"
 	"net/http"
@@ -67,12 +68,18 @@ func New(ctx context.Context, store *scimstore.Repository, groups *iam.Repositor
 		"GET /scim/v2/{source}/ServiceProviderConfig": func(q *request) { scimconfig.ServeHTTP(q.w, q.r) },
 		"GET /scim/v2/{source}/ResourceTypes":         func(q *request) { scimschema.ResourceTypes(q.w, q.r) },
 		"GET /scim/v2/{source}/Schemas":               func(q *request) { scimschema.Schemas(q.w, q.r) },
-		"GET /scim/v2/{source}/Groups":                (*request).listGroups,
-		"POST /scim/v2/{source}/Groups":               (*request).createGroup,
-		"GET /scim/v2/{source}/Groups/{id}":           (*request).getGroup,
-		"PUT /scim/v2/{source}/Groups/{id}":           (*request).replaceGroup,
-		"PATCH /scim/v2/{source}/Groups/{id}":         (*request).patchGroup,
-		"DELETE /scim/v2/{source}/Groups/{id}":        (*request).deleteGroup,
+		"GET /scim/v2/{source}/ResourceTypes/{id}": func(q *request) {
+			scimschema.ResourceType(q.w, q.r, q.r.PathValue("id"))
+		},
+		"GET /scim/v2/{source}/Schemas/{id}": func(q *request) {
+			scimschema.Schema(q.w, q.r, q.r.PathValue("id"))
+		},
+		"GET /scim/v2/{source}/Groups":         (*request).listGroups,
+		"POST /scim/v2/{source}/Groups":        (*request).createGroup,
+		"GET /scim/v2/{source}/Groups/{id}":    (*request).getGroup,
+		"PUT /scim/v2/{source}/Groups/{id}":    (*request).replaceGroup,
+		"PATCH /scim/v2/{source}/Groups/{id}":  (*request).patchGroup,
+		"DELETE /scim/v2/{source}/Groups/{id}": (*request).deleteGroup,
 	} {
 		mux.HandleFunc(pattern, h.authenticated(f))
 	}
@@ -101,6 +108,20 @@ func (h *handler) authenticated(f func(*request)) http.HandlerFunc {
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		f(&request{handler: h, w: w, r: r, source: source, tokenId: tokenId})
 	}
+}
+
+// selection reads which attributes the client wants back.
+func (q *request) selection() scimresource.Selection {
+	return scimresource.NewSelection(q.r.URL.Query())
+}
+
+// bodyErrorType names why a body is refused: invalidSyntax if it is not JSON
+// at all (RFC 7644 3.12), else otherwise.
+func bodyErrorType(body []byte, otherwise string) string {
+	if !json.Valid(body) {
+		return "invalidSyntax"
+	}
+	return otherwise
 }
 
 // internal answers 500 and keeps the cause in the log.
@@ -194,7 +215,7 @@ func (q *request) writeGroup(status int, groupId string) {
 		q.fail(err)
 		return
 	}
-	scimresource.Write(q.w, status, res)
+	scimresource.Write(q.w, status, res, q.selection())
 }
 
 func (q *request) getGroup() {
@@ -223,14 +244,20 @@ func (q *request) listGroups() {
 		q.fail(err)
 		return
 	}
-	var out []scimresource.Group
+	var out []json.RawMessage
+	selection := q.selection()
 	for _, link := range links {
 		res, err := q.resource(ctx, link)
 		if err != nil {
 			q.fail(err)
 			return
 		}
-		out = append(out, res)
+		encoded, err := scimresource.Encode(selection, res)
+		if err != nil {
+			q.internal(err)
+			return
+		}
+		out = append(out, encoded)
 	}
 	scimresponse.WriteList(q.w, out, total, start)
 }
@@ -243,7 +270,7 @@ func (q *request) createGroup() {
 	}
 	in, err := scimgroup.Parse(b)
 	if err != nil {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid group")
+		scimresponse.WriteError(q.w, http.StatusBadRequest, bodyErrorType(b, "invalidValue"), "invalid group")
 		return
 	}
 	// Refuse unmanaged members before anything is created.
@@ -305,7 +332,25 @@ func (q *request) patchGroup() {
 	}
 	changes, err := scimgrouppatch.Parse(b)
 	if err != nil {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidPath", "unsupported patch")
+		scimType := bodyErrorType(b, "invalidPath")
+		if stderrors.Is(err, scimgrouppatch.ErrNoTarget) {
+			scimType = "noTarget"
+		}
+		scimresponse.WriteError(q.w, http.StatusBadRequest, scimType, "unsupported patch")
+		return
+	}
+	// externalId is stored apart from the rest, so it changes alone.
+	if slices.ContainsFunc(changes, func(c scimgrouppatch.Change) bool { return c.Kind == scimgrouppatch.SetExternalId }) {
+		if len(changes) != 1 {
+			scimresponse.WriteError(q.w, http.StatusBadRequest, "mutability", "change externalId in a request of its own")
+			return
+		}
+		if err := q.store.UpdateGroupLink(ctx, q.source, id, changes[0].ExternalId); err != nil {
+			q.fail(err)
+			return
+		}
+		q.audit(id, "externalId")
+		q.writeGroup(http.StatusOK, id)
 		return
 	}
 	renames := 0
@@ -368,7 +413,7 @@ func (q *request) replaceGroup() {
 	}
 	in, err := scimgroup.Parse(b)
 	if err != nil {
-		scimresponse.WriteError(q.w, http.StatusBadRequest, "invalidValue", "invalid group")
+		scimresponse.WriteError(q.w, http.StatusBadRequest, bodyErrorType(b, "invalidValue"), "invalid group")
 		return
 	}
 	members, err := q.members(ctx, id)
