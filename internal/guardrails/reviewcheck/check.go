@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/guardrails/reviewdb"
@@ -38,6 +39,31 @@ select s.user_id, s.target_id
                 where c.session_id = s.public_id and c.worker_id = @worker_id)
    and not exists (select 1 from session_state st
                     where st.session_id = s.public_id and st.state in ('canceling', 'terminated'))`
+
+const (
+	forgetRequestsQuery = `delete from guardrail_review_request where expire_time <= now()`
+
+	recordRequestQuery = `
+insert into guardrail_review_request (nonce, expire_time)
+values (@nonce, now() + make_interval(secs => @keep))
+on conflict do nothing`
+)
+
+// FirstRequest records the nonce of a request for keep and reports whether no
+// controller had recorded it. keep must be longer than a request stays recent.
+func FirstRequest(ctx context.Context, w db.Writer, nonce []byte, keep time.Duration) (bool, error) {
+	if w == nil || len(nonce) == 0 || keep <= 0 {
+		return false, ErrRefused
+	}
+	if _, err := w.Exec(ctx, forgetRequestsQuery, nil); err != nil {
+		return false, ErrFailed
+	}
+	n, err := w.Exec(ctx, recordRequestQuery, []any{sql.Named("nonce", nonce), sql.Named("keep", keep.Seconds())})
+	if err != nil {
+		return false, ErrFailed
+	}
+	return n == 1, nil
+}
 
 // Request is one command to check.
 type Request struct {
