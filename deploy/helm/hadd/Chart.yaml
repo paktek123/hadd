@@ -1,0 +1,9 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+apiVersion: v2
+name: hadd
+description: A hadd controller and worker. Needs an existing PostgreSQL database.
+type: application
+version: 0.1.0
+appVersion: "0.23.0"
+home: https://github.com/paktek123/hadd

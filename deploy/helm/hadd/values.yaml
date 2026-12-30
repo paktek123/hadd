@@ -1,0 +1,46 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# No value here is a secret. The chart only names Secrets that you create.
+
+image:
+  # Images are to be published here. None is yet, so build one and set this to
+  # your own registry.
+  repository: ghcr.io/paktek123/hadd
+  # Required.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Names of Secrets in the release's namespace. A pod does not start until the
+# ones it uses exist.
+secrets:
+  # Key kms.hcl: the root and worker-auth keys.
+  controllerKms: hadd-controller-kms
+  # Key kms.hcl: the worker-auth key.
+  workerKms: hadd-worker-kms
+  # Key url: the URL of your PostgreSQL database.
+  database: hadd-database
+  # Keys tls.crt and tls.key: the certificate of the API.
+  tls: hadd-tls
+
+controller:
+  service:
+    # The type of the API Service. The port workers use has its own ClusterIP
+    # Service and is not exposed by this.
+    type: ClusterIP
+    annotations: {}
+  resources: {}
+
+worker:
+  # Required: the address clients use to reach the worker, as host:port.
+  publicAddress: ""
+  service:
+    type: ClusterIP
+    annotations: {}
+  resources: {}
+
+# Set to "init" or "migrate" to render only the database Job. See
+# docs/kubernetes-helm.md. Leave empty to install hadd.
+databaseCommand: ""

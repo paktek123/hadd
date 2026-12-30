@@ -3,7 +3,9 @@
 
 // Package rdp is the BSR protocol of a recorded RDP session
 // (docs/rfc/rdp-injection-recording.md). A chunk holds one TPKT or fast-path
-// packet as it crossed the worker after the MCS connect exchange, undecoded.
+// packet as it crossed the worker after the MCS connect exchange, undecoded and
+// encrypted with a Cipher. A packet longer than MaxPlaintextSize is split over
+// consecutive chunks. The BSR header and chunk framing are not encrypted.
 // bsr.Inbound is client to server, bsr.Outbound is server to client.
 //
 // The packets carry keystrokes, including passwords typed in the session, so a
@@ -33,9 +35,15 @@ func init() {
 	if err := bsr.RegisterChunkType(Protocol, DataChunkType, DecodeChunk); err != nil {
 		panic(err)
 	}
+	if err := bsr.RegisterSummaryAllocFunc(Protocol, bsr.SessionContainer, bsr.AllocSessionSummary); err != nil {
+		panic(err)
+	}
+	if err := bsr.RegisterSummaryAllocFunc(Protocol, bsr.ConnectionContainer, bsr.AllocConnectionSummary); err != nil {
+		panic(err)
+	}
 }
 
-// DataChunk holds one packet.
+// DataChunk holds the encrypted bytes of one packet.
 type DataChunk struct {
 	*bsr.BaseChunk
 	Data []byte

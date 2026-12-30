@@ -132,6 +132,22 @@ jobs:
           fi
           echo "Packages to test:"; cat pkgs.txt
           if [ -s pkgs.txt ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Raise the database connection limit
+        if: steps.pkgs.outputs.run == 'true'
+        shell: bash
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          # Parallel tests each open their own pool, which can pass the default of 100.
+          # A service container takes no server arguments, so set it and restart.
+          psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 5432 -U hadd -d postgres -c "alter system set max_connections = 500"
+          docker restart "$POSTGRES_CONTAINER" > /dev/null
+          for _ in $(seq 60); do
+            pg_isready -q -h 127.0.0.1 -p 5432 -U hadd && break
+            sleep 1
+          done
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U hadd -d postgres -c "show max_connections"
       - name: Prepare the test template database
         if: steps.pkgs.outputs.run == 'true'
         shell: bash

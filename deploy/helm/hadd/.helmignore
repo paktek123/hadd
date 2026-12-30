@@ -1,0 +1,5 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+*.bak
+*.tmp
+secrets/

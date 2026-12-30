@@ -27,6 +27,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -156,6 +157,13 @@ func TestRecordingRegistration(t *testing.T) {
 	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), &pbs.RegisterSessionRecordingRequest{SessionId: sid})
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 
+	// A request with a field the handler does not know is refused.
+	unknown := protowire.AppendVarint(protowire.AppendTag(nil, 1000, protowire.VarintType), 1)
+	extraRegister := &pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce}
+	extraRegister.ProtoReflect().SetUnknown(unknown)
+	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), extraRegister)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+
 	// A message that did not come through decryption has no worker.
 	_, err = h.Handler(ctx, &pbs.RegisterSessionRecordingRequest{SessionId: sid, Nonce: nonce})
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -195,6 +203,12 @@ func TestRecordingRegistration(t *testing.T) {
 	require.NoError(t, proto.Unmarshal(registerBytes, relabelled))
 	assert.Empty(t, relabelled.GetSessionId())
 	assert.Empty(t, relabelled.GetNonce())
+	assert.Equal(t, "started", state())
+
+	extraComplete := &pbs.CompleteSessionRecordingRequest{SessionId: sid, Nonce: nonce}
+	extraComplete.ProtoReflect().SetUnknown(unknown)
+	_, err = ch.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), extraComplete)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 	assert.Equal(t, "started", state())
 
 	// The upload is reported after the session ended, and may be reported twice.

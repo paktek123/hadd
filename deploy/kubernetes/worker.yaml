@@ -1,0 +1,89 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hadd-worker
+  namespace: hadd
+spec:
+  # One copy only: the configuration names a single worker.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hadd
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hadd
+        app.kubernetes.io/component: worker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          # Replace with the image you built. No hadd image is published yet.
+          image: localhost/hadd:local
+          imagePullPolicy: IfNotPresent
+          args: ["server", "-config", "/etc/hadd/worker.hcl", "-config", "/run/hadd/kms/kms.hcl"]
+          env:
+            - name: SKIP_CHOWN
+              value: "true"
+            - name: SKIP_SETCAP
+              value: "true"
+            # The address clients use to reach this worker, as host:port.
+            - name: HADD_WORKER_PUBLIC_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: hadd-worker-address
+                  key: public-addr
+          ports:
+            - name: proxy
+              containerPort: 9202
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9203/health"]
+            periodSeconds: 5
+          # hadd locks its memory so that keys are not written to swap. The binary
+          # takes IPC_LOCK from its file capabilities, so privilege escalation cannot
+          # be turned off here.
+          securityContext:
+            capabilities:
+              drop: ["ALL"]
+              add: ["IPC_LOCK"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/hadd
+              readOnly: true
+            - name: kms
+              mountPath: /run/hadd/kms
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: hadd-config
+        - name: kms
+          secret:
+            secretName: hadd-worker-kms
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hadd-worker
+  namespace: hadd
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hadd
+    app.kubernetes.io/component: worker
+  ports:
+    - name: proxy
+      port: 9202
+      targetPort: 9202

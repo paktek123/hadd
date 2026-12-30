@@ -186,6 +186,22 @@ fork, which is independent of HashiCorp.
   focus instead of indenting, and out of the desktop session shell with
   Ctrl+Shift+Tab, as the shell tab says
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
+* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38).
+* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
+  no longer also sends Ctrl+C to the running command
+  ([#1321](https://github.com/paktek123/hadd/issues/1321)).
+* deploy: add Kubernetes manifests in `deploy/kubernetes/` for a controller and a worker, with database init and migration Jobs. They use an existing PostgreSQL database and Secrets that you create; a script generates the keys. See [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). Refs #1256.
+* CI connects `psql` and `mysql` to real PostgreSQL and MySQL containers through sessions with an injected password ([#31](https://github.com/paktek123/hadd/issues/31), [#33](https://github.com/paktek123/hadd/issues/33)).
+* ci: the Go test job allows 500 database connections, so parallel tests no longer fail with "too many clients already". Refs #1303.
+* Masking: the controller adds stored masking rules to the rule sets of a
+  session. They only add redactions, and a session is refused if they cannot be
+  read or applied. There is no API or CLI to create them yet. Adds a database
+  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not.
+* deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256.
+* kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 * guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222).
 
 ## 0.23.0 (2026/12/29)
