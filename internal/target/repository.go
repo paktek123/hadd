@@ -940,6 +940,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			if rowsUpdated > 1 {
 				return errors.New(ctx, errors.MultipleRecords, op, "more than 1 target resource would have been updated")
 			}
+			if rowsUpdated == 0 {
+				// The version is not the target's: roll back, so that nothing
+				// below is written.
+				return errNoTargetUpdated
+			}
 
 			if hostSources, err = fetchHostSources(ctx, read, t.GetPublicId()); err != nil {
 				return errors.Wrap(ctx, err, op)
@@ -992,7 +997,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			}
 			if updateModeration {
 				// The version check above keeps this from racing another
-				// change of the target.
+				// change of the target: an update of another version has
+				// already returned.
 				if err := storeModerationRequirement(ctx, w, t.GetPublicId(), requireModerator); err != nil {
 					return errors.Wrap(ctx, err, op)
 				}
@@ -1005,6 +1011,9 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			return nil
 		},
 	)
+	if errors.Is(err, errNoTargetUpdated) {
+		return nil, db.NoRowsAffected, nil
+	}
 	if err != nil {
 		if errors.IsUniqueError(err) {
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.NotUnique, op, fmt.Sprintf("target %s already exists in project %s", target.GetName(), target.GetProjectId()))
