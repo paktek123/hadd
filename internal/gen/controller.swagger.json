@@ -10381,6 +10381,11 @@
           "format": "int64",
           "description": "Maximum total lifetime of a created Session, in seconds."
         },
+        "mfa_max_age_seconds": {
+          "type": "integer",
+          "format": "int64",
+          "description": "When set, authorizing a session needs an auth token that was issued with a\nsecond factor at most this many seconds ago. At most 43200 (12 hours).\nSet to 0 or null to remove the requirement."
+        },
         "session_connection_limit": {
           "type": "integer",
           "format": "int32",

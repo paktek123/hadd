@@ -1,8 +1,8 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package guardrailflow_test runs commands under a require_review guardrail
-// rule through a controller and a worker.
+// Package guardrailflow_test runs commands that wait for another user's
+// approval through a controller and a worker.
 package guardrailflow_test
 
 import (
@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-hclog"
+	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/credentials"
 	"github.com/paktek123/hadd/api/credentialstores"
 	"github.com/paktek123/hadd/api/guardrailreviews"
@@ -24,10 +25,12 @@ import (
 	"github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/targets"
+	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/daemon/worker"
+	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -96,21 +99,33 @@ func (u *upstream) start(t *testing.T, hostKey ssh.Signer) *net.TCPAddr {
 	return l.Addr().(*net.TCPAddr)
 }
 
-func TestRequireReview(t *testing.T) {
+// env is a controller, a worker and a session on an ssh target whose commands
+// another user can approve.
+type env struct {
+	server  *upstream
+	target  *targets.TargetCreateResult
+	reviews *guardrailreviews.Client
+	admin   *guardrailreviews.Client
+	run     func(cmd string) error
+	pending func() *guardrailreviews.Review
+	// connect opens a new session.
+	connect func() func(string) error
+	// roles is the administrator's client, and approver that of the other
+	// user, whose id is approverId.
+	roles      *roles.Client
+	approver   *api.Client
+	approverId string
+}
+
+// start builds an env under the rules of sets. installed runs once the worker
+// is up.
+func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
+	t.Helper()
 	ctx := t.Context()
 	logger := hclog.New(&hclog.LoggerOptions{Name: t.Name(), Level: hclog.Error})
 	conf, err := config.DevController()
 	require.NoError(t, err)
-	conf.RuleSets = &config.RuleSetsConfig{Guardrails: &config.GuardrailRules{
-		RequiredFor: "all-targets",
-		Rules: []rulesource.GuardrailStanza{{
-			Id:        "review-restart",
-			Match:     "prefix",
-			Pattern:   "restart",
-			Action:    "require_review",
-			AppliesTo: rulesource.StanzaSelectors{AllTargets: true},
-		}},
-	}}
+	conf.RuleSets = sets
 	c1 := controller.NewTestController(t, &controller.TestControllerOpts{
 		Config:                 conf,
 		InitialResourcesSuffix: "1234567890",
@@ -121,6 +136,12 @@ func TestRequireReview(t *testing.T) {
 	workerConf, err := config.DevWorker()
 	require.NoError(t, err)
 	workerConf.Worker.Name = "w1"
+	// A worker without a model is given no session that needs the analyzer.
+	// installed replaces the client it builds, so nothing is called.
+	if sets != nil && sets.Analyzer != nil {
+		t.Setenv("HADD_TEST_MODEL_KEY", "test-key")
+		workerConf.AnalyzerModel = &config.AnalyzerModel{ApiKey: "env://HADD_TEST_MODEL_KEY"}
+	}
 	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
 		Config:           workerConf,
 		WorkerAuthKms:    c1.Config().WorkerAuthKms,
@@ -130,6 +151,7 @@ func TestRequireReview(t *testing.T) {
 		Name: "w1",
 	})
 	helper.ExpectWorkers(t, c1, w1)
+	installed()
 
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
@@ -215,6 +237,26 @@ func TestRequireReview(t *testing.T) {
 		return list.Items[0]
 	}
 
+	return env{
+		server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending,
+		connect: connect, roles: rc, approver: approver, approverId: other.UserId,
+	}
+}
+
+func TestRequireReview(t *testing.T) {
+	ctx := t.Context()
+	e := start(t, &config.RuleSetsConfig{Guardrails: &config.GuardrailRules{
+		RequiredFor: "all-targets",
+		Rules: []rulesource.GuardrailStanza{{
+			Id:        "review-restart",
+			Match:     "prefix",
+			Pattern:   "restart",
+			Action:    "require_review",
+			AppliesTo: rulesource.StanzaSelectors{AllTargets: true},
+		}},
+	}}, func() {})
+	server, target, reviews, run, pending := e.server, e.target, e.reviews, e.run, e.pending
+
 	// A command no rule matches runs.
 	require.NoError(t, run("uptime"))
 
@@ -228,7 +270,7 @@ func TestRequireReview(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "restart app", shown.Item.Command)
 	// The requester cannot approve their own command.
-	_, err = guardrailreviews.NewClient(admin).Approve(ctx, review.Id)
+	_, err = e.admin.Approve(ctx, review.Id)
 	require.Error(t, err)
 	require.Error(t, run("restart app"))
 
@@ -251,33 +293,86 @@ func TestRequireReview(t *testing.T) {
 	}
 	require.Error(t, run("restart app"))
 	assert.Equal(t, []string{"uptime", "restart app"}, server.commands())
+}
 
-	// A rule stored through the API holds a command the same way.
-	editors, err := rc.Create(ctx, "p_1234567890", roles.WithName("rule-editors"))
+// shiftingModel rates a "drop" command high, until it is told to rate it
+// otherwise.
+type shiftingModel struct {
+	mu   sync.Mutex
+	drop aianalyzer.Level
+}
+
+func (m *shiftingModel) Classify(_ context.Context, s string) (aianalyzer.Level, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if strings.Contains(s, "drop") {
+		return m.drop, nil
+	}
+	return aianalyzer.LevelLow, nil
+}
+
+type discardAnalyzerEvents struct{}
+
+func (discardAnalyzerEvents) Audit(context.Context, aianalyzer.Event) error { return nil }
+
+func TestAnalyzerRequireApproval(t *testing.T) {
+	ctx := t.Context()
+	model := &shiftingModel{drop: aianalyzer.LevelHigh}
+	t.Cleanup(func() { sshproxy.InstallAnalyzer(nil, nil) })
+	e := start(t, &config.RuleSetsConfig{Analyzer: []rulesource.AnalyzerStanza{{
+		Id:            "hold",
+		AllTargets:    true,
+		AllStatements: true,
+		Low:           "allow",
+		Medium:        "block",
+		High:          "require_approval",
+	}}}, func() { sshproxy.InstallAnalyzer(model, discardAnalyzerEvents{}) })
+
+	require.NoError(t, e.run("uptime"))
+	require.Error(t, e.run("drop cache"))
+	review := e.pending()
+	assert.Equal(t, "analyzer:hold", review.RuleId)
+	assert.Equal(t, e.target.Item.Id, review.TargetId)
+	shown, err := e.reviews.Read(ctx, review.Id)
 	require.NoError(t, err)
-	editorsAdded, err := rc.AddPrincipals(ctx, editors.Item.Id, editors.Item.Version, []string{other.UserId})
+	assert.Equal(t, "drop cache", shown.Item.Command)
+	_, err = e.admin.Approve(ctx, review.Id)
+	require.Error(t, err)
+
+	_, err = e.reviews.Approve(ctx, review.Id)
 	require.NoError(t, err)
-	_, err = rc.AddGrants(ctx, editors.Item.Id, editorsAdded.Item.Version, []string{"type=guardrail-rule;actions=create,list"})
+	require.NoError(t, e.run("drop cache"))
+	require.Error(t, e.run("drop cache"), "an approval is used once")
+	assert.Equal(t, []string{"uptime", "drop cache"}, e.server.commands())
+}
+
+// A rule stored through the API holds a command as a configured one does.
+func TestStoredRuleRequireReview(t *testing.T) {
+	ctx := t.Context()
+	// No rules in the configuration.
+	e := start(t, nil, func() {})
+
+	editors, err := e.roles.Create(ctx, "p_1234567890", roles.WithName("rule-editors"))
 	require.NoError(t, err)
-	_, err = guardrailrules.NewClient(approver).Create(ctx, &guardrailrules.Rule{
+	added, err := e.roles.AddPrincipals(ctx, editors.Item.Id, editors.Item.Version, []string{e.approverId})
+	require.NoError(t, err)
+	_, err = e.roles.AddGrants(ctx, editors.Item.Id, added.Item.Version, []string{"type=guardrail-rule;actions=create,list"})
+	require.NoError(t, err)
+	rule, err := guardrailrules.NewClient(e.approver).Create(ctx, &guardrailrules.Rule{
 		ScopeId: "p_1234567890", Name: "review-reload", MatchKind: "prefix", Pattern: "reload",
-		Action: "require_review", TargetIds: []string{target.Item.Id}, Enabled: true,
+		Action: "require_review", TargetIds: []string{e.target.Item.Id}, Enabled: true,
 	})
 	require.NoError(t, err)
-	run = connect()
+
+	// The rule is part of sessions created after it.
+	run := e.connect()
 	require.Error(t, run("reload app"))
-	var held string
-	list, err = reviews.List(ctx, "p_1234567890")
-	require.NoError(t, err)
-	for _, r := range list.Items {
-		if strings.HasPrefix(r.RuleId, "grr_") {
-			held = r.Id
-		}
-	}
-	require.NotEmpty(t, held, "no review of the stored rule")
-	_, err = reviews.Approve(ctx, held)
+	assert.Empty(t, e.server.commands())
+	review := e.pending()
+	assert.Equal(t, rule.Item.Id, review.RuleId)
+	_, err = e.reviews.Approve(ctx, review.Id)
 	require.NoError(t, err)
 	require.NoError(t, run("reload app"))
-	require.Error(t, run("reload app"))
-	assert.Equal(t, []string{"uptime", "restart app", "reload app"}, server.commands())
+	require.Error(t, run("reload app"), "an approval is used once")
+	assert.Equal(t, []string{"reload app"}, e.server.commands())
 }

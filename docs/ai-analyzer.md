@@ -1,7 +1,8 @@
 # AI statement analyzer
 
 The worker can ask a language model how risky a command is, and allow, record or
-refuse it before it reaches the target. It works on `exec` requests of `ssh`
+refuse it, or hold it until another user approves it, before it reaches the
+target. It works on `exec` requests of `ssh`
 sessions that use an [injected credential](ssh-credential-injection.md).
 
 **The command text leaves your network.** The worker redacts it first, and
@@ -41,9 +42,9 @@ analyzer_model {
   `all_statements = true`. A trigger word matches wherever it appears as a
   word, ignoring case. A command without one is not sent to the model and is
   allowed.
-- `low`, `medium` and `high` all have to be set, to `allow`, `warn` or `block`.
-  `warn` runs the command and records it; the user is not told.
-  `require_approval` is not supported.
+- `low`, `medium` and `high` all have to be set, to `allow`, `warn`, `block`
+  or `require_approval`. `warn` runs the command and records it; the user is
+  not told. For `require_approval` see [Approvals](#approvals).
 - A target matches one rule.
 - `base_url` has to be an `https` address. Private and other special-purpose
   addresses are refused.
@@ -62,9 +63,11 @@ A command cannot be classified when the model fails or takes more than 30
 seconds, when the command is too long or cannot be redacted safely (for example
 quotes together with `--` or `#`), or when the session has used its 100 model
 calls. Such a command is refused if any level of the rule is `block`, and run
-and recorded otherwise. The count is kept by each worker.
+and recorded otherwise. `require_approval` counts as `block` here: a command
+that could not be classified is not held for approval. The count is kept by
+each worker.
 
-When any level is `block`, a `shell` request and a subsystem (such as `sftp`)
+When any level is `block` or `require_approval`, a `shell` request and a subsystem (such as `sftp`)
 are refused, and only locale environment variables are passed on. This does not
 stop input from reaching the target: see below.
 
@@ -74,6 +77,27 @@ level, action and reason. A refused `shell` request, subsystem or malformed
 `exec` request produces one too, with the reason `not_inspectable`. Refused
 environment variables do not. No event holds the command or any text from the
 model.
+
+## Approvals
+
+A command rated at a `require_approval` level is refused, and a pending review
+is recorded for the rule, target, user and exact command. Another user approves
+it, and running the same command again succeeds, one time. Reviews are listed,
+read and decided, and granted to users, as for
+[guardrail command reviews](masking-and-guardrails.md#command-reviews). Their
+rule id is `analyzer:` followed by the name of the analyzer rule.
+
+- The approval releases the command even when the model rates it differently
+  on the retry, or cannot classify it then.
+- A review and its approval lapse after at most an hour.
+- The person who ran the command is not told that a review is waiting, and
+  approvers are not notified. A runbook run is never released by an approval.
+- A command that a guardrail `require_review` rule also matches needs both
+  approvals. Guardrails are checked first and use up their approval even when
+  the analyzer then holds the command, so the guardrail one has to be given
+  again.
+- Upgrade controllers and workers before adding such a rule. A worker that does
+  not support it refuses the session.
 
 ## What it does not do
 
