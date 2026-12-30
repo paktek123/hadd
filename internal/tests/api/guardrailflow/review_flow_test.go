@@ -6,9 +6,11 @@
 package guardrailflow_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"errors"
 	"io"
 	"net"
 	"strings"
@@ -106,6 +108,9 @@ type env struct {
 	admin   *guardrailreviews.Client
 	run     func(cmd string) error
 	pending func() *guardrailreviews.Review
+	// session opens another hadd session on the target. Its function runs a
+	// command and returns the error output.
+	session func() func(cmd string) (string, error)
 }
 
 // start builds an env under the rules of sets. installed runs once the worker
@@ -186,33 +191,51 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 	approver.SetToken(other.Token)
 	reviews := guardrailreviews.NewClient(approver)
 
-	authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
-	require.NoError(t, err)
-	authz, err := authorized.GetSessionAuthorization()
-	require.NoError(t, err)
-	proxyCtx, stopProxy := context.WithCancel(ctx)
-	pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
-	require.NoError(t, err)
-	done := make(chan error, 1)
-	go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
-	t.Cleanup(func() { stopProxy(); <-done })
-	lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	local := pxy.ListenerAddress(lctx)
-	require.NotEmpty(t, local)
-	client, err := ssh.Dial("tcp", local, &ssh.ClientConfig{
-		User:            "ignored",
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
-		Timeout:         10 * time.Second,
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = client.Close() })
+	connect := func() *ssh.Client {
+		t.Helper()
+		authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
+		require.NoError(t, err)
+		authz, err := authorized.GetSessionAuthorization()
+		require.NoError(t, err)
+		proxyCtx, stopProxy := context.WithCancel(ctx)
+		pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
+		require.NoError(t, err)
+		done := make(chan error, 1)
+		go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
+		t.Cleanup(func() { stopProxy(); <-done })
+		lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		local := pxy.ListenerAddress(lctx)
+		require.NotEmpty(t, local)
+		client, err := ssh.Dial("tcp", local, &ssh.ClientConfig{
+			User:            "ignored",
+			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+			Timeout:         10 * time.Second,
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = client.Close() })
+		return client
+	}
+	client := connect()
 	run := func(cmd string) error {
 		t.Helper()
 		session, err := client.NewSession()
 		require.NoError(t, err)
 		_, err = session.Output(cmd)
 		return err
+	}
+	another := func() func(cmd string) (string, error) {
+		t.Helper()
+		client := connect()
+		return func(cmd string) (string, error) {
+			t.Helper()
+			session, err := client.NewSession()
+			require.NoError(t, err)
+			var stderr bytes.Buffer
+			session.Stderr = &stderr
+			err = session.Run(cmd)
+			return stderr.String(), err
+		}
 	}
 	pending := func() *guardrailreviews.Review {
 		t.Helper()
@@ -222,7 +245,7 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 		return list.Items[0]
 	}
 
-	return env{server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending}
+	return env{server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending, session: another}
 }
 
 func TestRequireReview(t *testing.T) {
@@ -256,6 +279,11 @@ func TestRequireReview(t *testing.T) {
 	require.Error(t, err)
 	require.Error(t, run("restart app"))
 
+	// Only the review of an analyzer rule can cover a blocked command.
+	_, err = reviews.Approve(ctx, review.Id, guardrailreviews.WithRunEvenIfBlocked())
+	require.ErrorContains(t, err, "analyzer rules only")
+	require.Error(t, run("restart app"), "nothing was approved")
+
 	// The approval covers this command once.
 	_, err = reviews.Approve(ctx, review.Id)
 	require.NoError(t, err)
@@ -282,11 +310,21 @@ func TestRequireReview(t *testing.T) {
 type shiftingModel struct {
 	mu   sync.Mutex
 	drop aianalyzer.Level
+	down bool
+}
+
+func (m *shiftingModel) set(drop aianalyzer.Level, down bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.drop, m.down = drop, down
 }
 
 func (m *shiftingModel) Classify(_ context.Context, s string) (aianalyzer.Level, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.down {
+		return "", errors.New("model down")
+	}
 	if strings.Contains(s, "drop") {
 		return m.drop, nil
 	}
@@ -326,4 +364,42 @@ func TestAnalyzerRequireApproval(t *testing.T) {
 	require.NoError(t, e.run("drop cache"))
 	require.Error(t, e.run("drop cache"), "an approval is used once")
 	assert.Equal(t, []string{"uptime", "drop cache"}, e.server.commands())
+
+	// A new session is rated anew: the worker keeps the rating of a command
+	// for the session that asked.
+	approveWhileHeld := func(cmd string, opt ...guardrailreviews.ApproveOption) (run func(string) (string, error)) {
+		t.Helper()
+		model.set(aianalyzer.LevelHigh, false)
+		require.Error(t, e.run(cmd))
+		list, err := e.reviews.List(ctx, "p_1234567890")
+		require.NoError(t, err)
+		for _, r := range list.Items {
+			shown, err := e.reviews.Read(ctx, r.Id)
+			require.NoError(t, err)
+			if shown.Item.Command == cmd {
+				_, err = e.reviews.Approve(ctx, r.Id, opt...)
+				require.NoError(t, err)
+			}
+		}
+		return e.session()
+	}
+
+	// Rated block on the retry: refused, and it runs only when the approver
+	// said it runs even then.
+	next := approveWhileHeld("drop one")
+	model.set(aianalyzer.LevelMedium, false)
+	_, err = next("drop one")
+	require.Error(t, err)
+	next = approveWhileHeld("drop two", guardrailreviews.WithRunEvenIfBlocked())
+	model.set(aianalyzer.LevelMedium, false)
+	_, err = next("drop two")
+	require.NoError(t, err)
+
+	// Not rated on the retry: it runs, and the user is warned.
+	next = approveWhileHeld("drop three")
+	model.set("", true)
+	warning, err := next("drop three")
+	require.NoError(t, err)
+	assert.Contains(t, warning, "could not be rated")
+	assert.Equal(t, []string{"uptime", "drop cache", "drop two", "drop three"}, e.server.commands())
 }

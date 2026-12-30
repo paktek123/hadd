@@ -76,6 +76,8 @@ type Request struct {
 	CommandSum []byte
 	// ApprovedOnly records no review when no approval covers the command.
 	ApprovedOnly bool
+	// RatedBlocked uses only an approval that covers a blocked command.
+	RatedBlocked bool
 }
 
 // Result is the answer. ReviewId is the review whose approval was used when
@@ -91,7 +93,8 @@ type Result struct {
 // unless req.ApprovedOnly is set.
 // Anything else is an error, and the command must then not run.
 func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, error) {
-	if r == nil || w == nil || req.SessionId == "" || req.WorkerId == "" || req.RuleId == "" {
+	if r == nil || w == nil || req.SessionId == "" || req.WorkerId == "" || req.RuleId == "" ||
+		(req.RatedBlocked && !req.ApprovedOnly) {
 		return Result{}, ErrRefused
 	}
 	repo, err := reviewdb.New(r, w)
@@ -106,7 +109,11 @@ func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, 
 	if err != nil {
 		return Result{}, ErrRefused
 	}
-	id, err := repo.Consume(ctx, b)
+	consume := repo.Consume
+	if req.RatedBlocked {
+		consume = repo.ConsumeBlocked
+	}
+	id, err := consume(ctx, b)
 	switch {
 	case err == nil:
 		res.Approved, res.ReviewId = true, id

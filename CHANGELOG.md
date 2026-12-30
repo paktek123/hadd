@@ -269,6 +269,7 @@ fork, which is independent of HashiCorp.
 * feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50.
 * runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218).
 * Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
+* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
 
 ## 0.23.0 (2026/12/29)
 

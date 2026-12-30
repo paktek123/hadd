@@ -19,6 +19,9 @@ type fakeReviews struct {
 	err      error
 	asked    []string
 	command  []byte
+	// ratedBlocked is whether the last UseApproval was for a blocked command,
+	// and coversBlocked whether the approval covers one.
+	ratedBlocked, coversBlocked bool
 	// during runs while the check is waited for.
 	during func()
 }
@@ -32,10 +35,10 @@ func (f *fakeReviews) CheckReview(_ context.Context, sessionId, ruleId string, c
 	return f.approved, f.err
 }
 
-func (f *fakeReviews) UseApproval(_ context.Context, sessionId, ruleId string, command []byte) (bool, error) {
+func (f *fakeReviews) UseApproval(_ context.Context, sessionId, ruleId string, command []byte, ratedBlocked bool) (bool, error) {
 	f.asked = append(f.asked, "use "+sessionId+" "+ruleId)
-	f.command = command
-	return f.approved, f.err
+	f.command, f.ratedBlocked = command, ratedBlocked
+	return f.approved && (!ratedBlocked || f.coversBlocked), f.err
 }
 
 func TestGuardrails_Review(t *testing.T) {
