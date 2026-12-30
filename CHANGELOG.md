@@ -204,6 +204,7 @@ fork, which is independent of HashiCorp.
 * kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 * security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14.
 * guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222).
+* runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 * feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
 
 ## 0.23.0 (2026/12/29)

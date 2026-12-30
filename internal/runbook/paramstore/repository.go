@@ -4,7 +4,8 @@
 // Package paramstore keeps the parameter values of a runbook run between its
 // request and its start, encrypted with the project's database key
 // (docs/rfc/runbooks.md). The database deletes the values when the approval is
-// denied or used; DeleteExpired deletes those of lapsed approvals.
+// denied or used; a controller job (RegisterJob) deletes those of lapsed
+// approvals.
 //
 // It is a library: nothing outside tests stores or reads a value. It authorizes
 // nobody and writes no audit event: a caller of Get must check that the reader
@@ -24,6 +25,7 @@ import (
 	"github.com/hashicorp/go-kms-wrapping/v2/extras/structwrapping"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/kms"
+	"github.com/paktek123/hadd/internal/runbook"
 	"github.com/paktek123/hadd/internal/util"
 )
 
@@ -85,10 +87,11 @@ func New(r db.Reader, w db.Writer, k kms.GetWrapperer) (*Repository, error) {
 
 // Put stores the parameters of the pending approval approvalID, once. Names and
 // values must be text without control, bidirectional or other format
-// characters (tab and line feed are allowed in values), so that what an
-// approver is shown is what runs.
+// characters or variation selectors (tab and line feed are allowed in values),
+// so that what an approver is shown is what runs. There are at most
+// runbook.MaxParameters of them.
 func (r *Repository) Put(ctx context.Context, approvalID, projectID string, params map[string]string) error {
-	if approvalID == "" || projectID == "" {
+	if approvalID == "" || projectID == "" || len(params) > runbook.MaxParameters {
 		return ErrInvalid
 	}
 	for name, value := range params {
@@ -198,7 +201,7 @@ func showable(s string, lines bool) bool {
 		if lines && (c == '\t' || c == '\n') {
 			continue
 		}
-		if unicode.In(c, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Other_Default_Ignorable_Code_Point) {
+		if unicode.In(c, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector) {
 			return false
 		}
 	}
