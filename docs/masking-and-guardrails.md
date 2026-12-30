@@ -131,12 +131,46 @@ guardrail_rules {
 - Masking detectors: `credit_card`, `iban`, `email`, `aws_access_key`, `jwt`,
   `private_key`, `github_token`, `slack_token`, `us_ssn` and `regex`. `regex`
   takes an RE2 pattern. At most 32 rules.
-- Guardrail `match` is `prefix` or `regexp` (RE2). `action` is `deny`;
-  `require_review` is not supported. At most 64 rules.
+- Guardrail `match` is `prefix` or `regexp` (RE2). `action` is `deny` or
+  `require_review` (see [Command reviews](#command-reviews)). At most 64 rules.
 
 An unknown key, a rule that does not compile or reaches beyond
 `required_for`, or a block without `required_for` stops the controller from
 starting. Each rule label has to be unique within its block.
+
+## Command reviews
+
+A command that matches a `require_review` rule of the controller configuration
+is refused: the channel closes and nothing reaches the target. A pending review
+is recorded for that rule, target, user and exact command. Once another user
+approves it, running the same command again succeeds, one time. A review and its
+approval lapse after at most an hour. A command that also matches a `deny` rule
+is denied, and cannot be approved.
+
+The person who ran the command is not told that a review is waiting, and
+approvers are not notified: they have to list the reviews. A runbook run is
+never released by an approval.
+
+A worker that cannot ask for approvals refuses sessions that have such a rule.
+Upgrade workers before adding one.
+
+```bash
+hadd guardrail-reviews list -scope-id p_1234567890
+hadd guardrail-reviews read -id <review id>
+hadd guardrail-reviews approve -id <review id>
+hadd guardrail-reviews deny -id <review id>
+```
+
+Nobody has access to reviews by default, so matched commands stay refused until
+a role grants it on the target's project. A grant has to name the type:
+`type=*` does not cover it. Reading a command needs both `read` and `approve`.
+Nobody can decide their own review, and a command with a masked part can only be
+denied.
+
+```
+type=guardrail-review;actions=list
+ids=*;type=guardrail-review;actions=read,approve,deny
+```
 
 ## Guardrail rules stored through the API
 

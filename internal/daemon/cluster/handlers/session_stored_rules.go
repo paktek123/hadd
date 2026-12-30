@@ -103,7 +103,8 @@ func (ws *workerServiceServer) addStoredRules(ctx context.Context, sets *service
 	for i := range all {
 		all[i].Selectors = guardrails.Selectors{AllTargets: true}
 	}
-	if _, err := guardrails.Compile(all, guardrails.SessionInfo{}, guardrails.Limits{}); err != nil {
+	// The configured rules may hold require_review ones.
+	if _, err := guardrails.Compile(all, guardrails.SessionInfo{}, guardrails.Limits{ReviewsSupported: true}); err != nil {
 		return refused()
 	}
 	compiled, err := guardrails.EncodeRules(rules)
