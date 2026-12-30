@@ -156,9 +156,6 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	if in.GetAllTargets() || len(in.GetScopeIds())+len(in.GetRoleIds())+len(in.GetPrincipalIds()) > 0 {
 		return guardrails.Rule{}, invalidArg("all_targets, scope_ids, role_ids and principal_ids are not yet supported; name ssh targets in target_ids")
 	}
-	if in.GetAction() == string(guardrails.ActionRequireReview) {
-		return guardrails.Rule{}, invalidArg("require_review is not yet supported")
-	}
 	if !oneLine(in.GetName(), 256) || !oneLine(in.GetDescription(), 1024) {
 		return guardrails.Rule{}, invalidArg("name (at most 256 bytes) and description (at most 1024 bytes) must be one line of text")
 	}
@@ -226,7 +223,7 @@ func adminErr(err error) error {
 		return errForbidden
 	case errors.Is(err, guardrails.ErrSeparation):
 		return status.Error(codes.PermissionDenied, err.Error())
-	case errors.Is(err, guardrails.ErrInvalidRule), errors.Is(err, guardrails.ErrUnsupported):
+	case errors.Is(err, guardrails.ErrInvalidRule):
 		return invalidArg(err.Error())
 	}
 	return errInternal

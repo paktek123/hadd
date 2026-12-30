@@ -278,7 +278,70 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
 - An update without a repository (`-repository ""`) leaves the definition
   unverified.
 
-A verified definition still cannot be run: running is not yet supported.
+## Running a runbook
+
+A verified runbook runs over one of your own `ssh` sessions, after another user
+approves it. The HTTP API does this; the CLI, SDK and web UI do not yet.
+
+Both actions have to be named in a grant. `actions=*` and `type=*` do not
+include them.
+
+| Who | Grant string |
+|---|---|
+| asks for a run | `ids=*;type=runbook;actions=execute` |
+| approves or refuses it | `ids=*;type=runbook;actions=approve` |
+
+The requester also needs `authorize-session` on the target.
+
+1. Authorize a session and keep its `session_id` and authorization token. Do
+   not connect yet.
+
+   ```
+   hadd targets authorize-session -id tssh_1234567890
+   ```
+
+2. Ask for the run. `ttl_seconds` is how long the request lasts, waiting and
+   approved together: one hour by default, seven days at most.
+
+   ```
+   curl -H "Authorization: Bearer <token>" -X POST \
+     https://hadd.example.com/v1/runbooks/rb_1234567890:execute \
+     -d '{"session_id":"s_1234567890","parameters":{"SERVICE":"api"}}'
+   ```
+
+   The answer holds the `run_id`.
+
+3. The approver finds the run, reads it and approves it. `read` shows the
+   commit, the script path and hash, the target and each value beside its
+   default, once for each user. Approving needs that read. `"approve":false`
+   refuses the run.
+
+   ```
+   curl -H "Authorization: Bearer <token>" \
+     "https://hadd.example.com/v1/runbooks/runs?scope_id=p_1234567890"
+   curl -H "Authorization: Bearer <token>" -X POST \
+     https://hadd.example.com/v1/runbooks/runs/rbap_1234567890:read -d '{}'
+   curl -H "Authorization: Bearer <token>" -X POST \
+     https://hadd.example.com/v1/runbooks/runs/rbap_1234567890:approve -d '{"approve":true}'
+   ```
+
+4. The requester connects with the session's token and sends the command
+   `hadd-runbook-run`, without a terminal:
+
+   ```
+   hadd connect ssh -authz-token <authorization-token> -remote-command hadd-runbook-run
+   ```
+
+A session with a run gets that run or nothing: a connection is refused before
+approval, after the run has happened, and when the definition, script, values or
+target have changed since. Also:
+
+- The target needs a host key policy or an injected credential.
+- The target's `sshd` must accept the parameters (`AcceptEnv RB_*`).
+- A target that requires a moderator cannot run runbooks.
+- Audit events must be on. Requests, reads, decisions, starts and refusals are
+  recorded from `controller.runbookRunAudit`, with ids and parameter names and
+  no values. There is no event for how a run finished.
 
 ## Refusals
 
@@ -333,8 +396,8 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- Runbooks cannot be run: there is no run command, and `execute` is never
-  authorized by a grant.
+- Runs are requested and approved over the HTTP API only, and their exit
+  status is not recorded.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
   the SDK or the API.

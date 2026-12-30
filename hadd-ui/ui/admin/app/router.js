@@ -108,6 +108,8 @@ Router.map(function () {
         });
       });
 
+      this.route('guardrail-reviews');
+
       this.route('guardrail-rules', function () {
         this.route('new');
         this.route('guardrail-rule', { path: ':guardrail_rule_id' }, function () {

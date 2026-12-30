@@ -118,7 +118,7 @@ func TestAdminRefusals(t *testing.T) {
 	review := adminRule()
 	review.Action = ActionRequireReview
 	_, err = f.admin.Create(ctx, "u_admin", review)
-	require.ErrorIs(t, err, ErrUnsupported)
+	require.NoError(t, err)
 	invalidOff := adminRule()
 	invalidOff.Enabled, invalidOff.Match.Pattern = false, ""
 	_, err = f.admin.Create(ctx, "u_admin", invalidOff)
@@ -140,9 +140,10 @@ func TestAdminRefusals(t *testing.T) {
 	require.NotContains(t, err.Error(), "canary")
 	require.ErrorIs(t, f.admin.Delete(ctx, "u_admin", rec.Rule.ID, 1), ErrAuditRefused)
 
-	require.Len(t, f.repo, 1)
+	// The first rule and the require_review one.
+	require.Len(t, f.repo, 2)
 	require.Equal(t, before, f.repo[rec.Rule.ID])
-	require.Len(t, f.changes, 1)
+	require.Len(t, f.changes, 2)
 
 	// A change that weakens nothing needs no second administrator.
 	f.auditErr, f.covered = nil, true

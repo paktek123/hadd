@@ -19,9 +19,11 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-hclog"
+	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/credentials"
 	"github.com/paktek123/hadd/api/credentialstores"
 	"github.com/paktek123/hadd/api/guardrailreviews"
+	"github.com/paktek123/hadd/api/guardrailrules"
 	"github.com/paktek123/hadd/api/proxy"
 	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/targets"
@@ -111,6 +113,13 @@ type env struct {
 	// session opens another hadd session on the target. Its function runs a
 	// command and returns the error output.
 	session func() func(cmd string) (string, error)
+	// connect opens a new session.
+	connect func() func(string) error
+	// roles is the administrator's client, and approver that of the other
+	// user, whose id is approverId.
+	roles      *roles.Client
+	approver   *api.Client
+	approverId string
 }
 
 // start builds an env under the rules of sets. installed runs once the worker
@@ -134,7 +143,7 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 	workerConf.Worker.Name = "w1"
 	// A worker without a model is given no session that needs the analyzer.
 	// installed replaces the client it builds, so nothing is called.
-	if sets.Analyzer != nil {
+	if sets != nil && sets.Analyzer != nil {
 		t.Setenv("HADD_TEST_MODEL_KEY", "test-key")
 		workerConf.AnalyzerModel = &config.AnalyzerModel{ApiKey: "env://HADD_TEST_MODEL_KEY"}
 	}
@@ -191,7 +200,8 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 	approver.SetToken(other.Token)
 	reviews := guardrailreviews.NewClient(approver)
 
-	connect := func() *ssh.Client {
+	// dial opens another hadd session on the target.
+	dial := func() *ssh.Client {
 		t.Helper()
 		authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
 		require.NoError(t, err)
@@ -216,17 +226,22 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 		t.Cleanup(func() { _ = client.Close() })
 		return client
 	}
-	client := connect()
-	run := func(cmd string) error {
+	// connect opens a session on the target and returns a function that runs
+	// a command in it. A session has the rules of the time it was created.
+	connect := func() func(string) error {
 		t.Helper()
-		session, err := client.NewSession()
-		require.NoError(t, err)
-		_, err = session.Output(cmd)
-		return err
+		client := dial()
+		return func(cmd string) error {
+			t.Helper()
+			session, err := client.NewSession()
+			require.NoError(t, err)
+			_, err = session.Output(cmd)
+			return err
+		}
 	}
 	another := func() func(cmd string) (string, error) {
 		t.Helper()
-		client := connect()
+		client := dial()
 		return func(cmd string) (string, error) {
 			t.Helper()
 			session, err := client.NewSession()
@@ -237,6 +252,7 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 			return stderr.String(), err
 		}
 	}
+	run := connect()
 	pending := func() *guardrailreviews.Review {
 		t.Helper()
 		list, err := reviews.List(ctx, "p_1234567890")
@@ -245,7 +261,10 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 		return list.Items[0]
 	}
 
-	return env{server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending, session: another}
+	return env{
+		server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending,
+		session: another, connect: connect, roles: rc, approver: approver, approverId: other.UserId,
+	}
 }
 
 func TestRequireReview(t *testing.T) {
@@ -402,4 +421,35 @@ func TestAnalyzerRequireApproval(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, warning, "could not be rated")
 	assert.Equal(t, []string{"uptime", "drop cache", "drop two", "drop three"}, e.server.commands())
+}
+
+// A rule stored through the API holds a command as a configured one does.
+func TestStoredRuleRequireReview(t *testing.T) {
+	ctx := t.Context()
+	// No rules in the configuration.
+	e := start(t, nil, func() {})
+
+	editors, err := e.roles.Create(ctx, "p_1234567890", roles.WithName("rule-editors"))
+	require.NoError(t, err)
+	added, err := e.roles.AddPrincipals(ctx, editors.Item.Id, editors.Item.Version, []string{e.approverId})
+	require.NoError(t, err)
+	_, err = e.roles.AddGrants(ctx, editors.Item.Id, added.Item.Version, []string{"type=guardrail-rule;actions=create,list"})
+	require.NoError(t, err)
+	rule, err := guardrailrules.NewClient(e.approver).Create(ctx, &guardrailrules.Rule{
+		ScopeId: "p_1234567890", Name: "review-reload", MatchKind: "prefix", Pattern: "reload",
+		Action: "require_review", TargetIds: []string{e.target.Item.Id}, Enabled: true,
+	})
+	require.NoError(t, err)
+
+	// The rule is part of sessions created after it.
+	run := e.connect()
+	require.Error(t, run("reload app"))
+	assert.Empty(t, e.server.commands())
+	review := e.pending()
+	assert.Equal(t, rule.Item.Id, review.RuleId)
+	_, err = e.reviews.Approve(ctx, review.Id)
+	require.NoError(t, err)
+	require.NoError(t, run("reload app"))
+	require.Error(t, run("reload app"), "an approval is used once")
+	assert.Equal(t, []string{"reload app"}, e.server.commands())
 }

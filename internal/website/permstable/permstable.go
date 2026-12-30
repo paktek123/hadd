@@ -458,7 +458,8 @@ var resources = map[resource.Type]info{
 	resource.Runbook: {
 		scopes: []string{"Global", "Org", "Project"},
 		actionDescOverrides: map[action.Type]string{
-			action.Execute: "Execute a runbook (reserved: never authorized until the runbook executor exists)",
+			action.Execute: "Ask to run a runbook over an ssh session of your own",
+			action.Approve: "Approve another user's runbook run",
 		},
 	},
 	resource.GuardrailRule: {
