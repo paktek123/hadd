@@ -34,10 +34,10 @@ export default factory.extend({
   authorized_collection_actions() {
     switch (this.type) {
       case TYPE_AUTH_METHOD_PASSWORD:
-      case TYPE_AUTH_METHOD_SAML:
         return { accounts: ['create', 'list'] };
       case TYPE_AUTH_METHOD_LDAP:
       case TYPE_AUTH_METHOD_OIDC:
+      case TYPE_AUTH_METHOD_SAML:
         return {
           accounts: ['create', 'list'],
           'managed-groups': ['create', 'list'],

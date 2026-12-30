@@ -11,6 +11,8 @@ import oidcFormComponent from './oidc';
 const modelTypeToComponent = {
   ldap: ldapFormComponent,
   oidc: oidcFormComponent,
+  // A SAML managed group has the same fields as an OIDC one.
+  saml: oidcFormComponent,
 };
 
 export default class FormManagedGroupIndex extends Component {

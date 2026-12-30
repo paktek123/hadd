@@ -7,6 +7,7 @@ import ApplicationSerializer from './application';
 import {
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 export default class ManagedGroupSerializer extends ApplicationSerializer {
@@ -26,14 +27,15 @@ export default class ManagedGroupSerializer extends ApplicationSerializer {
   serialize(snapshot) {
     switch (snapshot.record.type) {
       case TYPE_AUTH_METHOD_OIDC:
-        return this.serializeOIDC(...arguments);
+      case TYPE_AUTH_METHOD_SAML:
+        return this.serializeFilter(...arguments);
       case TYPE_AUTH_METHOD_LDAP:
       default:
         return super.serialize(...arguments);
     }
   }
 
-  serializeOIDC() {
+  serializeFilter() {
     const serialized = super.serialize(...arguments);
     if (serialized.attributes.filter_string !== undefined) {
       serialized.attributes.filter = serialized.attributes.filter_string;

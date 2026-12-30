@@ -11,6 +11,7 @@ import { Response } from 'miragejs';
 import {
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 import * as commonSelectors from 'admin/tests/helpers/selectors';
 import * as selectors from './selectors';
@@ -193,6 +194,46 @@ module('Acceptance | managed-groups | create', function (hooks) {
       ].includes('create'),
     );
     assert.dom(commonSelectors.HREF(urls.newLdapManagedGroup)).doesNotExist();
+  });
+
+  test('can create a SAML managed group where the method has a groups attribute', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': { enabled: false },
+      },
+    });
+    const samlAuthMethod = this.server.create('auth-method', {
+      scope: instances.scopes.org,
+      type: TYPE_AUTH_METHOD_SAML,
+      attributes: { state: 'inactive', groups_attribute: 'memberOf' },
+    });
+    const groups = `${urls.authMethods}/${samlAuthMethod.id}/managed-groups`;
+
+    await visit(`${urls.authMethods}/${samlAuthMethod.id}`);
+    await click(selectors.MANAGE_DROPDOWN_AUTH_METHOD);
+    await click(commonSelectors.HREF(`${groups}/new`));
+    await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+    await fillIn('[name="filter"]', '"admins" in "/groups"');
+    await click(commonSelectors.SAVE_BTN);
+
+    const managedGroup = this.server.schema.managedGroups.findBy({
+      name: commonSelectors.FIELD_NAME_VALUE,
+    });
+    assert.strictEqual(managedGroup.attributes.filter, '"admins" in "/groups"');
+  });
+
+  test('cannot create a SAML managed group without a groups attribute', async function (assert) {
+    const samlAuthMethod = this.server.create('auth-method', {
+      scope: instances.scopes.org,
+      type: TYPE_AUTH_METHOD_SAML,
+      attributes: { state: 'inactive' },
+    });
+    const groups = `${urls.authMethods}/${samlAuthMethod.id}/managed-groups`;
+
+    await visit(`${groups}/new`);
+
+    assert.strictEqual(currentURL(), groups);
+    assert.dom(commonSelectors.HREF(`${groups}/new`)).doesNotExist();
   });
 
   test('User can cancel a new managed group creation', async function (assert) {

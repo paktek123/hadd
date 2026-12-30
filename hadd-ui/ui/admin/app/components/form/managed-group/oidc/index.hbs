@@ -63,7 +63,13 @@
     as |F|
   >
     <F.Label>{{t 'form.filter.label'}}</F.Label>
-    <F.HelperText>{{t 'form.filter.help'}}</F.HelperText>
+    <F.HelperText>
+      {{#if @model.isSAML}}
+        {{t 'form.saml_filter.help'}}
+      {{else}}
+        {{t 'form.filter.help'}}
+      {{/if}}
+    </F.HelperText>
     {{#if @model.errors.filter_string}}
       <F.Error as |E|>
         {{#each @model.errors.filter_string as |error|}}

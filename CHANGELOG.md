@@ -235,6 +235,7 @@ fork, which is independent of HashiCorp.
 * RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
 * ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)).
 * feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there, but cannot create or edit them. Refs #45, #49.
+* feat: the web UI manages SAML managed groups. You can set the groups attribute when you create a SAML auth method, and create, edit and delete its managed groups. Members are shown by ID. Refs #45, #670.
 
 ## 0.23.0 (2026/12/29)
 

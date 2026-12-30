@@ -31,7 +31,12 @@
 
   <page.body>
     {{#if @model.managedGroups}}
-      {{#if (get @model.managedGroups '0.isOIDC')}}
+      {{#if
+        (or
+          (get @model.managedGroups '0.isOIDC')
+          (get @model.managedGroups '0.isSAML')
+        )
+      }}
         <Hds::Table
           @model={{@model.managedGroups}}
           @columns={{array
@@ -116,7 +121,10 @@
           />
           <A.Body @text={{this.messageDescription}} />
           {{#if
-            (can 'create model' this.authMethod collection='managed-groups')
+            (and
+              this.authMethod.canHaveManagedGroups
+              (can 'create model' this.authMethod collection='managed-groups')
+            )
           }}
             <A.Footer as |F|>
               <F.LinkStandalone

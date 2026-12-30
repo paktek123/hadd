@@ -50,10 +50,10 @@ export default class GeneratedManagedGroupModel extends BaseModel {
   })
   auth_method_id;
 
-  // =attributes (OIDC)
+  // =attributes (OIDC, SAML)
 
   @attr('string', {
-    for: 'oidc',
+    for: ['oidc', 'saml'],
     isNestedAttribute: true,
     description:
       'The boolean expression filter to use to determine membership. Comes in from API as "filter".',

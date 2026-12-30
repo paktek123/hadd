@@ -10,6 +10,7 @@ import generateId from '../helpers/id';
 import {
   TYPE_AUTH_METHOD_OIDC,
   TYPE_AUTH_METHOD_LDAP,
+  TYPE_AUTH_METHOD_SAML,
 } from 'api/models/auth-method';
 
 export default factory.extend({
@@ -30,6 +31,7 @@ export default factory.extend({
   attributes() {
     switch (this.type) {
       case TYPE_AUTH_METHOD_OIDC:
+      case TYPE_AUTH_METHOD_SAML:
         return {
           filter: `"${faker.word.noun()}" in "${faker.system.directoryPath()}"`,
         };
