@@ -597,6 +597,18 @@ func (c *container) decodeFile(ctx context.Context, s string, fn func(context.Co
 	if err := fn(ctx, sha256Reader); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
+	// The checksum is of the whole file. fn may stop short of its end: a JSON
+	// decoder leaves the final newline unread when a read ends before it.
+	// The reader wraps io.EOF, which io.Copy would report as a failure.
+	rest := make([]byte, 4096)
+	for {
+		if _, err := sha256Reader.Read(rest); err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			return fmt.Errorf("%s: %w", op, err)
+		}
+	}
 
 	gotSum, err := sha256Reader.Sum(ctx, crypto.WithHexEncoding(true))
 	if err != nil {

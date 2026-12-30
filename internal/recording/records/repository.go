@@ -50,6 +50,7 @@ type User struct {
 // Target is the target of the recorded session.
 type Target struct {
 	Id, Name, Description  string
+	Type                   string // "ssh" or "rdp"
 	DefaultPort            uint32
 	SessionMaxSeconds      uint32
 	SessionConnectionLimit int32
@@ -112,18 +113,19 @@ select r.public_id, r.storage_bucket_id, r.storage_bucket_scope_id, coalesce(r.s
        coalesce(r.target_history_session_connection_limit, 0), coalesce(r.target_history_worker_filter, ''),
        coalesce(r.target_history_egress_worker_filter, ''), coalesce(r.target_history_ingress_worker_filter, ''),
        r.target_scope_history_public_id, r.target_scope_history_type, coalesce(r.target_scope_history_name, ''),
-       coalesce(r.target_scope_history_description, ''), coalesce(r.target_scope_history_parent_id, '')
+       coalesce(r.target_scope_history_description, ''), coalesce(r.target_scope_history_parent_id, ''),
+       r.target_history_type
   from session_recording_aggregate r
  where %s`
 
 // Lookup returns the recording with id, which is a recording id or the id of
-// the recorded session, or nil when there is none.
+// the recorded session, deleted or not, or nil when there is none.
 func (r *Repository) Lookup(ctx context.Context, id string) (*Recording, error) {
 	const op = "records.(Repository).Lookup"
 	if id == "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing id")
 	}
-	got, _, err := r.query(ctx, "r.public_id = @id or r.session_id = @id", []any{sql.Named("id", id)})
+	got, _, err := r.query(ctx, "r.public_id = @id or r.public_id in (select public_id from recording_session where recorded_session_id = @id)", []any{sql.Named("id", id)})
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
@@ -131,6 +133,50 @@ func (r *Repository) Lookup(ctx context.Context, id string) (*Recording, error) 
 		return nil, nil
 	}
 	return got[0], nil
+}
+
+// RecordedSessionId returns the id of the session of the recording publicId,
+// which is kept after the session is deleted. It is empty when unknown.
+func (r *Repository) RecordedSessionId(ctx context.Context, publicId string) (string, error) {
+	const op = "records.(Repository).RecordedSessionId"
+	rows, err := r.reader.Query(ctx,
+		"select coalesce(recorded_session_id, '') from recording_session where public_id = @id",
+		[]any{sql.Named("id", publicId)})
+	if err != nil {
+		return "", errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+	var id string
+	for rows.Next() {
+		if err := rows.Scan(&id); err != nil {
+			return "", errors.Wrap(ctx, err, op)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return "", errors.Wrap(ctx, err, op)
+	}
+	return id, nil
+}
+
+// IsSshRecording reports whether the recording publicId was made on an ssh
+// target.
+func (r *Repository) IsSshRecording(ctx context.Context, publicId string) (bool, error) {
+	const op = "records.(Repository).IsSshRecording"
+	rows, err := r.reader.Query(ctx, `
+select 1
+  from recording_session r
+  join target_ssh_hst h on h.history_id = r.target_hst_id
+ where r.public_id = @id`,
+		[]any{sql.Named("id", publicId)})
+	if err != nil {
+		return false, errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+	found := rows.Next()
+	if err := rows.Err(); err != nil {
+		return false, errors.Wrap(ctx, err, op)
+	}
+	return found, nil
 }
 
 // list returns up to limit recordings of scopeIds, newest first. With a zero
@@ -192,6 +238,7 @@ func (r *Repository) query(ctx context.Context, where string, args []any) ([]*Re
 				&t.Id, &t.Name, &t.Description, &t.DefaultPort, &t.SessionMaxSeconds,
 				&t.SessionConnectionLimit, &t.WorkerFilter, &t.EgressWorkerFilter, &t.IngressWorkerFilter,
 				&t.Scope.Id, &t.Scope.Type, &t.Scope.Name, &t.Scope.Description, &t.Scope.ParentId,
+				&t.Type,
 			); err != nil {
 				return err
 			}
