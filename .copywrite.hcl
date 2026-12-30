@@ -86,6 +86,7 @@ project {
     "internal/session/repository_moderation.go",
     "internal/db/schema/migrations/oss/postgres/151/**",
     "internal/db/schema/migrations/oss/postgres/155/**",
+    "internal/db/schema/migrations/oss/postgres/158/**",
     "internal/db/sqltest/tests/session/session_moderation.sql",
     "internal/tests/api/observe/**",
     "internal/daemon/worker/moderation.go",

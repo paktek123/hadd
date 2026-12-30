@@ -50,6 +50,7 @@ type User struct {
 // Target is the target of the recorded session.
 type Target struct {
 	Id, Name, Description  string
+	Type                   string // "ssh" or "rdp"
 	DefaultPort            uint32
 	SessionMaxSeconds      uint32
 	SessionConnectionLimit int32
@@ -112,7 +113,8 @@ select r.public_id, r.storage_bucket_id, r.storage_bucket_scope_id, coalesce(r.s
        coalesce(r.target_history_session_connection_limit, 0), coalesce(r.target_history_worker_filter, ''),
        coalesce(r.target_history_egress_worker_filter, ''), coalesce(r.target_history_ingress_worker_filter, ''),
        r.target_scope_history_public_id, r.target_scope_history_type, coalesce(r.target_scope_history_name, ''),
-       coalesce(r.target_scope_history_description, ''), coalesce(r.target_scope_history_parent_id, '')
+       coalesce(r.target_scope_history_description, ''), coalesce(r.target_scope_history_parent_id, ''),
+       r.target_history_type
   from session_recording_aggregate r
  where %s`
 
@@ -236,6 +238,7 @@ func (r *Repository) query(ctx context.Context, where string, args []any) ([]*Re
 				&t.Id, &t.Name, &t.Description, &t.DefaultPort, &t.SessionMaxSeconds,
 				&t.SessionConnectionLimit, &t.WorkerFilter, &t.EgressWorkerFilter, &t.IngressWorkerFilter,
 				&t.Scope.Id, &t.Scope.Type, &t.Scope.Name, &t.Scope.Description, &t.Scope.ParentId,
+				&t.Type,
 			); err != nil {
 				return err
 			}
