@@ -1,0 +1,102 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs internal/tests/deploy/e2e.sh: the Kubernetes manifests and the Helm chart
+# in deploy/, on a kind cluster, with an image built from the checkout and a
+# session opened through the worker. Tools and images are pinned. Nothing is
+# published and it uses no secrets.
+
+name: deploy-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/deploy-e2e.yml"
+      - "internal/tests/deploy/**"
+      - "deploy/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".release/docker/**"
+      - "internal/cmd/config/**"
+      - "internal/cmd/commands/database/**"
+      - "internal/cmd/commands/server/**"
+      - "internal/db/schema/migrations/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/deploy-e2e.yml"
+      - "internal/tests/deploy/**"
+      - "deploy/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".release/docker/**"
+      - "internal/cmd/config/**"
+      - "internal/cmd/commands/database/**"
+      - "internal/cmd/commands/server/**"
+      - "internal/db/schema/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.33.0
+  KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+  KIND_NODE_IMAGE: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  KUBECTL_VERSION: v1.37.0
+  KUBECTL_SHA256: 6129359f4e1f3848a5572ccb0b26cf28b8ca08cef38c95a765b2f64a2c961a2f
+  HELM_VERSION: v3.19.0
+  HELM_SHA256: a7f81ce08007091b86d8bd696eb4d86b8d0f2e1b9f6c714be62f82f96a594496
+  # Stands in for the Dockerfile's base image, which names a mirror and no digest.
+  BASE_IMAGE: docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
+
+jobs:
+  kind:
+    name: ${{ matrix.mode }} on kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [manifests, helm]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Install kind, kubectl and helm
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL --retry 3 -o "$bin/kind" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+          curl -fsSL --retry 3 -o "$bin/kubectl" "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/helm.tar.gz" "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz"
+          printf '%s  %s\n' "$KIND_SHA256" "$bin/kind" "$KUBECTL_SHA256" "$bin/kubectl" \
+            "$HELM_SHA256" "$RUNNER_TEMP/helm.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/helm.tar.gz" -C "$bin" --strip-components=1 linux-amd64/helm
+          chmod +x "$bin/kind" "$bin/kubectl" "$bin/helm"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Build hadd and the image, as the documentation says
+        shell: bash
+        run: |
+          set -euo pipefail
+          make build-no-ui
+          docker build --build-context "docker.mirror.hashicorp.services/alpine:3.21=docker-image://$BASE_IMAGE" \
+            --target dev -t localhost/hadd:local .
+      - name: Create the cluster and load the image
+        run: |
+          kind create cluster --name hadd-e2e --image "$KIND_NODE_IMAGE" --wait 3m
+          kind load docker-image localhost/hadd:local --name hadd-e2e
+      - name: Test
+        run: HADD_BIN="$PWD/bin/hadd" internal/tests/deploy/e2e.sh "${{ matrix.mode }}"
