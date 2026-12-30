@@ -1,0 +1,29 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.resources.guardrailreviews.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/guardrailreviews;guardrailreviews";
+
+// GuardrailReview is a command that a require_review guardrail rule refused and
+// that waits for a decision.
+message GuardrailReview {
+  string id = 10; // @gotags: `class:"public" eventstream:"observation"`
+  // The project of the target.
+  string scope_id = 20 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string rule_id = 30 [json_name = "rule_id"]; // @gotags: `class:"public"`
+  string target_id = 40 [json_name = "target_id"]; // @gotags: `class:"public"`
+  // The user who ran the command.
+  string requester_id = 50 [json_name = "requester_id"]; // @gotags: `class:"public"`
+  google.protobuf.Timestamp expire_time = 60 [json_name = "expire_time"]; // @gotags: `class:"public"`
+  // The command, with what the masking detectors found replaced. It is printable
+  // ASCII and line feeds: a backslash is doubled, a tab is \t and every other
+  // character is \u{hex}. It is only returned when one review is read.
+  string command = 70; // @gotags: `class:"secret"`
+  // Part of the command is masked, so the review can only be denied.
+  bool command_masked = 80 [json_name = "command_masked"]; // @gotags: `class:"public"`
+}

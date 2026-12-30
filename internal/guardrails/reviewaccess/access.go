@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 // Package reviewaccess holds the access rules of guardrail command reviews
-// (docs/rfc/guardrails.md, security decision 7): only users who may review in a
-// project see its pending reviews and their commands, no one decides their own
-// review, and a review is approved only when the whole command can be shown.
-//
-// It is a library: no API uses it, so no review can be listed or decided.
+// (docs/rfc/guardrails.md, security decision 7): each operation needs its own
+// guardrail-review action, a command is readable only by users who may approve
+// it, no one decides their own review, and a review is approved only when the
+// whole command can be shown.
 //
 // Errors are those of this package. None carries a command or a database error.
 package reviewaccess
@@ -19,6 +18,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/guardrails/reviewdb"
+	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/util"
 )
 
@@ -69,9 +69,10 @@ type Commands interface {
 	Get(ctx context.Context, reviewID string) (reviewdb.CommandView, error)
 }
 
-// Authorizer reports whether a user may review the commands of a project.
+// Authorizer reports whether a user holds a guardrail-review action on a review
+// of a project, or, with reviewID empty, on the project's reviews.
 type Authorizer interface {
-	CanReview(ctx context.Context, userID, projectID string) bool
+	Allowed(ctx context.Context, userID, projectID, reviewID string, a action.Type) bool
 }
 
 const (
@@ -126,9 +127,9 @@ func (s *Service) query(ctx context.Context, query string, args ...any) ([]Revie
 	return out, nil
 }
 
-// load returns the pending review, or ErrForbidden when the user may not review
-// in its project.
-func (s *Service) load(ctx context.Context, userID, reviewID string) (Review, error) {
+// load returns the pending review, or ErrForbidden when the user does not hold
+// all of the actions on it.
+func (s *Service) load(ctx context.Context, userID, reviewID string, actions ...action.Type) (Review, error) {
 	if userID == "" || reviewID == "" {
 		return Review{}, ErrForbidden
 	}
@@ -136,8 +137,13 @@ func (s *Service) load(ctx context.Context, userID, reviewID string) (Review, er
 	if err != nil {
 		return Review{}, err
 	}
-	if len(found) != 1 || !s.auth.CanReview(ctx, userID, found[0].ProjectID) {
+	if len(found) != 1 {
 		return Review{}, ErrForbidden
+	}
+	for _, a := range actions {
+		if !s.auth.Allowed(ctx, userID, found[0].ProjectID, found[0].ID, a) {
+			return Review{}, ErrForbidden
+		}
 	}
 	return found[0], nil
 }
@@ -152,7 +158,7 @@ func (s *Service) audit(ctx context.Context, op, userID string, r Review) error 
 // List returns the oldest pending reviews of a project, MaxList at most,
 // without their commands.
 func (s *Service) List(ctx context.Context, userID, projectID string) ([]Review, error) {
-	if userID == "" || projectID == "" || !s.auth.CanReview(ctx, userID, projectID) {
+	if userID == "" || projectID == "" || !s.auth.Allowed(ctx, userID, projectID, "", action.List) {
 		return nil, ErrForbidden
 	}
 	return s.query(ctx, listQuery, sql.Named("project", projectID), sql.Named("max", MaxList))
@@ -162,7 +168,7 @@ func (s *Service) List(ctx context.Context, userID, projectID string) ([]Review,
 // command is returned. It returns ErrNoCommand when none is stored.
 func (s *Service) Get(ctx context.Context, userID, reviewID string) (Review, reviewdb.CommandView, error) {
 	fail := func(err error) (Review, reviewdb.CommandView, error) { return Review{}, reviewdb.CommandView{}, err }
-	r, err := s.load(ctx, userID, reviewID)
+	r, err := s.load(ctx, userID, reviewID, action.Read, action.Approve)
 	if err != nil {
 		return fail(err)
 	}
@@ -187,12 +193,16 @@ func (s *Service) command(ctx context.Context, reviewID string) (reviewdb.Comman
 	return view, nil
 }
 
-// Decide approves or denies a pending review. The user must be allowed to
-// review in its project and must not be its requester. It is approved only when
+// Decide approves or denies a pending review. The user must hold that action
+// on it and must not be its requester. It is approved only when
 // its command is stored with nothing masked; it can always be denied. The
 // decision is audited before it is made.
 func (s *Service) Decide(ctx context.Context, userID, reviewID string, approve bool) error {
-	r, err := s.load(ctx, userID, reviewID)
+	need := action.Deny
+	if approve {
+		need = action.Approve
+	}
+	r, err := s.load(ctx, userID, reviewID, need)
 	if err != nil {
 		return err
 	}
