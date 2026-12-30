@@ -1,0 +1,95 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs the SQL Server relay against a real SQL Server container with a
+# throwaway CA and password, using the sqlcmd of the same image. It uses no
+# secrets.
+#
+# The image is Microsoft's and needs its licence terms accepted. The job runs
+# only when the owner has set the repository variable MSSQL_ACCEPT_EULA to Y.
+
+name: mssql-relay-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/mssql-relay-e2e.yml"
+      - "internal/daemon/worker/proxy/mssql/**"
+      - "internal/dbaudit/queryaudit/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mssql-relay-e2e.yml"
+      - "internal/daemon/worker/proxy/mssql/**"
+      - "internal/dbaudit/queryaudit/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mssql-relay-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    name: sqlcmd through the relay
+    if: vars.MSSQL_ACCEPT_EULA == 'Y'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: mcr.microsoft.com/mssql/server:2022-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Start SQL Server
+        shell: bash
+        env:
+          ACCEPT_EULA: ${{ vars.MSSQL_ACCEPT_EULA }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/mssql"
+          mkdir -p "$dir/certs"
+          cd "$dir"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=hadd test CA" \
+            -addext "basicConstraints=critical,CA:TRUE" -keyout ca.key -out certs/ca.pem
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=mssql.test" -keyout certs/server.key -out server.csr
+          printf 'subjectAltName=DNS:mssql.test\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n' > ext
+          openssl x509 -req -in server.csr -CA certs/ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out certs/server.pem
+          # Read by the server's user inside the container. The key is a throwaway.
+          chmod 644 certs/server.key
+          printf '[network]\ntlscert = /certs/server.pem\ntlskey = /certs/server.key\ntlsprotocols = 1.2\nforceencryption = 1\n' > mssql.conf
+          chmod 644 mssql.conf
+          MSSQL_SA_PASSWORD="Aa1-$(openssl rand -hex 16)"
+          export MSSQL_SA_PASSWORD
+          echo "::add-mask::$MSSQL_SA_PASSWORD"
+          docker run -d --name mssql -p 127.0.0.1:14330:1433 \
+            -e ACCEPT_EULA -e MSSQL_SA_PASSWORD -e MSSQL_PID=Developer \
+            -v "$dir/certs:/certs:ro" -v "$dir/mssql.conf:/var/opt/mssql/mssql.conf" "$IMAGE"
+          for _ in $(seq 60); do
+            if docker exec mssql /opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P "$MSSQL_SA_PASSWORD" -b -Q "select 1" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 3
+          done
+          if [ -z "${ready:-}" ]; then
+            docker logs --tail 50 mssql
+            exit 1
+          fi
+          {
+            echo "MSSQL_E2E_ADDR=127.0.0.1:14330"
+            echo "MSSQL_E2E_CA_FILE=$dir/certs/ca.pem"
+            echo "MSSQL_E2E_SERVER_NAME=mssql.test"
+            echo "MSSQL_E2E_PASSWORD=$MSSQL_SA_PASSWORD"
+            echo "MSSQL_E2E_SQLCMD=docker run --rm --network host --entrypoint /opt/mssql-tools18/bin/sqlcmd $IMAGE"
+          } >> "$GITHUB_ENV"
+      - name: Test
+        run: go test -count=1 -v -run TestRealServer ./internal/daemon/worker/proxy/mssql/relay

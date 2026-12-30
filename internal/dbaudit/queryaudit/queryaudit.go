@@ -17,6 +17,7 @@ import (
 const (
 	Postgres = "postgres"
 	MySQL    = "mysql"
+	MSSQL    = "mssql"
 
 	CommandQuery   = "query"
 	CommandPrepare = "prepare"
@@ -50,6 +51,7 @@ var (
 	codeRe = map[string]*regexp.Regexp{
 		Postgres: regexp.MustCompile(`^[0-9A-Z]{5}$`),
 		MySQL:    regexp.MustCompile(`^[0-9]{1,5}$`),
+		MSSQL:    regexp.MustCompile(`^[0-9]{1,10}$`),
 	}
 )
 
@@ -115,7 +117,11 @@ func verb(protocol, s string) string {
 			for n < len(s) && n <= 16 && (s[n]|0x20) >= 'a' && (s[n]|0x20) <= 'z' {
 				n++
 			}
-			if w := strings.ToLower(s[:n]); verbs[w] {
+			w := strings.ToLower(s[:n])
+			if protocol == MSSQL && w == "exec" {
+				w = "execute"
+			}
+			if verbs[w] {
 				return w
 			}
 			return verbOther
