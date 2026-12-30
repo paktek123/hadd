@@ -48,7 +48,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration, where a rule can deny a command or hold it until a second user approves it, `hadd guardrail-reviews`; guardrail and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records them, refuses them or holds them until a second user approves, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | Watch a live session, or moderate it: `hadd sessions watch` and `moderate`, and `ssh` targets that require a moderator (recorded `ssh` sessions only) | [docs/live-sessions.md](docs/live-sessions.md) |
-  | Multi-factor authentication (TOTP) for password accounts: users set up and remove the factor over the API, CLI or web UI and sign in with a code from the CLI or web UI; administrators can reset a lost factor | [docs/mfa.md](docs/mfa.md) |
+  | Multi-factor authentication (TOTP) for password accounts: users set up and remove the factor over the API, CLI or web UI and sign in with a code from the CLI or web UI; administrators can reset a lost factor. A target of any type can require that the person connecting signed in with a second factor recently (`-mfa-max-age-seconds`) | [docs/mfa.md](docs/mfa.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
   | SAML login, managed with the web UI, API and CLI, with managed groups from the API and CLI | [docs/saml.md](docs/saml.md) |
@@ -64,7 +64,6 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 
 - Playback, download and export of RDP session recordings
 - Analyzer rules managed through the API
-- Multi-factor authentication: requiring a fresh code before connecting to a target
 
 ## HashiCorp Vault compatibility
 

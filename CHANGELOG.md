@@ -276,6 +276,7 @@ fork, which is independent of HashiCorp.
   was given, or that this is unknown.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
 * cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
+* Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53).
 
 ## 0.23.0 (2026/12/29)
 
