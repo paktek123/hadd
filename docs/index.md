@@ -40,6 +40,7 @@ Run hadd with [Docker Compose](docker-compose.md), with
 | Feature | Page |
 |---|---|
 | Just-in-time access requests | [Access requests](access-requests.md) |
+| Multi-factor authentication for password accounts | [Multi-factor authentication](mfa.md) |
 | SSH credential injection | [SSH credential injection](ssh-credential-injection.md) |
 | RDP credential injection | [RDP credential injection](rdp-credential-injection.md) |
 | Runbooks | [Runbooks](runbooks.md) |

@@ -244,6 +244,7 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* docs: a page on multi-factor authentication for password accounts: enrolment, login, recovery codes, lockout, removal and reset (docs/mfa.md). Refs #53.
 
 ## 0.23.0 (2026/12/29)
 
