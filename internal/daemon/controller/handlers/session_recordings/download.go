@@ -106,19 +106,23 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 	if rec == nil {
 		return handlers.NotFoundError()
 	}
-	authResults := auth.Verify(ctx, resource.SessionRecording,
-		auth.WithAction(action.Download), auth.WithId(rec.PublicId), auth.WithScopeId(rec.ScopeId))
-	if authResults.Error != nil {
-		return authResults.Error
-	}
-	// The download action was made for ssh recordings. Another protocol's
-	// recording stays unreadable until it has its own.
 	isSsh, err := repo.IsSshRecording(ctx, rec.PublicId)
 	if err != nil {
 		return err
 	}
+	// The download action was made for ssh recordings. Any other recording,
+	// which is an rdp one, needs a grant that names download-rdp.
+	needs := action.DownloadRdp
+	if isSsh {
+		needs = action.Download
+	}
+	authResults := auth.Verify(ctx, resource.SessionRecording,
+		auth.WithAction(needs), auth.WithId(rec.PublicId), auth.WithScopeId(rec.ScopeId))
+	if authResults.Error != nil {
+		return authResults.Error
+	}
 	if !isSsh {
-		return handlers.ConflictErrorf("Only recordings of ssh targets can be downloaded.")
+		return handlers.ConflictErrorf("Recordings of rdp targets can not be downloaded yet.")
 	}
 	if rec.State != stateAvailable {
 		return handlers.ConflictErrorf("The recording has not been uploaded and verified, so it cannot be downloaded.")

@@ -237,6 +237,7 @@ fork, which is independent of HashiCorp.
 * feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there. Refs #45, #49.
 * ui: an uploaded `ssh` session recording can be played in the web UI and downloaded as an asciicast file, with the `download` action on the recording. ([#670](https://github.com/paktek123/hadd/issues/670))
 * `rdp` targets with an injected credential can record their sessions: set `enable_session_recording` and `storage_bucket_id` with an update. The credential can then be replaced but not removed, and a session that can not be recorded is refused. An `rdp` recording can not be played back or downloaded yet (#38).
+* Downloading the recording of an `rdp` session needs the new action `download-rdp`, which neither `actions=*` nor `download` includes. `rdp` recordings can not be downloaded yet; the grant is checked first (#39).
 * feat: the web UI manages SAML managed groups. You can set the groups attribute when you create a SAML auth method, and create, edit and delete its managed groups. Members are shown by ID. Refs #45, #670.
 * Masking rules can be stored through the API, the Go SDK and `hadd masking-rules`. They name targets, only add redactions and need an explicit `masking-rule` grant, which `type=*` does not cover. Run `hadd database migrate`. Closes #1261.
 

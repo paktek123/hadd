@@ -99,6 +99,11 @@ const (
 	// UpdateScimSource changes who may sign in to an auth method with a SCIM
 	// source. Explicit only, like the token actions.
 	UpdateScimSource Type = 78
+	// DownloadRdp reads the recording of an rdp session, which holds what the
+	// user typed, passwords among them. Download does not cover it. Explicit
+	// only. It is not registered for the resource, whose registered actions are
+	// its API routes: the route is download, which checks this action.
+	DownloadRdp Type = 79
 
 	// When adding new actions, be sure to update:
 	//
@@ -185,6 +190,7 @@ var Map = map[string]Type{
 	ListScimTokens.String():                     ListScimTokens,
 	RevokeScimToken.String():                    RevokeScimToken,
 	UpdateScimSource.String():                   UpdateScimSource,
+	DownloadRdp.String():                        DownloadRdp,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -277,6 +283,7 @@ func (a Type) String() string {
 		"list-scim-tokens",
 		"revoke-scim-token",
 		"update-scim-source",
+		"download-rdp",
 	}[a]
 }
 
@@ -289,7 +296,7 @@ func (a Type) RouteOnly() bool {
 // ExplicitOnly reports whether a grant must name a: a wildcard action does not
 // include it.
 func (a Type) ExplicitOnly() bool {
-	return a == ResetMfa || (a >= CreateScimToken && a <= UpdateScimSource)
+	return a == ResetMfa || (a >= CreateScimToken && a <= DownloadRdp)
 }
 
 // IsActionOrParent tests whether the given action is either the same as the
