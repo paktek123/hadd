@@ -519,6 +519,7 @@ session:
     ssh: SSH
     rdp: RDP
   shell: Shell
+  shell-exit-hint: Press Ctrl+Shift+Tab to move focus out of the shell.
 global:
   title: Global
   description: The global scope is the outermost scope. There is always a single global scope and it cannot be deleted.
