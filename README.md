@@ -44,7 +44,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | RDP session recording to a storage bucket, encrypted; there is no playback or download yet (not yet tried with a real RDP server and bucket) | [docs/rdp-credential-injection.md](docs/rdp-credential-injection.md#session-recording) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
-  | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
+  | Notifications for access requests and guardrail command reviews (webhook, Slack, Teams, email), and approving or denying access requests from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
   | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration, where a rule can deny a command or hold it until a second user approves it, `hadd guardrail-reviews`; guardrail and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records them, refuses them or holds them until a second user approves, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | Watch a live session, or moderate it: `hadd sessions watch` and `moderate`, and `ssh` targets that require a moderator (recorded `ssh` sessions only) | [docs/live-sessions.md](docs/live-sessions.md) |

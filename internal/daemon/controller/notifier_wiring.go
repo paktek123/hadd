@@ -6,6 +6,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/paktek123/hadd/internal/errors"
@@ -53,4 +54,37 @@ func buildNotifier(ctx context.Context, dests []sender.Destination, deps sender.
 		return nil, nil
 	}
 	return fo, nil
+}
+
+// buildReviewNotifier builds the notifier for guardrail command reviews from
+// the destinations whose events name notify.KindReviewRequested. It returns nil
+// when there are none. It has its own fan-out, so that reviews do not use up the
+// email send limit of access requests. The destinations have already built once
+// for access requests; if they cannot build again, that is recorded and reviews
+// are not announced.
+func buildReviewNotifier(ctx context.Context, dests []sender.Destination, deps sender.Deps, resolve sender.SecretResolver) *notify.ReviewDispatcher {
+	const op = "controller.buildReviewNotifier"
+	var chosen []sender.Destination
+	for _, d := range dests {
+		if slices.Contains(d.Kinds, string(notify.KindReviewRequested)) {
+			chosen = append(chosen, d)
+		}
+	}
+	if len(chosen) == 0 {
+		return nil
+	}
+	n, err := buildNotifier(ctx, chosen, deps, 0, resolve)
+	if err != nil || n == nil {
+		event.WriteSysEvent(ctx, op, "guardrail reviews are not announced", "reason", "notifier could not be built")
+		return nil
+	}
+	d, err := notify.NewReviewDispatcher(ctx, n, func(reviewId string) {
+		// The review id only: never a URL, a secret or a reply.
+		event.WriteSysEvent(ctx, op, "guardrail review notification was not delivered", "review_id", reviewId)
+	})
+	if err != nil {
+		event.WriteSysEvent(ctx, op, "guardrail reviews are not announced", "reason", "dispatcher could not be built")
+		return nil
+	}
+	return d
 }

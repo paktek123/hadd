@@ -34,6 +34,8 @@ var emailKinds = map[notify.Kind]struct{ subject, text string }{
 	notify.KindExpired:   {"Boundary access request: expired", "An access request expired."},
 	notify.KindCancelled: {"Boundary access request: cancelled", "An access request was cancelled."},
 	notify.KindRevoked:   {"Boundary access request: revoked", "An approved access request was revoked."},
+
+	notify.KindReviewRequested: {"hadd guardrail review: review needed", "A command is held by a guardrail rule and waits for review."},
 }
 
 // EmailMessageParams are the operator-configured values of a message.
@@ -45,7 +47,7 @@ type EmailMessageParams struct {
 	ControllerAddr string
 }
 
-// BuildEmailMessage renders the message for one access request notification
+// BuildEmailMessage renders the message for one notification
 // from the compiled-in templates. at is used for the Date header and the
 // Message-ID so the output is deterministic. It refuses (and builds nothing)
 // for an unknown kind, an id that does not match the id pattern, any CR, LF
@@ -92,8 +94,14 @@ func BuildEmailMessage(p EmailMessageParams, kind notify.Kind, requestID string,
 	b.WriteString("\r\n")
 	b.WriteString(tmpl.text + "\r\n\r\n")
 	b.WriteString("Kind: " + string(kind) + "\r\n")
-	b.WriteString("Request: " + requestID + "\r\n")
-	b.WriteString("Link: " + link + "\r\n")
+	if kind == notify.KindReviewRequested {
+		// The review is named, not linked: only the CLI reads it by id here.
+		b.WriteString("Review: " + requestID + "\r\n")
+		b.WriteString("Read it: hadd guardrail-reviews read -id " + requestID + " -addr " + base + "\r\n")
+	} else {
+		b.WriteString("Request: " + requestID + "\r\n")
+		b.WriteString("Link: " + link + "\r\n")
+	}
 
 	out := b.String()
 	if len(out) > MaxEmailMessageLen {
