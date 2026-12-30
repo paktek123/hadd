@@ -218,6 +218,7 @@ fork, which is independent of HashiCorp.
   granted those actions
   ([#670](https://github.com/paktek123/hadd/issues/670)).
 * Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* Guardrails: add the access rules for command reviews: only reviewers of the target's project see them, nobody decides their own, and a review whose command is missing or partly masked cannot be approved. No API uses them and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 

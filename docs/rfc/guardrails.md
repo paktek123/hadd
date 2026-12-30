@@ -238,6 +238,12 @@ checks it against the hash and keeps it while the review is pending. No API
 shows it yet; the approval API must refuse to approve a review that has no
 stored command.
 
+`internal/guardrails/reviewaccess` applies the access rules: only reviewers of
+the target's project list and see pending reviews, views and decisions are
+audited with ids only, no one decides their own review, and a review is approved
+only when its command is stored with nothing masked. A masked command can only
+be denied. No API uses it.
+
 ## Appendix A: required safeguards
 
 * Enforcement-first: no rule storage, API, CLI or option may be accepted until
