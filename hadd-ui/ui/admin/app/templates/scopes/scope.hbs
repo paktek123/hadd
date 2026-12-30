@@ -257,7 +257,13 @@
       {{/if}}
     {{/unless}}
 
-    {{#if (and @model.isGlobal (feature-flag 'ssh-session-recording'))}}
+    {{#if
+      (and
+        @model.isGlobal
+        (feature-flag 'ssh-session-recording')
+        (feature-flag 'storage-policy')
+      )
+    }}
       {{#if this.session.data.authenticated.isGlobal}}
         <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
 

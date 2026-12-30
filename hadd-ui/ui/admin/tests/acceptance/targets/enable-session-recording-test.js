@@ -80,9 +80,9 @@ module('Acceptance | targets | enable session recording', function (hooks) {
   });
 
   test('cannot enable session recording for a target without proper authorization', async function (assert) {
+    featuresService.disable('ssh-session-recording');
     await visit(urls.target);
 
-    assert.false(featuresService.isEnabled('ssh-session-recording'));
     assert.dom(selectors.ENABLE_RECORDING_BTN).doesNotExist();
   });
 
