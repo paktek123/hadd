@@ -244,6 +244,7 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
 

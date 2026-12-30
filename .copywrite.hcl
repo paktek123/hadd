@@ -56,6 +56,7 @@ project {
     "internal/db/schema/migrations/oss/postgres/115/**",
     "internal/db/schema/migrations/oss/postgres/116/**",
     "internal/db/schema/migrations/oss/postgres/154/**",
+    "internal/db/schema/migrations/oss/postgres/165/**",
     "internal/db/schema/migrations/oss/postgres/160/**",
     "internal/db/schema/migrations/oss/postgres/164/**",
     "internal/db/sqltest/tests/runbook/**",
