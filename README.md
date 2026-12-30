@@ -45,7 +45,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
-  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration, where a rule can deny a command or hold it until a second user approves it, `hadd guardrail-reviews`; guardrail deny rules and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
+  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration, where a rule can deny a command or hold it until a second user approves it, `hadd guardrail-reviews`; guardrail and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records them, refuses them or holds them until a second user approves, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | Watch a live session, or moderate it: `hadd sessions watch` and `moderate`, and `ssh` targets that require a moderator (recorded `ssh` sessions only) | [docs/live-sessions.md](docs/live-sessions.md) |
   | Multi-factor authentication (TOTP) for password accounts: users set up and remove the factor over the API, CLI or web UI and sign in with a code from the CLI or web UI; administrators can reset a lost factor | [docs/mfa.md](docs/mfa.md) |
@@ -63,10 +63,8 @@ Documentation: <https://paktek123.github.io/hadd/>
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
 - Playback, download and export of RDP session recordings
-- Approval of commands flagged by the AI analyzer, analyzer rules managed through the API, and `require_review` in guardrail rules stored through the API
+- Analyzer rules managed through the API
 - Multi-factor authentication: requiring a fresh code before connecting to a target
-- Analyzer rules managed through the API, and `require_review` in guardrail rules stored through the API
-- Multi-factor authentication: requiring a fresh code before connecting to a target, and enrolment in the web UI
 
 ## HashiCorp Vault compatibility
 
