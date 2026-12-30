@@ -1,8 +1,8 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package registry creates the recording_session record of a recorded ssh
-// session and marks it available once uploaded, following the owner decision on #916. The caller names only the
+// Package registry creates the recording_session record of a recorded ssh or
+// rdp session and marks it available once uploaded, following the owner decision on #916. The caller names only the
 // session and the worker; the user, target and storage bucket are read from
 // the database.
 package registry
@@ -35,7 +35,11 @@ const sessionNotEnding = `
 // whole life of the session, so the recorded bucket is the one the worker was
 // given.
 const bucketUnchanged = `
-	not exists (select 1 from target_ssh_hst h
+	not exists (select 1 from (
+	               select public_id, storage_bucket_id, valid_range from target_ssh_hst
+	                union all
+	               select public_id, storage_bucket_id, valid_range from target_rdp_hst
+	             ) h
 	             where h.public_id = t.public_id
 	               and h.valid_range && tstzrange(s.create_time, current_timestamp, '[]')
 	               and h.storage_bucket_id is distinct from t.storage_bucket_id)`
@@ -44,7 +48,11 @@ const insertRecording = `
 insert into recording_session (public_id, storage_bucket_id, session_id, target_org_id)
 select @public_id, t.storage_bucket_id, s.public_id, p.parent_id
   from session s
-  join target_ssh t on t.public_id = s.target_id
+  join (
+         select public_id, enable_session_recording, storage_bucket_id from target_ssh
+          union all
+         select public_id, enable_session_recording, storage_bucket_id from target_rdp
+       ) t on t.public_id = s.target_id
   join iam_scope p on p.public_id = s.project_id
  where s.public_id = @session_id
    and t.enable_session_recording

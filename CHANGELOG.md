@@ -209,6 +209,15 @@ fork, which is independent of HashiCorp.
   target sends back, not what the user types or sends.
 * feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
 * fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14.
+* ci: deploy the Kubernetes manifests and the Helm chart to a kind cluster, open a session, upgrade and open one again. Refs #1256.
+* Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38).
+* Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670))
+* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
+  tokens and to set whether only provisioned users can sign in, for users
+  granted those actions
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * Masking: the database now keeps, for each session recording, the hash of
   every masking rule set its session was given, or that it was given none. The
   built-in detectors of recordings apply in either case. The API does not show

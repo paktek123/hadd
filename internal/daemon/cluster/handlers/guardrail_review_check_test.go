@@ -80,7 +80,7 @@ func TestGuardrailReviewCheck(t *testing.T) {
 
 	controller, err := NewControllerUpstreamMessageServiceServer(ctx, authStorage)
 	require.NoError(t, err)
-	h, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil })
+	h, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil }, kmsCache)
 	require.NoError(t, err)
 	TestRegisterHandlerFn(t, pbs.MsgType_MSG_TYPE_CHECK_GUARDRAIL_REVIEW, h)(t)
 
@@ -90,7 +90,7 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	request := func(sessionId string) *pbs.CheckGuardrailReviewRequest {
 		sent++
 		nonce = bytes.Repeat([]byte{sent}, reviewCheckNonceLength)
-		return &pbs.CheckGuardrailReviewRequest{SessionId: sessionId, RuleId: "restart", CommandSha256: sum[:], Nonce: nonce, SendTime: timestamppb.Now()}
+		return &pbs.CheckGuardrailReviewRequest{SessionId: sessionId, RuleId: "restart", CommandSha256: sum[:], Command: []byte("systemctl restart app"), Nonce: nonce, SendTime: timestamppb.Now()}
 	}
 	send := func(keyId string, creds *types.NodeCredentials, sessionId string) (*pbs.CheckGuardrailReviewResponse, error) {
 		resp, err := SendUpstreamMessage(ctx, func(context.Context) (pbs.UpstreamMessageServiceClient, error) {
@@ -122,6 +122,13 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, again.GetApproved())
 	assert.Equal(t, first.GetReviewId(), again.GetReviewId())
+
+	// The pending review keeps the command for an approver.
+	commands, err := reviewdb.NewCommandStore(rw, rw, kmsCache)
+	require.NoError(t, err)
+	view, err := commands.Get(ctx, first.GetReviewId())
+	require.NoError(t, err)
+	assert.Equal(t, reviewdb.CommandView{Text: "systemctl restart app"}, view)
 
 	// Once approved by another user it is used exactly once.
 	approver := iam.TestUser(t, iamRepo, "global")
@@ -162,7 +169,7 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, err)
 	refusedRequest(once)
 	// Nor does another controller on the same database answer it.
-	peer, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil })
+	peer, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil }, kmsCache)
 	require.NoError(t, err)
 	_, err = peer.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), once)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -178,6 +185,13 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	extra := request(live)
 	extra.ProtoReflect().SetUnknown(protowire.AppendVarint(protowire.AppendTag(nil, 999, protowire.VarintType), 1))
 	refusedRequest(extra)
+
+	// A command other than the hashed one is refused, as is none.
+	for _, command := range [][]byte{nil, []byte("systemctl stop app")} {
+		req := request(live)
+		req.Command = command
+		refusedRequest(req)
+	}
 
 	// Incomplete requests, and messages that did not come through decryption.
 	bad := []*pbs.CheckGuardrailReviewRequest{

@@ -48,6 +48,7 @@ module('Unit | Abilities | storage-bucket', function (hooks) {
   });
 
   test('cannot read storage bucket when authorized and feature is disabled', function (assert) {
+    features.disable('ssh-session-recording');
     const storageBucket = store.createRecord('storage-bucket', {
       authorized_actions: ['read'],
       type: TYPE_STORAGE_BUCKET_PLUGIN,
@@ -58,6 +59,7 @@ module('Unit | Abilities | storage-bucket', function (hooks) {
   });
 
   test('cannot read storage bucket when unauthorized and feature is disabled', function (assert) {
+    features.disable('ssh-session-recording');
     const storageBucket = store.createRecord('storage-bucket', {
       authorized_actions: [],
       type: TYPE_STORAGE_BUCKET_PLUGIN,
@@ -196,6 +198,7 @@ module('Unit | Abilities | storage-bucket', function (hooks) {
   });
 
   test('cannot navigate to storage bucket when authorized and feature is disabled', function (assert) {
+    features.disable('ssh-session-recording');
     const scopeModel = store.createRecord('scope', {
       authorized_collection_actions: { 'storage-buckets': ['create'] },
       type: 'global',

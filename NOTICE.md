@@ -24,7 +24,7 @@ files in:
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
 - `internal/masking`, its migrations `internal/db/schema/migrations/oss/postgres/153` and `159`, its sqltests `internal/db/sqltest/tests/masking` and `internal/db/sqltest/tests/recording/recording_session_masking.sql`, and `internal/recording/maskingrecord`
-- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137` and `155` and its sqltests `internal/db/sqltest/tests/guardrails`
+- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137`, `155` and `158` and its sqltests `internal/db/sqltest/tests/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/dbinput`

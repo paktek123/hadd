@@ -32,7 +32,7 @@ begin;
   select hst_fk_column('user_scope_hst_id', 'iam_scope_hst');
   select hst_fk_column('user_hst_id', 'iam_user_hst');
   select hst_fk_column('target_project_hst_id', 'iam_scope_hst');
-  select hst_fk_column('target_hst_id', 'target_ssh_hst');
+  select hst_fk_column('target_hst_id', 'target_history_base');
   select hst_fk_column('host_catalog_hst_id', 'host_catalog_history_base');
   select hst_fk_column('host_hst_id', 'host_history_base');
 

@@ -61,6 +61,7 @@ module('Acceptance | policies | delete', function (hooks) {
 
     const count = policyCount();
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
 
     assert.true(instances.policy.authorized_actions.includes('delete'));
     await visit(urls.globalScope);
@@ -91,6 +92,7 @@ module('Acceptance | policies | delete', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
 
     instances.policy.authorized_actions =
       instances.policy.authorized_actions.filter((item) => item !== 'delete');
