@@ -128,6 +128,10 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, rows.Scan(&recorded))
 	require.NoError(t, rows.Close())
 	assert.Zero(t, recorded)
+	blockedWithoutOnly := request(sid)
+	blockedWithoutOnly.RatedBlocked = true
+	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), blockedWithoutOnly)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 
 	// The first check records a pending review, the next finds it.
 	first, err := send(keyId, creds, sid)

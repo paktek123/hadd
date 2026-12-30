@@ -129,3 +129,46 @@ func TestRepository(t *testing.T) {
 	_, _, err = r.Open(ctx, gone, "r7", time.Hour)
 	assert.ErrorIs(t, err, ErrStore, "a target that does not exist")
 }
+
+func TestRepositoryBlocked(t *testing.T) {
+	ctx := context.Background()
+	conn, _ := db.TestSetup(t, "postgres")
+	rw := db.New(conn)
+	iamRepo := iam.TestRepo(t, conn, db.TestWrapper(t))
+	org, proj := iam.TestScopes(t, iamRepo)
+	requester := iam.TestUser(t, iamRepo, org.GetPublicId()).GetPublicId()
+	approver := iam.TestUser(t, iamRepo, org.GetPublicId()).GetPublicId()
+	tar := tcp.TestTarget(ctx, t, conn, proj.GetPublicId(), "reviewed").GetPublicId()
+	r, err := New(rw, rw)
+	require.NoError(t, err)
+	open := func(rule, id string) Binding {
+		b, err := Bind(rule, tar, requester, []byte("drop table x"))
+		require.NoError(t, err)
+		_, _, err = r.Open(ctx, b, id, time.Hour)
+		require.NoError(t, err)
+		return b
+	}
+
+	// A plain approval does not cover a blocked command, and stays usable.
+	b := open("analyzer:plain", "p1")
+	require.NoError(t, r.Decide(ctx, "p1", approver, true))
+	_, err = r.ConsumeBlocked(ctx, b)
+	assert.ErrorIs(t, err, ErrNotApproved)
+	id, err := r.Consume(ctx, b)
+	require.NoError(t, err)
+	assert.Equal(t, "p1", id)
+
+	b = open("analyzer:blocked", "b1")
+	assert.ErrorIs(t, r.ApproveEvenIfBlocked(ctx, "b1", requester), ErrSelfApproval)
+	require.NoError(t, r.ApproveEvenIfBlocked(ctx, "b1", approver))
+	id, err = r.ConsumeBlocked(ctx, b)
+	require.NoError(t, err)
+	assert.Equal(t, "b1", id)
+	_, err = r.ConsumeBlocked(ctx, b)
+	assert.ErrorIs(t, err, ErrNotApproved, "used once")
+
+	// A guardrail rule's review can not cover one.
+	open("guardrail", "g1")
+	assert.Error(t, r.ApproveEvenIfBlocked(ctx, "g1", approver))
+	require.NoError(t, r.Decide(ctx, "g1", approver, true))
+}

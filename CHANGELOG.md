@@ -282,6 +282,7 @@ fork, which is independent of HashiCorp.
   ids when a guardrail or analyzer rule holds a new command. The command is never
   sent, and there are no chat buttons for reviews
   ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
 
 ## 0.23.0 (2026/12/29)
 

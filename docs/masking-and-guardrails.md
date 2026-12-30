@@ -141,7 +141,7 @@ starting. Each rule label has to be unique within its block.
 ## Command reviews
 
 [AI analyzer](ai-analyzer.md#approvals) rules with `require_approval` use the
-same reviews.
+same reviews. Only their approvals can use `-run-even-if-blocked`.
 
 A command that matches a `require_review` rule, from the controller
 configuration or stored through the API,

@@ -97,7 +97,8 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	req, ok := request.(*pbs.CheckGuardrailReviewRequest)
 	if keyId == "" || !ok || req.GetSessionId() == "" || !validRuleId(req.GetRuleId()) ||
 		!commandMatches(req.GetCommand(), req.GetCommandSha256()) || len(req.GetNonce()) != reviewCheckNonceLength ||
-		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() {
+		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() ||
+		(req.GetRatedBlocked() && !req.GetApprovedOnly()) {
 		return nil, refused
 	}
 	now := time.Now()
@@ -130,6 +131,7 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	res, err := reviewcheck.Check(ctx, h.reader, h.writer, reviewcheck.Request{
 		SessionId: req.GetSessionId(), RuleId: req.GetRuleId(), WorkerId: workerId, CommandSum: req.GetCommandSha256(),
 		ApprovedOnly: req.GetApprovedOnly(),
+		RatedBlocked: req.GetRatedBlocked(),
 	})
 	switch {
 	case errors.Is(err, reviewcheck.ErrRefused):

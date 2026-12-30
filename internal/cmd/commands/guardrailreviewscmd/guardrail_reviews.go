@@ -25,6 +25,8 @@ type Command struct {
 
 	flagId      string
 	flagScopeId string
+	// flagRunEvenIfBlocked is only a flag of approve.
+	flagRunEvenIfBlocked bool
 }
 
 var synopses = map[string]string{
@@ -71,6 +73,9 @@ func (c *Command) Flags() *base.FlagSets {
 		f.StringVar(&base.StringVar{Name: "scope-id", Target: &c.flagScopeId, EnvVar: "HADD_SCOPE_ID", Usage: "The project of the reviews."})
 	case "read", "approve", "deny":
 		f.StringVar(&base.StringVar{Name: "id", Target: &c.flagId, Usage: "The id of the review."})
+	}
+	if c.Func == "approve" {
+		f.BoolVar(&base.BoolVar{Name: "run-even-if-blocked", Target: &c.flagRunEvenIfBlocked, Usage: "Run even though it's blocked: the command also runs if the AI analyzer rates it block when it is run again. Only for reviews of analyzer rules."})
 	}
 	return set
 }
@@ -133,11 +138,19 @@ func (c *Command) Run(args []string) int {
 		}
 		resp, out = result.Response, itemTable(result.Item)
 	case "approve", "deny":
-		decide, done := client.Approve, "The review was approved."
-		if c.Func == "deny" {
-			decide, done = client.Deny, "The review was denied."
+		var result *guardrailreviews.Result
+		var done string
+		switch {
+		case c.Func == "deny":
+			result, err = client.Deny(c.Context, c.flagId)
+			done = "The review was denied."
+		case c.flagRunEvenIfBlocked:
+			result, err = client.Approve(c.Context, c.flagId, guardrailreviews.WithRunEvenIfBlocked())
+			done = "The review was approved. The command runs even if it is rated block."
+		default:
+			result, err = client.Approve(c.Context, c.flagId)
+			done = "The review was approved."
 		}
-		result, err := decide(c.Context, c.flagId)
 		if err != nil {
 			return c.fail(err)
 		}

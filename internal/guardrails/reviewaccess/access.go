@@ -16,6 +16,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/guardrails/reviewdb"
 	"github.com/paktek123/hadd/internal/types/action"
@@ -31,6 +32,9 @@ var (
 	ErrMasked    = errors.New("reviewaccess: part of the command is masked, so the review cannot be approved")
 	ErrAudit     = errors.New("reviewaccess: the audit event could not be written; nothing was done")
 	ErrStore     = errors.New("reviewaccess: the review store failed")
+	// ErrNotAnalyzer refuses to approve a blocked command on a review that is
+	// not of an analyzer rule.
+	ErrNotAnalyzer = errors.New("reviewaccess: only a review of an analyzer rule can cover a blocked command")
 )
 
 // Operations of an Event.
@@ -52,6 +56,9 @@ type Review struct {
 // Event is the audit record of a view or a decision: ids only.
 type Event struct {
 	Op, ReviewID, UserID, ProjectID, TargetID, RuleID string
+	// RunEvenIfBlocked says an approval also covers the command if the
+	// analyzer rates it block.
+	RunEvenIfBlocked bool
 }
 
 // Emitter writes audit events.
@@ -62,6 +69,7 @@ type Emitter interface {
 // Reviews is the review store (reviewdb.Repository).
 type Reviews interface {
 	Decide(ctx context.Context, id, approverID string, approve bool) error
+	ApproveEvenIfBlocked(ctx context.Context, id, approverID string) error
 }
 
 // Commands is the command store (reviewdb.CommandStore).
@@ -148,8 +156,8 @@ func (s *Service) load(ctx context.Context, userID, reviewID string, actions ...
 	return found[0], nil
 }
 
-func (s *Service) audit(ctx context.Context, op, userID string, r Review) error {
-	if err := s.emit.Emit(ctx, Event{Op: op, ReviewID: r.ID, UserID: userID, ProjectID: r.ProjectID, TargetID: r.TargetID, RuleID: r.RuleID}); err != nil {
+func (s *Service) audit(ctx context.Context, op, userID string, r Review, runEvenIfBlocked bool) error {
+	if err := s.emit.Emit(ctx, Event{Op: op, ReviewID: r.ID, UserID: userID, ProjectID: r.ProjectID, TargetID: r.TargetID, RuleID: r.RuleID, RunEvenIfBlocked: runEvenIfBlocked}); err != nil {
 		return ErrAudit
 	}
 	return nil
@@ -176,7 +184,7 @@ func (s *Service) Get(ctx context.Context, userID, reviewID string) (Review, rev
 	if err != nil {
 		return fail(err)
 	}
-	if err := s.audit(ctx, OpView, userID, r); err != nil {
+	if err := s.audit(ctx, OpView, userID, r, false); err != nil {
 		return fail(err)
 	}
 	return r, view, nil
@@ -198,6 +206,17 @@ func (s *Service) command(ctx context.Context, reviewID string) (reviewdb.Comman
 // its command is stored with nothing masked; it can always be denied. The
 // decision is audited before it is made.
 func (s *Service) Decide(ctx context.Context, userID, reviewID string, approve bool) error {
+	return s.decide(ctx, userID, reviewID, approve, false)
+}
+
+// ApproveEvenIfBlocked is an approval that also covers the command if the
+// analyzer rates it block when it is run. It returns ErrNotAnalyzer for a
+// review of any other rule, and then decides nothing.
+func (s *Service) ApproveEvenIfBlocked(ctx context.Context, userID, reviewID string) error {
+	return s.decide(ctx, userID, reviewID, true, true)
+}
+
+func (s *Service) decide(ctx context.Context, userID, reviewID string, approve, evenIfBlocked bool) error {
 	need := action.Deny
 	if approve {
 		need = action.Approve
@@ -208,6 +227,9 @@ func (s *Service) Decide(ctx context.Context, userID, reviewID string, approve b
 	}
 	if userID == r.RequesterID {
 		return ErrForbidden
+	}
+	if evenIfBlocked && !aianalyzer.IsReviewRuleId(r.RuleID) {
+		return ErrNotAnalyzer
 	}
 	op := OpDeny
 	if approve {
@@ -220,10 +242,14 @@ func (s *Service) Decide(ctx context.Context, userID, reviewID string, approve b
 			return ErrMasked
 		}
 	}
-	if err := s.audit(ctx, op, userID, r); err != nil {
+	if err := s.audit(ctx, op, userID, r, evenIfBlocked); err != nil {
 		return err
 	}
-	err = s.reviews.Decide(ctx, reviewID, userID, approve)
+	if evenIfBlocked {
+		err = s.reviews.ApproveEvenIfBlocked(ctx, reviewID, userID)
+	} else {
+		err = s.reviews.Decide(ctx, reviewID, userID, approve)
+	}
 	switch {
 	case err == nil:
 		return nil

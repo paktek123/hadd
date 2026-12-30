@@ -20,9 +20,12 @@ type guardrailReviewAudit struct{}
 
 // Emit implements reviewaccess.Emitter.
 func (guardrailReviewAudit) Emit(ctx context.Context, e reviewaccess.Event) error {
-	return writeFeatureAudit(ctx, "controller.guardrailReviewAudit",
-		fmt.Sprintf("guardrail_review.%s review_id=%s principal_id=%s scope_id=%s target_id=%s rule_id=%s",
-			e.Op, e.ReviewID, e.UserID, e.ProjectID, e.TargetID, e.RuleID))
+	msg := fmt.Sprintf("guardrail_review.%s review_id=%s principal_id=%s scope_id=%s target_id=%s rule_id=%s",
+		e.Op, e.ReviewID, e.UserID, e.ProjectID, e.TargetID, e.RuleID)
+	if e.RunEvenIfBlocked {
+		msg += " run_even_if_blocked=true"
+	}
+	return writeFeatureAudit(ctx, "controller.guardrailReviewAudit", msg)
 }
 
 // buildGuardrailReviewServer returns nil, leaving the API unregistered, when it

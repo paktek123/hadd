@@ -12013,7 +12013,13 @@
       }
     },
     "controller.api.services.v1.GuardrailReviewService.ApproveGuardrailReviewBody": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "run_even_if_blocked": {
+          "type": "boolean",
+          "description": "Run even though it's blocked: the approval also covers the command if the\nAI analyzer rates it block when it is run. Only for reviews of analyzer\nrules; it is refused for any other."
+        }
+      }
     },
     "controller.api.services.v1.GuardrailReviewService.DenyGuardrailReviewBody": {
       "type": "object"
