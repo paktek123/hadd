@@ -199,6 +199,10 @@ fork, which is independent of HashiCorp.
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
   migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* Masking: the database now keeps, for each session recording, the hash of
+  every masking rule set its session was given, or that it was given none. The
+  API does not show it yet. Adds a database migration.
+  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
 
 ## 0.23.0 (2026/12/29)
 
