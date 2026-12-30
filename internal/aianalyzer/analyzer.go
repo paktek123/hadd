@@ -29,6 +29,8 @@ const (
 	ReasonBudgetSpent     Reason = "budget_spent"
 	ReasonClassifierError Reason = "classifier_error"
 	ReasonAuditError      Reason = "audit_error"
+	// ReasonApproved is a statement that runs because another user approved it.
+	ReasonApproved Reason = "approved"
 	// ReasonNotInspectable is a request refused because the statements it
 	// would run can not be seen.
 	ReasonNotInspectable Reason = "not_inspectable"
@@ -112,6 +114,15 @@ func (a *Analyzer) Refuse(ctx context.Context) error {
 		return ErrInvalidConfig
 	}
 	return a.record(ctx, Verdict{Action: ActionBlock, Reason: ReasonNotInspectable})
+}
+
+// Approved records that a statement v refused runs because it was approved.
+// The caller must refuse the statement when this returns an error.
+func (a *Analyzer) Approved(ctx context.Context, v Verdict) error {
+	if a == nil {
+		return ErrInvalidConfig
+	}
+	return a.record(ctx, Verdict{Action: ActionAllow, Level: v.Level, Reason: ReasonApproved})
 }
 
 // record writes the event of a verdict. A cancelled session must not lose the

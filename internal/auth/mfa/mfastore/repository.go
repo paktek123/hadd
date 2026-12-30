@@ -391,3 +391,17 @@ func open(ctx context.Context, w wrapping.Wrapper, accountId string, ct []byte) 
 	}
 	return secret, nil
 }
+
+// RecordTokenVerification records that the auth token was issued after its
+// account's second factor was verified, which targets that need a recent
+// second factor read.
+func (r *Repository) RecordTokenVerification(ctx context.Context, authTokenId string) error {
+	const op = "mfastore.(Repository).RecordTokenVerification"
+	if authTokenId == "" {
+		return errors.New(ctx, errors.InvalidParameter, op, "missing auth token id")
+	}
+	if _, err := r.writer.Exec(ctx, `insert into auth_token_second_factor (token_id) values (?)`, []any{authTokenId}); err != nil {
+		return errors.Wrap(ctx, err, op)
+	}
+	return nil
+}

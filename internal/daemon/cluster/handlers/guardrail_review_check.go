@@ -119,6 +119,7 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	}
 	res, err := reviewcheck.Check(ctx, h.reader, h.writer, reviewcheck.Request{
 		SessionId: req.GetSessionId(), RuleId: req.GetRuleId(), WorkerId: workerId, CommandSum: req.GetCommandSha256(),
+		ApprovedOnly: req.GetApprovedOnly(),
 	})
 	switch {
 	case errors.Is(err, reviewcheck.ErrRefused):
@@ -129,15 +130,18 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	}
 	// A review that waits for a decision keeps its command, so that it can be
 	// shown to an approver.
-	if !res.Approved {
+	if !res.Approved && res.ReviewId != "" {
 		if err := h.commands.Keep(ctx, res.ReviewId, req.GetCommand()); err != nil {
 			event.WriteError(ctx, op, err, event.WithInfo("review_id", res.ReviewId))
 			return nil, failed
 		}
 	}
 	msg := "guardrail review is waiting for a decision"
-	if res.Approved {
+	switch {
+	case res.Approved:
 		msg = "guardrail review approval used"
+	case res.ReviewId == "":
+		msg = "no guardrail review approval covers the command"
 	}
 	// Ids only: never the command or its hash.
 	event.WriteSysEvent(ctx, op, msg, "review_id", res.ReviewId, "rule_id", req.GetRuleId(),
