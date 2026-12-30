@@ -111,6 +111,15 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 	if authResults.Error != nil {
 		return authResults.Error
 	}
+	// The download action was made for ssh recordings. Another protocol's
+	// recording stays unreadable until it has its own.
+	isSsh, err := repo.IsSshRecording(ctx, rec.PublicId)
+	if err != nil {
+		return err
+	}
+	if !isSsh {
+		return handlers.ConflictErrorf("Only recordings of ssh targets can be downloaded.")
+	}
 	if rec.State != stateAvailable {
 		return handlers.ConflictErrorf("The recording has not been uploaded and verified, so it cannot be downloaded.")
 	}

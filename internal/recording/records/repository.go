@@ -156,6 +156,27 @@ func (r *Repository) RecordedSessionId(ctx context.Context, publicId string) (st
 	return id, nil
 }
 
+// IsSshRecording reports whether the recording publicId was made on an ssh
+// target.
+func (r *Repository) IsSshRecording(ctx context.Context, publicId string) (bool, error) {
+	const op = "records.(Repository).IsSshRecording"
+	rows, err := r.reader.Query(ctx, `
+select 1
+  from recording_session r
+  join target_ssh_hst h on h.history_id = r.target_hst_id
+ where r.public_id = @id`,
+		[]any{sql.Named("id", publicId)})
+	if err != nil {
+		return false, errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+	found := rows.Next()
+	if err := rows.Err(); err != nil {
+		return false, errors.Wrap(ctx, err, op)
+	}
+	return found, nil
+}
+
 // list returns up to limit recordings of scopeIds, newest first. With a zero
 // updatedAfter they are ordered by create time, otherwise they are those
 // updated since and ordered by update time. after is the last item of the

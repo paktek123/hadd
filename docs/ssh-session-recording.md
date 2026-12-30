@@ -76,7 +76,8 @@ hadd session-recordings download -id <session recording id> -output session.cast
 asciinema play session.cast
 ```
 
-The id of the recorded session works too. The download needs the `download`
+Only recordings of `ssh` targets can be downloaded. The id of the recorded
+session works too. The download needs the `download`
 action on the recording, for example the grant
 `ids=*;type=session-recording;actions=list,read,download`. A grant with
 `actions=*` on session recordings includes `download`, so check your existing
