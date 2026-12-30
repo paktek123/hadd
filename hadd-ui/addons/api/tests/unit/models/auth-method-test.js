@@ -122,6 +122,18 @@ module('Unit | Model | auth method', function (hooks) {
     assert.true(modelD.isUnknown);
   });
 
+  test('it knows which methods can have managed groups', function (assert) {
+    const store = this.owner.lookup('service:store');
+    const can = (attributes) =>
+      store.createRecord('auth-method', attributes).canHaveManagedGroups;
+
+    assert.true(can({ type: 'oidc' }));
+    assert.true(can({ type: 'ldap' }));
+    assert.true(can({ type: 'saml', groups_attribute: 'memberOf' }));
+    assert.false(can({ type: 'saml' }));
+    assert.false(can({ type: 'password' }));
+  });
+
   test('it has isSAML property and knows the type', function (assert) {
     const model = store.createRecord('auth-method', { type: 'saml' });
 

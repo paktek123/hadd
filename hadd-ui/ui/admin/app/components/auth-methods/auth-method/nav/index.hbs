@@ -17,7 +17,7 @@
   {{/if}}
 
   {{#if (can 'navigate model' @model collection='managed-groups')}}
-    {{#if (or @model.isOIDC @model.isLDAP)}}
+    {{#if @model.canHaveManagedGroups}}
       <nav.link @route='scopes.scope.auth-methods.auth-method.managed-groups'>
         {{t 'resources.managed-group.title_plural'}}
       </nav.link>

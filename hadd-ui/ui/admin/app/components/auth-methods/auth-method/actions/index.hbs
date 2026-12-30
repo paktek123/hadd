@@ -59,7 +59,7 @@
         </dd.Interactive>
       {{/if}}
       {{#if perms.canCreateManagedGroup}}
-        {{#if (or @model.isOIDC @model.isLDAP)}}
+        {{#if @model.canHaveManagedGroups}}
           <dd.Interactive
             @route='scopes.scope.auth-methods.auth-method.managed-groups.new'
             @model={{@model}}
