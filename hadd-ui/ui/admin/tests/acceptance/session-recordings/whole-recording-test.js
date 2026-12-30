@@ -4,7 +4,7 @@
  */
 
 import { module, test } from 'qunit';
-import { visit, click, waitFor } from '@ember/test-helpers';
+import { visit, click, waitFor, waitUntil } from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setupSqlite } from 'api/test-support/helpers/sqlite';
 import { setRunOptions } from 'ember-a11y-testing/test-support';
@@ -45,6 +45,8 @@ module('Acceptance | session-recordings | whole recording', function (hooks) {
     const save = sinon.stub(HTMLAnchorElement.prototype, 'click');
 
     await click(DOWNLOAD);
+    // The download's fetch is not something click() waits for.
+    await waitUntil(() => save.called);
     assert.true(save.calledOnce);
     assert.strictEqual(
       save.firstCall.thisValue.download,
