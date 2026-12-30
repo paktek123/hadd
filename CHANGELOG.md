@@ -244,6 +244,11 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Session recordings show which masking rule sets their session was given, in
+  the API, the Go SDK (`MaskingRuleSetHashes`) and
+  `hadd session-recordings read`. An empty value means no rule set and no value
+  means unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263))
 
 ## 0.23.0 (2026/12/29)
 
