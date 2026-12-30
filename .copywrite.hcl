@@ -89,6 +89,7 @@ project {
     "plugins/boundary/mains/alicloud/**",
     "internal/netguard/**",
     "internal/daemon/worker/proxy/rdp/**",
+    "internal/rdpbitmap/**",
     "internal/daemon/worker/proxy/dbinput/**",
     "internal/daemon/controller/handlers/targets/database/**",
     "internal/daemon/worker/proxy/database/**",

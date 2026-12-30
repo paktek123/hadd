@@ -658,4 +658,11 @@ message SessionRecording {
 
   // The detailed state of the session recording.
   RecordingState recording_state = 23 [json_name = "recording_state"]; // @gotags: class:"public" eventstream:"observation"
+
+  // The hash of each masking rule set that was given to a worker for the
+  // recorded Session. An empty string means that a worker was given no masking
+  // rule set; the built-in detectors of recordings apply in either case. More
+  // than one value means that the rules differed during the Session. No values
+  // means that it is not known, not that there was no rule set.
+  repeated string masking_rule_set_hashes = 24 [json_name = "masking_rule_set_hashes"]; // @gotags: class:"public"
 }
