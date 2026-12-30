@@ -277,6 +277,11 @@ fork, which is independent of HashiCorp.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
 * cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
 * Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53).
+* Approvers can be told that a command waits for review: a `notifier`
+  destination whose `events` name `review_requested` gets the review and project
+  ids when a guardrail or analyzer rule holds a new command. The command is never
+  sent, and there are no chat buttons for reviews
+  ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 

@@ -6,7 +6,6 @@ package notify
 import (
 	"context"
 	"fmt"
-	"strings"
 )
 
 // ErrInvalidKindFilter is returned for an unknown or duplicate kind. Its text
@@ -15,10 +14,10 @@ var ErrInvalidKindFilter = fmt.Errorf("notify: invalid kind filter")
 
 const accessRequestTypePrefix = "access_request."
 
-// ValidKind reports whether k is a known access request notification kind.
+// ValidKind reports whether k is a known notification kind.
 func ValidKind(k Kind) bool {
 	_, ok := summaries[k]
-	return ok
+	return ok || k == KindReviewRequested
 }
 
 // kindFilter forwards only events of the allowed kinds to the wrapped
@@ -29,7 +28,7 @@ type kindFilter struct {
 }
 
 // NewKindFilter wraps next so it receives only events of the given kinds. An
-// empty kinds list returns next unchanged (all kinds). A nil next, an unknown
+// empty kinds list returns next unchanged (every event it is given). A nil next, an unknown
 // kind or a duplicate kind is an error (fail closed).
 func NewKindFilter(next Notifier, kinds ...Kind) (Notifier, error) {
 	if next == nil {
@@ -43,7 +42,7 @@ func NewKindFilter(next Notifier, kinds ...Kind) (Notifier, error) {
 		if !ValidKind(k) {
 			return nil, fmt.Errorf("%w: unknown kind", ErrInvalidKindFilter)
 		}
-		t := accessRequestTypePrefix + string(k)
+		t := typeOfKind(k)
 		if _, dup := allowed[t]; dup {
 			return nil, fmt.Errorf("%w: duplicate kind", ErrInvalidKindFilter)
 		}
@@ -54,7 +53,7 @@ func NewKindFilter(next Notifier, kinds ...Kind) (Notifier, error) {
 
 // Notify implements Notifier.
 func (f *kindFilter) Notify(ctx context.Context, e Event) error {
-	if _, ok := f.allowed[e.Type]; !ok || !strings.HasPrefix(e.Type, accessRequestTypePrefix) {
+	if _, ok := f.allowed[e.Type]; !ok {
 		return nil
 	}
 	return f.next.Notify(ctx, e)
