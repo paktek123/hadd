@@ -160,3 +160,20 @@ func TestAsciicast(t *testing.T) {
 		assert.Empty(t, got)
 	})
 }
+
+// A directory of a channel or connection that stands in for another one is
+// signed by the same recording, and is refused all the same.
+func TestAsciicastCopiedContainer(t *testing.T) {
+	wrapper := kms.TestWrapper(t)
+	dir := record(t, wrapper, "first", "second")
+	channels, err := filepath.Glob(filepath.Join(dir, "*.bsr", "*.connection", "*.channel"))
+	require.NoError(t, err)
+	require.Len(t, channels, 2)
+
+	require.NoError(t, os.RemoveAll(channels[0]))
+	require.NoError(t, os.CopyFS(channels[0], os.DirFS(channels[1])))
+
+	got, err := convert(t, dir, wrapper)
+	assert.ErrorIs(t, err, bsr.ErrSignatureVerification)
+	assert.Empty(t, got)
+}

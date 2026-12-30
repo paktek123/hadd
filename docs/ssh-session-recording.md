@@ -78,7 +78,9 @@ asciinema play session.cast
 
 The id of the recorded session works too. The download needs the `download`
 action on the recording, for example the grant
-`ids=*;type=session-recording;actions=list,read,download`.
+`ids=*;type=session-recording;actions=list,read,download`. A grant with
+`actions=*` on session recordings includes `download`, so check your existing
+grants.
 
 The controller reads the recording from the storage bucket, so every controller
 needs:
@@ -87,14 +89,14 @@ needs:
 - the storage plugin of the bucket enabled, and a custom `endpoint_url` listed,
   as for any other use of the bucket.
 
-The whole recording is checked against its signatures before anything is sent.
-A recording with a changed or missing object is refused.
+Each object the download reads is checked against the recording's signatures
+before anything is sent. The download is refused when one of them was changed or
+is missing. Objects that the download does not read are not checked.
 
 The file holds the terminal output of the session's shells and commands, in
-time order; channels that were open at the same time are interleaved. It does
-not hold what was typed, other than what the terminal echoed, or the command
-line of an `exec` request. File transfers over SFTP and port forwards are not
-in it. A session that ran no shell or command has nothing to download.
+time order; channels that were open at the same time are interleaved. File
+transfers over SFTP and port forwards are not in it. A session that ran no
+shell or command has nothing to download.
 
 `hadd session-recordings export` and `video/webm` are not supported.
 

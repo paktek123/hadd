@@ -514,6 +514,9 @@ func (s *Session) OpenConnection(ctx context.Context, connId string) (conn *Conn
 	if err != nil {
 		return nil, err
 	}
+	if sm.Id != connId {
+		return nil, fmt.Errorf("%s: the container is that of another connection: %w", op, ErrSignatureVerification)
+	}
 
 	af, ok := summaryAllocFuncs.get(s.Meta.Protocol, ConnectionContainer)
 	if !ok {
@@ -621,6 +624,9 @@ func (c *Connection) OpenChannel(ctx context.Context, chanId string) (ch *Channe
 	err = cc.verifyMetadata(ctx, sha256Reader)
 	if err != nil {
 		return nil, err
+	}
+	if sm.Id != chanId {
+		return nil, fmt.Errorf("%s: the container is that of another channel: %w", op, ErrSignatureVerification)
 	}
 
 	af, ok := summaryAllocFuncs.get(c.session.Meta.Protocol, ChannelContainer)
