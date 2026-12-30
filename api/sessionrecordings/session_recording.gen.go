@@ -41,6 +41,7 @@ type SessionRecording struct {
 	DeleteAfter          time.Time              `json:"delete_after,omitempty"`
 	Availability         string                 `json:"availability,omitempty"`
 	RecordingState       *RecordingState        `json:"recording_state,omitempty"`
+	MaskingRuleSetHashes []string               `json:"masking_rule_set_hashes,omitempty"`
 }
 
 type SessionRecordingReadResult struct {
