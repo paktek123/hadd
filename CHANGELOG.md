@@ -186,6 +186,7 @@ fork, which is independent of HashiCorp.
   focus instead of indenting, and out of the desktop session shell with
   Ctrl+Shift+Tab, as the shell tab says
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
 
 ## 0.23.0 (2026/12/29)
 
