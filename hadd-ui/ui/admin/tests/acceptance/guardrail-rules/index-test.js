@@ -62,6 +62,29 @@ module('Acceptance | guardrail-rules', function (hooks) {
     assert.strictEqual(currentURL(), `${url}/${rule.id}`);
   });
 
+  test('a rule can require review, and keeps it when edited', async function (assert) {
+    await visit(`${url}/new`);
+    await fillIn('[name="pattern"]', 'reboot');
+    await fillIn('[name="target_ids"]', 'tssh_1234567890');
+    await fillIn('[name="action"]', 'require_review');
+    await click('[type="submit"]');
+
+    const [{ id }] = this.server.schema.guardrailRules.all().models;
+    assert.strictEqual(
+      this.server.schema.guardrailRules.find(id).action,
+      'require_review',
+    );
+
+    await visit(`${url}/${id}/edit`);
+    assert.dom('[name="action"]').hasValue('require_review');
+    await click('[type="submit"]');
+
+    assert.strictEqual(
+      this.server.schema.guardrailRules.find(id).action,
+      'require_review',
+    );
+  });
+
   test('a delete names the version of the rule', async function (assert) {
     const rule = this.server.create('guardrail-rule', {
       scope: { id: project.id, type: 'project' },
