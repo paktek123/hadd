@@ -62,14 +62,15 @@ func New(r db.Reader, w db.Writer, sessions session.RepositoryFactory, targets t
 }
 
 // targetRecords reads the recording settings of the target, which are what the
-// worker is told when a connection of its sessions is authorized.
+// worker is told when a connection of its sessions is authorized. Only the ssh
+// worker copies output to observers, so no other target counts as recorded.
 func (s *Service) targetRecords(ctx context.Context, targetId string) (bool, error) {
 	repo, err := s.targets()
 	if err != nil {
 		return false, err
 	}
 	t, err := repo.LookupTarget(ctx, targetId)
-	if err != nil || t == nil {
+	if err != nil || t == nil || t.GetType() != "ssh" {
 		return false, err
 	}
 	rec, ok := t.(interface {

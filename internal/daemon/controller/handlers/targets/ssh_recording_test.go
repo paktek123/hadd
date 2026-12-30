@@ -98,8 +98,8 @@ func TestCheckSshRecordingUpdate(t *testing.T) {
 func TestCheckSshRecordingKeepsSource(t *testing.T) {
 	t.Parallel()
 	on := &gateTarget{typ: sshSubtype, recording: true}
-	assert.Error(t, checkSshRecordingKeepsSource(on, nil))
-	assert.NoError(t, checkSshRecordingKeepsSource(on, []string{"credup_1234567890"}))
-	assert.NoError(t, checkSshRecordingKeepsSource(&gateTarget{typ: sshSubtype}, nil))
-	assert.NoError(t, checkSshRecordingKeepsSource(&gateTarget{typ: "tcp", recording: true}, nil))
+	assert.Error(t, checkRecordingKeepsSource(on, nil))
+	assert.NoError(t, checkRecordingKeepsSource(on, []string{"credup_1234567890"}))
+	assert.NoError(t, checkRecordingKeepsSource(&gateTarget{typ: sshSubtype}, nil))
+	assert.NoError(t, checkRecordingKeepsSource(&gateTarget{typ: "tcp", recording: true}, nil))
 }
