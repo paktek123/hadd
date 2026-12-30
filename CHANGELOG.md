@@ -187,6 +187,8 @@ fork, which is independent of HashiCorp.
   Ctrl+Shift+Tab, as the shell tab says
   ([#670](https://github.com/paktek123/hadd/issues/670)).
 * guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
+* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38).
+* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
 * fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
   no longer also sends Ctrl+C to the running command
   ([#1321](https://github.com/paktek123/hadd/issues/1321)).
