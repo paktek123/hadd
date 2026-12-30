@@ -1,0 +1,5 @@
+{{- if not .Values.databaseCommand }}
+hadd is installed. The controller starts only against an initialized database,
+and pods wait until these Secrets exist in this namespace:
+{{ .Values.secrets.controllerKms }}, {{ .Values.secrets.workerKms }}, {{ .Values.secrets.database }}, {{ .Values.secrets.tls }}
+{{- end }}
