@@ -103,7 +103,7 @@ func TestGuardrailRuleLifecycle(t *testing.T) {
 
 	// Settings that no session enforces are refused.
 	for name, change := range map[string]func(r *guardrailrules.Rule){
-		"require_review": func(r *guardrailrules.Rule) { r.Action = "require_review" },
+		"unknown action": func(r *guardrailrules.Rule) { r.Action = "allow" },
 		"no targets":     func(r *guardrailrules.Rule) { r.TargetIds = nil },
 		"no credential":  func(r *guardrailrules.Rule) { r.TargetIds = []string{bare.Item.Id} },
 		"unknown target": func(r *guardrailrules.Rule) { r.TargetIds = []string{"tssh_0000000000"} },
