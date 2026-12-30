@@ -4,11 +4,13 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/db"
@@ -17,6 +19,8 @@ import (
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/guardrails/reviewcheck"
+	"github.com/paktek123/hadd/internal/guardrails/reviewdb"
+	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/util"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -54,18 +58,23 @@ type guardrailReviewCheckHandler struct {
 	reader        db.Reader
 	writer        db.Writer
 	serversRepoFn common.ServersRepoFactory
+	commands      *reviewdb.CommandStore
 }
 
 var _ UpstreamMessageHandler = (*guardrailReviewCheckHandler)(nil)
 
 // NewGuardrailReviewCheckHandler returns the controller's handler for
 // MSG_TYPE_CHECK_GUARDRAIL_REVIEW.
-func NewGuardrailReviewCheckHandler(ctx context.Context, reader db.Reader, writer db.Writer, serversRepoFn common.ServersRepoFactory) (UpstreamMessageHandler, error) {
+func NewGuardrailReviewCheckHandler(ctx context.Context, reader db.Reader, writer db.Writer, serversRepoFn common.ServersRepoFactory, kmsRepo kms.GetWrapperer) (UpstreamMessageHandler, error) {
 	const op = "handlers.NewGuardrailReviewCheckHandler"
-	if util.IsNil(reader) || util.IsNil(writer) || serversRepoFn == nil {
-		return nil, herrors.New(ctx, herrors.InvalidParameter, op, "missing database or servers repository")
+	if util.IsNil(reader) || util.IsNil(writer) || serversRepoFn == nil || util.IsNil(kmsRepo) {
+		return nil, herrors.New(ctx, herrors.InvalidParameter, op, "missing database, servers repository or kms")
 	}
-	return &guardrailReviewCheckHandler{reader: reader, writer: writer, serversRepoFn: serversRepoFn}, nil
+	commands, err := reviewdb.NewCommandStore(reader, writer, kmsRepo)
+	if err != nil {
+		return nil, herrors.New(ctx, herrors.Internal, op, "the command store could not be built")
+	}
+	return &guardrailReviewCheckHandler{reader: reader, writer: writer, serversRepoFn: serversRepoFn, commands: commands}, nil
 }
 
 // Handler answers the worker that sent the message.
@@ -77,7 +86,7 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	keyId := authenticatedWorkerKeyId(ctx)
 	req, ok := request.(*pbs.CheckGuardrailReviewRequest)
 	if keyId == "" || !ok || req.GetSessionId() == "" || !validRuleId(req.GetRuleId()) ||
-		len(req.GetCommandSha256()) != sha256.Size || len(req.GetNonce()) != reviewCheckNonceLength ||
+		!commandMatches(req.GetCommand(), req.GetCommandSha256()) || len(req.GetNonce()) != reviewCheckNonceLength ||
 		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() {
 		return nil, refused
 	}
@@ -118,6 +127,14 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 		event.WriteError(ctx, op, err)
 		return nil, failed
 	}
+	// A review that waits for a decision keeps its command, so that it can be
+	// shown to an approver.
+	if !res.Approved {
+		if err := h.commands.Keep(ctx, res.ReviewId, req.GetCommand()); err != nil {
+			event.WriteError(ctx, op, err, event.WithInfo("review_id", res.ReviewId))
+			return nil, failed
+		}
+	}
 	msg := "guardrail review is waiting for a decision"
 	if res.Approved {
 		msg = "guardrail review approval used"
@@ -133,6 +150,16 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 		CommandSha256: req.GetCommandSha256(),
 		Nonce:         req.GetNonce(),
 	}, nil
+}
+
+// commandMatches reports whether command is one that guardrails can inspect and
+// sum is its SHA-256.
+func commandMatches(command, sum []byte) bool {
+	if len(command) == 0 || len(command) > guardrails.MaxCommandLen || !utf8.Valid(command) {
+		return false
+	}
+	got := sha256.Sum256(command)
+	return bytes.Equal(got[:], sum)
 }
 
 // validRuleId reports whether id can name a rule in the store and the events.

@@ -1,0 +1,37 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+
+title: SCIM
+description: An identity provider can create, update and deactivate users and groups of this auth method with SCIM.
+token: Token
+base-url: Base URL
+none: No SCIM tokens
+create-help: Unless turned off, only users SCIM provisions can sign in with this auth method once it has a token. That includes administrators.
+new-token:
+  title: Copy the token now
+  description: It is not shown again. Give it and the base URL to your identity provider.
+lifetime:
+  label: Token lifetime
+  days: '{days} days'
+setting:
+  required: Only users provisioned by SCIM can sign in with this auth method.
+  not-required: Users SCIM did not provision can sign in with this auth method.
+actions:
+  create: Create token
+  revoke: Revoke
+  require-provisioned: Require provisioned users
+  allow-unprovisioned: Allow other users
+questions:
+  revoke: The identity provider can no longer use this token. Revoke it?
+  require-provisioned: Users SCIM did not provision, administrators included, can no longer sign in with this auth method. Continue?
+  allow-unprovisioned: Deactivating a SCIM user will not stop a sign-in that uses another account. Continue?
+messages:
+  revoked: The token was revoked.
+states:
+  active: Active
+  expired: Expired
+  revoked: Revoked
+table:
+  status: Status
+  created: Created
+  expires: Expires

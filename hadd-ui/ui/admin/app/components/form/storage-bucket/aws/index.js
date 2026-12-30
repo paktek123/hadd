@@ -4,6 +4,7 @@
  */
 
 import Component from '@glimmer/component';
+import { service } from '@ember/service';
 import {
   TYPES_CREDENTIALS,
   TYPE_CREDENTIAL_DYNAMIC,
@@ -11,13 +12,19 @@ import {
 
 export default class FormStorageBucketAwsIndexComponent extends Component {
   // =attributes
+  @service features;
 
   /**
    * Returns an array of available credential types.
    * @type {array}
    */
   get credentials() {
-    return TYPES_CREDENTIALS;
+    // hadd refuses `role_arn`.
+    return TYPES_CREDENTIALS.filter(
+      (type) =>
+        type !== TYPE_CREDENTIAL_DYNAMIC ||
+        this.features.isEnabled('storage-bucket-role-arn'),
+    );
   }
 
   /**

@@ -66,6 +66,7 @@ module('Acceptance | scopes | read', function (hooks) {
 
   test('visiting global scope settings when feature flag is enabled', async function (assert) {
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
     await visit(urls.globalScope);
 
     await click(commonSelectors.HREF(urls.globalScopeEdit));
@@ -76,6 +77,7 @@ module('Acceptance | scopes | read', function (hooks) {
   });
 
   test('user cannot visit global scope settings when feature flag is not enabled', async function (assert) {
+    features.disable('ssh-session-recording');
     await visit(urls.globalScope);
 
     assert.strictEqual(currentURL(), urls.globalScope);

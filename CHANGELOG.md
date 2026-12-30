@@ -212,6 +212,12 @@ fork, which is independent of HashiCorp.
 * ci: deploy the Kubernetes manifests and the Helm chart to a kind cluster, open a session, upgrade and open one again. Refs #1256.
 * Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38).
 * Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670))
+* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
+  tokens and to set whether only provisioned users can sign in, for users
+  granted those actions
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * runbooks: add the access rules for a requested run, so that only the requester and deciders can see its parameter values, each once and audited, and nobody can decide their own run. Adds a database migration. No API uses them and runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
