@@ -10,6 +10,7 @@ package observe
 import (
 	"errors"
 	"sync"
+	"time"
 )
 
 const (
@@ -36,6 +37,37 @@ type Observer struct {
 	lagged bool // guarded by b.mu
 	// dropped is closed when the observer is dropped for falling behind.
 	dropped chan struct{}
+	// tracked observers say what they have received. waiting holds when each
+	// chunk they have not was queued, oldest first. Guarded by b.mu.
+	tracked bool
+	waiting []time.Time
+}
+
+// received says that the n oldest chunks have reached the observer.
+func (o *Observer) received(n int) {
+	o.b.mu.Lock()
+	defer o.b.mu.Unlock()
+	o.waiting = o.waiting[min(n, len(o.waiting)):]
+}
+
+// dropIfBehind drops a tracked observer that has been owed output for longer
+// than limit.
+func (o *Observer) dropIfBehind(limit time.Duration) {
+	o.b.mu.Lock()
+	defer o.b.mu.Unlock()
+	if len(o.waiting) > 0 && time.Since(o.waiting[0]) > limit {
+		o.b.drop(o)
+	}
+}
+
+// drop removes an observer for falling behind. b.mu must be held.
+func (b *Broadcaster) drop(o *Observer) {
+	if _, ok := b.observers[o]; !ok {
+		return
+	}
+	o.lagged = true
+	close(o.dropped)
+	b.remove(o)
 }
 
 // Dropped is closed as soon as the observer is dropped for falling behind,
@@ -87,6 +119,10 @@ func New() *Broadcaster {
 
 // Subscribe adds an observer.
 func (b *Broadcaster) Subscribe() (*Observer, error) {
+	return b.subscribe(false)
+}
+
+func (b *Broadcaster) subscribe(tracked bool) (*Observer, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.closed {
@@ -95,7 +131,7 @@ func (b *Broadcaster) Subscribe() (*Observer, error) {
 	if len(b.observers) >= b.max {
 		return nil, ErrTooManyObservers
 	}
-	o := &Observer{b: b, ch: make(chan []byte, b.queue), dropped: make(chan struct{})}
+	o := &Observer{b: b, ch: make(chan []byte, b.queue), dropped: make(chan struct{}), tracked: tracked}
 	b.observers[o] = struct{}{}
 	b.joins++
 	return o, nil
@@ -150,10 +186,11 @@ func (b *Broadcaster) write(p []byte) {
 		for o := range b.observers {
 			select {
 			case o.ch <- chunk:
+				if o.tracked {
+					o.waiting = append(o.waiting, time.Now())
+				}
 			default:
-				o.lagged = true
-				close(o.dropped)
-				b.remove(o)
+				b.drop(o)
 			}
 		}
 	}

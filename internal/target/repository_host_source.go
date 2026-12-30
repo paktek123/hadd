@@ -111,6 +111,9 @@ func (r *Repository) AddTargetHostSources(ctx context.Context, targetId string, 
 			if err != nil {
 				return errors.Wrap(ctx, err, op, errors.WithMsg("unable to retrieve current credential sources after adds"))
 			}
+			if err := hydrateModeration(ctx, reader, updatedTarget); err != nil {
+				return errors.Wrap(ctx, err, op)
+			}
 			return nil
 		},
 	)

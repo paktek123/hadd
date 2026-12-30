@@ -219,6 +219,16 @@ fork, which is independent of HashiCorp.
   ([#670](https://github.com/paktek123/hadd/issues/670)).
 * Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * Workers can record an rdp session that requires it: an encrypted recording of the packets, refused before the server is reached when it can not be started, and ended when a packet can not be written. Such a session is sent as its own message, so a worker that can not record refuses it. The controller does not send it yet and rdp targets still refuse the session recording settings (#38).
+* Masking: the database now keeps, for each session recording, the hash of
+  every masking rule set its session was given, or that it was given none. The
+  built-in detectors of recordings apply in either case. The API does not show
+  it yet. Adds a database migration.
+  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
+* An `ssh` target that records sessions can require a moderator
+  (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
+  connection is made unless a moderator is watching. A required moderator who is
+  more than 5 seconds behind the session is dropped and no longer counts.
+  ([#73](https://github.com/paktek123/hadd/issues/73))
 * An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
 
 ## 0.23.0 (2026/12/29)

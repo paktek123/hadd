@@ -69,6 +69,7 @@ func (h targetHooks) NewTarget(ctx context.Context, projectId string, opt ...tar
 			IngressWorkerFilter:    opts.WithIngressWorkerFilter,
 			EnableSessionRecording: opts.WithEnableSessionRecording,
 			StorageBucketId:        opts.WithStorageBucketId,
+			RequireModerator:       opts.WithRequireModerator,
 		},
 		Address: opts.WithAddress,
 	}
