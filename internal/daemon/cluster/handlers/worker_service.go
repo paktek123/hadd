@@ -23,6 +23,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
+	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/errors"
 	"github.com/paktek123/hadd/internal/event"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -60,6 +61,8 @@ type workerServiceServer struct {
 	storedRules storedRuleSource
 	// storedMaskingRules is nil unless the controller installed the store.
 	storedMaskingRules storedMaskingRuleSource
+	// maskingRecordWriter is nil unless the controller installed it.
+	maskingRecordWriter db.Writer
 	// observing confirms the tokens of observers. Without it they are all
 	// refused.
 	observing *observing.Service
@@ -803,7 +806,6 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
-
 	bucketFn := sessionRecordingBucketFn
 	if ws.recordingBucketFn != nil {
 		bucketFn = ws.recordingBucketFn
@@ -832,6 +834,13 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	moderated, err := sessRepo.IsModerated(ctx, sessionInfo.GetPublicId())
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Error looking up session moderation: %v", err)
+	}
+
+	// The rule sets are not given out unless the masking among them is
+	// recorded.
+	if err := ws.recordSessionMasking(ctx, sessionInfo.GetPublicId(), ruleSets); err != nil {
+		event.WriteError(ctx, op, err)
+		return nil, status.Error(codes.Internal, "Error recording session masking.")
 	}
 
 	resp := &pbs.LookupSessionResponse{

@@ -225,6 +225,8 @@ The controller also adds stored rules from the `masking_rule` table to a
 session's set (#1261). Nothing writes that table yet.
 
 Not built: an API for stored rules (#1261; needs the separate security review of
-the schema and grant names), scope, role and principal selectors, and a masking
-flag and rule-set hash on recording records. Partial and hash replacements are
+the schema and grant names), scope, role and principal selectors, and the masking
+fields of a recording in the API. The database keeps them (#1263):
+`recording_session_masking` holds the hash of each masking set given to a
+worker for the recorded session, and an empty hash where none was given. Partial and hash replacements are
 not built, by owner decision (#1262).
