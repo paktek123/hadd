@@ -52,11 +52,19 @@ export default class SessionRecordingAdapter extends ApplicationAdapter {
     if (response?.ok) {
       return response.text();
     } else {
-      throw this.handleResponse(
+      const body = await response.text();
+      const error = this.handleResponse(
         response.status,
         response.headers,
-        await response.text(),
+        body,
       );
+      // Show the reason the API gave, such as a missing kms.
+      try {
+        error.message = JSON.parse(body).message || error.message;
+      } catch {
+        // The body is not an API error.
+      }
+      throw error;
     }
   }
 

@@ -72,6 +72,15 @@ export default class TargetModel extends GeneratedTargetModel {
   host_key_policy_cas;
 
   /**
+   * True if a session of this ssh target needs an attached moderator. The API
+   * accepts it only while the target records sessions.
+   */
+  @attr('boolean', {
+    isNestedAttribute: true,
+  })
+  require_moderator;
+
+  /**
    * @type Array
    */
   @attr('host-source-id-array', {

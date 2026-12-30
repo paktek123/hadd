@@ -25,7 +25,8 @@ export default class ScopesScopeAuthMethodsAuthMethodManagedGroupsManagedGroupMe
 
     return {
       managedGroup,
-      members: member_ids?.length
+      // The API cannot read SAML accounts, so the page shows their IDs only.
+      members: member_ids?.length && !managedGroup.isSAML
         ? await this.resourceFilterStore.queryBy(
             'account',
             { id: member_ids },

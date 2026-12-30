@@ -44,6 +44,7 @@ func TestRdpSessionInputAcceptedByWorker(t *testing.T) {
 	sess.RdpUpstream = session.RdpUpstream{CaCertificate: fakeKubeCA(t), TlsServerName: "win.example.com", InjectsCredential: true}
 	stored := httpPasswordCredential(t)
 	src := rdpContext{
+		recorded: func(context.Context, string) (bool, error) { return false, nil },
 		credentials: func(context.Context, string) ([]session.Credential, error) {
 			return []session.Credential{append(session.Credential(nil), stored...)}, nil
 		},

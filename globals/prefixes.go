@@ -37,6 +37,9 @@ const (
 	// LdapManagedGroupPrefix defines the prefix for ManagedGroup public ids
 	// from the LDAP auth method.
 	LdapManagedGroupPrefix = "mgldap"
+	// SamlManagedGroupPrefix defines the prefix for ManagedGroup public ids
+	// from the SAML auth method.
+	SamlManagedGroupPrefix = "mgsaml"
 	// AuthMethodPrefix defines the prefix for AuthMethod public ids.
 	LdapAuthMethodPrefix = "amldap"
 	// AccountPrefix defines the prefix for Account public ids.
@@ -195,6 +198,10 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 
+	SamlManagedGroupPrefix: {
+		Type:    resource.ManagedGroup,
+		Subtype: UnknownSubtype,
+	},
 	LdapManagedGroupPrefix: {
 		Type:    resource.ManagedGroup,
 		Subtype: UnknownSubtype,

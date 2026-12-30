@@ -53,6 +53,7 @@ func (authMethodHooks) NewAuthMethod(ctx context.Context, result *auth.AuthMetho
 		Issuer:              result.Issuer,
 		SSOURL:              result.Urls,
 		APIURL:              result.ApiUrl,
+		GroupsAttribute:     result.GroupsAttribute,
 	}
 	for _, encoded := range strings.Split(result.Certs, "|") {
 		if encoded == "" {

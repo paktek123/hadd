@@ -47,6 +47,7 @@ module('Unit | Serializer | auth method', function (hooks) {
       name: 'SAML Auth Method',
       api_url_prefix: 'https://hadd.example.com',
       idp_metadata: '<EntityDescriptor/>',
+      groups_attribute: 'memberOf',
       entity_id: 'read only',
       acs_url: 'read only',
     });
@@ -58,6 +59,7 @@ module('Unit | Serializer | auth method', function (hooks) {
       attributes: {
         api_url_prefix: 'https://hadd.example.com',
         idp_metadata: '<EntityDescriptor/>',
+        groups_attribute: 'memberOf',
       },
     });
   });

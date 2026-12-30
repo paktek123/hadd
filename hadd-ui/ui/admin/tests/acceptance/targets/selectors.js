@@ -91,3 +91,6 @@ export const ALERT_INJECTED_APPLICATION_CREDENTIAL =
   '[data-test-injected-application-credential-alert]';
 export const ALERT_INJECTED_APPLICATION_CREDENTIAL_ADD_BTN =
   '[data-test-injected-application-credential-alert] .hds-alert__actions a';
+export const FIELD_REQUIRE_MODERATOR_TOGGLE =
+  '[name=target-require-moderator]';
+export const MODERATOR_REQUIRED_BADGE = '[data-test-moderator-required]';

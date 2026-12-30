@@ -40,6 +40,7 @@ const (
 	Runbook
 	AccessRequest
 	GuardrailRule
+	MaskingRule
 	GuardrailReview
 	// NOTE: When adding a new type, be sure to update:
 	//
@@ -86,6 +87,7 @@ func (r Type) String() string {
 		"runbook",
 		"access-request",
 		"guardrail-rule",
+		"masking-rule",
 		"guardrail-review",
 	}[r]
 }
@@ -150,6 +152,7 @@ var Map = map[string]Type{
 	Runbook.String():           Runbook,
 	AccessRequest.String():     AccessRequest,
 	GuardrailRule.String():     GuardrailRule,
+	MaskingRule.String():       MaskingRule,
 	GuardrailReview.String():   GuardrailReview,
 }
 
@@ -198,6 +201,7 @@ func (r Type) TopLevelType() bool {
 		Runbook,
 		AccessRequest,
 		GuardrailRule,
+		MaskingRule,
 		GuardrailReview,
 		Worker:
 		return true

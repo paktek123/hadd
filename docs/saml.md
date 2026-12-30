@@ -9,12 +9,14 @@ methods with the web UI, the API or the CLI. The design is in
 - Accounts cannot be listed, read or created with the API. An account is made
   when its subject first signs in. The web UI shows a user's SAML accounts by ID
   only, can remove them, and cannot add one.
-- No attributes are mapped, so accounts have no name or email. The login name
+- No email or name is mapped, so accounts have neither. The login name
   of an account is the NameID the identity provider sends.
 - A SAML auth method cannot be updated. To change the identity provider's
   certificate or address, delete the method and create it again, which also
   deletes its accounts.
-- Managed groups, SCIM and IdP initiated login are not supported.
+- SCIM and IdP initiated login are not supported.
+- The web UI shows the members of a SAML managed group by ID only, because
+  SAML accounts cannot be read.
 
 ## Set it up
 
@@ -63,12 +65,43 @@ To make it primary:
 $ hadd scopes update -id global -primary-auth-method-id amsaml_1234567890
 ```
 
+## Managed groups
+
+To give roles to the groups your identity provider knows, name the assertion
+attribute that holds them when you create the auth method. It cannot be changed
+later.
+
+```shell-session
+$ hadd auth-methods create saml -scope-id global -name corp \
+    -api-url-prefix https://hadd.example.com \
+    -idp-metadata file://metadata.xml \
+    -groups-attribute memberOf
+```
+
+Then create managed groups with a filter. The values of the attribute are at
+`/groups`. The filter language is that of OIDC managed groups. Add the managed
+group to a role as for any other principal.
+
+```shell-session
+$ hadd managed-groups create saml -auth-method-id amsaml_1234567890 \
+    -name admins -filter '"admins" in "/groups"'
+```
+
+Membership is set when a user signs in, from the signed assertion, and stays
+until that account's next sign-in. A new or changed filter, or a change at the
+identity provider, takes effect then, not before. If the assertion does not
+carry the attribute, the account is in no managed group, whatever the filters
+say. A sign-in whose memberships cannot be updated is refused.
+
 ## In the web UI
 
 In the admin UI, create the method under **Auth Methods**, **New**, **SAML**,
-with the API URL prefix and the metadata XML. The method's page shows the entity
+with the API URL prefix, the metadata XML and, for managed groups, the groups
+attribute. The method's page shows the entity
 ID and ACS URL to give your identity provider. Change the state with the state
-menu, and make the method primary or delete it from the **Manage** menu.
+menu, and make the method primary or delete it from the **Manage** menu. If the
+method has a groups attribute, create its managed groups from the same menu and
+edit them on the **Managed Groups** tab.
 
 To sign in, choose the method on the login page of the admin UI or the desktop
 client. A browser window opens for the identity provider, and the waiting screen

@@ -35,7 +35,21 @@
   </page.navigation>
 
   <page.body>
-    {{#if @model.members}}
+    {{#if (and @model.managedGroup.isSAML @model.managedGroup.member_ids)}}
+      <Hds::Table
+        @model={{@model.managedGroup.member_ids}}
+        @columns={{array (hash label=(t 'form.id.label'))}}
+        @valign='middle'
+      >
+        <:body as |B|>
+          <B.Tr>
+            <B.Td>
+              <Hds::Copy::Snippet @textToCopy={{B.data}} @color='secondary' />
+            </B.Td>
+          </B.Tr>
+        </:body>
+      </Hds::Table>
+    {{else if @model.members}}
       {{#if (get @model.members '0.isOIDC')}}
         <Hds::Table
           @model={{@model.members}}

@@ -75,18 +75,9 @@
               />
             </Hds::ApplicationState>
           {{else if this.isSessionAvailableWithNoConnections}}
-            <Hds::ApplicationState data-test-recording-uploaded as |A|>
-              <A.Header
-                @title={{t
-                  'resources.session-recording.channels-by-connection.messages.available-no-connections.title'
-                }}
-              />
-              <A.Body
-                @text={{t
-                  'resources.session-recording.channels-by-connection.messages.available-no-connections.description'
-                }}
-              />
-            </Hds::ApplicationState>
+            <SessionRecording::Whole
+              @sessionRecording={{@model.sessionRecording}}
+            />
           {{else}}
             {{#each
               @model.sessionRecording.connection_recordings

@@ -28,6 +28,51 @@ Set both TLS settings. A session with an injected credential and no CA
 certificate or server name is refused. The API attributes are `ca_certificate`
 and `tls_server_name`.
 
+## Session recording
+
+A target with an injected credential can record its sessions to a
+[storage bucket](storage-buckets.md). The recording holds every packet of the
+session, which includes what the user types, passwords among them. It is
+encrypted the same way as an
+[SSH session recording](ssh-session-recording.md).
+
+**hadd can not play back or download an `rdp` recording yet** (#39). Turn it on
+only if keeping the encrypted recording is useful to you without that.
+
+Downloading an `rdp` recording has its own action, `download-rdp`, for example
+`ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
+`download`, which is for `ssh` recordings, includes it. Until a download exists,
+a user with the grant is told so.
+
+The storage bucket and the workers are set up as for
+[SSH session recording](ssh-session-recording.md#what-you-need)
+(`recording_storage_path` and a `kms` block with the purpose `bsr`). Upgrade all
+controllers, then all workers, then turn it on:
+
+```bash
+hadd targets update rdp -id <target id> \
+  -enable-session-recording=true \
+  -storage-bucket-id <storage bucket id>
+```
+
+Both settings are given by update, after the injected credential source was
+added. While a target records, its storage bucket and injected credential source
+can be replaced but not removed. To stop recording:
+
+```bash
+hadd targets update rdp -id <target id> -enable-session-recording=false
+```
+
+This also applies to sessions that are already authorized: connections they
+open afterwards are not recorded.
+
+- A session that can not be recorded is refused before the server is reached,
+  and one whose recording can not be written is ended.
+- A session has one recorded connection. A second one, such as a reconnect of
+  the RDP client, is refused: authorize a new session.
+- It is tested against test doubles of the server and the storage plugin, not
+  yet with a real RDP client, server and bucket together.
+
 ## Limits
 
 - It has not been tried against a Windows server, or with `mstsc` or the macOS
@@ -39,4 +84,5 @@ and `tls_server_name`.
   loopback listener.
 - Targets and accounts that forbid NTLM cannot use injection.
 - Clipboard, drive, printer and other redirection is removed.
-- There is no session recording.
+- A recorded session can not be played back yet (#39). See
+  [Session recording](#session-recording).

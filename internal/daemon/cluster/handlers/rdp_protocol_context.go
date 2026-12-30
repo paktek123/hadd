@@ -30,6 +30,8 @@ type rdpContext struct {
 	// credentials returns the worker credentials stored for the session when
 	// it was authorized. Only injected application credentials are stored.
 	credentials func(ctx context.Context, sessionId string) ([]session.Credential, error)
+	// recorded reports whether the target of the session records it.
+	recorded func(ctx context.Context, targetId string) (bool, error)
 	// encrypt encrypts the injected credential to one worker.
 	encrypt func(ctx context.Context, workerId string, c *pbs.RdpInjectedCredential) ([]byte, error)
 }
@@ -49,6 +51,20 @@ func (ws *workerServiceServer) rdpContextFor(sess *session.Session) rdpContext {
 			}
 			return repo.ListSessionCredentials(ctx, sess.ProjectId, sessionId)
 		},
+		recorded: func(ctx context.Context, targetId string) (bool, error) {
+			if ws.targetRepoFn == nil {
+				return false, unavailable
+			}
+			repo, err := ws.targetRepoFn()
+			if err != nil || repo == nil {
+				return false, unavailable
+			}
+			t, err := repo.LookupTarget(ctx, targetId)
+			if err != nil || t == nil || t.GetType() != rdp.Subtype {
+				return false, unavailable
+			}
+			return t.GetEnableSessionRecording(), nil
+		},
 		encrypt: func(ctx context.Context, workerId string, c *pbs.RdpInjectedCredential) ([]byte, error) {
 			return ws.encryptToWorker(ctx, workerId, c, unavailable)
 		},
@@ -59,8 +75,10 @@ func (ws *workerServiceServer) rdpContextFor(sess *session.Session) rdpContext {
 // A session that neither injected a credential when it was authorized nor holds
 // one is left to relay, which serves it as before. Any other session needs the
 // CA certificate, the server name and one username and password credential,
-// with or without a domain, or it is refused: it is never relayed. The caller
-// gets one fixed text; the reason is logged.
+// with or without a domain, or it is refused: it is never relayed. When the
+// target records, the input is sent as RdpRecordedSessionInput, and a session
+// with no injected credential is refused. The caller gets one fixed text; the
+// reason is logged.
 func newRdpProtocolContext(sess *session.Session, src rdpContext, relay ProtocolContextFunc) ProtocolContextFunc {
 	return func(
 		ctx context.Context,
@@ -81,7 +99,7 @@ func newRdpProtocolContext(sess *session.Session, src rdpContext, relay Protocol
 			return nil, errors.New(ctx, errors.InvalidParameter, op, "rdp session input could not be built")
 		}
 		if sess == nil || req == nil || req.GetSessionId() == "" || req.GetSessionId() != sess.PublicId ||
-			connectionId == "" || sess.TargetId == "" || relay == nil || src.credentials == nil || src.encrypt == nil {
+			connectionId == "" || sess.TargetId == "" || relay == nil || src.credentials == nil || src.recorded == nil || src.encrypt == nil {
 			return refuse("the request does not match a session with a target")
 		}
 		if target.SubtypeFromId(sess.TargetId) != rdp.Subtype {
@@ -97,8 +115,15 @@ func newRdpProtocolContext(sess *session.Session, src rdpContext, relay Protocol
 		if err != nil {
 			return refuse("the session credentials could not be read")
 		}
+		record, err := src.recorded(ctx, sess.TargetId)
+		if err != nil {
+			return refuse("the recording setting of the target could not be read")
+		}
 		up := sess.RdpUpstream
 		if len(stored) == 0 && !up.InjectsCredential {
+			if record {
+				return refuse("a recorded session needs an injected credential")
+			}
 			return relay(ctx, sessRepo, serverRepo, workerAuthFactory, req, workerKeyIds, connectionId, ext)
 		}
 
@@ -136,7 +161,7 @@ func newRdpProtocolContext(sess *session.Session, src rdpContext, relay Protocol
 			return refuse("the encrypted credential contains the password")
 		}
 
-		pc, err := anypb.New(&pbs.RdpSessionInput{
+		input := &pbs.RdpSessionInput{
 			SessionId:          sess.PublicId,
 			ConnectionId:       connectionId,
 			TargetId:           sess.TargetId,
@@ -145,7 +170,14 @@ func newRdpProtocolContext(sess *session.Session, src rdpContext, relay Protocol
 			UpstreamCaPem:      up.CaCertificate,
 			Expiration:         timestamppb.New(expiration.AsTime()),
 			InjectedCredential: enc,
-		})
+		}
+		var msg proto.Message = input
+		if record {
+			// A worker that can not record does not know this message and
+			// refuses the session.
+			msg = &pbs.RdpRecordedSessionInput{Session: input}
+		}
+		pc, err := anypb.New(msg)
 		if err != nil {
 			return refuse("the session input could not be encoded")
 		}

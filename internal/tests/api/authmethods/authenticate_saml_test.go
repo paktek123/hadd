@@ -28,6 +28,8 @@ import (
 	"github.com/hashicorp/go-hclog"
 	"github.com/paktek123/hadd/api/authmethods"
 	"github.com/paktek123/hadd/api/authtokens"
+	"github.com/paktek123/hadd/api/managedgroups"
+	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/scopes"
 	"github.com/paktek123/hadd/api/users"
 	"github.com/paktek123/hadd/internal/auth/saml/samlstore"
@@ -84,7 +86,8 @@ func TestAuthenticate_Saml(t *testing.T) {
 	require.Error(t, err)
 
 	created, err := adminMethods.Create(ctx, "saml", "global", authmethods.WithName("corp"), authmethods.WithDescription("the company"),
-		authmethods.WithSamlAuthMethodApiUrlPrefix(public+"/"), authmethods.WithSamlAuthMethodIdpMetadata(idpMetadata))
+		authmethods.WithSamlAuthMethodApiUrlPrefix(public+"/"), authmethods.WithSamlAuthMethodIdpMetadata(idpMetadata),
+		authmethods.WithSamlAuthMethodGroupsAttribute("memberOf"))
 	require.NoError(t, err)
 	id := created.Item.Id
 	require.True(t, strings.HasPrefix(id, "amsaml_"), id)
@@ -97,6 +100,7 @@ func TestAuthenticate_Saml(t *testing.T) {
 	assert.Equal(t, issuer+"/sso", created.Item.Attributes["idp_sso_url"])
 	assert.Len(t, created.Item.Attributes["idp_certificates"], 1)
 	assert.NotContains(t, created.Item.Attributes, "idp_metadata")
+	assert.Equal(t, "memberOf", created.Item.Attributes["groups_attribute"])
 	assert.ElementsMatch(t, []string{"no-op", "read", "delete", "change-state", "authenticate"}, created.Item.AuthorizedActions)
 	_, err = adminMethods.Create(ctx, "saml", "global", authmethods.WithName("corp"),
 		authmethods.WithSamlAuthMethodApiUrlPrefix(public), authmethods.WithSamlAuthMethodIdpMetadata(idpMetadata))
@@ -178,6 +182,40 @@ func TestAuthenticate_Saml(t *testing.T) {
 		return answer{status: resp.StatusCode, header: resp.Header, cookies: resp.Cookies(), body: string(body)}
 	}
 
+	// Managed groups filter the groups of the assertion. A method without a
+	// groups attribute can have none.
+	managed := managedgroups.NewClient(admin)
+	plain, err := adminMethods.Create(ctx, "saml", "global", authmethods.WithName("no groups"),
+		authmethods.WithSamlAuthMethodApiUrlPrefix(public), authmethods.WithSamlAuthMethodIdpMetadata(idpMetadata))
+	require.NoError(t, err)
+	_, err = managed.Create(ctx, plain.Item.Id, managedgroups.WithSamlManagedGroupFilter(`"admins" in "/groups"`))
+	require.ErrorContains(t, err, "no groups_attribute")
+	none, err := managed.List(ctx, plain.Item.Id)
+	require.NoError(t, err)
+	assert.Empty(t, none.Items)
+	_, err = managed.Create(ctx, id, managedgroups.WithSamlManagedGroupFilter(`not a filter`))
+	require.Error(t, err)
+	admins, err := managed.Create(ctx, id, managedgroups.WithName("admins"), managedgroups.WithSamlManagedGroupFilter(`"admins" in "/groups"`))
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(admins.Item.Id, "mgsaml_"), admins.Item.Id)
+	assert.Equal(t, "saml", admins.Item.Type)
+	staff, err := managed.Create(ctx, id, managedgroups.WithName("staff"), managedgroups.WithSamlManagedGroupFilter(`"contractors" not in "/groups"`))
+	require.NoError(t, err)
+	members := func(groupId string) []string {
+		read, err := managed.Read(ctx, groupId)
+		require.NoError(t, err)
+		return read.Item.MemberIds
+	}
+	rolesClient := roles.NewClient(admin)
+	role, err := rolesClient.Create(ctx, "global")
+	require.NoError(t, err)
+	withPrincipal, err := rolesClient.AddPrincipals(ctx, role.Item.Id, role.Item.Version, []string{admins.Item.Id})
+	require.NoError(t, err)
+	_, err = rolesClient.AddGrants(ctx, role.Item.Id, withPrincipal.Item.Version, []string{"ids=*;type=role;actions=list,read"})
+	require.NoError(t, err)
+	groupsOf := map[string][]string{"alice-id": {"admins", "eng"}}
+	logins := 0
+
 	// login signs the subject in: the client's start, the browser, and the
 	// identity provider. It returns the answer to the confirmation and the
 	// values that must not be logged.
@@ -204,9 +242,18 @@ func TestAuthenticate_Saml(t *testing.T) {
 
 		base := public + "/v1/auth-methods/" + id
 		acs, until := base+":authenticate:callback", time.Now().Add(5*time.Minute).UTC().Format(time.RFC3339)
+		logins++
+		var statement string
+		if groups, ok := groupsOf[subject]; ok {
+			var values string
+			for _, g := range groups {
+				values += "<saml:AttributeValue>" + g + "</saml:AttributeValue>"
+			}
+			statement = `<saml:AttributeStatement><saml:Attribute Name="memberOf">` + values + `</saml:Attribute></saml:AttributeStatement>`
+		}
 		assertion := etree.NewDocument()
-		require.NoError(t, assertion.ReadFromString(fmt.Sprintf(`<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_a%s" Version="2.0" IssueInstant="%s"><saml:Issuer>%s</saml:Issuer><saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent">%s</saml:NameID><saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData InResponseTo="%s" Recipient="%s" NotOnOrAfter="%s"/></saml:SubjectConfirmation></saml:Subject><saml:Conditions NotOnOrAfter="%s"><saml:AudienceRestriction><saml:Audience>%s</saml:Audience></saml:AudienceRestriction></saml:Conditions></saml:Assertion>`,
-			subject, time.Now().UTC().Format(time.RFC3339), issuer, subject, requestId, acs, until, until, base)))
+		require.NoError(t, assertion.ReadFromString(fmt.Sprintf(`<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_a%s%d" Version="2.0" IssueInstant="%s"><saml:Issuer>%s</saml:Issuer><saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent">%s</saml:NameID><saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData InResponseTo="%s" Recipient="%s" NotOnOrAfter="%s"/></saml:SubjectConfirmation></saml:Subject><saml:Conditions NotOnOrAfter="%s"><saml:AudienceRestriction><saml:Audience>%s</saml:Audience></saml:AudienceRestriction></saml:Conditions>%s</saml:Assertion>`,
+			subject, logins, time.Now().UTC().Format(time.RFC3339), issuer, subject, requestId, acs, until, until, base, statement)))
 		signer, err := dsig.NewSigningContext(key, [][]byte{der})
 		require.NoError(t, err)
 		signer.Canonicalizer = dsig.MakeC14N10ExclusiveCanonicalizerWithPrefixList("")
@@ -260,6 +307,36 @@ func TestAuthenticate_Saml(t *testing.T) {
 	own, err := authtokens.NewClient(alice).Read(ctx, token.Id)
 	require.NoError(t, err)
 	assert.Equal(t, user.Item.Id, own.Item.UserId)
+
+	// The assertion's groups decide membership, and membership grants.
+	assert.Equal(t, []string{accountId}, members(admins.Item.Id))
+	assert.Equal(t, []string{accountId}, members(staff.Item.Id))
+	_, err = roles.NewClient(alice).List(ctx, "global")
+	require.NoError(t, err)
+
+	// The next sign-in replaces the memberships. Without the attribute no
+	// filter matches, not even a negative one.
+	delete(groupsOf, "alice-id")
+	confirmed, _, _ = login("alice-id")
+	require.Equal(t, http.StatusOK, confirmed.status, confirmed.body)
+	assert.Empty(t, members(admins.Item.Id))
+	assert.Empty(t, members(staff.Item.Id))
+	_, err = roles.NewClient(alice).List(ctx, "global")
+	require.Error(t, err)
+
+	// Update, list page by page, refresh and delete.
+	updated, err := managed.Update(ctx, staff.Item.Id, staff.Item.Version, managedgroups.WithSamlManagedGroupFilter(`"eng" in "/groups"`))
+	require.NoError(t, err)
+	assert.Equal(t, `"eng" in "/groups"`, updated.Item.Attributes["filter"])
+	assert.Equal(t, "staff", updated.Item.Name)
+	all, err := managed.List(ctx, id, managedgroups.WithPageSize(1))
+	require.NoError(t, err)
+	require.Len(t, all.Items, 2)
+	_, err = managed.Delete(ctx, staff.Item.Id)
+	require.NoError(t, err)
+	refreshed, err := managed.List(ctx, id, managedgroups.WithListToken(all.ListToken), managedgroups.WithPageSize(1))
+	require.NoError(t, err)
+	assert.Contains(t, refreshed.RemovedIds, staff.Item.Id)
 
 	for _, sink := range []string{eventConfig.AuditEvents.Name(), eventConfig.ObservationEvents.Name()} {
 		logged, err := os.ReadFile(sink)

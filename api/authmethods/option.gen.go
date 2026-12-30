@@ -683,6 +683,30 @@ func DefaultLdapAuthMethodGroupFilter() Option {
 	}
 }
 
+func WithSamlAuthMethodGroupsAttribute(inGroupsAttribute string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["groups_attribute"] = inGroupsAttribute
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultSamlAuthMethodGroupsAttribute() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["groups_attribute"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithOidcAuthMethodIdpCaCerts(inIdpCaCerts []string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]

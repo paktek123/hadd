@@ -24,6 +24,7 @@ func statusToApiError(info *grpc.UnaryServerInfo, err error) error {
 	if !strings.HasPrefix(info.FullMethod, "/"+services.AccessRequestService_ServiceDesc.ServiceName+"/") &&
 		!strings.HasPrefix(info.FullMethod, "/"+services.RunbookService_ServiceDesc.ServiceName+"/") &&
 		!strings.HasPrefix(info.FullMethod, "/"+services.GuardrailRuleService_ServiceDesc.ServiceName+"/") &&
+		!strings.HasPrefix(info.FullMethod, "/"+services.MaskingRuleService_ServiceDesc.ServiceName+"/") &&
 		!strings.HasPrefix(info.FullMethod, "/"+services.GuardrailReviewService_ServiceDesc.ServiceName+"/") {
 		return err
 	}

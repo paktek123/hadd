@@ -119,6 +119,10 @@
       }
     },
     {
+      "name": "Masking rule service",
+      "description": "Stored masking rules redact matching text in what a target sends back."
+    },
+    {
       "name": "Policy service",
       "description": "The policy service provides endpoints that let you manage policies in Boundary. Policies are used to define rules for the lifecycle of session recordings.",
       "externalDocs": {
@@ -3753,6 +3757,177 @@
         ],
         "tags": [
           "Managed group service"
+        ]
+      }
+    },
+    "/v1/masking-rules": {
+      "get": {
+        "summary": "Gets a list of masking rules.",
+        "operationId": "MaskingRuleService_ListMaskingRules",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ListMaskingRulesResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope_id",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Masking rule service"
+        ]
+      },
+      "post": {
+        "summary": "Creates a masking rule.",
+        "operationId": "MaskingRuleService_CreateMaskingRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "item",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+            }
+          }
+        ],
+        "tags": [
+          "Masking rule service"
+        ]
+      }
+    },
+    "/v1/masking-rules/{id}": {
+      "get": {
+        "summary": "Gets a single masking rule.",
+        "operationId": "MaskingRuleService_GetMaskingRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Masking rule service"
+        ]
+      },
+      "delete": {
+        "summary": "Deletes a masking rule.",
+        "operationId": "MaskingRuleService_DeleteMaskingRule",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.DeleteMaskingRuleResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Masking rule service"
+        ]
+      },
+      "patch": {
+        "summary": "Updates a masking rule.",
+        "operationId": "MaskingRuleService_UpdateMaskingRule",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "item",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+            }
+          }
+        ],
+        "tags": [
+          "Masking rule service"
         ]
       }
     },
@@ -8338,6 +8513,81 @@
       },
       "title": "ManagedGroup contains all fields related to an ManagedGroup resource"
     },
+    "controller.api.resources.maskingrules.v1.MaskingRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "scope_id": {
+          "type": "string",
+          "description": "The scope that owns the rule. It cannot change."
+        },
+        "name": {
+          "type": "string",
+          "title": ""
+        },
+        "description": {
+          "type": "string",
+          "title": ""
+        },
+        "detector": {
+          "type": "string",
+          "description": "A built-in detector, or \"regex\"."
+        },
+        "regex": {
+          "type": "string",
+          "description": "The RE2 pattern of a \"regex\" rule."
+        },
+        "replacement": {
+          "type": "string",
+          "description": "Written instead of a match."
+        },
+        "target_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The ssh targets with injected credentials, and the http, postgres and\nmysql targets, that the rule applies to."
+        },
+        "all_targets": {
+          "type": "boolean",
+          "description": "The next four selectors are not yet supported and are refused."
+        },
+        "scope_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "role_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "principal_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "title": ""
+        },
+        "enabled": {
+          "type": "boolean",
+          "title": ""
+        },
+        "version": {
+          "type": "integer",
+          "format": "int64",
+          "title": ""
+        }
+      },
+      "description": "MaskingRule is a stored rule that redacts matching text in what a target\nsends back."
+    },
     "controller.api.resources.plugins.v1.PluginInfo": {
       "type": "object",
       "properties": {
@@ -11087,6 +11337,18 @@
         }
       }
     },
+    "controller.api.services.v1.CreateMaskingRuleResponse": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "title": ""
+        },
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+        }
+      }
+    },
     "controller.api.services.v1.CreatePolicyResponse": {
       "type": "object",
       "properties": {
@@ -11241,6 +11503,9 @@
       "type": "object"
     },
     "controller.api.services.v1.DeleteManagedGroupResponse": {
+      "type": "object"
+    },
+    "controller.api.services.v1.DeleteMaskingRuleResponse": {
       "type": "object"
     },
     "controller.api.services.v1.DeletePolicyResponse": {
@@ -11437,6 +11702,14 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.managedgroups.v1.ManagedGroup"
+        }
+      }
+    },
+    "controller.api.services.v1.GetMaskingRuleResponse": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
         }
       }
     },
@@ -12241,6 +12514,18 @@
           "type": "integer",
           "format": "int64",
           "description": "An estimate at the total items available. This may change during pagination."
+        }
+      }
+    },
+    "controller.api.services.v1.ListMaskingRulesResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
+          }
         }
       }
     },
@@ -13481,6 +13766,14 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.managedgroups.v1.ManagedGroup"
+        }
+      }
+    },
+    "controller.api.services.v1.UpdateMaskingRuleResponse": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.maskingrules.v1.MaskingRule"
         }
       }
     },

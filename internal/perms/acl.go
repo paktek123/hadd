@@ -252,6 +252,10 @@ func (a ACL) Allowed(r Resource, aType action.Type, userId string, opt ...Option
 		if r.Type == resource.GuardrailRule && grant.Type == resource.All {
 			continue
 		}
+		// Masking rules are opt-in in the same way.
+		if r.Type == resource.MaskingRule && grant.Type == resource.All {
+			continue
+		}
 		// Command reviews are opt-in in the same way.
 		if r.Type == resource.GuardrailReview && grant.Type == resource.All {
 			continue
@@ -595,6 +599,9 @@ func (a ACL) buildPermission(
 			continue
 		}
 		if requestedType == resource.GuardrailRule && grant.Type == resource.All {
+			continue
+		}
+		if requestedType == resource.MaskingRule && grant.Type == resource.All {
 			continue
 		}
 		if requestedType == resource.GuardrailReview && grant.Type == resource.All {

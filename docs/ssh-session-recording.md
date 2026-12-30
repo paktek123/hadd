@@ -6,7 +6,7 @@ and upload each recording to a [storage bucket](storage-buckets.md).
 Before you rely on it:
 
 - A recording can be [downloaded](#play-back-a-recording) once it is
-  `available`. There is no playback in the web UI.
+  `available`. The web UI plays and downloads it too.
 - A recording record is `started` until the worker reports a verified upload,
   and then `available`. A report that never arrives leaves it `started`, so
   look in the bucket before you conclude that a recording is missing.

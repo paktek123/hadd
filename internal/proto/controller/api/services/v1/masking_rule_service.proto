@@ -1,0 +1,109 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.services.v1;
+
+import "controller/api/resources/maskingrules/v1/masking_rule.proto";
+import "controller/custom_options/v1/options.proto";
+import "google/api/annotations.proto";
+import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
+option (custom_options.v1.domain) = "masking_rules";
+
+service MaskingRuleService {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {
+    name: "Masking rule service"
+    description: "Stored masking rules redact matching text in what a target sends back."
+  };
+
+  // GetMaskingRule returns a stored rule.
+  rpc GetMaskingRule(GetMaskingRuleRequest) returns (GetMaskingRuleResponse) {
+    option (google.api.http) = {
+      get: "/v1/masking-rules/{id}"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a single masking rule."};
+  }
+
+  // ListMaskingRules returns the rules owned by one scope.
+  rpc ListMaskingRules(ListMaskingRulesRequest) returns (ListMaskingRulesResponse) {
+    option (google.api.http) = {
+      get: "/v1/masking-rules"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a list of masking rules."};
+  }
+
+  // CreateMaskingRule stores a rule.
+  rpc CreateMaskingRule(CreateMaskingRuleRequest) returns (CreateMaskingRuleResponse) {
+    option (google.api.http) = {
+      post: "/v1/masking-rules"
+      body: "item"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Creates a masking rule."};
+  }
+
+  // UpdateMaskingRule replaces a rule. The item version is required.
+  rpc UpdateMaskingRule(UpdateMaskingRuleRequest) returns (UpdateMaskingRuleResponse) {
+    option (google.api.http) = {
+      patch: "/v1/masking-rules/{id}"
+      body: "item"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Updates a masking rule."};
+  }
+
+  // DeleteMaskingRule removes a rule. The version is required.
+  rpc DeleteMaskingRule(DeleteMaskingRuleRequest) returns (DeleteMaskingRuleResponse) {
+    option (google.api.http) = {
+      delete: "/v1/masking-rules/{id}"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Deletes a masking rule."};
+  }
+}
+
+message GetMaskingRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message GetMaskingRuleResponse {
+  api.resources.maskingrules.v1.MaskingRule item = 1;
+}
+
+message ListMaskingRulesRequest {
+  string scope_id = 1 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ListMaskingRulesResponse {
+  repeated api.resources.maskingrules.v1.MaskingRule items = 1;
+}
+
+message CreateMaskingRuleRequest {
+  api.resources.maskingrules.v1.MaskingRule item = 1;
+}
+
+message CreateMaskingRuleResponse {
+  string uri = 1; // @gotags: `class:"public" eventstream:"observation"`
+  api.resources.maskingrules.v1.MaskingRule item = 2;
+}
+
+message UpdateMaskingRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  api.resources.maskingrules.v1.MaskingRule item = 2;
+  google.protobuf.FieldMask update_mask = 3;
+}
+
+message UpdateMaskingRuleResponse {
+  api.resources.maskingrules.v1.MaskingRule item = 1;
+}
+
+message DeleteMaskingRuleRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  uint32 version = 2; // @gotags: `class:"public"`
+}
+
+message DeleteMaskingRuleResponse {}

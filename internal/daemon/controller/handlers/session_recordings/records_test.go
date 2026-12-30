@@ -5,6 +5,7 @@ package session_recordings_test
 
 import (
 	"context"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -23,9 +24,13 @@ import (
 	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	"github.com/paktek123/hadd/internal/target/rdp"
 	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/api/httpbody"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 func TestGetAndListRecordings(t *testing.T) {
@@ -200,4 +205,61 @@ func TestGetAndListRecordings(t *testing.T) {
 	isSsh, err = repo.IsSshRecording(ctx, globalRec)
 	require.NoError(t, err)
 	assert.False(t, isSsh)
+
+	rdpTarget := rdp.TestTarget(ctx, t, conn, composed.ProjectId, "rdp recorded",
+		target.WithStorageBucketId("sb_records0001"), target.WithEnableSessionRecording(true))
+	composed.TargetId = rdpTarget.GetPublicId()
+	target.TestTargetAddress(t, conn, rdpTarget.GetPublicId(), "127.0.0.1")
+	composed.HostSetId, composed.HostId = "", ""
+	rdpSession := session.TestSession(t, conn, wrapper, composed).PublicId
+	_, err = rw.Exec(ctx, `insert into session_connection (public_id, session_id, worker_id) values ('sc_1000000009', ?, ?)`,
+		[]any{rdpSession, worker})
+	require.NoError(t, err)
+	rdpRec, err := registry.Register(ctx, rw, rdpSession, worker)
+	require.NoError(t, err)
+
+	// The recording of an rdp target needs download-rdp, which neither a
+	// wildcard nor download covers.
+	sshOnly := caller("global", "global", "ids=*;type=session-recording;actions=read,download")
+	rdpReader := caller("global", "global", "ids=*;type=session-recording;actions=download-rdp")
+	download := func(ctx context.Context, id string) *downloadStream {
+		t.Helper()
+		out := &downloadStream{ctx: ctx}
+		require.NoError(t, srv.(session_recordings.Service).Download(&pbs.DownloadRequest{Id: id}, out))
+		return out
+	}
+	for name, ctx := range map[string]context.Context{"wildcard": admin, "ssh download": sshOnly, "nothing": nobody} {
+		assert.Equal(t, "403", download(ctx, rdpRec).status(), name)
+	}
+	assert.Equal(t, "400", download(rdpReader, rdpRec).status())
+	assert.Contains(t, download(rdpReader, rdpRec).body(), "rdp targets can not be downloaded yet")
+	// download-rdp is not the download of an ssh recording.
+	orgRdpReader := caller("global", org.GetPublicId(), "ids=*;type=session-recording;actions=download-rdp")
+	assert.Equal(t, "403", download(orgRdpReader, orgRec).status())
 }
+
+// downloadStream collects what a download sends.
+type downloadStream struct {
+	grpc.ServerStream
+	ctx    context.Context
+	header metadata.MD
+	data   []byte
+}
+
+func (d *downloadStream) Context() context.Context { return d.ctx }
+
+func (d *downloadStream) SetHeader(md metadata.MD) error {
+	d.header = metadata.Join(d.header, md)
+	return nil
+}
+
+func (d *downloadStream) Send(b *httpbody.HttpBody) error {
+	d.data = append(d.data, b.GetData()...)
+	return nil
+}
+
+func (d *downloadStream) status() string {
+	return strings.Join(d.header.Get(handlers.StatusCodeHeader), ",")
+}
+
+func (d *downloadStream) body() string { return string(d.data) }

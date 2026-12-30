@@ -272,6 +272,11 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			services.RegisterGuardrailRuleServiceServer(s, gs)
 		}
 	}
+	if _, ok := currentServices[services.MaskingRuleService_ServiceDesc.ServiceName]; !ok {
+		if ms := buildMaskingRuleServer(c.baseContext, c); ms != nil {
+			services.RegisterMaskingRuleServiceServer(s, ms)
+		}
+	}
 	if _, ok := currentServices[services.GuardrailReviewService_ServiceDesc.ServiceName]; !ok {
 		if gs := buildGuardrailReviewServer(c.baseContext, c); gs != nil {
 			services.RegisterGuardrailReviewServiceServer(s, gs)
@@ -379,7 +384,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 		if err != nil {
 			return fmt.Errorf("failed to create managed groups handler service: %w", err)
 		}
-		services.RegisterManagedGroupServiceServer(s, mgs)
+		services.RegisterManagedGroupServiceServer(s, mgs.WithSaml(c.samlMethods))
 	}
 	if _, ok := currentServices[services.CredentialStoreService_ServiceDesc.ServiceName]; !ok {
 		cs, err := credentialstores.NewService(
@@ -518,6 +523,9 @@ func registerGrpcGatewayEndpoints(ctx context.Context, gwMux *runtime.ServeMux, 
 	}
 	if err := services.RegisterGuardrailRuleServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register guardrail rule service handler: %w", err)
+	}
+	if err := services.RegisterMaskingRuleServiceHandler(ctx, gwMux, conn); err != nil {
+		return fmt.Errorf("failed to register masking rule service handler: %w", err)
 	}
 	if err := services.RegisterGuardrailReviewServiceHandler(ctx, gwMux, conn); err != nil {
 		return fmt.Errorf("failed to register guardrail review service handler: %w", err)
