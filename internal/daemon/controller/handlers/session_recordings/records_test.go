@@ -84,7 +84,7 @@ func TestGetAndListRecordings(t *testing.T) {
 
 	srv, err := session_recordings.NewServiceFn(ctx,
 		func() (*records.Repository, error) { return records.NewRepository(ctx, rw, rw) },
-		iamRepoFn, nil, new(atomic.Int64), kmsCache, 0, nil)
+		iamRepoFn, nil, new(atomic.Int64), kmsCache, 0, nil, session_recordings.Storage{})
 	require.NoError(t, err)
 
 	// caller returns the context of a user with grant in roleScope.
@@ -118,7 +118,14 @@ func TestGetAndListRecordings(t *testing.T) {
 	assert.Equal(t, "first", item.GetCreateTimeValues().GetTarget().GetName())
 	assert.Equal(t, composed.UserId, item.GetCreateTimeValues().GetUser().GetId())
 	// Only the actions the service implements are offered.
-	assert.ElementsMatch(t, []string{"no-op", "read"}, item.GetAuthorizedActions())
+	assert.ElementsMatch(t, []string{"no-op", "read", "download"}, item.GetAuthorizedActions())
+
+	// Only a recording of an ssh target can be downloaded.
+	repo, err := records.NewRepository(ctx, rw, rw)
+	require.NoError(t, err)
+	isSsh, err := repo.IsSshRecording(ctx, globalRec)
+	require.NoError(t, err)
+	assert.True(t, isSsh)
 
 	bySession, err := get(admin, globalSession)
 	require.NoError(t, err)
@@ -181,4 +188,16 @@ func TestGetAndListRecordings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "updated_time", third.GetSortBy())
 	assert.Contains(t, ids, globalRec)
+
+	// Last, as it breaks the record: one of another kind of target.
+	for _, q := range []string{
+		"alter table recording_session drop constraint if exists target_ssh_hst_fk, drop constraint if exists target_history_base_fk",
+		"update recording_session set target_hst_id = 'not_an_ssh_target' where public_id = '" + globalRec + "'",
+	} {
+		_, err = rw.Exec(ctx, q, nil)
+		require.NoError(t, err)
+	}
+	isSsh, err = repo.IsSshRecording(ctx, globalRec)
+	require.NoError(t, err)
+	assert.False(t, isSsh)
 }
