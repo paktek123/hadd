@@ -265,6 +265,9 @@ fork, which is independent of HashiCorp.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
 * Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363).
 * Add decoders for uncompressed, Interleaved RLE and RDP 6.0 planar RDP bitmaps, written from Microsoft's Open Specifications, for playing `rdp` recordings back (#39). Nothing uses them yet.
+* ui: the page of a session recording shows which masking rule sets its session
+  was given, or that this is unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263))
 
 ## 0.23.0 (2026/12/29)
 
