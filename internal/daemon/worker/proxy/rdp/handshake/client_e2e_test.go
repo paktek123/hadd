@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -236,8 +237,10 @@ func serveClient(ctx context.Context, conn net.Conn, server string, cert tls.Cer
 	relayCtx, done := context.WithCancel(ctx)
 	defer done()
 	watched := &watchedServer{Conn: upstreamTLS, done: done}
-	err = relay.Run(relayCtx, &watchedClient{Conn: clientTLS, refused: response.Refused, joins: &leg.joins}, watched,
-		relay.Channels{Allowed: allowed, Refused: response.Refused})
+	// Relayed as a recorded connection is, so that the client's real client info
+	// and Confirm Active PDUs are the ones rewritten.
+	err = relay.RunCaptured(relayCtx, &watchedClient{Conn: clientTLS, refused: response.Refused, joins: &leg.joins}, watched,
+		relay.Channels{Allowed: allowed, Refused: response.Refused, IO: response.IOChannel}, watched.capture)
 	switch {
 	case watched.finished:
 		leg.stage = stageDone
@@ -253,13 +256,49 @@ type watchedServer struct {
 	*tls.Conn
 	finished bool
 	done     context.CancelFunc
+	// connected is set by the client's Font List.
+	connected atomic.Bool
+}
+
+// capture ends the relay at the first bitmap the server sends once the client
+// is connected, which shows that it was let through.
+func (w *watchedServer) capture(fromClient bool, packet []byte) error {
+	if !fromClient && w.connected.Load() && isBitmap(packet) {
+		w.finished = true
+		w.done()
+	}
+	return nil
+}
+
+// isBitmap reports whether pdu is a bitmap update of the server, fast-path or
+// slow-path.
+func isBitmap(pdu []byte) bool {
+	if len(pdu) < 3 {
+		return false
+	}
+	if pdu[0] != 3 {
+		at := 2
+		if pdu[1]&0x80 != 0 {
+			at = 3
+		}
+		return len(pdu) > at && pdu[at]&0x0f == 0x01
+	}
+	// An MCS send data indication with a share data PDU of an update.
+	const lengthAt = 13
+	if len(pdu) <= lengthAt || pdu[7] != 0x68 {
+		return false
+	}
+	at := lengthAt + 1
+	if pdu[lengthAt]&0x80 != 0 {
+		at++
+	}
+	return len(pdu) > at+19 && pdu[at+2]&0x0f == 0x07 && pdu[at+14] == 0x02 && pdu[at+18] == 0x01
 }
 
 func (w *watchedServer) Write(b []byte) (int, error) {
 	n, err := w.Conn.Write(b)
 	if err == nil && len(b) > 0 && b[0] == 3 && isFontList(b) {
-		w.finished = true
-		w.done()
+		w.connected.Store(true)
 	}
 	return n, err
 }

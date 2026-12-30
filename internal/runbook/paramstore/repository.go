@@ -7,7 +7,8 @@
 // denied or used; a controller job (RegisterJob) deletes those of lapsed
 // approvals.
 //
-// It is a library: nothing outside tests stores or reads a value. It authorizes
+// It is a library: only package runrequest, which no API uses, stores or reads
+// values. It authorizes
 // nobody and writes no audit event: a caller of Get must check that the reader
 // may see the values and record that they were shown. Errors are those of this
 // package and never carry a value or a database error.

@@ -1,0 +1,247 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+// Package guardrailflow_test runs commands under a require_review guardrail
+// rule through a controller and a worker.
+package guardrailflow_test
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/hashicorp/go-hclog"
+	"github.com/paktek123/hadd/api/credentials"
+	"github.com/paktek123/hadd/api/credentialstores"
+	"github.com/paktek123/hadd/api/guardrailreviews"
+	"github.com/paktek123/hadd/api/proxy"
+	"github.com/paktek123/hadd/api/roles"
+	"github.com/paktek123/hadd/api/targets"
+	"github.com/paktek123/hadd/internal/cmd/config"
+	"github.com/paktek123/hadd/internal/daemon/controller"
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
+	"github.com/paktek123/hadd/internal/daemon/worker"
+	"github.com/paktek123/hadd/internal/tests/helper"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/ssh"
+)
+
+// upstream is an ssh server that notes every exec request and answers "ran".
+type upstream struct {
+	mu  sync.Mutex
+	ran []string
+}
+
+func (u *upstream) commands() []string {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return append([]string(nil), u.ran...)
+}
+
+func (u *upstream) start(t *testing.T, hostKey ssh.Signer) *net.TCPAddr {
+	t.Helper()
+	cfg := &ssh.ServerConfig{PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, nil }}
+	cfg.AddHostKey(hostKey)
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = l.Close() })
+	serve := func(c net.Conn) {
+		defer c.Close()
+		_, chans, reqs, err := ssh.NewServerConn(c, cfg)
+		if err != nil {
+			return
+		}
+		go ssh.DiscardRequests(reqs)
+		for nc := range chans {
+			ch, chReqs, err := nc.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				for r := range chReqs {
+					var cmd struct{ Command string }
+					isExec := r.Type == "exec" && ssh.Unmarshal(r.Payload, &cmd) == nil
+					if isExec {
+						u.mu.Lock()
+						u.ran = append(u.ran, cmd.Command)
+						u.mu.Unlock()
+					}
+					_ = r.Reply(isExec, nil)
+					if isExec {
+						_, _ = io.WriteString(ch, "ran\n")
+						_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
+						_ = ch.Close()
+					}
+				}
+			}()
+		}
+	}
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go serve(c)
+		}
+	}()
+	return l.Addr().(*net.TCPAddr)
+}
+
+func TestRequireReview(t *testing.T) {
+	ctx := t.Context()
+	logger := hclog.New(&hclog.LoggerOptions{Name: t.Name(), Level: hclog.Error})
+	conf, err := config.DevController()
+	require.NoError(t, err)
+	conf.RuleSets = &config.RuleSetsConfig{Guardrails: &config.GuardrailRules{
+		RequiredFor: "all-targets",
+		Rules: []rulesource.GuardrailStanza{{
+			Id:        "review-restart",
+			Match:     "prefix",
+			Pattern:   "restart",
+			Action:    "require_review",
+			AppliesTo: rulesource.StanzaSelectors{AllTargets: true},
+		}},
+	}}
+	c1 := controller.NewTestController(t, &controller.TestControllerOpts{
+		Config:                 conf,
+		InitialResourcesSuffix: "1234567890",
+		Logger:                 logger.Named("c1"),
+		WorkerRPCGracePeriod:   helper.DefaultControllerRPCGracePeriod,
+	})
+	helper.ExpectWorkers(t, c1)
+	workerConf, err := config.DevWorker()
+	require.NoError(t, err)
+	workerConf.Worker.Name = "w1"
+	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
+		Config:           workerConf,
+		WorkerAuthKms:    c1.Config().WorkerAuthKms,
+		InitialUpstreams: c1.ClusterAddrs(),
+		Logger:           logger.Named("w1"),
+		SuccessfulControllerRPCGracePeriodDuration: helper.DefaultControllerRPCGracePeriod,
+		Name: "w1",
+	})
+	helper.ExpectWorkers(t, c1, w1)
+
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	hostKey, err := ssh.NewSignerFromKey(priv)
+	require.NoError(t, err)
+	server := &upstream{}
+	addr := server.start(t, hostKey)
+
+	// admin runs the commands.
+	admin := c1.Client()
+	admin.SetToken(c1.Token().Token)
+	tcl := targets.NewClient(admin)
+	target, err := tcl.Create(ctx, "ssh", "p_1234567890",
+		targets.WithName("reviewed"), targets.WithAddress("127.0.0.1"),
+		targets.WithSshTargetDefaultPort(uint32(addr.Port)),
+		targets.WithSshTargetHostKeyPolicyKeys([]string{strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostKey.PublicKey())))}))
+	require.NoError(t, err)
+	cstore, err := credentialstores.NewClient(admin).Create(ctx, "static", "p_1234567890")
+	require.NoError(t, err)
+	cred, err := credentials.NewClient(admin).Create(ctx, "username_password", cstore.Item.Id,
+		credentials.WithUsernamePasswordCredentialUsername("reviewed-user"),
+		credentials.WithUsernamePasswordCredentialPassword("test-password"))
+	require.NoError(t, err)
+	_, err = tcl.AddCredentialSources(ctx, target.Item.Id, target.Item.Version,
+		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
+	require.NoError(t, err)
+
+	// Another user approves them.
+	other := c1.UnprivilegedToken()
+	rc := roles.NewClient(admin)
+	role, err := rc.Create(ctx, "p_1234567890", roles.WithName("reviewers"))
+	require.NoError(t, err)
+	withPrincipals, err := rc.AddPrincipals(ctx, role.Item.Id, role.Item.Version, []string{other.UserId})
+	require.NoError(t, err)
+	_, err = rc.AddGrants(ctx, role.Item.Id, withPrincipals.Item.Version, []string{
+		"type=guardrail-review;actions=list",
+		"ids=*;type=guardrail-review;actions=read,approve,deny",
+	})
+	require.NoError(t, err)
+	approver := admin.Clone()
+	approver.SetToken(other.Token)
+	reviews := guardrailreviews.NewClient(approver)
+
+	authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
+	require.NoError(t, err)
+	authz, err := authorized.GetSessionAuthorization()
+	require.NoError(t, err)
+	proxyCtx, stopProxy := context.WithCancel(ctx)
+	pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
+	require.NoError(t, err)
+	done := make(chan error, 1)
+	go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
+	t.Cleanup(func() { stopProxy(); <-done })
+	lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	local := pxy.ListenerAddress(lctx)
+	require.NotEmpty(t, local)
+	client, err := ssh.Dial("tcp", local, &ssh.ClientConfig{
+		User:            "ignored",
+		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		Timeout:         10 * time.Second,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+	run := func(cmd string) error {
+		t.Helper()
+		session, err := client.NewSession()
+		require.NoError(t, err)
+		_, err = session.Output(cmd)
+		return err
+	}
+	pending := func() *guardrailreviews.Review {
+		t.Helper()
+		list, err := reviews.List(ctx, "p_1234567890")
+		require.NoError(t, err)
+		require.Len(t, list.Items, 1)
+		return list.Items[0]
+	}
+
+	// A command no rule matches runs.
+	require.NoError(t, run("uptime"))
+
+	// A matched one is held, and never reaches the target.
+	require.Error(t, run("restart app"))
+	assert.Equal(t, []string{"uptime"}, server.commands())
+	review := pending()
+	assert.Equal(t, "review-restart", review.RuleId)
+	assert.Equal(t, target.Item.Id, review.TargetId)
+	shown, err := reviews.Read(ctx, review.Id)
+	require.NoError(t, err)
+	assert.Equal(t, "restart app", shown.Item.Command)
+	// The requester cannot approve their own command.
+	_, err = guardrailreviews.NewClient(admin).Approve(ctx, review.Id)
+	require.Error(t, err)
+	require.Error(t, run("restart app"))
+
+	// The approval covers this command once.
+	_, err = reviews.Approve(ctx, review.Id)
+	require.NoError(t, err)
+	require.Error(t, run("restart app --force"), "another command is not approved")
+	require.NoError(t, run("restart app"))
+	require.Error(t, run("restart app"), "an approval is used once")
+	assert.Equal(t, []string{"uptime", "restart app"}, server.commands())
+
+	// A denied command does not run. The list holds the review of the
+	// --force command too.
+	list, err := reviews.List(ctx, "p_1234567890")
+	require.NoError(t, err)
+	require.Len(t, list.Items, 2)
+	for _, r := range list.Items {
+		_, err = reviews.Deny(ctx, r.Id)
+		require.NoError(t, err)
+	}
+	require.Error(t, run("restart app"))
+	assert.Equal(t, []string{"uptime", "restart app"}, server.commands())
+}

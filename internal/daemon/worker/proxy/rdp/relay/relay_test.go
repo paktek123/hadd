@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var testChannels = Channels{Allowed: []uint16{1003}, Refused: []uint16{0xff00}}
+var testChannels = Channels{Allowed: []uint16{1003}, Refused: []uint16{0xff00}, IO: 1003}
 
 func tpkt(mcs ...byte) []byte {
 	b := append([]byte{3, 0, 0, 0, 0x02, 0xf0, 0x80}, mcs...)
@@ -196,6 +196,12 @@ func FuzzPacket(f *testing.F) {
 			return
 		}
 		_, _, _ = fromClient(pdu, testChannels)
-		_ = checkServer(pdu)
+		if forward, _, err := fromClient(pdu, testChannels); err == nil && forward != nil {
+			g := &graphics{io: testChannels.IO, infoSeen: true}
+			_, _ = g.client(forward)
+		}
+		if checkServer(pdu) == nil {
+			_ = (&graphics{io: testChannels.IO}).server(pdu)
+		}
 	})
 }

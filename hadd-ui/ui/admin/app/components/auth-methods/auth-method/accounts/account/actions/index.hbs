@@ -3,11 +3,21 @@
   SPDX-License-Identifier: BUSL-1.1
 }}
 
-{{#if (can 'delete account' @model)}}
+{{#if
+  (or (can 'delete account' @model) (can 'resetSecondFactor account' @model))
+}}
   <Hds::Dropdown data-test-manage-account-auth-method as |dd|>
     <dd.ToggleButton @text={{t 'actions.manage'}} @color='secondary' />
-    <dd.Interactive @color='critical' {{on 'click' (fn @delete @model)}}>{{t
-        'resources.account.actions.delete'
-      }}</dd.Interactive>
+    {{#if (can 'resetSecondFactor account' @model)}}
+      <dd.Interactive
+        {{on 'click' this.resetSecondFactor}}
+        data-test-reset-second-factor
+      >{{t 'resources.second-factor.actions.reset'}}</dd.Interactive>
+    {{/if}}
+    {{#if (can 'delete account' @model)}}
+      <dd.Interactive @color='critical' {{on 'click' (fn @delete @model)}}>{{t
+          'resources.account.actions.delete'
+        }}</dd.Interactive>
+    {{/if}}
   </Hds::Dropdown>
 {{/if}}

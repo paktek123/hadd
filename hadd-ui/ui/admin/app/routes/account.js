@@ -18,10 +18,10 @@ export default class AccountRoute extends Route {
    * If arriving here unauthenticated, redirect to index for further processing
    * else redirect to change-password route since account route is empty.
    */
-  beforeModel() {
+  beforeModel(transition) {
     if (!this.session.isAuthenticated) {
       this.router.transitionTo('index');
-    } else {
+    } else if (transition?.to?.name !== 'account.second-factor') {
       this.router.transitionTo('account.change-password');
     }
   }

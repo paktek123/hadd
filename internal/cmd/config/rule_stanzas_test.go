@@ -6,6 +6,7 @@ package config
 import (
 	"testing"
 
+	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -128,7 +129,6 @@ func TestRuleSetStanzasInvalid(t *testing.T) {
 		"bad id":           `masking_rules { required_for = "all-targets" rule "a b" { regex = "canary-pattern" applies_to { all_targets = true } } }`,
 		"duplicate key":    `guardrail_rules { required_for = "all-targets" rule "r" { pattern = "canary-pattern" pattern = "x" applies_to { all_targets = true } } }`,
 		"wrong type":       `guardrail_rules { required_for = "all-targets" rule "r" { pattern = ["canary-pattern"] applies_to { all_targets = true } } }`,
-		"require_review":   `guardrail_rules { required_for = "all-targets" rule "r" { pattern = "canary-pattern" action = "require_review" applies_to { all_targets = true } } }`,
 		"no controller":    `nope`,
 	} {
 		in := minimalControllerHCL + block
@@ -163,4 +163,12 @@ func TestRuleSetStanzasBeyondRequiredFor(t *testing.T) {
 		assert.NoError(t, parse(`"all-targets"`, `all_targets = true`), kind)
 		assert.NoError(t, parse(`"all-targets"`, `target_ids = [`+b+`]`), kind)
 	}
+}
+
+// require_review is accepted; workers enforce it.
+func TestRuleSetStanzasRequireReview(t *testing.T) {
+	c, err := Parse(minimalControllerHCL + `guardrail_rules { required_for = "all-targets" rule "r" { match = "prefix" pattern = "reboot" action = "require_review" applies_to { all_targets = true } } }`)
+	require.NoError(t, err)
+	_, _, err = rulesource.GuardrailSource(c.RuleSets.Guardrails.Rules, c.RuleSets.Guardrails.RequiredFor)
+	require.NoError(t, err)
 }
