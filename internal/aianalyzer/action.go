@@ -37,7 +37,8 @@ const (
 	ActionWarn Action = "warn"
 	// ActionBlock refuses the statement.
 	ActionBlock Action = "block"
-	// ActionRequireApproval holds the statement until a human approves it.
+	// ActionRequireApproval refuses the statement until another user has
+	// approved it. The user then runs it again.
 	ActionRequireApproval Action = "require_approval"
 )
 
@@ -54,6 +55,15 @@ func (a Action) valid() bool {
 	}
 	return false
 }
+
+// reviewRulePrefix marks the reviews of analyzer rules. The id of a configured
+// or stored guardrail rule can not hold a colon, so an approval of one kind of
+// rule never covers the other.
+const reviewRulePrefix = "analyzer:"
+
+// ReviewRuleId is the rule id under which the reviews of an analyzer rule are
+// kept.
+func ReviewRuleId(ruleId string) string { return reviewRulePrefix + ruleId }
 
 // ErrInvalidTable is returned by NewTable for a missing or unknown entry.
 var ErrInvalidTable = errors.New("aianalyzer: invalid action table")
@@ -90,6 +100,16 @@ func (t Table) Action(l Level) Action {
 		return a
 	}
 	return ActionBlock
+}
+
+// NeedsApprovals reports whether any level holds statements for approval.
+func (t Table) NeedsApprovals() bool {
+	for _, a := range t.actions {
+		if a == ActionRequireApproval {
+			return true
+		}
+	}
+	return false
 }
 
 // OnFailure returns the action for a statement that could not be classified:
