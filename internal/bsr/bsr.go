@@ -514,6 +514,9 @@ func (s *Session) OpenConnection(ctx context.Context, connId string) (conn *Conn
 	if err != nil {
 		return nil, err
 	}
+	if sm.Id != connId {
+		return nil, fmt.Errorf("%s: the container is that of another connection: %w", op, ErrSignatureVerification)
+	}
 
 	af, ok := summaryAllocFuncs.get(s.Meta.Protocol, ConnectionContainer)
 	if !ok {
@@ -570,8 +573,10 @@ func (c *Connection) NewChannel(ctx context.Context, meta *ChannelRecordingMeta)
 		return nil, err
 	}
 	return &Channel{
-		container: nc,
-		Meta:      meta,
+		container:    nc,
+		Meta:         meta,
+		sessionId:    c.session.Meta.Id,
+		connectionId: c.Meta.Id,
 	}, nil
 }
 
@@ -622,6 +627,9 @@ func (c *Connection) OpenChannel(ctx context.Context, chanId string) (ch *Channe
 	if err != nil {
 		return nil, err
 	}
+	if sm.Id != chanId {
+		return nil, fmt.Errorf("%s: the container is that of another channel: %w", op, ErrSignatureVerification)
+	}
 
 	af, ok := summaryAllocFuncs.get(c.session.Meta.Protocol, ChannelContainer)
 	if !ok {
@@ -635,9 +643,11 @@ func (c *Connection) OpenChannel(ctx context.Context, chanId string) (ch *Channe
 	channelSummary := summary.(ChannelSummary)
 
 	channel := &Channel{
-		container: cc,
-		Meta:      sm,
-		Summary:   channelSummary,
+		container:    cc,
+		Meta:         sm,
+		Summary:      channelSummary,
+		sessionId:    c.session.Meta.Id,
+		connectionId: c.Meta.Id,
 	}
 
 	return channel, nil
@@ -712,6 +722,9 @@ type Channel struct {
 
 	Meta    *ChannelRecordingMeta
 	Summary ChannelSummary
+
+	// sessionId and connectionId name the channel in the sealed chunk data.
+	sessionId, connectionId string
 }
 
 // Close closes the Channel container.
@@ -787,7 +800,7 @@ func (c *Channel) OpenMessageScanner(ctx context.Context, dir Direction) (*Chunk
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return NewChunkScanner(ctx, m, WithSha256Sum(expectedSum))
+	return c.newScanner(ctx, m, messagesName, expectedSum)
 }
 
 // OpenRequestScanner opens a ChunkScanner for a channel's recorded requests.
@@ -803,5 +816,15 @@ func (c *Channel) OpenRequestScanner(ctx context.Context, dir Direction) (*Chunk
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	return NewChunkScanner(ctx, m, WithSha256Sum(expectedSum))
+	return c.newScanner(ctx, m, requestName, expectedSum)
+}
+
+// newScanner scans the chunk file fileName of the channel. Without the
+// recording key only a file that is not sealed can be read.
+func (c *Channel) newScanner(ctx context.Context, r io.Reader, fileName string, sum []byte) (*ChunkScanner, error) {
+	opts := []Option{WithSha256Sum(sum)}
+	if sealer, err := c.chunkSealer(fileName); err == nil {
+		opts = append(opts, WithChunkSealer(sealer))
+	}
+	return NewChunkScanner(ctx, r, opts...)
 }

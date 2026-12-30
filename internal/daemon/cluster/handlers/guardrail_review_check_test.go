@@ -161,6 +161,11 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), once)
 	require.NoError(t, err)
 	refusedRequest(once)
+	// Nor does another controller on the same database answer it.
+	peer, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil })
+	require.NoError(t, err)
+	_, err = peer.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), once)
+	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 	for _, at := range []*timestamppb.Timestamp{
 		nil,
 		timestamppb.New(time.Now().Add(-2 * reviewCheckMaxAge)),

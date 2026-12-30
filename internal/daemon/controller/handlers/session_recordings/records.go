@@ -34,7 +34,16 @@ type RepositoryFn func() (*records.Repository, error)
 
 // servedActions are the actions on a recording that the service implements.
 // authorized_actions never lists another one.
-var servedActions = action.NewActionSet(action.NoOp, action.Read)
+var servedActions = action.NewActionSet(action.NoOp, action.Read, action.Download)
+
+// servedActionsFor are the servedActions of a recording of a target of type
+// targetType. Only a recording of an ssh target can be downloaded.
+func servedActionsFor(targetType string) action.ActionSet {
+	if targetType != "ssh" {
+		return action.NewActionSet(action.NoOp, action.Read)
+	}
+	return servedActions
+}
 
 // GetSessionRecording returns a recording by its id or the id of its session.
 func (s Service) GetSessionRecording(ctx context.Context, req *pbs.GetSessionRecordingRequest) (*pbs.GetSessionRecordingResponse, error) {
@@ -179,7 +188,7 @@ func toProto(ctx context.Context, rec *records.Recording, authResults auth.Verif
 		ScopeId:       rec.ScopeId,
 		ParentScopeId: scopeInfo.GetParentScopeId(),
 	}
-	actions := authResults.FetchActionSetForId(ctx, rec.PublicId, servedActions, auth.WithResource(&res))
+	actions := authResults.FetchActionSetForId(ctx, rec.PublicId, servedActionsFor(rec.Target.Type), auth.WithResource(&res))
 	if len(actions) == 0 {
 		return nil, false
 	}

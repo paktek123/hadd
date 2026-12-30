@@ -22,6 +22,7 @@ type options struct {
 	withSupportsMultiplex bool
 	withKeys              *kms.Keys
 	withSha256Sum         []byte
+	withChunkSealer       *ChunkSealer
 }
 
 func getDefaultOptions() options {
