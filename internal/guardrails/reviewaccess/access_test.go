@@ -14,14 +14,22 @@ import (
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
 	"github.com/paktek123/hadd/internal/target/tcp"
+	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 type reviewers map[string]string // user id to the project they review in
 
-func (r reviewers) CanReview(_ context.Context, userID, projectID string) bool {
+func (r reviewers) Allowed(_ context.Context, userID, projectID, _ string, _ action.Type) bool {
 	return r[userID] == projectID
+}
+
+// without lacks one action.
+type without action.Type
+
+func (w without) Allowed(_ context.Context, _, _, _ string, a action.Type) bool {
+	return a != action.Type(w)
 }
 
 type recorder struct {
@@ -93,6 +101,22 @@ func TestService(t *testing.T) {
 		require.Len(t, got, 3)
 		assert.Equal(t, "grr_1", got[0].ID)
 		assert.Equal(t, targetId, got[0].TargetID)
+	})
+
+	t.Run("each operation needs its own action", func(t *testing.T) {
+		with := func(missing action.Type) *Service {
+			s, err := New(rw, reviews, commands, without(missing), &recorder{})
+			require.NoError(t, err)
+			return s
+		}
+		_, err := with(action.List).List(ctx, approver, projectId)
+		assert.ErrorIs(t, err, ErrForbidden)
+		for _, missing := range []action.Type{action.Read, action.Approve} {
+			_, _, err := with(missing).Get(ctx, approver, "grr_1")
+			assert.ErrorIs(t, err, ErrForbidden, missing.String())
+		}
+		assert.ErrorIs(t, with(action.Approve).Decide(ctx, approver, "grr_1", true), ErrForbidden)
+		assert.ErrorIs(t, with(action.Deny).Decide(ctx, approver, "grr_1", false), ErrForbidden)
 	})
 
 	t.Run("view", func(t *testing.T) {

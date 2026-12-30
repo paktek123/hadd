@@ -41,6 +41,7 @@ const (
 	AccessRequest
 	GuardrailRule
 	MaskingRule
+	GuardrailReview
 	// NOTE: When adding a new type, be sure to update:
 	//
 	// * The Grant.validateType function and test
@@ -87,6 +88,7 @@ func (r Type) String() string {
 		"access-request",
 		"guardrail-rule",
 		"masking-rule",
+		"guardrail-review",
 	}[r]
 }
 
@@ -151,6 +153,7 @@ var Map = map[string]Type{
 	AccessRequest.String():     AccessRequest,
 	GuardrailRule.String():     GuardrailRule,
 	MaskingRule.String():       MaskingRule,
+	GuardrailReview.String():   GuardrailReview,
 }
 
 // Parent returns the parent type for a given type; if there is no parent, it
@@ -199,6 +202,7 @@ func (r Type) TopLevelType() bool {
 		AccessRequest,
 		GuardrailRule,
 		MaskingRule,
+		GuardrailReview,
 		Worker:
 		return true
 	}

@@ -217,8 +217,7 @@ the command only on an approval answering that very request, and audits it. A
 request is answered once and only while recent; the database holds the answered
 requests, so this holds across controllers. A runbook run is never released by
 an approval, which does not cover its parameters, and the limit on blocked
-commands is checked again after the answer. Sessions still refuse `require_review` rules,
-nothing but a test approves a review, and `require_review` is still refused.
+commands is checked again after the answer. `require_review` is still refused.
 
 ## What an approver is shown
 
@@ -234,15 +233,21 @@ nothing but a test approves a review, and `require_review` is still refused.
   expired, and a controller job deletes those of lapsed reviews.
 
 The worker sends the command in its encrypted review check. The controller
-checks it against the hash and keeps it while the review is pending. No API
-shows it yet; the approval API must refuse to approve a review that has no
-stored command.
+checks it against the hash and keeps it while the review is pending.
 
-`internal/guardrails/reviewaccess` applies the access rules: only reviewers of
-the target's project list and see pending reviews, views and decisions are
-audited with ids only, no one decides their own review, and a review is approved
-only when its command is stored with nothing masked. A masked command can only
-be denied. No API uses it.
+The review API (`/v1/guardrail-reviews`) applies the access rules of
+`internal/guardrails/reviewaccess`. It needs explicit grants on the target's
+project, which `type=*` does not give:
+
+```
+type=guardrail-review;actions=list
+ids=*;type=guardrail-review;actions=read,approve,deny
+```
+
+Reading a command needs `read` and `approve`. Views and decisions are audited
+with ids only. No one decides their own review, and a review is approved only
+when its command is stored with nothing masked; a masked command can only be
+denied. There is no CLI or UI yet, and `require_review` is still refused.
 
 ## Appendix A: required safeguards
 

@@ -1,0 +1,84 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.services.v1;
+
+import "controller/api/resources/guardrailreviews/v1/guardrail_review.proto";
+import "controller/custom_options/v1/options.proto";
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
+option (custom_options.v1.domain) = "guardrail_reviews";
+
+service GuardrailReviewService {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {
+    name: "Guardrail review service"
+    description: "Commands that a guardrail rule holds back until another user approves them."
+  };
+
+  // GetGuardrailReview returns a pending review with its command.
+  rpc GetGuardrailReview(GetGuardrailReviewRequest) returns (GetGuardrailReviewResponse) {
+    option (google.api.http) = {
+      get: "/v1/guardrail-reviews/{id}"
+      response_body: "item"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a pending guardrail review and its command."};
+  }
+
+  // ListGuardrailReviews returns the pending reviews of one project.
+  rpc ListGuardrailReviews(ListGuardrailReviewsRequest) returns (ListGuardrailReviewsResponse) {
+    option (google.api.http) = {
+      get: "/v1/guardrail-reviews"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets the pending guardrail reviews of a project."};
+  }
+
+  // ApproveGuardrailReview approves a pending review.
+  rpc ApproveGuardrailReview(ApproveGuardrailReviewRequest) returns (ApproveGuardrailReviewResponse) {
+    option (google.api.http) = {
+      post: "/v1/guardrail-reviews/{id}:approve"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Approves a guardrail review."};
+  }
+
+  // DenyGuardrailReview denies a pending review.
+  rpc DenyGuardrailReview(DenyGuardrailReviewRequest) returns (DenyGuardrailReviewResponse) {
+    option (google.api.http) = {
+      post: "/v1/guardrail-reviews/{id}:deny"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Denies a guardrail review."};
+  }
+}
+
+message GetGuardrailReviewRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message GetGuardrailReviewResponse {
+  api.resources.guardrailreviews.v1.GuardrailReview item = 1;
+}
+
+message ListGuardrailReviewsRequest {
+  string scope_id = 1 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ListGuardrailReviewsResponse {
+  repeated api.resources.guardrailreviews.v1.GuardrailReview items = 1;
+}
+
+message ApproveGuardrailReviewRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ApproveGuardrailReviewResponse {}
+
+message DenyGuardrailReviewRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message DenyGuardrailReviewResponse {}
