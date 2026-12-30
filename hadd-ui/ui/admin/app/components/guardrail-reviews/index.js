@@ -1,0 +1,132 @@
+/**
+ * Copyright hadd contributors 2026
+ * SPDX-License-Identifier: MIT
+ */
+
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { service } from '@ember/service';
+import { action } from '@ember/object';
+import { loading } from 'ember-loading';
+import { confirm } from 'core/decorators/confirm';
+import visibleText from 'admin/utils/visible-text';
+
+/**
+ * The pending guardrail reviews of a project. A command is fetched only when
+ * asked for, and lives only in this component.
+ */
+export default class GuardrailReviewsComponent extends Component {
+  // =services
+
+  @service intl;
+  @service session;
+  @service flashMessages;
+  @service guardrailReviews;
+
+  // =attributes
+
+  @tracked reviews;
+  @tracked isForbidden = false;
+  // The review whose command is shown.
+  @tracked shown;
+
+  constructor() {
+    super(...arguments);
+    this.load();
+  }
+
+  get rows() {
+    const userID = this.session.data?.authenticated?.user_id;
+    return this.reviews?.map((review) => ({
+      ...review,
+      expireDate: new Date(review.expire_time),
+      // Nobody decides their own review.
+      isOwn: review.requester_id === userID,
+    }));
+  }
+
+  // =methods
+
+  async load() {
+    try {
+      const reviews = await this.guardrailReviews.list(this.args.scopeId);
+      if (!this.isDestroying) this.reviews = reviews;
+    } catch (error) {
+      if (this.isDestroying) return;
+      if (error.errors?.[0]?.isForbidden) {
+        this.isForbidden = true;
+      } else {
+        this.notify(error);
+      }
+    }
+  }
+
+  notify(error) {
+    // The API answers "forbidden" for a missing grant and for a review that is
+    // no longer pending.
+    const message = error.errors?.[0]?.isForbidden
+      ? this.intl.t('resources.guardrail-review.messages.refused')
+      : error.message;
+    this.flashMessages.danger(message, {
+      color: 'critical',
+      title: this.intl.t('states.error'),
+      sticky: true,
+      dismiss: (flash) => flash.destroyMessage(),
+    });
+  }
+
+  async decide(review, verb) {
+    try {
+      await this.guardrailReviews[verb](review.id);
+      this.flashMessages.success(
+        this.intl.t('notifications.save-success'),
+        {
+          color: 'success',
+          title: this.intl.t('states.success'),
+          dismiss: (flash) => flash.destroyMessage(),
+        },
+      );
+    } catch (error) {
+      this.notify(error);
+    }
+    this.shown = undefined;
+    await this.load();
+  }
+
+  // =actions
+
+  @action
+  @loading
+  async view(review) {
+    this.shown = undefined;
+    try {
+      const item = await this.guardrailReviews.read(review.id);
+      this.shown = {
+        ...review,
+        command: visibleText(item.command),
+        isMasked: Boolean(item.command_masked),
+      };
+    } catch (error) {
+      this.notify(error);
+    }
+  }
+
+  @action
+  close() {
+    this.shown = undefined;
+  }
+
+  @action
+  @confirm('resources.guardrail-review.questions.approve')
+  @loading
+  async approve(review) {
+    await this.decide(review, 'approve');
+  }
+
+  @action
+  @confirm('resources.guardrail-review.questions.deny')
+  @loading
+  async deny(review) {
+    await this.decide(review, 'deny');
+  }
+}
