@@ -1411,6 +1411,36 @@ masking-rule:
       title: You cannot list masking rules
       description: Ask an administrator for a grant on masking rules in this scope.
 
+guardrail-review:
+  title: Command Review
+  title_plural: Command Reviews
+  description: Commands that a guardrail rule holds back until another user approves them.
+  actions:
+    approve: Approve
+    deny: Deny
+    close: Close
+  form:
+    requester:
+      label: Requester
+    target:
+      label: Target
+    rule:
+      label: Rule
+    expires:
+      label: Expires
+  messages:
+    masked: Part of the command is masked, so this review can only be denied.
+    refused: Not permitted, or the review is no longer pending.
+    forbidden:
+      title: You cannot list command reviews
+      description: Listing needs a grant of the list action on guardrail reviews in this project.
+    none:
+      title: No pending reviews
+      description: There are no commands waiting for a decision.
+  questions:
+    approve: Approve this command? The requester may then run it.
+    deny: Deny this command?
+
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules
