@@ -31,7 +31,8 @@ to contribute.
 
 ## Deploy
 
-[Run hadd with Docker Compose](docker-compose.md).
+Run hadd with [Docker Compose](docker-compose.md) or with
+[Kubernetes manifests](kubernetes-deploy.md).
 
 ## Added features
 

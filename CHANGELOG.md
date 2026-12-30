@@ -192,6 +192,7 @@ fork, which is independent of HashiCorp.
 * fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
   no longer also sends Ctrl+C to the running command
   ([#1321](https://github.com/paktek123/hadd/issues/1321)).
+* deploy: add Kubernetes manifests in `deploy/kubernetes/` for a controller and a worker, with database init and migration Jobs. They use an existing PostgreSQL database and Secrets that you create; a script generates the keys. See [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). Refs #1256.
 * CI connects `psql` and `mysql` to real PostgreSQL and MySQL containers through sessions with an injected password ([#31](https://github.com/paktek123/hadd/issues/31), [#33](https://github.com/paktek123/hadd/issues/33)).
 * ci: the Go test job allows 500 database connections, so parallel tests no longer fail with "too many clients already". Refs #1303.
 * Masking: the controller adds stored masking rules to the rule sets of a

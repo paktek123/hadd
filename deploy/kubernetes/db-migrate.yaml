@@ -1,0 +1,63 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Run for an upgrade, with the controller and worker scaled to zero.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hadd-db-migrate
+  namespace: hadd
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hadd
+        app.kubernetes.io/component: db-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: db-migrate
+          # Replace with the image you built. No hadd image is published yet.
+          image: localhost/hadd:local
+          imagePullPolicy: IfNotPresent
+          args: ["database", "migrate", "-config", "/etc/hadd/controller.hcl", "-config", "/run/hadd/kms/kms.hcl"]
+          env:
+            - name: SKIP_CHOWN
+              value: "true"
+            - name: SKIP_SETCAP
+              value: "true"
+          # hadd locks its memory so that keys are not written to swap. The binary
+          # takes IPC_LOCK from its file capabilities, so privilege escalation cannot
+          # be turned off here.
+          securityContext:
+            capabilities:
+              drop: ["ALL"]
+              add: ["IPC_LOCK"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/hadd
+              readOnly: true
+            - name: kms
+              mountPath: /run/hadd/kms
+              readOnly: true
+            - name: database
+              mountPath: /run/hadd/database
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: hadd-config
+        - name: kms
+          secret:
+            secretName: hadd-controller-kms
+        - name: database
+          secret:
+            secretName: hadd-database
