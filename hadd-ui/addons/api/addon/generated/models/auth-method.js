@@ -171,6 +171,12 @@ export default class GeneratedAuthMethodModel extends BaseModel {
     for: 'saml',
     isNestedAttribute: true,
   })
+  groups_attribute;
+
+  @attr('string', {
+    for: 'saml',
+    isNestedAttribute: true,
+  })
   idp_metadata;
 
   @attr('string', {

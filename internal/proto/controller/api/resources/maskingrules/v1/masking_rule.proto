@@ -1,0 +1,34 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.api.resources.maskingrules.v1;
+
+option go_package = "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/maskingrules;maskingrules";
+
+// MaskingRule is a stored rule that redacts matching text in what a target
+// sends back.
+message MaskingRule {
+  string id = 10; // @gotags: `class:"public" eventstream:"observation"`
+  // The scope that owns the rule. It cannot change.
+  string scope_id = 20 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string name = 30; // @gotags: `class:"public"`
+  string description = 40; // @gotags: `class:"public"`
+  // A built-in detector, or "regex".
+  string detector = 50; // @gotags: `class:"public"`
+  // The RE2 pattern of a "regex" rule.
+  string regex = 60; // @gotags: `class:"secret"`
+  // Written instead of a match.
+  string replacement = 70; // @gotags: `class:"secret"`
+  // The ssh targets with injected credentials, and the http, postgres and
+  // mysql targets, that the rule applies to.
+  repeated string target_ids = 80 [json_name = "target_ids"]; // @gotags: `class:"public"`
+  // The next four selectors are not yet supported and are refused.
+  bool all_targets = 90 [json_name = "all_targets"]; // @gotags: `class:"public"`
+  repeated string scope_ids = 100 [json_name = "scope_ids"]; // @gotags: `class:"public"`
+  repeated string role_ids = 110 [json_name = "role_ids"]; // @gotags: `class:"public"`
+  repeated string principal_ids = 120 [json_name = "principal_ids"]; // @gotags: `class:"public"`
+  bool enabled = 130; // @gotags: `class:"public"`
+  uint32 version = 140; // @gotags: `class:"public"`
+}

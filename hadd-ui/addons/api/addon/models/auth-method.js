@@ -93,6 +93,19 @@ export default class AuthMethodModel extends GeneratedAuthMethodModel {
   }
 
   /**
+   * The API has managed groups for OIDC and LDAP methods, and for SAML
+   * methods that name a groups attribute.
+   * @type {boolean}
+   */
+  get canHaveManagedGroups() {
+    return (
+      this.isOIDC ||
+      this.isLDAP ||
+      (this.isSAML && Boolean(this.groups_attribute))
+    );
+  }
+
+  /**
    * @type {boolean}
    */
   get isUnknown() {

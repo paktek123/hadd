@@ -91,6 +91,26 @@
       {{/if}}
     </Hds::Form::Textarea::Field>
 
+    <Hds::Form::TextInput::Field
+      name='groups_attribute'
+      @value={{@model.groups_attribute}}
+      @isOptional={{true}}
+      @isInvalid={{@model.errors.groups_attribute}}
+      disabled={{form.disabled}}
+      {{on 'input' (set-from-event @model 'groups_attribute')}}
+      as |F|
+    >
+      <F.Label>{{t 'form.groups_attribute.label'}}</F.Label>
+      <F.HelperText>{{t 'form.groups_attribute.help'}}</F.HelperText>
+      {{#if @model.errors.groups_attribute}}
+        <F.Error as |E|>
+          {{#each @model.errors.groups_attribute as |error|}}
+            <E.Message>{{error.message}}</E.Message>
+          {{/each}}
+        </F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+
     {{#if (can 'save model' @model)}}
       <form.actions
         @enableEditText={{t 'actions.edit-form'}}
@@ -99,6 +119,18 @@
       />
     {{/if}}
   {{else}}
+    {{#if @model.groups_attribute}}
+      <Hds::Form::TextInput::Field
+        @value={{@model.groups_attribute}}
+        name='groups_attribute'
+        readonly={{true}}
+        as |F|
+      >
+        <F.Label>{{t 'form.groups_attribute.label'}}</F.Label>
+        <F.HelperText>{{t 'form.groups_attribute.help'}}</F.HelperText>
+      </Hds::Form::TextInput::Field>
+    {{/if}}
+
     <Hds::Form::TextInput::Field
       @value={{@model.entity_id}}
       name='entity_id'
