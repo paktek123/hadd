@@ -31,6 +31,7 @@ DEFAULT_TESTS = tests/setup/*.sql \
 		 tests/host/*.sql \
 		 tests/iam/*.sql \
 		 tests/kms/*.sql \
+		 tests/masking/*.sql \
 		 tests/org/*.sql \
 		 tests/pagination/*.sql \
 		 tests/policy/*.sql \

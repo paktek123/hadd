@@ -1,0 +1,55 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs internal/tests/database/e2e.sh: the psql and mysql clients against real
+# PostgreSQL and MySQL containers, through sessions of postgres and mysql
+# targets with an injected password. Everything is local to the runner. It uses
+# no secrets.
+
+name: database-client-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/database-client-e2e.yml"
+      - "internal/tests/database/**"
+      - "internal/daemon/worker/proxy/**"
+      - "internal/daemon/cluster/handlers/database_*"
+      - "internal/target/postgres/**"
+      - "internal/target/mysql/**"
+      - "internal/cmd/commands/connect/**"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-client-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clients:
+    name: psql and mysql through a session
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Build hadd
+        run: make build-no-ui
+      - name: Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          export PG_BIN
+          HADD_BIN="$PWD/bin/hadd" internal/tests/database/e2e.sh
