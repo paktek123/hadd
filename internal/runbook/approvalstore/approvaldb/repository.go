@@ -9,8 +9,9 @@
 // Errors are those of approvalstore, or ErrStore. None wraps a database error,
 // whose detail could hold a fingerprint.
 //
-// It is a library: nothing outside tests imports it, so no run can be requested
-// or approved. It writes no audit event; the caller must.
+// It is a library: only package runrequest, which no API uses, stores approvals
+// with it, so no run can be requested or approved. It writes no audit event; the
+// caller must.
 package approvaldb
 
 import (
@@ -40,6 +41,9 @@ update runbook_approval set state = @state, approver_id = @approver
 update runbook_approval set state = 'consumed'
  where public_id = @id and requester_id = @requester and state = 'approved'
    and fingerprint = @fingerprint and expire_time > now()`
+
+	fingerprintQuery = `
+select fingerprint from runbook_approval where public_id = @id`
 
 	lookupQuery = `
 select requester_id, state, expire_time > now() from runbook_approval where public_id = @id`
@@ -127,6 +131,27 @@ func (r *Repository) Consume(ctx context.Context, id, requesterID, fingerprint s
 		return approvalstore.ErrExpired
 	}
 	return approvalstore.ErrMismatch
+}
+
+// Fingerprint returns the fingerprint the approval id was requested with. It is
+// for checking a run against what was approved and is never shown or logged.
+func (r *Repository) Fingerprint(ctx context.Context, id string) (string, error) {
+	rows, err := r.reader.Query(ctx, fingerprintQuery, []any{sql.Named("id", id)})
+	if err != nil {
+		return "", ErrStore
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		if rows.Err() != nil {
+			return "", ErrStore
+		}
+		return "", approvalstore.ErrNotFound
+	}
+	var fingerprint string
+	if err := rows.Scan(&fingerprint); err != nil {
+		return "", ErrStore
+	}
+	return fingerprint, nil
 }
 
 // Requester returns who asked for the approval id.
