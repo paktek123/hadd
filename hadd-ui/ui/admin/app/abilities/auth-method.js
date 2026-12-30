@@ -21,6 +21,39 @@ export default class OverrideAuthMethodAbility extends AuthMethodAbility {
       : false;
   }
 
+  // SCIM provisions OIDC and LDAP auth methods only. A grant has to name each
+  // of these actions, so most users have none of them.
+  get canListScimTokens() {
+    return this.#hasScimAction('list-scim-tokens');
+  }
+
+  get canCreateScimToken() {
+    return this.#hasScimAction('create-scim-token');
+  }
+
+  get canRevokeScimToken() {
+    return this.#hasScimAction('revoke-scim-token');
+  }
+
+  get canUpdateScimSource() {
+    return this.#hasScimAction('update-scim-source');
+  }
+
+  get canManageScim() {
+    return (
+      this.canListScimTokens ||
+      this.canCreateScimToken ||
+      this.canUpdateScimSource
+    );
+  }
+
+  #hasScimAction(action) {
+    return (
+      (this.model.isOIDC || this.model.isLDAP) &&
+      this.hasAuthorizedAction(action)
+    );
+  }
+
   get canMakePrimary() {
     return this.features.isEnabled('ldap-auth-methods') || !this.model.isLDAP;
   }

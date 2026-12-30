@@ -15,7 +15,7 @@ func init() {
 	controllerRegisterUpstreamMessageHandlerFunctions = append(controllerRegisterUpstreamMessageHandlerFunctions,
 		func(ctx context.Context, c *Controller) error {
 			rw := db.New(c.conf.Database)
-			h, err := handlers.NewGuardrailReviewCheckHandler(ctx, rw, rw, c.ServersRepoFn)
+			h, err := handlers.NewGuardrailReviewCheckHandler(ctx, rw, rw, c.ServersRepoFn, c.kms)
 			if err != nil {
 				return err
 			}

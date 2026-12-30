@@ -13,6 +13,7 @@ import (
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
+	"github.com/paktek123/hadd/internal/scheduler"
 	"github.com/paktek123/hadd/internal/target/tcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,9 +140,11 @@ func TestCommandStore(t *testing.T) {
 		time.Sleep(3 * time.Second)
 		_, err = store.Get(ctx, "grr_3")
 		assert.ErrorIs(t, err, ErrNotFound)
-		n, err := store.DeleteExpired(ctx)
-		require.NoError(t, err)
-		assert.Equal(t, 1, n)
+		s := scheduler.TestScheduler(t, conn, wrapper)
+		assert.Error(t, RegisterJob(ctx, nil, store))
+		assert.Error(t, RegisterJob(ctx, s, nil))
+		require.NoError(t, RegisterJob(ctx, s, store))
+		require.NoError(t, deleteExpiredJob{store: store}.Run(ctx, 0))
 		assert.Zero(t, stored(t, "grr_3"))
 	})
 }

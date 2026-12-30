@@ -28,6 +28,11 @@ message CheckGuardrailReviewRequest {
   // command_sha256 is the SHA-256 of the exact command bytes.
   bytes command_sha256 = 30; // @gotags: `class:"secret"`
 
+  // command is the exact command bytes, kept so that an approver can be shown
+  // them. The controller refuses a request whose command_sha256 is not their
+  // SHA-256. They are never logged.
+  bytes command = 35; // @gotags: `class:"secret"`
+
   // 32 random bytes, new for every request.
   bytes nonce = 40; // @gotags: `class:"secret"`
 

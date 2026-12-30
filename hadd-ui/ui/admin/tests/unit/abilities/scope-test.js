@@ -21,6 +21,7 @@ module('Unit | Abilities | Scope', function (hooks) {
 
   test('can attach storage policy when authorized', function (assert) {
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
 
     const scopeModel = store.createRecord('scope', {
       authorized_actions: ['attach-storage-policy'],
@@ -30,6 +31,7 @@ module('Unit | Abilities | Scope', function (hooks) {
 
   test('cannot attach storage policy when unauthorized', function (assert) {
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
 
     const scopeModel = store.createRecord('scope', {
       authorized_actions: [],
@@ -40,6 +42,7 @@ module('Unit | Abilities | Scope', function (hooks) {
 
   test('can detach storage policy when authorized', function (assert) {
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
 
     const scopeModel = store.createRecord('scope', {
       authorized_actions: ['detach-storage-policy'],

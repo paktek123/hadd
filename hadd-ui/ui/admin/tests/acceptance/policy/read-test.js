@@ -47,6 +47,7 @@ module('Acceptance | policies | read', function (hooks) {
 
     features = this.owner.lookup('service:features');
     features.enable('ssh-session-recording');
+    features.enable('storage-policy');
   });
 
   test('visiting a policy', async function (assert) {

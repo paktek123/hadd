@@ -5,7 +5,6 @@ package ssh
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"testing"
 
@@ -19,14 +18,14 @@ type fakeReviews struct {
 	approved bool
 	err      error
 	asked    []string
-	sum      []byte
+	command  []byte
 	// during runs while the check is waited for.
 	during func()
 }
 
-func (f *fakeReviews) CheckReview(_ context.Context, sessionId, ruleId string, sum []byte) (bool, error) {
+func (f *fakeReviews) CheckReview(_ context.Context, sessionId, ruleId string, command []byte) (bool, error) {
 	f.asked = append(f.asked, sessionId+" "+ruleId)
-	f.sum = sum
+	f.command = command
 	if f.during != nil {
 		f.during()
 	}
@@ -51,8 +50,7 @@ func TestGuardrails_Review(t *testing.T) {
 		assert.True(t, ok)
 		assert.Equal(t, []string{"exec"}, seen)
 		assert.Equal(t, []string{"s_1 r_rev"}, f.asked)
-		sum := sha256.Sum256([]byte(cmd))
-		assert.Equal(t, sum[:], f.sum)
+		assert.Equal(t, []byte(cmd), f.command)
 		require.Len(t, em.Events(), 1)
 		assert.Equal(t, guardrails.EventReviewUsed, em.Events()[0].Type)
 	})
