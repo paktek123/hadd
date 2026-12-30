@@ -58,9 +58,9 @@ func WithGuardrailAllowInteractive() GuardrailOption {
 
 // WithGuardrails makes HandleSession evaluate every exec request against
 // compiled before it is forwarded. Block and review verdicts reject the
-// request, close the channel and forward nothing to the target (the review
-// flow is a later slice, so review currently behaves like block but emits a
-// review event). Shell and subsystem requests are refused unless
+// request, close the channel and forward nothing to the target, except that a
+// review verdict runs the command when the review checker reports an approval
+// for it. Shell and subsystem requests are refused unless
 // WithGuardrailAllowInteractive is given. Environment requests other than the
 // locale variables (LANG, LANGUAGE, LC_*) are refused. The session ends after the Nth
 // blocked command. A nil compiled set, a nil emitter, a missing principal id

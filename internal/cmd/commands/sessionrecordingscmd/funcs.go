@@ -170,6 +170,22 @@ func (c *Command) printListTable(items []*sessionrecordings.SessionRecording) st
 	return base.WrapForHelpText(output)
 }
 
+// maskingRuleSets describes the masking rule sets of a recording's session. An
+// empty hash is a time without a rule set; no hash at all means it is not known.
+func maskingRuleSets(hashes []string) string {
+	if len(hashes) == 0 {
+		return "unknown"
+	}
+	out := make([]string, len(hashes))
+	for i, h := range hashes {
+		if h == "" {
+			h = "none"
+		}
+		out[i] = h
+	}
+	return strings.Join(out, ", ")
+}
+
 func printItemTable(item *sessionrecordings.SessionRecording, resp *api.Response) string {
 	const (
 		durationKey = "Duration (Seconds)"
@@ -221,6 +237,7 @@ func printItemTable(item *sessionrecordings.SessionRecording, resp *api.Response
 	if !item.DeleteAfter.IsZero() {
 		nonAttributeMap["Delete After"] = item.DeleteAfter.Local().Format(time.RFC1123)
 	}
+	nonAttributeMap["Masking Rule Sets"] = maskingRuleSets(item.MaskingRuleSetHashes)
 	if item.Type != "" {
 		nonAttributeMap["Type"] = item.Type
 	}

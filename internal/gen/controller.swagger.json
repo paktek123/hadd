@@ -9680,6 +9680,13 @@
         "recording_state": {
           "$ref": "#/definitions/controller.api.resources.sessionrecordings.v1.RecordingState",
           "description": "The detailed state of the session recording."
+        },
+        "masking_rule_set_hashes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The hash of each masking rule set that was given to a worker for the\nrecorded Session. An empty string means that a worker was given no masking\nrule set; the built-in detectors of recordings apply in either case. More\nthan one value means that the rules differed during the Session. No values\nmeans that it is not known, not that there was no rule set."
         }
       },
       "description": "SessionRecording contains information about the recording of a Session."

@@ -5,7 +5,8 @@
 // packet by packet. The client may send data only on the channels the server
 // gave the worker. It is told that it joined the channels the worker removed,
 // and what it sends on them is dropped. A server that redirects the client
-// elsewhere, past the worker, ends the connection.
+// elsewhere, past the worker, ends the connection. A recorded connection is
+// also kept to graphics that can be played back.
 package relay
 
 import (
@@ -68,30 +69,41 @@ type Channels struct {
 	Allowed []uint16
 	// Refused are the IDs given to the client for the removed channels.
 	Refused []uint16
+	// IO is the I/O channel, one of Allowed. A recorded connection needs it.
+	IO uint16
 }
 
 // Run relays between client and server, the two open legs after the MCS
 // connect exchange, until one closes, a packet is refused or ctx ends. It
 // closes both. A leg that closes is not an error.
 func Run(ctx context.Context, client, server io.ReadWriteCloser, channels Channels) error {
-	return run(ctx, client, server, channels, func(bool, []byte) error { return nil })
+	return run(ctx, client, server, channels, func(bool, []byte) error { return nil }, nil)
 }
 
 // RunCaptured is Run for a recorded connection. Every packet that passes from
 // one leg to the other is given to capture first; a packet the worker drops,
 // refuses or answers itself is not. If capture fails, the packet is not passed
 // on, both legs are closed and ErrCapture is returned. A nil capture closes
-// both legs without relaying.
+// both legs without relaying, as does a channels.IO that is not allowed.
+//
+// The client is made to offer no drawing orders, bulk compression or surface
+// commands, and a server that sends any of them ends the connection with
+// ErrRefused.
 func RunCaptured(ctx context.Context, client, server io.ReadWriteCloser, channels Channels, capture Capture) error {
 	if capture == nil {
 		_ = client.Close()
 		_ = server.Close()
 		return ErrCapture
 	}
-	return run(ctx, client, server, channels, capture)
+	if channels.IO == 0 || !slices.Contains(channels.Allowed, channels.IO) {
+		_ = client.Close()
+		_ = server.Close()
+		return ErrRefused
+	}
+	return run(ctx, client, server, channels, capture, &graphics{io: channels.IO})
 }
 
-func run(ctx context.Context, client, server io.ReadWriteCloser, channels Channels, capture Capture) error {
+func run(ctx context.Context, client, server io.ReadWriteCloser, channels Channels, capture Capture, recorded *graphics) error {
 	// Set apart from cause: it is reported even when the connection was
 	// already ending for another reason.
 	var captureFailed atomic.Bool
@@ -140,6 +152,9 @@ func run(ctx context.Context, client, server io.ReadWriteCloser, channels Channe
 			if err == nil {
 				err = checkServer(pdu)
 			}
+			if err == nil && recorded != nil {
+				err = recorded.server(pdu)
+			}
 			if err == nil {
 				err = record(false, pdu)
 			}
@@ -159,6 +174,9 @@ func run(ctx context.Context, client, server io.ReadWriteCloser, channels Channe
 		if err == nil {
 			var forward, answer []byte
 			forward, answer, err = fromClient(pdu, channels)
+			if err == nil && forward != nil && recorded != nil {
+				forward, err = recorded.client(forward)
+			}
 			if err == nil && forward != nil {
 				err = record(true, forward)
 			}

@@ -136,6 +136,25 @@ func TestGetAndListRecordings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, globalRec, bySession.GetItem().GetId())
 
+	// No value means the masking is unknown, and an empty one that there was
+	// no rule set.
+	assert.Empty(t, item.GetMaskingRuleSetHashes())
+	hash := strings.Repeat("a", 64)
+	for _, row := range [][]any{{globalRec, hash}, {globalRec, ""}, {orgRec, ""}} {
+		_, err = rw.Exec(ctx, `insert into recording_session_masking (recording_id, set_hash) values (?, ?)`, row)
+		require.NoError(t, err)
+	}
+	for id, want := range map[string][]string{globalRec: {"", hash}, orgRec: {""}} {
+		// Each recording is read by the caller granted on its bucket's scope.
+		ctx := admin
+		if id == orgRec {
+			ctx = orgOnly
+		}
+		masked, err := get(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, want, masked.GetItem().GetMaskingRuleSetHashes())
+	}
+
 	_, err = get(orgOnly, orgRec)
 	require.NoError(t, err)
 	_, err = get(orgOnly, globalRec)

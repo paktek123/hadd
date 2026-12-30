@@ -19,7 +19,7 @@ files in:
 
 - `internal/accessrequest`
 - the access request API protos (`internal/proto/controller/api/resources/accessrequests`, `internal/proto/controller/api/services/v1/access_request_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/accessrequests`, `internal/gen/controller/api/services/access_request_service*.go`)
-- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115`, `154` and `160` and its sqltest `internal/db/sqltest/tests/runbook`
+- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115`, `154`, `160` and `165` and its sqltest `internal/db/sqltest/tests/runbook`
 - `internal/db/schema/migrations/oss/postgres/116` (access request terminal-state fix, replaces a function from upstream-headed migration 114)
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
@@ -44,6 +44,7 @@ files in:
 - `internal/notify` (including `slack` and `teams`), and `chat_callback*.go` in `internal/cmd/config` and `internal/daemon/controller`
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`, and `rdp_recording*.go` in `internal/daemon/worker`
+- `internal/rdpbitmap`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`

@@ -95,7 +95,10 @@ func TestMultiControllerMultiWorkerConnections(t *testing.T) {
 	}()
 	wg.Wait()
 
+	// w3 needs its own name. The dev config gives it the name of w1, which the
+	// controllers have already heard from, so waiting for it would prove nothing.
 	w3 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
+		Name:              "w3",
 		WorkerAuthKms:     c1.Config().WorkerAuthKms,
 		InitialUpstreams:  c1.ClusterAddrs(),
 		Logger:            logger.Named("w3"),

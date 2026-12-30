@@ -254,6 +254,17 @@ fork, which is independent of HashiCorp.
   answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
   `User` schema now says `userName` and `emails` are immutable.
   ([#42](https://github.com/paktek123/hadd/issues/42))
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked.
+* runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218).
+* Guardrails: a `require_review` rule of the controller configuration is now accepted. A matched `ssh` command is refused and a review is recorded; once another user approves it (`hadd guardrail-reviews`), the same command runs one time. Workers that cannot ask for approvals refuse such sessions, so upgrade workers first. Stored guardrail rules still refuse `require_review` ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670))
+* Session recordings show which masking rule sets their session was given, in
+  the API, the Go SDK (`MaskingRuleSetHashes`) and
+  `hadd session-recordings read`. An empty value means no rule set and no value
+  means unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263))
+* Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363).
+* Add decoders for uncompressed, Interleaved RLE and RDP 6.0 planar RDP bitmaps, written from Microsoft's Open Specifications, for playing `rdp` recordings back (#39). Nothing uses them yet.
 * feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50.
 
 ## 0.23.0 (2026/12/29)

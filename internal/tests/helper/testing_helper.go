@@ -506,7 +506,7 @@ func ExpectWorkers(t *testing.T, c *controller.TestController, workers ...*worke
 			assert.Eventually(t, func() bool {
 				_, ok := c.Controller().WorkerRoutingInfoUpdateTimes().Load(w.Name())
 				return ok
-			}, 30*time.Second, time.Second)
+			}, 30*time.Second, time.Second, "controller %q had no routing info from worker %q", c.Name(), w.Name())
 		}()
 	}
 	wg.Wait()

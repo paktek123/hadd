@@ -106,6 +106,9 @@ hadd roles add-grants -id <role id> \
 A target can require that the person connecting signed in with a second factor
 a short while ago.
 
+The requirement only protects accounts that have already set up MFA, because
+enrolment is self-service, so get users enrolled before relying on it.
+
 ```shell-session
 $ hadd targets update ssh -id tssh_1234567890 -mfa-max-age-seconds 15m
 ```

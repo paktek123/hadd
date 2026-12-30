@@ -225,8 +225,10 @@ The controller also adds stored rules from the `masking_rule` table to a
 session's set (#1261). The masking rule API, SDK and `hadd masking-rules` write
 that table, with the `masking-rule` resource type (owner decision, #1261).
 
-Not built: scope, role and principal selectors, and the masking
-fields of a recording in the API. The database keeps them (#1263):
+A session recording says which sets its session was given (#1263):
 `recording_session_masking` holds the hash of each masking set given to a
-worker for the recorded session, and an empty hash where none was given. Partial and hash replacements are
-not built, by owner decision (#1262).
+worker for the recorded session, and an empty hash where none was given. The
+recording API shows them as `masking_rule_set_hashes`.
+
+Not built: scope, role and principal selectors. Partial and hash replacements
+are not built, by owner decision (#1262).

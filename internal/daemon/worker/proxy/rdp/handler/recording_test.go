@@ -70,7 +70,7 @@ func tlsLegs(_ context.Context, client, server net.Conn, opts handshake.Options)
 	return &handshake.Conns{
 		Client: tls.Server(client, &tls.Config{Certificates: []tls.Certificate{opts.ClientCertificate}}),
 		Server: tls.Client(server, &tls.Config{InsecureSkipVerify: true}), //nolint:gosec // test server
-		Relay:  relay.Channels{Allowed: []uint16{1003}},
+		Relay:  relay.Channels{Allowed: []uint16{1003}, IO: 1003},
 	}, nil
 }
 
@@ -133,7 +133,8 @@ func wait(t *testing.T, done <-chan struct{}) {
 	}
 }
 
-var fastPath = []byte{0x00, 0x04, 0xaa, 0xbb}
+// fastPath is a bitmap update with nothing in it.
+var fastPath = []byte{0x00, 0x05, 0x01, 0x00, 0x00}
 
 func TestHandler_Records(t *testing.T) {
 	rec := &testRecording{}

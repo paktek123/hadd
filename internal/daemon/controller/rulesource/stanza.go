@@ -123,7 +123,8 @@ func GuardrailSource(stanzas []GuardrailStanza, requiredFor any) ([]byte, Requir
 	for i := range all {
 		all[i].Selectors = guardrails.Selectors{AllTargets: true}
 	}
-	if _, err := guardrails.Compile(all, guardrails.SessionInfo{}, guardrails.Limits{}); err != nil {
+	// Workers enforce require_review. One that cannot refuses the session.
+	if _, err := guardrails.Compile(all, guardrails.SessionInfo{}, guardrails.Limits{ReviewsSupported: true}); err != nil {
 		return nil, RequiredFor{}, ErrInvalidStanza
 	}
 	b, err := guardrails.EncodeRules(rules)
