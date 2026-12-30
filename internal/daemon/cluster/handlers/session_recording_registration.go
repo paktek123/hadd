@@ -83,7 +83,10 @@ func (h *recordingRegistrationHandler) Handler(ctx context.Context, request prot
 
 	keyId := authenticatedWorkerKeyId(ctx)
 	req, ok := request.(*pbs.RegisterSessionRecordingRequest)
-	if keyId == "" || !ok || req.GetSessionId() == "" || len(req.GetNonce()) != registrationNonceLength {
+	// The message type is not encrypted, so a field this handler does not know
+	// is refused: the message may be of another type.
+	if keyId == "" || !ok || len(req.ProtoReflect().GetUnknown()) > 0 ||
+		req.GetSessionId() == "" || len(req.GetNonce()) != registrationNonceLength {
 		return nil, refused
 	}
 	repo, err := h.serversRepoFn()
@@ -153,7 +156,10 @@ func (h *recordingCompletionHandler) Handler(ctx context.Context, request proto.
 
 	keyId := authenticatedWorkerKeyId(ctx)
 	req, ok := request.(*pbs.CompleteSessionRecordingRequest)
-	if keyId == "" || !ok || req.GetSessionId() == "" || len(req.GetNonce()) != registrationNonceLength {
+	// The message type is not encrypted, so a field this handler does not know
+	// is refused: the message may be of another type.
+	if keyId == "" || !ok || len(req.ProtoReflect().GetUnknown()) > 0 ||
+		req.GetSessionId() == "" || len(req.GetNonce()) != registrationNonceLength {
 		return nil, refused
 	}
 	repo, err := h.serversRepoFn()
