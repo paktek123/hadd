@@ -140,7 +140,7 @@
     },
     {
       "name": "Runbook service",
-      "description": "A runbook is a parameterised script pinned to a full commit. The runbook service manages runbook definitions; running a runbook is not yet supported."
+      "description": "A runbook is a parameterised script pinned to a full commit. The runbook service manages runbook definitions; a run is requested on an ssh session, approved by another user and happens once."
     },
     {
       "name": "Scope service",
@@ -4767,6 +4767,118 @@
         ]
       }
     },
+    "/v1/runbooks/runs": {
+      "get": {
+        "summary": "Gets a list of Runbook runs",
+        "operationId": "RunbookService_ListRunbookRuns",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ListRunbookRunsResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope_id",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Runbook service"
+        ]
+      }
+    },
+    "/v1/runbooks/runs/{id}:approve": {
+      "post": {
+        "summary": "Approves or denies a Runbook run",
+        "operationId": "RunbookService_DecideRunbookRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.DecideRunbookRunResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RunbookService.DecideRunbookRunBody"
+            }
+          }
+        ],
+        "tags": [
+          "Runbook service"
+        ]
+      }
+    },
+    "/v1/runbooks/runs/{id}:read": {
+      "post": {
+        "summary": "Shows a Runbook run and its parameter values",
+        "operationId": "RunbookService_ShowRunbookRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ShowRunbookRunResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RunbookService.ShowRunbookRunBody"
+            }
+          }
+        ],
+        "tags": [
+          "Runbook service"
+        ]
+      }
+    },
     "/v1/runbooks/{id}": {
       "get": {
         "summary": "Gets a single Runbook.",
@@ -4859,6 +4971,46 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/controller.api.resources.runbooks.v1.Runbook"
+            }
+          }
+        ],
+        "tags": [
+          "Runbook service"
+        ]
+      }
+    },
+    "/v1/runbooks/{id}:execute": {
+      "post": {
+        "summary": "Requests a run of a Runbook",
+        "operationId": "RunbookService_RequestRunbookRun",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RequestRunbookRunResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.RunbookService.RequestRunbookRunBody"
             }
           }
         ],
@@ -8114,7 +8266,7 @@
         },
         "action": {
           "type": "string",
-          "description": "\"deny\". \"require_review\" is not yet supported."
+          "description": "\"deny\", or \"require_review\" to hold the command until a second user\napproves it."
         },
         "target_ids": {
           "type": "array",
@@ -11478,6 +11630,9 @@
         }
       }
     },
+    "controller.api.services.v1.DecideRunbookRunResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.DeleteAccountResponse": {
       "type": "object"
     },
@@ -12661,6 +12816,18 @@
         }
       }
     },
+    "controller.api.services.v1.ListRunbookRunsResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.services.v1.RunbookRunSummary"
+          }
+        }
+      }
+    },
     "controller.api.services.v1.ListRunbooksResponse": {
       "type": "object",
       "properties": {
@@ -13158,6 +13325,15 @@
         }
       }
     },
+    "controller.api.services.v1.RequestRunbookRunResponse": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "title": ""
+        }
+      }
+    },
     "controller.api.services.v1.ResetMfaResponse": {
       "type": "object"
     },
@@ -13339,6 +13515,99 @@
       }
     },
     "controller.api.services.v1.RotateKeysResponse": {
+      "type": "object"
+    },
+    "controller.api.services.v1.RunbookRunParameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": ""
+        },
+        "value": {
+          "type": "string",
+          "title": ""
+        },
+        "default_value": {
+          "type": "string",
+          "description": "The definition's default, set when has_default is true."
+        },
+        "has_default": {
+          "type": "boolean",
+          "title": ""
+        }
+      }
+    },
+    "controller.api.services.v1.RunbookRunSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "runbook_id": {
+          "type": "string",
+          "title": ""
+        },
+        "requester_id": {
+          "type": "string",
+          "title": ""
+        },
+        "session_id": {
+          "type": "string",
+          "title": ""
+        },
+        "target_id": {
+          "type": "string",
+          "title": ""
+        },
+        "status": {
+          "type": "string",
+          "description": "pending, approved, denied, used or expired."
+        },
+        "created_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        },
+        "expiration_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        }
+      }
+    },
+    "controller.api.services.v1.RunbookService.DecideRunbookRunBody": {
+      "type": "object",
+      "properties": {
+        "approve": {
+          "type": "boolean",
+          "title": ""
+        }
+      }
+    },
+    "controller.api.services.v1.RunbookService.RequestRunbookRunBody": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "title": ""
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The parameter values. They are never written to an event."
+        },
+        "ttl_seconds": {
+          "type": "integer",
+          "format": "int64",
+          "description": "How long the request lasts, waiting and approved together. 0 means one\nhour. It may not be more than 7 days."
+        }
+      }
+    },
+    "controller.api.services.v1.RunbookService.ShowRunbookRunBody": {
       "type": "object"
     },
     "controller.api.services.v1.ScimToken": {
@@ -13524,6 +13793,58 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.workers.v1.Worker"
+        }
+      }
+    },
+    "controller.api.services.v1.ShowRunbookRunResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "runbook_id": {
+          "type": "string",
+          "title": ""
+        },
+        "name": {
+          "type": "string",
+          "title": ""
+        },
+        "requester_id": {
+          "type": "string",
+          "title": ""
+        },
+        "session_id": {
+          "type": "string",
+          "title": ""
+        },
+        "target_id": {
+          "type": "string",
+          "title": ""
+        },
+        "repository": {
+          "type": "string",
+          "title": ""
+        },
+        "commit_sha": {
+          "type": "string",
+          "title": ""
+        },
+        "script_path": {
+          "type": "string",
+          "title": ""
+        },
+        "script_sha256": {
+          "type": "string",
+          "title": ""
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.services.v1.RunbookRunParameter"
+          }
         }
       }
     },

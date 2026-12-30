@@ -143,7 +143,8 @@ starting. Each rule label has to be unique within its block.
 [AI analyzer](ai-analyzer.md#approvals) rules with `require_approval` use the
 same reviews.
 
-A command that matches a `require_review` rule of the controller configuration
+A command that matches a `require_review` rule, from the controller
+configuration or stored through the API,
 is refused: the channel closes and nothing reaches the target. A pending review
 is recorded for that rule, target, user and exact command. Once another user
 approves it, running the same command again succeeds, one time. A review and its
@@ -163,6 +164,8 @@ hadd guardrail-reviews read -id <review id>
 hadd guardrail-reviews approve -id <review id>
 hadd guardrail-reviews deny -id <review id>
 ```
+
+The web UI does the same under **Command Reviews** in a project.
 
 Nobody has access to reviews by default, so matched commands stay refused until
 a role grants it on the target's project. A grant has to name the type:
@@ -192,7 +195,9 @@ hadd guardrail-rules delete -id grr_1234567890 -version 2
 
 A stored guardrail rule is narrower than a configured one:
 
-- `action` is `deny`. `require_review` is refused.
+- `action` is `deny` or `require_review` (see [Command reviews](#command-reviews)),
+  set with `-action`. A stored rule only adds restrictions: where a `deny` rule
+  also matches, the command is denied.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
   an injected credential, in the scope that owns the rule or below it. Selecting
   all targets, a scope, a role or a user is refused.

@@ -20,7 +20,6 @@ var (
 	ErrNotFound     = errors.New("guardrails: rule not found")
 	ErrForbidden    = errors.New("guardrails: not permitted")
 	ErrSeparation   = errors.New("guardrails: you have a session this rule covers, so another administrator must weaken it")
-	ErrUnsupported  = errors.New("guardrails: require_review is not yet supported")
 	ErrAuditRefused = errors.New("guardrails: the change could not be audited; nothing changed")
 	ErrStore        = errors.New("guardrails: the rule store failed")
 )
@@ -85,9 +84,6 @@ func (a *Admin) ready() error {
 
 // checkStorable validates a rule whether or not it is enabled.
 func checkStorable(r Rule) error {
-	if r.Action == ActionRequireReview {
-		return ErrUnsupported
-	}
 	if r.ScopeID == "" {
 		return invalid("", "scope id is required")
 	}

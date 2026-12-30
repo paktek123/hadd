@@ -37,10 +37,13 @@ Refer to the tables for more information about the following resource types:
 - [Credential library](#credential-library)
 - [Credential store](#credential-store)
 - [Group](#group)
+- [Guardrail review](#guardrail-review)
+- [Guardrail rule](#guardrail-rule)
 - [Host](#host)
 - [Host catalog](#host-catalog)
 - [Host set](#host-set)
 - [Managed group](#managed-group)
+- [Masking rule](#masking-rule)
 - [Policy](#policy)
 - [Role](#role)
 - [Runbook](#runbook)
@@ -68,7 +71,7 @@ The **Account** resource type supports the following scopes: **Global**, **Org**
 | API endpoint | Parameters into permissions engine | Available actions / examples |
 | ------------ | ---------------------------------- | ---------------------------- |
 | <code>/accounts</code> | <ul><li>Type</li><ul><li><code>account</code></li></ul></ul> | <ul><li><code>create</code>: Create an account</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List accounts</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
-| <code>/accounts/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Pin</li><ul><li><code>&lt;auth-method-id&gt;</code></li></ul><li>Type</li><ul><li><code>account</code></li></ul></ul> | <ul><li><code>read</code>: Read an account</li><ul><li>`ids=<id>;actions=read`</li><li>`ids=<pin>;type=<type>;actions=read`</li></ul><li><code>update</code>: Update an account</li><ul><li>`ids=<id>;actions=update`</li><li>`ids=<pin>;type=<type>;actions=update`</li></ul><li><code>delete</code>: Delete an account</li><ul><li>`ids=<id>;actions=delete`</li><li>`ids=<pin>;type=<type>;actions=delete`</li></ul><li><code>change-password</code>: Change a password on an account given the current password</li><ul><li>`ids=<id>;actions=change-password`</li><li>`ids=<pin>;type=<type>;actions=change-password`</li></ul><li><code>set-password</code>: Set a password on an account, without requiring the current password</li><ul><li>`ids=<id>;actions=set-password`</li><li>`ids=<pin>;type=<type>;actions=set-password`</li></ul></ul> |
+| <code>/accounts/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Pin</li><ul><li><code>&lt;auth-method-id&gt;</code></li></ul><li>Type</li><ul><li><code>account</code></li></ul></ul> | <ul><li><code>read</code>: Read an account</li><ul><li>`ids=<id>;actions=read`</li><li>`ids=<pin>;type=<type>;actions=read`</li></ul><li><code>update</code>: Update an account</li><ul><li>`ids=<id>;actions=update`</li><li>`ids=<pin>;type=<type>;actions=update`</li></ul><li><code>delete</code>: Delete an account</li><ul><li>`ids=<id>;actions=delete`</li><li>`ids=<pin>;type=<type>;actions=delete`</li></ul><li><code>change-password</code>: Change a password on an account given the current password</li><ul><li>`ids=<id>;actions=change-password`</li><li>`ids=<pin>;type=<type>;actions=change-password`</li></ul><li><code>confirm-mfa-enrolment</code>: </li><ul><li>`ids=<id>;actions=confirm-mfa-enrolment`</li><li>`ids=<pin>;type=<type>;actions=confirm-mfa-enrolment`</li></ul><li><code>remove-mfa</code>: Remove mfa from an account</li><ul><li>`ids=<id>;actions=remove-mfa`</li><li>`ids=<pin>;type=<type>;actions=remove-mfa`</li></ul><li><code>reset-mfa</code>: </li><ul><li>`ids=<id>;actions=reset-mfa`</li><li>`ids=<pin>;type=<type>;actions=reset-mfa`</li></ul><li><code>set-password</code>: Set a password on an account, without requiring the current password</li><ul><li>`ids=<id>;actions=set-password`</li><li>`ids=<pin>;type=<type>;actions=set-password`</li></ul><li><code>start-mfa-enrolment</code>: </li><ul><li>`ids=<id>;actions=start-mfa-enrolment`</li><li>`ids=<pin>;type=<type>;actions=start-mfa-enrolment`</li></ul></ul> |
 
 ## Alias
 
@@ -86,7 +89,7 @@ The **Auth method** resource type supports the following scopes: **Global**, **O
 | API endpoint | Parameters into permissions engine | Available actions / examples |
 | ------------ | ---------------------------------- | ---------------------------- |
 | <code>/auth-methods</code> | <ul><li>Type</li><ul><li><code>auth-method</code></li></ul></ul> | <ul><li><code>create</code>: Create an auth method</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List auth methods</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
-| <code>/auth-methods/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>auth-method</code></li></ul></ul> | <ul><li><code>read</code>: Read an auth method</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update an auth method</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete an auth method</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>authenticate</code>: Authenticate to an auth method</li><ul><li>`ids=<id>;actions=authenticate`</li></ul><li><code>change-state</code>: Change the active and visibility state of an OIDC-type auth method</li><ul><li>`ids=<id>;actions=change-state`</li></ul></ul> |
+| <code>/auth-methods/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>auth-method</code></li></ul></ul> | <ul><li><code>read</code>: Read an auth method</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update an auth method</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete an auth method</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>authenticate</code>: Authenticate to an auth method</li><ul><li>`ids=<id>;actions=authenticate`</li></ul><li><code>change-state</code>: Change the active and visibility state of an OIDC-type auth method</li><ul><li>`ids=<id>;actions=change-state`</li></ul><li><code>create-scim-token</code>: Create a SCIM token for an OIDC or LDAP auth method; `actions=*` does not include it</li><ul><li>`ids=<id>;actions=create-scim-token`</li></ul><li><code>list-scim-tokens</code>: List the SCIM tokens of an auth method; `actions=*` does not include it</li><ul><li>`ids=<id>;actions=list-scim-tokens`</li></ul><li><code>revoke-scim-token</code>: Revoke a SCIM token; `actions=*` does not include it</li><ul><li>`ids=<id>;actions=revoke-scim-token`</li></ul><li><code>update-scim-source</code>: Change who may sign in to an auth method with SCIM; `actions=*` does not include it</li><ul><li>`ids=<id>;actions=update-scim-source`</li></ul></ul> |
 
 ## Auth token
 
@@ -141,6 +144,24 @@ The **Group** resource type supports the following scopes: **Global**, **Org**, 
 | <code>/groups</code> | <ul><li>Type</li><ul><li><code>group</code></li></ul></ul> | <ul><li><code>create</code>: Create a group</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List groups</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
 | <code>/groups/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>group</code></li></ul></ul> | <ul><li><code>read</code>: Read a group</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a group</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a group</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>add-members</code>: Add members to a group</li><ul><li>`ids=<id>;actions=add-members`</li></ul><li><code>remove-members</code>: Remove members from a group</li><ul><li>`ids=<id>;actions=remove-members`</li></ul><li><code>set-members</code>: Set the full set of members on a group</li><ul><li>`ids=<id>;actions=set-members`</li></ul></ul> |
 
+## Guardrail review
+
+The **Guardrail review** resource type supports the following scopes: **Global**, **Org**, **Project**
+
+| API endpoint | Parameters into permissions engine | Available actions / examples |
+| ------------ | ---------------------------------- | ---------------------------- |
+| <code>/guardrail-reviews</code> | <ul><li>Type</li><ul><li><code>guardrail-review</code></li></ul></ul> | <ul><li><code>list</code>: List the pending guardrail command reviews of a project</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
+| <code>/guardrail-reviews/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>guardrail-review</code></li></ul></ul> | <ul><li><code>read</code>: Read a command review and, with approve, its command</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>approve</code>: Approve a guardrail command review</li><ul><li>`ids=<id>;actions=approve`</li></ul><li><code>deny</code>: Deny a guardrail command review</li><ul><li>`ids=<id>;actions=deny`</li></ul></ul> |
+
+## Guardrail rule
+
+The **Guardrail rule** resource type supports the following scopes: **Global**, **Org**, **Project**
+
+| API endpoint | Parameters into permissions engine | Available actions / examples |
+| ------------ | ---------------------------------- | ---------------------------- |
+| <code>/guardrail-rules</code> | <ul><li>Type</li><ul><li><code>guardrail-rule</code></li></ul></ul> | <ul><li><code>create</code>: Create a stored guardrail rule</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List stored guardrail rules</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
+| <code>/guardrail-rules/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>guardrail-rule</code></li></ul></ul> | <ul><li><code>read</code>: Read a stored guardrail rule</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a stored guardrail rule</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a stored guardrail rule</li><ul><li>`ids=<id>;actions=delete`</li></ul></ul> |
+
 ## Host
 
 The **Host** resource type supports the following scopes: **Project**
@@ -177,6 +198,15 @@ The **Managed group** resource type supports the following scopes: **Global**, *
 | <code>/managed-groups</code> | <ul><li>Type</li><ul><li><code>managed-group</code></li></ul></ul> | <ul><li><code>create</code>: Create a managed group</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List managed groups</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
 | <code>/managed-groups/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Pin</li><ul><li><code>&lt;auth-method-id&gt;</code></li></ul><li>Type</li><ul><li><code>managed-group</code></li></ul></ul> | <ul><li><code>read</code>: Read a managed group</li><ul><li>`ids=<id>;actions=read`</li><li>`ids=<pin>;type=<type>;actions=read`</li></ul><li><code>update</code>: Update a managed group</li><ul><li>`ids=<id>;actions=update`</li><li>`ids=<pin>;type=<type>;actions=update`</li></ul><li><code>delete</code>: Delete a managed group</li><ul><li>`ids=<id>;actions=delete`</li><li>`ids=<pin>;type=<type>;actions=delete`</li></ul></ul> |
 
+## Masking rule
+
+The **Masking rule** resource type supports the following scopes: **Global**, **Org**, **Project**
+
+| API endpoint | Parameters into permissions engine | Available actions / examples |
+| ------------ | ---------------------------------- | ---------------------------- |
+| <code>/masking-rules</code> | <ul><li>Type</li><ul><li><code>masking-rule</code></li></ul></ul> | <ul><li><code>create</code>: Create a stored masking rule</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List stored masking rules</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
+| <code>/masking-rules/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>masking-rule</code></li></ul></ul> | <ul><li><code>read</code>: Read a stored masking rule</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a stored masking rule</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a stored masking rule</li><ul><li>`ids=<id>;actions=delete`</li></ul></ul> |
+
 ## Policy
 
 The **Policy** resource type supports the following scopes: **Global**, **Org**
@@ -202,7 +232,7 @@ The **Runbook** resource type supports the following scopes: **Global**, **Org**
 | API endpoint | Parameters into permissions engine | Available actions / examples |
 | ------------ | ---------------------------------- | ---------------------------- |
 | <code>/runbooks</code> | <ul><li>Type</li><ul><li><code>runbook</code></li></ul></ul> | <ul><li><code>create</code>: Create a runbook</li><ul><li>`type=<type>;actions=create`</li></ul><li><code>list</code>: List runbooks</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
-| <code>/runbooks/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>runbook</code></li></ul></ul> | <ul><li><code>read</code>: Read a runbook</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a runbook</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a runbook</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>execute</code>: Execute a runbook (reserved: never authorized until the runbook executor exists)</li><ul><li>`ids=<id>;actions=execute`</li></ul></ul> |
+| <code>/runbooks/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>runbook</code></li></ul></ul> | <ul><li><code>read</code>: Read a runbook</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>update</code>: Update a runbook</li><ul><li>`ids=<id>;actions=update`</li></ul><li><code>delete</code>: Delete a runbook</li><ul><li>`ids=<id>;actions=delete`</li></ul><li><code>approve</code>: Approve another user's runbook run</li><ul><li>`ids=<id>;actions=approve`</li></ul><li><code>execute</code>: Ask to run a runbook over an ssh session of your own</li><ul><li>`ids=<id>;actions=execute`</li></ul></ul> |
 
 ## Scope
 
@@ -220,7 +250,7 @@ The **Session** resource type supports the following scopes: **Project**
 | API endpoint | Parameters into permissions engine | Available actions / examples |
 | ------------ | ---------------------------------- | ---------------------------- |
 | <code>/sessions</code> | <ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>list</code>: List sessions</li><ul><li>`type=<type>;actions=list`</li></ul></ul> |
-| <code>/sessions/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>read</code>: Read a session</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>cancel</code>: Cancel a session</li><ul><li>`ids=<id>;actions=cancel`</li></ul><li><code>cancel:self</code>: Cancel a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=cancel:self`</li></ul><li><code>moderate</code>: Moderate a live session of another user (not yet supported)</li><ul><li>`ids=<id>;actions=moderate`</li></ul><li><code>observe</code>: Watch a live session of another user (not yet supported)</li><ul><li>`ids=<id>;actions=observe`</li></ul><li><code>read:self</code>: Read a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=read:self`</li></ul></ul> |
+| <code>/sessions/&lt;id&gt;</code> | <ul><li>ID</li><ul><li><code>&lt;id&gt;</code></li></ul><li>Type</li><ul><li><code>session</code></li></ul></ul> | <ul><li><code>read</code>: Read a session</li><ul><li>`ids=<id>;actions=read`</li></ul><li><code>cancel</code>: Cancel a session</li><ul><li>`ids=<id>;actions=cancel`</li></ul><li><code>cancel:self</code>: Cancel a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=cancel:self`</li></ul><li><code>moderate</code>: Watch a live, recorded session of another user as its moderator, and cancel it</li><ul><li>`ids=<id>;actions=moderate`</li></ul><li><code>observe</code>: Watch a live, recorded session of another user</li><ul><li>`ids=<id>;actions=observe`</li></ul><li><code>read:self</code>: Read a session, which must be associated with the calling user</li><ul><li>`ids=<id>;actions=read:self`</li></ul></ul> |
 
 ## Session recording
 
