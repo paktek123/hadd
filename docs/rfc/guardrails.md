@@ -218,7 +218,7 @@ request is answered once and only while recent; the database holds the answered
 requests, so this holds across controllers. A runbook run is never released by
 an approval, which does not cover its parameters, and the limit on blocked
 commands is checked again after the answer. The controller configuration accepts
-`require_review`; stored rules do not yet.
+`require_review`, and so does the stored rule API.
 
 ## What an approver is shown
 

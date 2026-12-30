@@ -6,7 +6,7 @@
 // run can see its parameter values, each once, and no one decides their own
 // run.
 //
-// It is a library: no API uses it, so no run can be requested, seen or decided.
+// Package runrequest applies it.
 // It does not show the commit, the defaults or the target of a run, which an
 // approver must also see; the API that uses it has to.
 //

@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Package runbooks implements the runbook definition service
-// (create/get/list/update/delete) over runbook.Repository. It is NOT
-// registered in the controller: only the in-memory repository exists, so
-// nothing outside tests can reach it. Run/execute always returns
-// ErrRunNotSupported until the executor is wired.
+// (create/get/list/update/delete) over runbook.Repository, and the run RPCs
+// (runs.go) over runrequest. Service.Run is not one of them and always returns
+// ErrRunNotSupported.
 package runbooks
 
 import (
