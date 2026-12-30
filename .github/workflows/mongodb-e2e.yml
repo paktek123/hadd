@@ -1,0 +1,100 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Runs the MongoDB relay test against a real MongoDB server with TLS, used by
+# the real mongosh client. Everything is local to the runner. It uses no
+# secrets.
+
+name: mongodb-e2e
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/mongodb-e2e.yml"
+      - "internal/daemon/worker/proxy/mongodb/**"
+      - "internal/daemon/worker/proxy/database/**"
+      - "internal/daemon/worker/proxy/postgres/upstreamauth/**"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mongodb-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    name: mongosh through the relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MONGO_IMAGE: mongo:8.0
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Start MongoDB with TLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          certs="$RUNNER_TEMP/certs"
+          mkdir -p "$certs/init"
+          cd "$certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=hadd-mongodb-e2e-ca \
+            -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign \
+            -keyout ca.key -out ca.pem
+          openssl req -newkey rsa:2048 -nodes -subj /CN=db.test -keyout server.key -out server.csr
+          printf 'subjectAltName=DNS:db.test,DNS:localhost\nextendedKeyUsage=serverAuth,clientAuth\n' > ext
+          openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 \
+            -extfile ext -out server.crt
+          cat server.crt server.key > server.pem
+          rm ca.key server.key
+          # Passwords of this run only.
+          app_password=$(openssl rand -hex 24)
+          root_password=$(openssl rand -hex 24)
+          echo "::add-mask::$app_password"
+          echo "::add-mask::$root_password"
+          cat > init/user.js <<'JS'
+          db.getSiblingDB("admin").createUser({user: "app", pwd: process.env.APP_PASSWORD, roles: [{role: "readWrite", db: "app"}]})
+          JS
+          # The server in the container runs as another user.
+          chmod 755 "$certs" init
+          chmod 644 server.pem ca.pem init/user.js
+          APP_PASSWORD=$app_password MONGO_INITDB_ROOT_PASSWORD=$root_password docker run -d --name mongodb \
+            -p 127.0.0.1:27017:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD \
+            -e APP_PASSWORD -v "$certs:/certs:ro" -v "$certs/init:/docker-entrypoint-initdb.d:ro" \
+            "$MONGO_IMAGE" --tlsMode requireTLS --tlsCertificateKeyFile /certs/server.pem \
+            --tlsCAFile /certs/ca.pem --tlsAllowConnectionsWithoutCertificates
+          {
+            echo "MONGODB_E2E_CA=$certs/ca.pem"
+            echo "MONGODB_E2E_PASSWORD=$app_password"
+          } >> "$GITHUB_ENV"
+          # The server of the image's setup phase listens only inside the
+          # container, so this waits for the real one.
+          for _ in $(seq 1 90); do
+            if docker run --rm --network host -v "$certs:/certs:ro" "$MONGO_IMAGE" mongosh \
+              "mongodb://127.0.0.1:27017/admin?directConnection=true" --tls --tlsCAFile /certs/ca.pem \
+              -u app -p "$app_password" --quiet --norc --eval 'db.runCommand({ping: 1})' >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs --tail 50 mongodb
+          echo "MongoDB did not start" >&2
+          exit 1
+      - name: Test
+        env:
+          MONGODB_E2E_ADDR: 127.0.0.1:27017
+          MONGODB_E2E_SERVER_NAME: db.test
+          MONGODB_E2E_USER: app
+          MONGODB_E2E_MONGOSH: docker run --rm --network host mongo:8.0 mongosh
+        run: go test -count=1 -v -run TestRealServer ./internal/daemon/worker/proxy/mongodb/relay/
