@@ -47,6 +47,8 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
   | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration; guardrail deny rules and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
+  | Watch a live session, or moderate it: `hadd sessions watch` and `moderate`, and `ssh` targets that require a moderator (recorded `ssh` sessions only) | [docs/live-sessions.md](docs/live-sessions.md) |
+  | Multi-factor authentication (TOTP) for password accounts: users enrol over the API or CLI and sign in with a code from the CLI or web UI; administrators can reset a lost factor | [docs/rfc/mfa.md](docs/rfc/mfa.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
   | SAML login, managed with the web UI, API and CLI, with managed groups from the API and CLI | [docs/saml.md](docs/saml.md) |
@@ -60,10 +62,9 @@ Documentation: <https://paktek123.github.io/hadd/>
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- Playback and export of RDP session recordings
-- Approval of commands the AI analyzer flags, analyzer rules managed through the API
-- Watching live sessions, and `ssh` targets that require a moderator (recorded `ssh` sessions only)
-- Multi-factor authentication
+- Playback, download and export of RDP session recordings
+- Approval of commands flagged by guardrail `require_review` rules (still refused) or by the AI analyzer, and analyzer rules managed through the API
+- Multi-factor authentication: requiring a fresh code before connecting to a target, and enrolment in the web UI
 
 ## HashiCorp Vault compatibility
 
