@@ -205,6 +205,7 @@ fork, which is independent of HashiCorp.
 * security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14.
 * guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222).
 * runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+* runbooks: add the access rules for a requested run, so that only the requester and deciders can see its parameter values, each once and audited, and nobody can decide their own run. Adds a database migration. No API uses them and runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
 
