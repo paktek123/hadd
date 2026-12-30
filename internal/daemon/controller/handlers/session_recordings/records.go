@@ -36,8 +36,6 @@ type RepositoryFn func() (*records.Repository, error)
 // authorized_actions never lists another one.
 var servedActions = action.NewActionSet(action.NoOp, action.Read)
 
-const sshType = "ssh"
-
 // GetSessionRecording returns a recording by its id or the id of its session.
 func (s Service) GetSessionRecording(ctx context.Context, req *pbs.GetSessionRecordingRequest) (*pbs.GetSessionRecordingResponse, error) {
 	const op = "session_recordings.(Service).GetSessionRecording"
@@ -208,7 +206,7 @@ func toProto(ctx context.Context, rec *records.Recording, authResults auth.Verif
 			out.Duration = durationpb.New(asTime(rec.EndTime).Sub(asTime(rec.StartTime)))
 		}
 	})
-	set(globals.TypeField, func() { out.Type = sshType })
+	set(globals.TypeField, func() { out.Type = rec.Target.Type })
 	set(globals.StateField, func() { out.State = rec.State })
 	set(globals.ErrorDetailsField, func() { out.ErrorDetails = rec.ErrorDetails })
 	set(globals.EndpointField, func() { out.Endpoint = rec.Endpoint })
@@ -237,7 +235,7 @@ func createTimeValues(rec *records.Recording) *pb.ValuesAtTime {
 			WorkerFilter:           t.WorkerFilter,
 			EgressWorkerFilter:     t.EgressWorkerFilter,
 			IngressWorkerFilter:    t.IngressWorkerFilter,
-			Type:                   sshType,
+			Type:                   t.Type,
 			Attrs:                  &pb.Target_Attributes{Attributes: attrs},
 		},
 	}
