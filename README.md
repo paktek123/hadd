@@ -30,7 +30,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   |---|---|
   | Kubernetes targets | [docs/kubernetes-targets.md](docs/kubernetes-targets.md) |
   | HTTP targets: credential injection and per-request audit for web applications | [docs/connect-http.md](docs/connect-http.md) |
-  | PostgreSQL and MySQL targets: credential injection and per-statement audit (not yet tried against a real PostgreSQL or MySQL server, or with `psql` or `mysql`) | [docs/database-targets.md](docs/database-targets.md) |
+  | PostgreSQL and MySQL targets: credential injection and per-statement audit (tried with `psql` and `mysql` against PostgreSQL 17 and MySQL 8.4; not against managed database services) | [docs/database-targets.md](docs/database-targets.md) |
   | Just-in-time access requests | [docs/access-requests.md](docs/access-requests.md) |
   | Runbooks (a catalogue of pinned scripts, verified against allow-listed Git repositories; they cannot be run yet) | [docs/runbooks.md](docs/runbooks.md) |
   | Target aliases | [docs/target-aliases.md](docs/target-aliases.md) |
