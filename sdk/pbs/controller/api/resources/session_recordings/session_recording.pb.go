@@ -2633,8 +2633,14 @@ type SessionRecording struct {
 	Availability string `protobuf:"bytes,22,opt,name=availability,proto3" json:"availability,omitempty" class:"public" eventstream:"observation"` // @gotags: class:"public" eventstream:"observation"
 	// The detailed state of the session recording.
 	RecordingState *RecordingState `protobuf:"bytes,23,opt,name=recording_state,proto3" json:"recording_state,omitempty" class:"public" eventstream:"observation"` // @gotags: class:"public" eventstream:"observation"
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The hash of each masking rule set that was given to a worker for the
+	// recorded Session. An empty string means that a worker was given no masking
+	// rule set; the built-in detectors of recordings apply in either case. More
+	// than one value means that the rules differed during the Session. No values
+	// means that it is not known, not that there was no rule set.
+	MaskingRuleSetHashes []string `protobuf:"bytes,24,rep,name=masking_rule_set_hashes,proto3" json:"masking_rule_set_hashes,omitempty" class:"public"` // @gotags: class:"public"
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SessionRecording) Reset() {
@@ -2824,6 +2830,13 @@ func (x *SessionRecording) GetAvailability() string {
 func (x *SessionRecording) GetRecordingState() *RecordingState {
 	if x != nil {
 		return x.RecordingState
+	}
+	return nil
+}
+
+func (x *SessionRecording) GetMaskingRuleSetHashes() []string {
+	if x != nil {
+		return x.MaskingRuleSetHashes
 	}
 	return nil
 }
@@ -3072,7 +3085,8 @@ const file_controller_api_resources_sessionrecordings_v1_session_recording_proto
 	"\fcreated_time\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\vcreatedTime\x12%\n" +
 	"\x0elength_seconds\x18\x1e \x01(\x04R\rlengthSeconds\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18( \x01(\x04R\tsizeBytes\"\xcb\t\n" +
+	"size_bytes\x18( \x01(\x04R\tsizeBytes\"\x85\n" +
+	"\n" +
 	"\x10SessionRecording\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12C\n" +
 	"\x05scope\x18\x02 \x01(\v2-.controller.api.resources.scopes.v1.ScopeInfoR\x05scope\x12\x1e\n" +
@@ -3105,7 +3119,8 @@ const file_controller_api_resources_sessionrecordings_v1_session_recording_proto
 	"\fretain_until\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\fretain_until\x12>\n" +
 	"\fdelete_after\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\fdelete_after\x12\"\n" +
 	"\favailability\x18\x16 \x01(\tR\favailability\x12g\n" +
-	"\x0frecording_state\x18\x17 \x01(\v2=.controller.api.resources.sessionrecordings.v1.RecordingStateR\x0frecording_stateBfZdgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/session_recordings;session_recordingsb\x06proto3"
+	"\x0frecording_state\x18\x17 \x01(\v2=.controller.api.resources.sessionrecordings.v1.RecordingStateR\x0frecording_state\x128\n" +
+	"\x17masking_rule_set_hashes\x18\x18 \x03(\tR\x17masking_rule_set_hashesBfZdgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/session_recordings;session_recordingsb\x06proto3"
 
 var (
 	file_controller_api_resources_sessionrecordings_v1_session_recording_proto_rawDescOnce sync.Once

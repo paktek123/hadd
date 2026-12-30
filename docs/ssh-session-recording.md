@@ -111,6 +111,17 @@ In a recorded session, what the target sends back is masked with the built-in
 detectors, even with no masking rule set. The recording holds that output as the
 user sees it, masked. See [data masking](masking-and-guardrails.md).
 
+A recording also says which masking rule sets its session was given, in
+`masking_rule_set_hashes` in the API and SDK and as **Masking Rule Sets** in
+`hadd session-recordings read`:
+
+| Value | CLI shows | Meaning |
+| --- | --- | --- |
+| a hash | the hash | that rule set was given to a worker |
+| an empty string | `none` | a worker was given no masking rule set; the built-in detectors still apply |
+| several values | each of them | the rules differed during the session |
+| no value | `unknown` | it is not known, for example for an older recording |
+
 **What the user sends is recorded without masking.** This includes everything
 typed, passwords among it, the command of `ssh host command` and environment
 variables. Anyone who can read a recording can read them.

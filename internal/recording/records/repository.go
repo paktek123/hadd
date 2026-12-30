@@ -39,6 +39,9 @@ type Recording struct {
 	RetainUntil, DeleteAfter *timestamp.Timestamp // nil when unset
 	User                     User
 	Target                   Target
+	// MaskingRuleSetHashes are the hashes of the masking rule sets given to a
+	// worker for the session, "" for none. Empty when unknown.
+	MaskingRuleSetHashes []string
 }
 
 // User is the user of the recorded session.
@@ -114,7 +117,10 @@ select r.public_id, r.storage_bucket_id, r.storage_bucket_scope_id, coalesce(r.s
        coalesce(r.target_history_egress_worker_filter, ''), coalesce(r.target_history_ingress_worker_filter, ''),
        r.target_scope_history_public_id, r.target_scope_history_type, coalesce(r.target_scope_history_name, ''),
        coalesce(r.target_scope_history_description, ''), coalesce(r.target_scope_history_parent_id, ''),
-       r.target_history_type
+       r.target_history_type,
+       (select string_agg(m.set_hash, ',' order by m.set_hash)
+          from recording_session_masking m
+         where m.recording_id = r.public_id)
   from session_recording_aggregate r
  where %s`
 
@@ -228,6 +234,7 @@ func (r *Repository) query(ctx context.Context, where string, args []any) ([]*Re
 			rec := &Recording{}
 			var created, updated time.Time
 			var start, end, retain, remove sql.NullTime
+			var masking sql.NullString // null when unknown
 			u, t := &rec.User, &rec.Target
 			if err := rows.Scan(
 				&rec.PublicId, &rec.StorageBucketId, &rec.ScopeId, &rec.SessionId,
@@ -238,13 +245,17 @@ func (r *Repository) query(ctx context.Context, where string, args []any) ([]*Re
 				&t.Id, &t.Name, &t.Description, &t.DefaultPort, &t.SessionMaxSeconds,
 				&t.SessionConnectionLimit, &t.WorkerFilter, &t.EgressWorkerFilter, &t.IngressWorkerFilter,
 				&t.Scope.Id, &t.Scope.Type, &t.Scope.Name, &t.Scope.Description, &t.Scope.ParentId,
-				&t.Type,
+				&t.Type, &masking,
 			); err != nil {
 				return err
 			}
 			rec.CreateTime, rec.UpdateTime = timestamp.New(created), timestamp.New(updated)
 			rec.StartTime, rec.EndTime = optionalTime(start), optionalTime(end)
 			rec.RetainUntil, rec.DeleteAfter = optionalTime(retain), optionalTime(remove)
+			if masking.Valid {
+				// A hash has no comma, and no rule set is the empty string.
+				rec.MaskingRuleSetHashes = strings.Split(masking.String, ",")
+			}
 			out = append(out, rec)
 		}
 		if err := rows.Err(); err != nil {
