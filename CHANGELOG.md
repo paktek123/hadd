@@ -244,6 +244,7 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Add decoders for uncompressed, Interleaved RLE and RDP 6.0 planar RDP bitmaps, written from Microsoft's Open Specifications, for playing `rdp` recordings back (#39). Nothing uses them yet.
 
 ## 0.23.0 (2026/12/29)
 
