@@ -791,6 +791,30 @@ func DefaultName() Option {
 	}
 }
 
+func WithSshTargetRequireModerator(inRequireModerator bool) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["require_moderator"] = inRequireModerator
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultSshTargetRequireModerator() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["require_moderator"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithHttpTargetScheme(inScheme string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]

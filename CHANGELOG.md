@@ -224,6 +224,11 @@ fork, which is independent of HashiCorp.
   built-in detectors of recordings apply in either case. The API does not show
   it yet. Adds a database migration.
   (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
+* An `ssh` target that records sessions can require a moderator
+  (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
+  connection is made unless a moderator is watching. A required moderator who is
+  more than 5 seconds behind the session is dropped and no longer counts.
+  ([#73](https://github.com/paktek123/hadd/issues/73))
 
 ## 0.23.0 (2026/12/29)
 

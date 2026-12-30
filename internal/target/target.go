@@ -112,6 +112,8 @@ var (
 	_ boundary.AuthzProtectedEntity = (*targetView)(nil)
 
 	errTargetSubtypeNotFound = goerrs.New("target subtype not found")
+	// errNoTargetUpdated rolls back an update that matched no target.
+	errNoTargetUpdated = goerrs.New("no target updated")
 )
 
 // targetView provides a common way to return targets regardless of their

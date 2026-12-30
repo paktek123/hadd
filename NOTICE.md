@@ -56,6 +56,8 @@ files in:
   `internal/db/sqltest/tests/session/session_moderation.sql` and
   `internal/tests/api/observe`, and `internal/daemon/worker/moderation.go`
 - `internal/target/tlstrust`
+- `internal/target/repository_moderation.go` and
+  `internal/target/ssh/moderation.go`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
 - `internal/daemon/worker/proxy/postgres`
