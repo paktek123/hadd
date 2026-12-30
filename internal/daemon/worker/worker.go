@@ -411,6 +411,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 	}
 
 	installSSHAuditEmitters(event.WriteSysEvent)
+	installSSHReviewChecker(reviewChecker{send: w.sendWhenConnected})
 	installSSHSessionInput()
 	database.Configure(database.Config{AllowUnaudited: w.conf.RawConfig.Worker.AllowUnauditedDatabaseSessions})
 	if w.analyzerEnabled, err = installSSHAnalyzer(w.conf.RawConfig.AnalyzerModel, event.WriteSysEvent); err != nil {
