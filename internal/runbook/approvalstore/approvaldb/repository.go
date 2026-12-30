@@ -129,6 +129,15 @@ func (r *Repository) Consume(ctx context.Context, id, requesterID, fingerprint s
 	return approvalstore.ErrMismatch
 }
 
+// Requester returns who asked for the approval id.
+func (r *Repository) Requester(ctx context.Context, id string) (string, error) {
+	row, err := r.lookup(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return row.requester, nil
+}
+
 type approvalRow struct {
 	requester, state string
 	live             bool
