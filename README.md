@@ -45,26 +45,26 @@ Documentation: <https://paktek123.github.io/hadd/>
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests (webhook, Slack, Teams, email), and approving or denying from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
-  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration; guardrail deny rules can also be stored through the API, `hadd guardrail-rules` and the web UI, and masking rules through the API and `hadd masking-rules` | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
+  | Data masking for `ssh` sessions with injected credentials and for `http`, `postgres` and `mysql` sessions, command guardrails for `ssh`, set in the controller configuration; guardrail deny rules and masking rules can also be stored through the API, `hadd guardrail-rules`, `hadd masking-rules` and the web UI | [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md) |
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
+  | Watch a live session, or moderate it: `hadd sessions watch` and `moderate`, and `ssh` targets that require a moderator (recorded `ssh` sessions only) | [docs/live-sessions.md](docs/live-sessions.md) |
+  | Multi-factor authentication (TOTP) for password accounts: users enrol over the API or CLI and sign in with a code from the CLI or web UI; administrators can reset a lost factor | [docs/rfc/mfa.md](docs/rfc/mfa.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
   | SAML login, managed with the web UI, API and CLI, with managed groups from the API and CLI | [docs/saml.md](docs/saml.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
 - **Deployment.** [deploy/compose/](deploy/compose/) starts a controller, a worker and PostgreSQL with Docker Compose from a binary you build, with secrets that you generate; see [docs/docker-compose.md](docs/docker-compose.md). It has not yet been run with Docker. [deploy/kubernetes/](deploy/kubernetes/) holds Kubernetes manifests for a controller and a worker that use your own PostgreSQL database; see [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). They have not yet run pods in a cluster. [deploy/helm/hadd](deploy/helm/hadd) is a Helm chart for the same, also against your own database; see [docs/kubernetes-helm.md](docs/kubernetes-helm.md). It has not yet run pods in a cluster either. There is no published image yet ([#1256](https://github.com/paktek123/hadd/issues/1256)).
-- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It creates `rdp` targets and `ssh` targets with their host key policy, adds screens for `kubernetes`, `http`, `postgres` and `mysql` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. It manages SAML auth methods and signs in with them. It turns on `ssh` session recording, manages storage buckets and lists, plays and downloads `ssh` session recordings. Targets can be pinned in the browser and the list filtered to them.
+- **Web UI.** Its source is in [hadd-ui/](hadd-ui/), with the hadd name, artwork and hadd light and dark colors. It creates `rdp` targets and `ssh` targets with their host key policy, adds screens for `kubernetes`, `http`, `postgres` and `mysql` targets, access requests, runbooks, auth tokens, scope encryption keys, monthly active users, the worker certificate authority, controller-led workers and OCI, Alibaba Cloud and Kubernetes host catalogs, and shows and searches target aliases. It manages SAML auth methods and signs in with them. It turns on `ssh` session recording, manages storage buckets and lists, plays and downloads `ssh` session recordings. It manages stored guardrail and masking rules. Targets can be pinned in the browser and the list filtered to them.
 - **Releases.** hadd publishes its own [releases](https://github.com/paktek123/hadd/releases) with `SHA256SUMS`. Starting with the next release after 0.22.5, the binaries include the web UI and `SHA256SUMS` is signed; see [docs/release-process.md](docs/release-process.md). Until then, build from source with `make build` to get the web UI.
 
 ### Work in progress
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- Playback and export of RDP session recordings
-- Approval of commands the AI analyzer flags, analyzer rules managed through the API, and guardrail rules in the web UI
-- Approval of commands the AI analyzer flags, analyzer rules managed through the API
-- Watching live sessions, and `ssh` targets that require a moderator (recorded `ssh` sessions only)
-- Multi-factor authentication
+- Playback, download and export of RDP session recordings
+- Approval of commands flagged by guardrail `require_review` rules (still refused) or by the AI analyzer, and analyzer rules managed through the API
+- Multi-factor authentication: requiring a fresh code before connecting to a target, and enrolment in the web UI
 
 ## HashiCorp Vault compatibility
 

@@ -228,6 +228,12 @@
     </LinkTo>
 
     {{! The server does not report this collection, so it is always listed }}
+    <LinkTo @route='scopes.scope.masking-rules'>
+      <Hds::Icon @name='eye-off' />
+      {{t 'resources.masking-rule.title_plural'}}
+    </LinkTo>
+
+    {{! The server does not report this collection, so it is always listed }}
     <LinkTo @route='scopes.scope.guardrail-rules'>
       <Hds::Icon @name='shield' />
       {{t 'resources.guardrail-rule.title_plural'}}
