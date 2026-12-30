@@ -84,8 +84,9 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Masking and command guardrails do not apply. A session that requires them is
-  refused.
+- Command guardrails do not apply. A target that the controller configuration
+  requires guardrails for is refused. Masking does apply, see
+  [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
 - CI runs the `psql` and `mysql` clients through a session against PostgreSQL

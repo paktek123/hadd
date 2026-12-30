@@ -214,8 +214,10 @@ command; the controller takes the worker from the key and the user and target
 from the session, then uses up an approval or records a pending review. The
 worker's ssh handler asks when a command matches a `require_review` rule, runs
 the command only on an approval answering that very request, and audits it. A
-request is answered once and only while recent; each controller keeps its own
-memory of answered requests. Sessions still refuse `require_review` rules,
+request is answered once and only while recent; the database holds the answered
+requests, so this holds across controllers. A runbook run is never released by
+an approval, which does not cover its parameters, and the limit on blocked
+commands is checked again after the answer. Sessions still refuse `require_review` rules,
 nothing but a test approves a review, and `require_review` is still refused.
 
 ## What an approver is shown
