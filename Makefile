@@ -275,6 +275,8 @@ protobuild:
 	@protoc-go-inject-tag -input=./internal/gen/controller/api/services/policy_service.pb.go
 	@protoc-go-inject-tag -input=./sdk/pbs/controller/api/resources/billing/billing.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/controller/api/services/billing_service.pb.go
+	@protoc-go-inject-tag -input=./sdk/pbs/controller/api/resources/guardrailreviews/guardrail_review.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/api/services/guardrail_review_service.pb.go
 
 
 	# these protos, services and openapi artifacts are purely for testing purposes

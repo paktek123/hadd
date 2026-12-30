@@ -79,6 +79,10 @@
       }
     },
     {
+      "name": "Guardrail review service",
+      "description": "Commands that a guardrail rule holds back until another user approves them."
+    },
+    {
       "name": "Guardrail rule service",
       "description": "Stored guardrail rules deny matching commands on ssh sessions with injected credentials."
     },
@@ -2560,6 +2564,150 @@
         ],
         "tags": [
           "Group service"
+        ]
+      }
+    },
+    "/v1/guardrail-reviews": {
+      "get": {
+        "summary": "Gets the pending guardrail reviews of a project.",
+        "operationId": "GuardrailReviewService_ListGuardrailReviews",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ListGuardrailReviewsResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope_id",
+            "description": "",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Guardrail review service"
+        ]
+      }
+    },
+    "/v1/guardrail-reviews/{id}": {
+      "get": {
+        "summary": "Gets a pending guardrail review and its command.",
+        "operationId": "GuardrailReviewService_GetGuardrailReview",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/controller.api.resources.guardrailreviews.v1.GuardrailReview"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Guardrail review service"
+        ]
+      }
+    },
+    "/v1/guardrail-reviews/{id}:approve": {
+      "post": {
+        "summary": "Approves a guardrail review.",
+        "operationId": "GuardrailReviewService_ApproveGuardrailReview",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.ApproveGuardrailReviewResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.GuardrailReviewService.ApproveGuardrailReviewBody"
+            }
+          }
+        ],
+        "tags": [
+          "Guardrail review service"
+        ]
+      }
+    },
+    "/v1/guardrail-reviews/{id}:deny": {
+      "post": {
+        "summary": "Denies a guardrail review.",
+        "operationId": "GuardrailReviewService_DenyGuardrailReview",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.DenyGuardrailReviewResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.GuardrailReviewService.DenyGuardrailReviewBody"
+            }
+          }
+        ],
+        "tags": [
+          "Guardrail review service"
         ]
       }
     },
@@ -7723,6 +7871,45 @@
         }
       }
     },
+    "controller.api.resources.guardrailreviews.v1.GuardrailReview": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": ""
+        },
+        "scope_id": {
+          "type": "string",
+          "description": "The project of the target."
+        },
+        "rule_id": {
+          "type": "string",
+          "title": ""
+        },
+        "target_id": {
+          "type": "string",
+          "title": ""
+        },
+        "requester_id": {
+          "type": "string",
+          "description": "The user who ran the command."
+        },
+        "expire_time": {
+          "type": "string",
+          "format": "date-time",
+          "title": ""
+        },
+        "command": {
+          "type": "string",
+          "description": "The command, with what the masking detectors found replaced. It is printable\nASCII and line feeds: a backslash is doubled, a tab is \\t and every other\ncharacter is \\u{hex}. It is only returned when one review is read."
+        },
+        "command_masked": {
+          "type": "boolean",
+          "description": "Part of the command is masked, so the review can only be denied."
+        }
+      },
+      "description": "GuardrailReview is a command that a require_review guardrail rule refused and\nthat waits for a decision."
+    },
     "controller.api.resources.guardrailrules.v1.GuardrailRule": {
       "type": "object",
       "properties": {
@@ -10565,6 +10752,9 @@
         }
       }
     },
+    "controller.api.services.v1.ApproveGuardrailReviewResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.AttachStoragePolicyResponse": {
       "type": "object",
       "properties": {
@@ -11088,6 +11278,9 @@
         }
       }
     },
+    "controller.api.services.v1.DenyGuardrailReviewResponse": {
+      "type": "object"
+    },
     "controller.api.services.v1.DestroyKeyVersionRequest": {
       "type": "object",
       "properties": {
@@ -11196,6 +11389,14 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.groups.v1.Group"
+        }
+      }
+    },
+    "controller.api.services.v1.GetGuardrailReviewResponse": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/definitions/controller.api.resources.guardrailreviews.v1.GuardrailReview"
         }
       }
     },
@@ -11370,6 +11571,12 @@
           "title": ""
         }
       }
+    },
+    "controller.api.services.v1.GuardrailReviewService.ApproveGuardrailReviewBody": {
+      "type": "object"
+    },
+    "controller.api.services.v1.GuardrailReviewService.DenyGuardrailReviewBody": {
+      "type": "object"
     },
     "controller.api.services.v1.HostSetService.AddHostSetHostsBody": {
       "type": "object",
@@ -11826,6 +12033,18 @@
           "type": "integer",
           "format": "int64",
           "description": "An estimate at the total items available. This may change during pagination."
+        }
+      }
+    },
+    "controller.api.services.v1.ListGuardrailReviewsResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/controller.api.resources.guardrailreviews.v1.GuardrailReview"
+          }
         }
       }
     },

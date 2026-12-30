@@ -23,7 +23,8 @@ func statusToApiError(info *grpc.UnaryServerInfo, err error) error {
 	}
 	if !strings.HasPrefix(info.FullMethod, "/"+services.AccessRequestService_ServiceDesc.ServiceName+"/") &&
 		!strings.HasPrefix(info.FullMethod, "/"+services.RunbookService_ServiceDesc.ServiceName+"/") &&
-		!strings.HasPrefix(info.FullMethod, "/"+services.GuardrailRuleService_ServiceDesc.ServiceName+"/") {
+		!strings.HasPrefix(info.FullMethod, "/"+services.GuardrailRuleService_ServiceDesc.ServiceName+"/") &&
+		!strings.HasPrefix(info.FullMethod, "/"+services.GuardrailReviewService_ServiceDesc.ServiceName+"/") {
 		return err
 	}
 	st, ok := status.FromError(err)
@@ -31,7 +32,7 @@ func statusToApiError(info *grpc.UnaryServerInfo, err error) error {
 		return err
 	}
 	switch st.Code() {
-	case codes.InvalidArgument, codes.NotFound, codes.PermissionDenied, codes.Unauthenticated, codes.Aborted:
+	case codes.InvalidArgument, codes.NotFound, codes.PermissionDenied, codes.Unauthenticated, codes.Aborted, codes.FailedPrecondition:
 		return handlers.ApiErrorWithCodeAndMessage(st.Code(), "%s", st.Message())
 	}
 	return err

@@ -40,6 +40,7 @@ const (
 	Runbook
 	AccessRequest
 	GuardrailRule
+	GuardrailReview
 	// NOTE: When adding a new type, be sure to update:
 	//
 	// * The Grant.validateType function and test
@@ -85,6 +86,7 @@ func (r Type) String() string {
 		"runbook",
 		"access-request",
 		"guardrail-rule",
+		"guardrail-review",
 	}[r]
 }
 
@@ -148,6 +150,7 @@ var Map = map[string]Type{
 	Runbook.String():           Runbook,
 	AccessRequest.String():     AccessRequest,
 	GuardrailRule.String():     GuardrailRule,
+	GuardrailReview.String():   GuardrailReview,
 }
 
 // Parent returns the parent type for a given type; if there is no parent, it
@@ -195,6 +198,7 @@ func (r Type) TopLevelType() bool {
 		Runbook,
 		AccessRequest,
 		GuardrailRule,
+		GuardrailReview,
 		Worker:
 		return true
 	}

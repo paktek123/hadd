@@ -232,6 +232,7 @@ fork, which is independent of HashiCorp.
   more than 5 seconds behind the session is dropped and no longer counts.
   ([#73](https://github.com/paktek123/hadd/issues/73))
 * An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
+* Guardrails: add the API to list, read, approve and deny command reviews (`/v1/guardrail-reviews`), with a new `guardrail-review` grant type that `type=*` does not cover. Adds a database migration. `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 

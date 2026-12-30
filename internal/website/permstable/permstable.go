@@ -471,6 +471,15 @@ var resources = map[resource.Type]info{
 			action.Delete: "Delete a stored guardrail rule",
 		},
 	},
+	resource.GuardrailReview: {
+		scopes: []string{"Global", "Org", "Project"},
+		actionDescOverrides: map[action.Type]string{
+			action.List:    "List the pending guardrail command reviews of a project",
+			action.Read:    "Read a command review and, with approve, its command",
+			action.Approve: "Approve a guardrail command review",
+			action.Deny:    "Deny a guardrail command review",
+		},
+	},
 	resource.AccessRequest: {
 		scopes: []string{"Global", "Org", "Project"},
 		actionDescOverrides: map[action.Type]string{

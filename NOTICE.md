@@ -24,7 +24,8 @@ files in:
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
 - `internal/masking`, its migrations `internal/db/schema/migrations/oss/postgres/153` and `159`, its sqltests `internal/db/sqltest/tests/masking` and `internal/db/sqltest/tests/recording/recording_session_masking.sql`, and `internal/recording/maskingrecord`
-- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137`, `155` and `158` and its sqltests `internal/db/sqltest/tests/guardrails`
+- `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133`, `137`, `155`, `158` and `164` and its sqltests `internal/db/sqltest/tests/guardrails`
+- the guardrail review API: `internal/daemon/controller/handlers/guardrailreviews`, its protos (`internal/proto/controller/api/resources/guardrailreviews`, `internal/proto/controller/api/services/v1/guardrail_review_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/guardrailreviews`, `internal/gen/controller/api/services/guardrail_review_service*.go`), and `internal/tests/api/guardrailreviews`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/dbinput`
