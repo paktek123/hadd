@@ -18,6 +18,13 @@ func init() {
 			if err != nil {
 				return err
 			}
-			return handlers.RegisterUpstreamMessageHandler(ctx, pbs.MsgType_MSG_TYPE_REGISTER_SESSION_RECORDING, h)
+			if err := handlers.RegisterUpstreamMessageHandler(ctx, pbs.MsgType_MSG_TYPE_REGISTER_SESSION_RECORDING, h); err != nil {
+				return err
+			}
+			completion, err := handlers.NewRecordingCompletionHandler(ctx, db.New(c.conf.Database), c.ServersRepoFn)
+			if err != nil {
+				return err
+			}
+			return handlers.RegisterUpstreamMessageHandler(ctx, pbs.MsgType_MSG_TYPE_COMPLETE_SESSION_RECORDING, completion)
 		})
 }

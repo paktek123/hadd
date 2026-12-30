@@ -19,6 +19,9 @@ import (
 // connection says reaches the caller.
 var errRecordingNotRegistered = errors.New("worker: session recording was not registered")
 
+// errRecordingNotReported is fixed, like errRecordingNotRegistered.
+var errRecordingNotReported = errors.New("worker: recording upload was not reported")
+
 // recordingRegistrar implements sshproxy.RecordingRegistrar by asking the
 // controller, in a message encrypted with the worker's node credentials.
 type recordingRegistrar struct {
@@ -47,6 +50,29 @@ func (r recordingRegistrar) RegisterRecording(ctx context.Context, sessionId str
 	if !ok || got.GetSessionId() != sessionId || !bytes.Equal(got.GetNonce(), nonce) ||
 		!strings.HasPrefix(got.GetRecordingId(), globals.SessionRecordingPrefix+"_") {
 		return errRecordingNotRegistered
+	}
+	return nil
+}
+
+// ReportUploaded tells the controller that the upload of the session's
+// recording is verified. As in RegisterRecording, only an answer to this very
+// request counts.
+func (r recordingRegistrar) ReportUploaded(ctx context.Context, sessionId string) error {
+	if r.send == nil || sessionId == "" {
+		return errRecordingNotReported
+	}
+	nonce := make([]byte, 32)
+	if _, err := rand.Read(nonce); err != nil {
+		return errRecordingNotReported
+	}
+	resp, err := r.send(ctx, &pbs.CompleteSessionRecordingRequest{SessionId: sessionId, Nonce: bytes.Clone(nonce)})
+	if err != nil {
+		return errRecordingNotReported
+	}
+	got, ok := resp.(*pbs.CompleteSessionRecordingResponse)
+	if !ok || got.GetSessionId() != sessionId || !bytes.Equal(got.GetNonce(), nonce) ||
+		!strings.HasPrefix(got.GetRecordingId(), globals.SessionRecordingPrefix+"_") {
+		return errRecordingNotReported
 	}
 	return nil
 }

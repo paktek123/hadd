@@ -445,7 +445,9 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 
 		credentials: w.recordingCredentials(workerId),
 	}, event.WriteSysEvent)
-	recordingDeps.Registrar = recordingRegistrar{send: w.sendWhenConnected}
+	registrar := recordingRegistrar{send: w.sendWhenConnected}
+	recordingDeps.Registrar = registrar
+	recordingDeps.Reporter = sshFinalizeReporter{write: event.WriteSysEvent, uploaded: registrar.ReportUploaded}
 	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error installing ssh recording: %w", err)
 	}
