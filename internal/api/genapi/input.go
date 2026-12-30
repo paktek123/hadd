@@ -512,6 +512,21 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:     &managedgroups.SamlManagedGroupAttributes{},
+		outFile:     "managedgroups/saml_managed_group_attributes.gen.go",
+		subtypeName: "SamlManagedGroup",
+		fieldOverrides: []fieldInfo{
+			{
+				Name:        "Filter",
+				SkipDefault: true,
+			},
+		},
+		parentTypeName: "ManagedGroup",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:     &managedgroups.LdapManagedGroupAttributes{},
 		outFile:     "managedgroups/ldap_managed_group_attributes.gen.go",
 		subtypeName: "LdapManagedGroup",

@@ -155,6 +155,18 @@ func WithOidcManagedGroupFilter(inFilter string) Option {
 	}
 }
 
+func WithSamlManagedGroupFilter(inFilter string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["filter"] = inFilter
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithLdapManagedGroupGroupNames(inGroupNames []string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]

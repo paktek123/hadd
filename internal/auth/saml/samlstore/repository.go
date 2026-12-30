@@ -53,6 +53,9 @@ type AuthMethod struct {
 	SSOURL              string
 	APIURL              string
 	Certificates        []*x509.Certificate
+	// GroupsAttribute names the assertion attribute holding the user's groups.
+	// Empty means groups are not read.
+	GroupsAttribute string
 	// Active is false unless the method may log users in.
 	Active bool
 	// State is one of StateInactive, StateActivePrivate and StateActivePublic.
@@ -90,9 +93,19 @@ func nullable(s string) any {
 	return s
 }
 
+type createOptions struct{ groupsAttribute string }
+
+// CreateOption is an option of CreateAuthMethod.
+type CreateOption func(*createOptions)
+
+// WithGroupsAttribute sets the assertion attribute holding the user's groups.
+func WithGroupsAttribute(name string) CreateOption {
+	return func(o *createOptions) { o.groupsAttribute = name }
+}
+
 // CreateAuthMethod stores a method for the identity provider an operator
 // supplied the metadata of, with its signing certificates, and returns its id.
-func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, description, apiURL string, idp metadata.IdP) (string, error) {
+func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, description, apiURL string, idp metadata.IdP, opt ...CreateOption) (string, error) {
 	const op = "samlstore.(Repository).CreateAuthMethod"
 	switch {
 	case scopeId == "":
@@ -104,13 +117,17 @@ func (r *Repository) CreateAuthMethod(ctx context.Context, scopeId, name, descri
 	case !httpsURL(apiURL):
 		return "", errors.New(ctx, errors.InvalidParameter, op, "the api URL must be https")
 	}
+	var opts createOptions
+	for _, o := range opt {
+		o(&opts)
+	}
 	id, err := db.NewPublicId(ctx, methodPrefix)
 	if err != nil {
 		return "", errors.Wrap(ctx, err, op)
 	}
 	_, err = r.writer.DoTx(ctx, db.StdRetryCnt, db.ExpBackoff{}, func(_ db.Reader, w db.Writer) error {
-		if _, err := w.Exec(ctx, `insert into auth_saml_method (public_id, scope_id, name, description, idp_issuer, idp_sso_url, api_url) values (?, ?, ?, ?, ?, ?, ?)`,
-			[]any{id, scopeId, nullable(name), nullable(description), idp.EntityId, idp.SSOURL, apiURL}); err != nil {
+		if _, err := w.Exec(ctx, `insert into auth_saml_method (public_id, scope_id, name, description, idp_issuer, idp_sso_url, api_url, groups_attribute) values (?, ?, ?, ?, ?, ?, ?, ?)`,
+			[]any{id, scopeId, nullable(name), nullable(description), idp.EntityId, idp.SSOURL, apiURL, nullable(opts.groupsAttribute)}); err != nil {
 			return err
 		}
 		for _, c := range idp.Certificates {
@@ -139,7 +156,7 @@ func (r *Repository) LookupAuthMethod(ctx context.Context, id string) (AuthMetho
 	rows, err := r.reader.Query(ctx, `
 select m.public_id, m.scope_id, coalesce(m.name, ''), coalesce(m.description, ''), m.create_time, m.update_time,
        exists(select 1 from iam_scope s where s.primary_auth_method_id = m.public_id),
-       m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', m.state, m.version, c.certificate
+       m.idp_issuer, m.idp_sso_url, m.api_url, m.state <> 'inactive', m.state, m.version, coalesce(m.groups_attribute, ''), c.certificate
   from auth_saml_method m
   join auth_saml_certificate c on c.auth_method_id = m.public_id
  where m.public_id = ?
@@ -152,7 +169,7 @@ select m.public_id, m.scope_id, coalesce(m.name, ''), coalesce(m.description, ''
 	for rows.Next() {
 		var der []byte
 		createTime, updateTime := new(timestamp.Timestamp), new(timestamp.Timestamp)
-		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Description, createTime, updateTime, &m.IsPrimaryAuthMethod, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &m.State, &m.Version, &der); err != nil {
+		if err := rows.Scan(&m.PublicId, &m.ScopeId, &m.Name, &m.Description, createTime, updateTime, &m.IsPrimaryAuthMethod, &m.Issuer, &m.SSOURL, &m.APIURL, &m.Active, &m.State, &m.Version, &m.GroupsAttribute, &der); err != nil {
 			return AuthMethod{}, errors.Wrap(ctx, err, op)
 		}
 		m.CreateTime, m.UpdateTime = createTime, updateTime
