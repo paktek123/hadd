@@ -74,6 +74,8 @@ type AuthMethodListQueryResult struct {
 	PasswordConfId     string
 	MinLoginNameLength uint32
 	MinPasswordLength  uint32
+	// Optionally set by saml auth method.
+	GroupsAttribute string
 	// The subtype of the auth method.
 	Subtype string
 }

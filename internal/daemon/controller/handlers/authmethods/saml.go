@@ -50,6 +50,7 @@ func init() {
 const (
 	samlApiUrlPrefixField = "attributes.api_url_prefix"
 	samlIdpMetadataField  = "attributes.idp_metadata"
+	samlGroupsField       = "attributes.groups_attribute"
 )
 
 // validateSamlAttributes checks the attributes of a new SAML auth method.
@@ -61,9 +62,12 @@ func validateSamlAttributes(attrs *pb.SamlAuthMethodAttributes, bad map[string]s
 	if _, err := metadata.Parse([]byte(attrs.GetIdpMetadata().GetValue())); err != nil {
 		bad[samlIdpMetadataField] = "This field is required and must be the SAML metadata of one identity provider, with a signing certificate and an https redirect endpoint."
 	}
+	if g := attrs.GetGroupsAttribute(); g != nil && (strings.TrimSpace(g.GetValue()) == "" || len(g.GetValue()) > 512) {
+		bad[samlGroupsField] = "This field must be an attribute name of at most 512 bytes."
+	}
 	if attrs.GetState() != "" || attrs.GetIdpEntityId() != "" || attrs.GetIdpSsoUrl() != "" ||
 		len(attrs.GetIdpCertificates()) > 0 || attrs.GetEntityId() != "" || attrs.GetAcsUrl() != "" {
-		bad[attributesField] = "Only api_url_prefix and idp_metadata can be set."
+		bad[attributesField] = "Only api_url_prefix, idp_metadata and groups_attribute can be set."
 	}
 }
 
@@ -89,7 +93,12 @@ func samlAttributes(m *samlstore.AuthMethod) *pb.SamlAuthMethodAttributes {
 	for _, c := range m.Certificates {
 		certs = append(certs, string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: c.Raw})))
 	}
+	var groups *wrapperspb.StringValue
+	if m.GroupsAttribute != "" {
+		groups = wrapperspb.String(m.GroupsAttribute)
+	}
 	return &pb.SamlAuthMethodAttributes{
+		GroupsAttribute: groups,
 		State:           m.State,
 		ApiUrlPrefix:    wrapperspb.String(m.APIURL),
 		IdpEntityId:     m.Issuer,
@@ -135,7 +144,8 @@ func (s Service) createSamlInRepo(ctx context.Context, scopeId string, item *pb.
 		return nil, handlers.InvalidArgumentErrorf("Invalid fields provided in request.", map[string]string{samlIdpMetadataField: "Unusable identity provider metadata."})
 	}
 	id, err := repo.CreateAuthMethod(ctx, scopeId, item.GetName().GetValue(), item.GetDescription().GetValue(),
-		strings.TrimRight(attrs.GetApiUrlPrefix().GetValue(), "/"), idp)
+		strings.TrimRight(attrs.GetApiUrlPrefix().GetValue(), "/"), idp,
+		samlstore.WithGroupsAttribute(attrs.GetGroupsAttribute().GetValue()))
 	switch {
 	case stderrors.Is(err, samlstore.ErrNotUnique):
 		return nil, handlers.InvalidArgumentErrorf("Invalid fields provided in request.", map[string]string{globals.NameField: "This name is already in use."})

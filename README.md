@@ -48,7 +48,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | An AI analyzer that rates the risk of `ssh` commands and records or refuses them, set in the controller and worker configuration | [docs/ai-analyzer.md](docs/ai-analyzer.md) |
   | External policy engine for session authorization | [docs/policy-engine.md](docs/policy-engine.md) |
   | SCIM provisioning of users and groups for OIDC and LDAP auth methods; only provisioned users can sign in with such a method unless turned off (not yet tried against Okta or Entra ID themselves) | [docs/scim.md](docs/scim.md) |
-  | SAML login, managed with the web UI, API and CLI | [docs/saml.md](docs/saml.md) |
+  | SAML login, managed with the web UI, API and CLI, with managed groups from the API and CLI | [docs/saml.md](docs/saml.md) |
   | SIEM event sinks | [docs/event-sinks.md](docs/event-sinks.md) |
 
 - **Deployment.** [deploy/compose/](deploy/compose/) starts a controller, a worker and PostgreSQL with Docker Compose from a binary you build, with secrets that you generate; see [docs/docker-compose.md](docs/docker-compose.md). It has not yet been run with Docker. [deploy/kubernetes/](deploy/kubernetes/) holds Kubernetes manifests for a controller and a worker that use your own PostgreSQL database; see [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). They have not yet run pods in a cluster. [deploy/helm/hadd](deploy/helm/hadd) is a Helm chart for the same, also against your own database; see [docs/kubernetes-helm.md](docs/kubernetes-helm.md). It has not yet run pods in a cluster either. There is no published image yet ([#1256](https://github.com/paktek123/hadd/issues/1256)).

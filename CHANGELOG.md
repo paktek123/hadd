@@ -234,6 +234,7 @@ fork, which is independent of HashiCorp.
 * An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
 * RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
 * ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)).
+* feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there, but cannot create or edit them. Refs #45, #49.
 
 ## 0.23.0 (2026/12/29)
 
