@@ -145,6 +145,13 @@ func (s *Service) audit(ctx context.Context, op, userID, approvalID string, r ru
 	return nil
 }
 
+// Permitted returns nil when userID asked for the run or may decide it, and it
+// is still waiting to run.
+func (s *Service) Permitted(ctx context.Context, userID, approvalID string) error {
+	_, err := s.load(ctx, userID, approvalID)
+	return err
+}
+
 // Reveal returns the parameter values of a run, once for each user. The reveal
 // is audited before it is recorded, and nothing is returned unless both
 // succeed. An audit event can therefore name a reveal that did not happen.

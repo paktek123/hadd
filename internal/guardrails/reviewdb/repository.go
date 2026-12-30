@@ -11,8 +11,8 @@
 // approver is shown. Errors are those of
 // this package. None wraps a database error, whose detail could hold the hash.
 //
-// The controller's answer to a worker (internal/guardrails/reviewcheck) uses
-// it, but require_review rules are still refused. It
+// The controller's answer to a worker (internal/guardrails/reviewcheck) and
+// the review API use it. It
 // writes no audit event and authorizes nobody; the caller must do both.
 package reviewdb
 

@@ -195,7 +195,7 @@ func Prepare(ctx context.Context, fetcher source.Fetcher, req Request) (prep Pre
 	if err != nil {
 		return Prepared{}, err
 	}
-	if !selected(compiled.Selector(), req.TargetID, req.TargetScopeID) {
+	if !Selected(compiled.Selector(), req.TargetID, req.TargetScopeID) {
 		return Prepared{}, ErrNotPermitted
 	}
 	current, err := approval.Bind(def, pin, approval.Subject{
@@ -255,7 +255,8 @@ func (r *Runner) rejected(ctx context.Context, req Request) {
 	}
 }
 
-func selected(s runbook.TargetSelector, targetID, scopeID string) bool {
+// Selected reports whether a runbook with selector s may run on the target.
+func Selected(s runbook.TargetSelector, targetID, scopeID string) bool {
 	if targetID == "" {
 		return false
 	}
