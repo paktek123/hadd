@@ -40,7 +40,7 @@ func TestRecorder_RoundTrip(t *testing.T) {
 	ctx := context.Background()
 	fs := &fstest.MemFS{}
 	sess, keys := newSession(t, fs)
-	rec, err := NewRecorder(ctx, sess, keys, connectionId)
+	rec, err := NewRecorder(ctx, sess, connectionId)
 	require.NoError(t, err)
 
 	secret := []byte("typed-password-in-a-packet")
@@ -64,60 +64,83 @@ func TestRecorder_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, v.Valid)
 
+	opened, err := bsr.OpenSession(ctx, recordingId, fs, unwrap)
+	require.NoError(t, err)
+	conn, err := opened.OpenConnection(ctx, connectionId)
+	require.NoError(t, err)
 	root, err := fs.Open(ctx, bsr.GetBsrFileName(recordingId))
 	require.NoError(t, err)
-	conn, err := root.SubContainer(ctx, connectionId+".connection")
-	require.NoError(t, err)
-	cipher, err := rdp.NewCipher(keys, recordingId, connectionId)
+	dir, err := root.SubContainer(ctx, connectionId+".connection")
 	require.NoError(t, err)
 
 	for d, want := range map[bsr.Direction][]byte{
 		bsr.Inbound:  append(bytes.Clone(secret), secret...),
 		bsr.Outbound: long,
 	} {
-		file, err := conn.OpenFile(ctx, "messages-"+d.String()+".data", storage.WithFileAccessMode(storage.ReadOnly))
+		name := "messages-" + d.String() + ".data"
+		raw, err := dir.OpenFile(ctx, name, storage.WithFileAccessMode(storage.ReadOnly))
 		require.NoError(t, err)
-		scanner, err := bsr.NewChunkScanner(ctx, file)
+		stored, err := io.ReadAll(raw)
 		require.NoError(t, err)
-		var got []byte
-		var seq uint64
-		for {
-			chunk, err := scanner.Scan(ctx)
-			if err == io.EOF {
-				break
-			}
-			require.NoError(t, err)
-			dc, ok := chunk.(*rdp.DataChunk)
-			if !ok {
-				if _, end := chunk.(*bsr.EndChunk); end {
-					break
-				}
-				continue
-			}
-			assert.NotContains(t, string(dc.Data), "typed-password")
-			plain, err := cipher.Open(d, seq, dc.Data)
-			require.NoError(t, err)
-			seq++
-			got = append(got, plain...)
+		assert.NotContains(t, string(stored), "typed-password", "stored sealed")
+		assert.NotContains(t, string(stored), string(long[:64]), "stored sealed")
+
+		// Without the sealer of the file it does not read.
+		_, err = readData(ctx, t, dir, name)
+		assert.ErrorIs(t, err, bsr.ErrSealKey)
+		other := bsr.Inbound
+		if d == bsr.Inbound {
+			other = bsr.Outbound
 		}
+		wrong, err := conn.MessagesSealer(other)
+		require.NoError(t, err)
+		_, err = readData(ctx, t, dir, name, bsr.WithChunkSealer(wrong))
+		assert.ErrorIs(t, err, bsr.ErrSealed)
+
+		sealer, err := conn.MessagesSealer(d)
+		require.NoError(t, err)
+		got, err := readData(ctx, t, dir, name, bsr.WithChunkSealer(sealer))
+		require.NoError(t, err)
 		assert.Equal(t, want, got, d.String())
+	}
+}
+
+// readData returns the packet bytes of the messages file name.
+func readData(ctx context.Context, t *testing.T, dir storage.Container, name string, opts ...bsr.Option) ([]byte, error) {
+	t.Helper()
+	file, err := dir.OpenFile(ctx, name, storage.WithFileAccessMode(storage.ReadOnly))
+	require.NoError(t, err)
+	scanner, err := bsr.NewChunkScanner(ctx, file, opts...)
+	require.NoError(t, err)
+	var got []byte
+	for {
+		chunk, err := scanner.Scan(ctx)
+		if err != nil {
+			return got, err
+		}
+		switch c := chunk.(type) {
+		case *rdp.DataChunk:
+			got = append(got, c.Data...)
+		case *bsr.EndChunk:
+			return got, nil
+		}
 	}
 }
 
 func TestNewRecorder_Refuses(t *testing.T) {
 	ctx := context.Background()
-	sess, keys := newSession(t, &fstest.MemFS{})
-	_, err := NewRecorder(ctx, nil, keys, connectionId)
+	sess, _ := newSession(t, &fstest.MemFS{})
+	_, err := NewRecorder(ctx, nil, connectionId)
 	assert.Error(t, err)
-	_, err = NewRecorder(ctx, sess, keys, "")
+	_, err = NewRecorder(ctx, sess, "")
 	assert.Error(t, err)
-	_, err = NewRecorder(ctx, sess, nil, connectionId)
-	assert.ErrorIs(t, err, rdp.ErrSealKey)
+	_, err = NewRecorder(ctx, &bsr.Session{Meta: sess.Meta}, connectionId)
+	assert.ErrorIs(t, err, bsr.ErrSealKey)
 }
 
 func TestRecorder_EmptyPacketStaysFailed(t *testing.T) {
-	sess, keys := newSession(t, &fstest.MemFS{})
-	rec, err := NewRecorder(context.Background(), sess, keys, connectionId)
+	sess, _ := newSession(t, &fstest.MemFS{})
+	rec, err := NewRecorder(context.Background(), sess, connectionId)
 	require.NoError(t, err)
 	first := rec.Capture(true, nil)
 	require.Error(t, first)
