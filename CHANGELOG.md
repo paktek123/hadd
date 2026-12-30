@@ -263,6 +263,7 @@ fork, which is independent of HashiCorp.
   `hadd session-recordings read`. An empty value means no rule set and no value
   means unknown.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
+* Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363).
 
 ## 0.23.0 (2026/12/29)
 
