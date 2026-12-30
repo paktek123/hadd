@@ -71,6 +71,7 @@ type ChunkDecoder struct {
 	r           io.Reader
 	compression Compression
 	encryption  Encryption
+	sealer      *ChunkSealer
 
 	keys *kms.Keys
 }
@@ -92,6 +93,7 @@ func NewChunkDecoder(_ context.Context, r io.Reader, options ...Option) (*ChunkD
 		compression: NoCompression,
 		encryption:  NoEncryption,
 		keys:        opts.withKeys,
+		sealer:      opts.withChunkSealer,
 	}, nil
 }
 
@@ -169,6 +171,16 @@ func (d *ChunkDecoder) Decode(ctx context.Context) (Chunk, error) {
 		return nil, fmt.Errorf("%s: %w: %w", op, err, ErrChunkDecode)
 	}
 
+	// A sealed file is never read without its key.
+	if d.encryption == SealedEncryption && chunkType != ChunkHeader && chunkType != ChunkEnd {
+		if d.sealer == nil {
+			return nil, fmt.Errorf("%s: %w: %w", op, ErrSealKey, ErrChunkDecode)
+		}
+		if databuf, err = d.sealer.open(chunkType, databuf); err != nil {
+			return nil, fmt.Errorf("%s: %w: %w", op, err, ErrChunkDecode)
+		}
+	}
+
 	decompressBuf := bytes.NewBuffer(databuf)
 	var decompressor io.ReadCloser
 	switch chunkType {
@@ -206,6 +218,9 @@ func (d *ChunkDecoder) Decode(ctx context.Context) (Chunk, error) {
 
 	switch cc := c.(type) {
 	case *HeaderChunk:
+		if d.encryption == SealedEncryption && cc.Encryption != SealedEncryption {
+			return nil, fmt.Errorf("%s: a later header drops the encryption: %w", op, ErrChunkDecode)
+		}
 		d.compression = cc.Compression
 		d.encryption = cc.Encryption
 	}
