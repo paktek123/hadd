@@ -1,0 +1,126 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{#if this.recoveryCodes}}
+  <Hds::Alert @type='inline' @color='warning' as |A|>
+    <A.Title>{{t 'resources.second-factor.titles.recovery-codes'}}</A.Title>
+    <A.Description>
+      {{t 'resources.second-factor.messages.recovery-codes'}}
+    </A.Description>
+  </Hds::Alert>
+  <Hds::CodeBlock
+    @value={{this.recoveryCodeText}}
+    @hasCopyButton={{true}}
+    data-test-recovery-codes
+  />
+  <Hds::Button
+    @text={{t 'resources.second-factor.actions.done'}}
+    {{on 'click' this.done}}
+    data-test-second-factor-done
+  />
+{{else if this.enrolment}}
+  <Hds::Text::Body @tag='p'>
+    {{t 'resources.second-factor.messages.add-secret'}}
+  </Hds::Text::Body>
+  <Hds::Text::Body @tag='p' @weight='semibold'>
+    {{t 'resources.second-factor.secret.label'}}
+  </Hds::Text::Body>
+  <Hds::Copy::Snippet
+    @textToCopy={{this.enrolment.secret}}
+    data-test-second-factor-secret
+  />
+  <Hds::Text::Body @tag='p' @weight='semibold'>
+    {{t 'resources.second-factor.url.label'}}
+  </Hds::Text::Body>
+  <Hds::Copy::Snippet @textToCopy={{this.enrolment.url}} @isFullWidth={{true}} />
+  <Rose::Form
+    class='full-width'
+    @onSubmit={{this.confirm}}
+    @cancel={{this.cancel}}
+    as |form|
+  >
+    <Hds::Form::TextInput::Field
+      @isRequired={{true}}
+      @value={{this.code}}
+      name='code'
+      autocomplete='one-time-code'
+      {{on 'input' (set-from-event this 'code')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.second-factor.code.label'}}</F.Label>
+      <F.HelperText>{{t 'resources.second-factor.code.help'}}</F.HelperText>
+    </Hds::Form::TextInput::Field>
+    <form.actions
+      @submitText={{t 'resources.second-factor.actions.confirm'}}
+      @cancelText={{t 'actions.cancel'}}
+    />
+  </Rose::Form>
+{{else}}
+  <Hds::Text::Body @tag='p'>
+    {{t 'resources.second-factor.description'}}
+  </Hds::Text::Body>
+  <Hds::Form::TextInput::Field
+    @isRequired={{true}}
+    @value={{this.password}}
+    @type='password'
+    name='password'
+    autocomplete='current-password'
+    {{on 'input' (set-from-event this 'password')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.current_password.label'}}</F.Label>
+  </Hds::Form::TextInput::Field>
+
+  <Hds::Button
+    @text={{t 'resources.second-factor.actions.set-up'}}
+    disabled={{not this.password}}
+    {{on 'click' this.start}}
+    data-test-second-factor-set-up
+  />
+
+  <Hds::Separator />
+
+  <Hds::Text::Display @tag='h3' @size='300'>
+    {{t 'resources.second-factor.titles.remove'}}
+  </Hds::Text::Display>
+  <Hds::Form::TextInput::Field
+    @value={{this.code}}
+    name='removeCode'
+    autocomplete='one-time-code'
+    {{on 'input' (set-from-event this 'code')}}
+    as |F|
+  >
+    {{#if this.useRecoveryCode}}
+      <F.Label>{{t 'resources.second-factor.recovery-code.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.second-factor.recovery-code.help'}}
+      </F.HelperText>
+    {{else}}
+      <F.Label>{{t 'resources.second-factor.code.label'}}</F.Label>
+      <F.HelperText>{{t 'resources.second-factor.code.help'}}</F.HelperText>
+    {{/if}}
+  </Hds::Form::TextInput::Field>
+  <Hds::ButtonSet>
+    <Hds::Button
+      @text={{t 'resources.second-factor.actions.remove'}}
+      @color='critical'
+      disabled={{not (and this.password this.code)}}
+      {{on 'click' this.remove}}
+      data-test-second-factor-remove
+    />
+    <Hds::Button
+      @text={{t
+        (if
+          this.useRecoveryCode
+          'resources.second-factor.actions.use-code'
+          'resources.second-factor.actions.use-recovery-code'
+        )
+      }}
+      @color='secondary'
+      {{on 'click' this.toggleRecoveryCode}}
+      data-test-toggle-recovery-code
+    />
+  </Hds::ButtonSet>
+{{/if}}

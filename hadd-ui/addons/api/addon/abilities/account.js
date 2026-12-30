@@ -41,4 +41,25 @@ export default class AccountAbility extends ModelAbility {
   get canSetPassword() {
     return this.hasAuthorizedAction('set-password');
   }
+
+  /**
+   * Only password accounts have a second factor, and the API authorizes its
+   * owner's calls with change-password.
+   * @type {boolean}
+   */
+  get canManageSecondFactor() {
+    return (
+      this.model.type === 'password' &&
+      this.hasAuthorizedAction('change-password')
+    );
+  }
+
+  /**
+   * @type {boolean}
+   */
+  get canResetSecondFactor() {
+    return (
+      this.model.type === 'password' && this.hasAuthorizedAction('reset-mfa')
+    );
+  }
 }

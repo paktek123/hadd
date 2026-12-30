@@ -2,6 +2,24 @@
 # SPDX-License-Identifier: BUSL-1.1
 
 second-factor:
+  title: Second factor
+  description: A code from an authenticator app is asked for after your password. To change the factor, remove it and set it up again.
+  titles:
+    recovery-codes: Your recovery codes
+    remove: Remove your second factor
+  secret:
+    label: Secret
+  url:
+    label: Setup URL
+  messages:
+    add-secret: Add this secret to your authenticator app, then enter the code it shows. It is not shown again.
+    recovery-codes: The second factor is active. Store these codes somewhere safe. Each works once and they are not shown again.
+    removed: Your second factor was removed.
+    reset: The second factor was removed. The account can sign in with its password alone.
+    refused: The password or code was not accepted.
+    unavailable: You cannot manage a second factor here. Only password accounts have one, and you need permission to change the password.
+  questions:
+    reset: Remove this account's second factor? It can then sign in with its password alone.
   code:
     label: Authentication code
     help: The 6-digit code from your authenticator app.
@@ -11,6 +29,11 @@ second-factor:
   actions:
     use-code: Use an authentication code
     use-recovery-code: Use a recovery code
+    set-up: Set up a second factor
+    confirm: Confirm
+    done: I have stored these codes
+    remove: Remove second factor
+    reset: Reset second factor
 
 access-request:
   title: Access Request
