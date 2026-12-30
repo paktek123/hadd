@@ -202,6 +202,7 @@ fork, which is independent of HashiCorp.
 * Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not.
 * deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256.
 * kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+* runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
 

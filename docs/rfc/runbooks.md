@@ -140,12 +140,13 @@ output is offered to them.
 
 Between request and start the parameter values are kept encrypted with the
 project's database key (`internal/runbook/paramstore`). The database deletes
-them when the approval is denied or used; deleting those of lapsed approvals
-needs a job that is not built. Nothing stores a value yet. Before anything does:
+them when the approval is denied or used, and a controller job deletes those of
+lapsed approvals. The store takes at most 64 parameters and refuses control,
+format and variation selector characters. Nothing stores a value yet. Before anything does:
 only the requester and the deciders of that request may read the values, each
 once and audited by name; approvers see the values, the defaults, the commit and
-the target; the approval binding is recomputed from the decrypted values; no one
-approves their own run; and lapsed values are deleted.
+the target; the approval binding is recomputed from the decrypted values; and no one
+approves their own run.
 
 ## Audit
 

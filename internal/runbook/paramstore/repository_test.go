@@ -5,12 +5,14 @@ package paramstore
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
+	"github.com/paktek123/hadd/internal/runbook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -81,12 +83,19 @@ func TestRepository(t *testing.T) {
 
 	t.Run("refused input", func(t *testing.T) {
 		approval(t, "rbap_bad")
+		many := map[string]string{}
+		for i := range runbook.MaxParameters + 1 {
+			many[fmt.Sprintf("P%d", i)] = "v"
+		}
+		assert.ErrorIs(t, repo.Put(ctx, "rbap_bad", projectId, many), ErrInvalid)
 		for name, p := range map[string]map[string]string{
 			"bidi override": {"A": "a\u202eb"},
 			"zero width":    {"A": "a\u200bb"},
 			"isolate":       {"A": "\u2066a"},
 			"hangul filler": {"A": "a\u3164"},
 			"line sep":      {"A": "a\u2028b"},
+			"variation":     {"A": "a\ufe0f"},
+			"supplement":    {"A": "a\U000e0101"},
 			"escape":        {"A": "a\x1b[2Jb"},
 			"return":        {"A": "a\rb"},
 			"not utf8":      {"A": "a\xffb"},
