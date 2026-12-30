@@ -254,6 +254,7 @@ fork, which is independent of HashiCorp.
   answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
   `User` schema now says `userName` and `emails` are immutable.
   ([#42](https://github.com/paktek123/hadd/issues/42))
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked.
 
 ## 0.23.0 (2026/12/29)
 

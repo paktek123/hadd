@@ -46,8 +46,8 @@ func TestRunCaptured_RecordsWhatPasses(t *testing.T) {
 		got = append(got, captured{fromClient, string(packet)})
 		return nil
 	})
-	sent := data(sendDataRequest, 1003, 1)
-	answered := data(sendDataIndication, 1003, share(7)...)
+	sent := data(sendDataRequest, 1003, clientInfo(0)...)
+	answered := data(sendDataIndication, 1003, share(demandActive)...)
 	pass(t, l.client, l.server, sent)
 	pass(t, l.server, l.client, answered)
 	// Dropped, and answered by the relay: neither passes, so neither is recorded.
@@ -71,9 +71,9 @@ func TestRunCaptured_FailureEndsTheConnection(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			l := startCaptured(t, func(bool, []byte) error { return errors.New("CANARY") })
-			from, to, pdu := l.client, l.server, data(sendDataRequest, 1003, 1)
+			from, to, pdu := l.client, l.server, data(sendDataRequest, 1003, clientInfo(0)...)
 			if !fromClient {
-				from, to, pdu = l.server, l.client, data(sendDataIndication, 1003, share(7)...)
+				from, to, pdu = l.server, l.client, data(sendDataIndication, 1003, share(demandActive)...)
 			}
 			_, err := from.Write(pdu)
 			require.NoError(t, err)

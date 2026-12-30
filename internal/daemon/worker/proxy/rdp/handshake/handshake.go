@@ -168,7 +168,7 @@ func open(ctx context.Context, client, server net.Conn, opts Options, authentica
 	}
 	return &Conns{
 		Client: clientTLS, Server: serverTLS, Channels: rewritten.Channels,
-		Relay: relay.Channels{Allowed: allowed, Refused: response.Refused},
+		Relay: relay.Channels{Allowed: allowed, Refused: response.Refused, IO: response.IOChannel},
 	}, nil
 }
 
