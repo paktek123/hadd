@@ -244,11 +244,15 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+<<<<<<< HEAD
 * Session recordings show which masking rule sets their session was given, in
   the API, the Go SDK (`MaskingRuleSetHashes`) and
   `hadd session-recordings read`. An empty value means no rule set and no value
   means unknown.
   ([#1263](https://github.com/paktek123/hadd/issues/1263))
+=======
+* deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
+>>>>>>> origin/main
 
 ## 0.23.0 (2026/12/29)
 
