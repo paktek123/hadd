@@ -18,6 +18,7 @@ module('Unit | Component | session shell exit shortcut', function () {
   });
 
   test('the keys a shell uses are left to it', function (assert) {
+    assert.expect(8);
     for (const init of [
       { key: 'Tab' },
       { key: 'Tab', shiftKey: true },
