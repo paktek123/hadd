@@ -21,6 +21,8 @@ type sshFinalizeReporter struct {
 	// uploaded tells the controller of a verified upload. Without it, or when
 	// it fails, the recording record stays in the started state.
 	uploaded func(ctx context.Context, sessionID string) error
+	// protocol names the recording in the events. Empty means ssh.
+	protocol string
 }
 
 const (
@@ -45,10 +47,11 @@ func (r sshFinalizeReporter) RecordingFinalized(ctx context.Context, sessionID s
 	if r.write == nil {
 		return
 	}
-	msg := "ssh recording finalized"
+	protocol := r.name()
+	msg := protocol + " recording finalized"
 	failed := err != nil || res.Err != nil
 	if failed {
-		msg = "ssh recording finalization failed"
+		msg = protocol + " recording finalization failed"
 	}
 	r.write(ctx, "worker.sshFinalizeReporter", msg,
 		"session_id", sessionID,
@@ -56,6 +59,13 @@ func (r sshFinalizeReporter) RecordingFinalized(ctx context.Context, sessionID s
 		"attempts", res.Attempts,
 		"failed", failed,
 	)
+}
+
+func (r sshFinalizeReporter) name() string {
+	if r.protocol == "" {
+		return "ssh"
+	}
+	return r.protocol
 }
 
 // report tries a few times, so that a short loss of the controller does not
@@ -73,6 +83,6 @@ func (r sshFinalizeReporter) report(ctx context.Context, sessionID string) {
 		}
 	}
 	if r.write != nil {
-		r.write(ctx, "worker.sshFinalizeReporter", "ssh recording upload not reported to the controller", "session_id", sessionID)
+		r.write(ctx, "worker.sshFinalizeReporter", r.name()+" recording upload not reported to the controller", "session_id", sessionID)
 	}
 }

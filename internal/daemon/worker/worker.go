@@ -439,18 +439,30 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 		})
 	}
 	recordingDeps := sshRecordingDepsFor(w.sshScratch, event.WriteSysEvent, finalizer...)
-	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, &managedSessionSource{
+	recordedSessions := &managedSessionSource{
 		manager:  func() session.Manager { return w.sessionManager },
 		workerId: workerId,
 
 		credentials: w.recordingCredentials(workerId),
-	}, event.WriteSysEvent)
+	}
+	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, recordedSessions, event.WriteSysEvent)
 	registrar := recordingRegistrar{send: w.sendWhenConnected}
 	recordingDeps.Registrar = registrar
 	recordingDeps.Reporter = sshFinalizeReporter{write: event.WriteSysEvent, uploaded: registrar.ReportUploaded}
 	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error installing ssh recording: %w", err)
 	}
+	// rdp recordings use the same store, bucket and controller as ssh ones.
+	rdpDeps := rdpRecordingDeps{
+		Scratch:   recordingDeps.Scratch,
+		Finalizer: recordingDeps.Finalizer,
+		Bucket:    recordingDeps.Bucket,
+		Registrar: registrar,
+		Reporter:  sshFinalizeReporter{write: event.WriteSysEvent, uploaded: registrar.ReportUploaded, protocol: "rdp"},
+		Wrapper:   w.conf.BsrKms,
+		Sessions:  recordedSessions,
+	}
+	installRdpRecording(ctx, rdpDeps, event.WriteSysEvent)
 
 	w.parseAndStoreTags(conf.RawConfig.Worker.Tags)
 

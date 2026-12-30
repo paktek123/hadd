@@ -59,6 +59,8 @@ func TestHandlerName(t *testing.T) {
 		{"http input", web, "http://h:443", nil, proxy.HttpHandlerName, nil},
 		{"http input for another endpoint", web, "ssh://h:22", nil, "", ErrMismatch},
 		{"rdp input", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", nil, proxy.RdpHandlerName, nil},
+		{"recorded rdp input", pack(t, &services.RdpRecordedSessionInput{}), "rdp://h:3389", nil, proxy.RdpHandlerName, nil},
+		{"recorded rdp input with rules", pack(t, &services.RdpRecordedSessionInput{}), "rdp://h:3389", rules, "", ErrUnenforced},
 		{"rdp input tcp endpoint", pack(t, &services.RdpSessionInput{}), "tcp://h:3389", nil, "", ErrMismatch},
 		{"rdp input with rules", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", rules, "", ErrUnenforced},
 		{"postgres input", pg, "postgres://h:5432", nil, proxy.PostgresHandlerName, nil},

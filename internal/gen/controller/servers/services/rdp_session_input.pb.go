@@ -142,6 +142,55 @@ func (x *RdpSessionInput) GetInjectedCredential() []byte {
 	return nil
 }
 
+// RdpRecordedSessionInput is the argument of the rdp worker handler for a
+// session that must be recorded. It is a message of its own, and not a field of
+// RdpSessionInput, so that a worker that cannot record refuses the session
+// instead of relaying it unrecorded.
+type RdpRecordedSessionInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// session is the session to proxy. It is required.
+	Session       *RdpSessionInput `protobuf:"bytes,10,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RdpRecordedSessionInput) Reset() {
+	*x = RdpRecordedSessionInput{}
+	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RdpRecordedSessionInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RdpRecordedSessionInput) ProtoMessage() {}
+
+func (x *RdpRecordedSessionInput) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RdpRecordedSessionInput.ProtoReflect.Descriptor instead.
+func (*RdpRecordedSessionInput) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_rdp_session_input_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *RdpRecordedSessionInput) GetSession() *RdpSessionInput {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
 // RdpInjectedCredential is the plaintext of
 // RdpSessionInput.injected_credential. It is only decrypted inside the worker
 // and must never be logged.
@@ -157,7 +206,7 @@ type RdpInjectedCredential struct {
 
 func (x *RdpInjectedCredential) Reset() {
 	*x = RdpInjectedCredential{}
-	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[1]
+	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -169,7 +218,7 @@ func (x *RdpInjectedCredential) String() string {
 func (*RdpInjectedCredential) ProtoMessage() {}
 
 func (x *RdpInjectedCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[1]
+	mi := &file_controller_servers_services_v1_rdp_session_input_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -182,7 +231,7 @@ func (x *RdpInjectedCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RdpInjectedCredential.ProtoReflect.Descriptor instead.
 func (*RdpInjectedCredential) Descriptor() ([]byte, []int) {
-	return file_controller_servers_services_v1_rdp_session_input_proto_rawDescGZIP(), []int{1}
+	return file_controller_servers_services_v1_rdp_session_input_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RdpInjectedCredential) GetUsername() string {
@@ -223,7 +272,10 @@ const file_controller_servers_services_v1_rdp_session_input_proto_rawDesc = "" +
 	"\n" +
 	"expiration\x18F \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expiration\x12/\n" +
-	"\x13injected_credential\x18P \x01(\fR\x12injectedCredential\"g\n" +
+	"\x13injected_credential\x18P \x01(\fR\x12injectedCredential\"d\n" +
+	"\x17RdpRecordedSessionInput\x12I\n" +
+	"\asession\x18\n" +
+	" \x01(\v2/.controller.servers.services.v1.RdpSessionInputR\asession\"g\n" +
 	"\x15RdpInjectedCredential\x12\x1a\n" +
 	"\busername\x18\n" +
 	" \x01(\tR\busername\x12\x1a\n" +
@@ -242,19 +294,21 @@ func file_controller_servers_services_v1_rdp_session_input_proto_rawDescGZIP() [
 	return file_controller_servers_services_v1_rdp_session_input_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_rdp_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_controller_servers_services_v1_rdp_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_controller_servers_services_v1_rdp_session_input_proto_goTypes = []any{
-	(*RdpSessionInput)(nil),       // 0: controller.servers.services.v1.RdpSessionInput
-	(*RdpInjectedCredential)(nil), // 1: controller.servers.services.v1.RdpInjectedCredential
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
+	(*RdpSessionInput)(nil),         // 0: controller.servers.services.v1.RdpSessionInput
+	(*RdpRecordedSessionInput)(nil), // 1: controller.servers.services.v1.RdpRecordedSessionInput
+	(*RdpInjectedCredential)(nil),   // 2: controller.servers.services.v1.RdpInjectedCredential
+	(*timestamppb.Timestamp)(nil),   // 3: google.protobuf.Timestamp
 }
 var file_controller_servers_services_v1_rdp_session_input_proto_depIdxs = []int32{
-	2, // 0: controller.servers.services.v1.RdpSessionInput.expiration:type_name -> google.protobuf.Timestamp
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3, // 0: controller.servers.services.v1.RdpSessionInput.expiration:type_name -> google.protobuf.Timestamp
+	0, // 1: controller.servers.services.v1.RdpRecordedSessionInput.session:type_name -> controller.servers.services.v1.RdpSessionInput
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_rdp_session_input_proto_init() }
@@ -268,7 +322,7 @@ func file_controller_servers_services_v1_rdp_session_input_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_rdp_session_input_proto_rawDesc), len(file_controller_servers_services_v1_rdp_session_input_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
