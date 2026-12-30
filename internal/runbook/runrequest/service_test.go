@@ -224,6 +224,16 @@ func TestService(t *testing.T) {
 		assert.ErrorIs(t, err, ErrChanged)
 	})
 
+	t.Run("a moderated session has no runs", func(t *testing.T) {
+		_, err := rw.Exec(ctx, "insert into target_moderation_requirement (target_id) values (?)", []any{target.GetPublicId()})
+		require.NoError(t, err)
+		sess := newSession()
+		_, err = rw.Exec(ctx, "delete from target_moderation_requirement where target_id = ?", []any{target.GetPublicId()})
+		require.NoError(t, err)
+		_, err = s.Request(ctx, request(sess))
+		assert.ErrorIs(t, err, ErrForbidden)
+	})
+
 	t.Run("a session with another connection, or ended", func(t *testing.T) {
 		sess := newSession()
 		id, err := s.Request(ctx, request(sess))
