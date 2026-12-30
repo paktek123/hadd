@@ -141,7 +141,7 @@ func (r *rdpRecorder) Start(ctx context.Context, sessionId, connectionId string)
 	if err != nil {
 		return fail()
 	}
-	out.connection, err = recorder.NewRecorder(out.ctx, out.session, keys, connectionId)
+	out.connection, err = recorder.NewRecorder(out.ctx, out.session, connectionId)
 	if err != nil {
 		return fail()
 	}
