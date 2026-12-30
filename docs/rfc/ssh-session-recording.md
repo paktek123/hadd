@@ -18,8 +18,9 @@ still refuse `enable_session_recording`
   (`internal/daemon/worker/proxy/proxy.go`) returns only the tcp handler, so the
   recording requirement enforced in `worker/proxy/ssh/register.go` runs for no
   session. Handler selection must land before #11.
-- Export: the ssh to asciicast converter (`internal/bsr/convert/ssh.go`) has no
-  caller outside its package.
+- Download: the controller converts a verified recording to asciicast
+  (`internal/recording/playback`) for `session-recordings download` (#14).
+  `session-recordings export` is not implemented.
 - CLI: `session-recordings download` and `export` commands exist.
 
 Not done: accepting recording on ssh targets (#11) and export of ssh recordings

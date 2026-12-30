@@ -207,6 +207,8 @@ fork, which is independent of HashiCorp.
 * runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
 * Docs: the SSH session recording page now says that masking covers what the
   target sends back, not what the user types or sends.
+* feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
+* fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14.
 * ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
   tokens and to set whether only provisioned users can sign in, for users
   granted those actions
