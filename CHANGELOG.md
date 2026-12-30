@@ -245,6 +245,7 @@ fork, which is independent of HashiCorp.
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
 * deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
+* Guardrails: add `hadd guardrail-reviews` (`list`, `read`, `approve`, `deny`) and the Go SDK package `api/guardrailreviews` for command reviews. No review is created yet, as `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 
