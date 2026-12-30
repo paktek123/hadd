@@ -5,6 +5,8 @@
 
 import Service, { service } from '@ember/service';
 
+const toDate = (value) => (value ? new Date(value) : undefined);
+
 /**
  * The SCIM calls of an OIDC or LDAP auth method. Nothing is kept in the data
  * store, so that a new token lives only where it is shown.
@@ -16,7 +18,13 @@ export default class ScimService extends Service {
     const response = await this.#call(authMethodID, 'list-scim-tokens', 'GET');
     return {
       baseURL: response?.base_url,
-      tokens: response?.tokens ?? [],
+      // The date helpers of the UI take dates, not strings.
+      tokens: (response?.tokens ?? []).map((token) => ({
+        id: token.id,
+        created_time: toDate(token.created_time),
+        expiration_time: toDate(token.expiration_time),
+        revoked_time: toDate(token.revoked_time),
+      })),
       // The API leaves out a false value.
       requireProvisionedUsers: Boolean(response?.require_provisioned_users),
     };

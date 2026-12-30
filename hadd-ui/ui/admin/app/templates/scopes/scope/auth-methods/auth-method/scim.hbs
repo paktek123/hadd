@@ -168,12 +168,12 @@
                   {{/if}}
                 </B.Td>
                 <B.Td>
-                  <time datetime={{token.created_time}}>
+                  <time datetime={{format-date-iso token.created_time}}>
                     {{format-date-iso-human token.created_time}}
                   </time>
                 </B.Td>
                 <B.Td>
-                  <time datetime={{token.expiration_time}}>
+                  <time datetime={{format-date-iso token.expiration_time}}>
                     {{format-date-iso-human token.expiration_time}}
                   </time>
                 </B.Td>
