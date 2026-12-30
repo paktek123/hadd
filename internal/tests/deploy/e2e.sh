@@ -174,13 +174,18 @@ export HADD_ADDR=https://127.0.0.1:9200
 export HADD_CACERT=$secrets/tls.crt
 
 open_session() {
-  kn port-forward service/hadd-controller 9200:9200 > "$work/forward-api.log" 2>&1 &
+  # kubectl is run directly, not through kn: a function in the background gets a
+  # subshell, and stopping that would leave kubectl holding the port.
+  kubectl --context "$context" -n hadd port-forward service/hadd-controller 9200:9200 > "$work/forward-api.log" 2>&1 &
   pids+=($!)
-  kn port-forward service/hadd-worker 9202:9202 > "$work/forward-proxy.log" 2>&1 &
+  kubectl --context "$context" -n hadd port-forward service/hadd-worker 9202:9202 > "$work/forward-proxy.log" 2>&1 &
   pids+=($!)
-  for _ in $(seq 1 60); do
-    curl -s --cacert "$HADD_CACERT" -o /dev/null "$HADD_ADDR" && break
-    sleep 1
+  for log in "$work/forward-api.log" "$work/forward-proxy.log"; do
+    for _ in $(seq 1 60); do
+      grep -q '^Forwarding from' "$log" && break
+      sleep 1
+    done
+    grep -q '^Forwarding from' "$log" || { cat "$log" >&2; fail "port forward did not start"; }
   done
 
   HADD_E2E_PASSWORD=$password "$HADD_BIN" authenticate password \
