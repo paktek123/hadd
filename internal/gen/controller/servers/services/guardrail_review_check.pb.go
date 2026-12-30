@@ -42,6 +42,10 @@ type CheckGuardrailReviewRequest struct {
 	RuleId string `protobuf:"bytes,20,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty" class:"public"` // @gotags: `class:"public"`
 	// command_sha256 is the SHA-256 of the exact command bytes.
 	CommandSha256 []byte `protobuf:"bytes,30,opt,name=command_sha256,json=commandSha256,proto3" json:"command_sha256,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// command is the exact command bytes, kept so that an approver can be shown
+	// them. The controller refuses a request whose command_sha256 is not their
+	// SHA-256. They are never logged.
+	Command []byte `protobuf:"bytes,35,opt,name=command,proto3" json:"command,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	// 32 random bytes, new for every request.
 	Nonce []byte `protobuf:"bytes,40,opt,name=nonce,proto3" json:"nonce,omitempty" class:"secret"` // @gotags: `class:"secret"`
 	// send_time is when the worker sent the request. The controller refuses a
@@ -98,6 +102,13 @@ func (x *CheckGuardrailReviewRequest) GetRuleId() string {
 func (x *CheckGuardrailReviewRequest) GetCommandSha256() []byte {
 	if x != nil {
 		return x.CommandSha256
+	}
+	return nil
+}
+
+func (x *CheckGuardrailReviewRequest) GetCommand() []byte {
+	if x != nil {
+		return x.Command
 	}
 	return nil
 }
@@ -208,13 +219,14 @@ var File_controller_servers_services_v1_guardrail_review_check_proto protoreflec
 
 const file_controller_servers_services_v1_guardrail_review_check_proto_rawDesc = "" +
 	"\n" +
-	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcb\x01\n" +
+	";controller/servers/services/v1/guardrail_review_check.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe5\x01\n" +
 	"\x1bCheckGuardrailReviewRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
 	" \x01(\tR\tsessionId\x12\x17\n" +
 	"\arule_id\x18\x14 \x01(\tR\x06ruleId\x12%\n" +
-	"\x0ecommand_sha256\x18\x1e \x01(\fR\rcommandSha256\x12\x14\n" +
+	"\x0ecommand_sha256\x18\x1e \x01(\fR\rcommandSha256\x12\x18\n" +
+	"\acommand\x18# \x01(\fR\acommand\x12\x14\n" +
 	"\x05nonce\x18( \x01(\fR\x05nonce\x127\n" +
 	"\tsend_time\x18- \x01(\v2\x1a.google.protobuf.TimestampR\bsendTime\"\xcc\x01\n" +
 	"\x1cCheckGuardrailReviewResponse\x12\x1a\n" +

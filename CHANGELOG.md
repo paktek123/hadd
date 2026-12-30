@@ -217,6 +217,7 @@ fork, which is independent of HashiCorp.
   tokens and to set whether only provisioned users can sign in, for users
   granted those actions
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 
 ## 0.23.0 (2026/12/29)
 
