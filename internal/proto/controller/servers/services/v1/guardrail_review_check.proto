@@ -39,6 +39,10 @@ message CheckGuardrailReviewRequest {
   // send_time is when the worker sent the request. The controller refuses a
   // request that is not recent, and one it has already answered.
   google.protobuf.Timestamp send_time = 45; // @gotags: `class:"public"`
+
+  // approved_only asks only to use up an approval: with none, no review is
+  // recorded. A controller that does not know the field refuses the request.
+  bool approved_only = 47; // @gotags: `class:"public"`
 }
 
 message CheckGuardrailReviewResponse {

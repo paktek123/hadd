@@ -744,6 +744,13 @@ func (r *Repository) CreateTarget(ctx context.Context, target Target, opt ...Opt
 				msgs = append(msgs, &targetProxyCertOplogMsg)
 			}
 
+			// In this transaction, so that the target never exists without it.
+			if opts.WithMfaMaxAgeSeconds > 0 {
+				if err := storeMfaRequirement(ctx, w, t.GetPublicId(), opts.WithMfaMaxAgeSeconds); err != nil {
+					return errors.Wrap(ctx, err, op)
+				}
+			}
+
 			if err := w.WriteOplogEntryWith(ctx, oplogWrapper, targetTicket, metadata, msgs); err != nil {
 				return errors.Wrap(ctx, err, op, errors.WithMsg("unable to write oplog"))
 			}
@@ -770,7 +777,7 @@ type hostKeyPolicyHolder interface {
 // included in fieldMask. Name, Description, and WorkerFilter are the only
 // updatable fields. If no updatable fields are included in the fieldMaskPaths,
 // then an error is returned.
-func (r *Repository) UpdateTarget(ctx context.Context, target Target, version uint32, fieldMaskPaths []string, _ ...Option) (Target, int, error) {
+func (r *Repository) UpdateTarget(ctx context.Context, target Target, version uint32, fieldMaskPaths []string, opt ...Option) (Target, int, error) {
 	const op = "target.(Repository).UpdateTarget"
 	if target == nil {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidParameter, op, "missing target")
@@ -818,6 +825,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		requireModerator = moderation.GetRequireModerator()
 	}
 
+	mfaMaxAge := GetOpts(opt...).WithMfaMaxAgeSeconds
+
 	for _, f := range fieldMaskPaths {
 		switch {
 		case strings.EqualFold("hostkeypolicykeys", f) && hasHostKeyPolicy:
@@ -838,6 +847,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		case strings.EqualFold("tlsservername", f) && hasTLSTrust:
 		case strings.EqualFold("upstreamscheme", f) && hasUpstreamScheme:
 		case strings.EqualFold("requiremoderator", f) && hasModeration:
+		case strings.EqualFold(MfaMaxAgeField, f):
 		default:
 			return nil, db.NoRowsAffected, errors.New(ctx, errors.InvalidFieldMask, op, fmt.Sprintf("invalid field mask: %s", f))
 		}
@@ -864,10 +874,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 			"HostKeyPolicyCas":       hostCas,
 			"UpstreamScheme":         upstreamScheme,
 			"RequireModerator":       requireModerator,
+			MfaMaxAgeField:           mfaMaxAge,
 		},
 		fieldMaskPaths,
 		// The policy columns are not null: clearing one stores the empty string.
-		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording", "HostKeyPolicyKeys", "HostKeyPolicyCas", "RequireModerator"},
+		[]string{"SessionMaxSeconds", "SessionConnectionLimit", "EnableSessionRecording", "HostKeyPolicyKeys", "HostKeyPolicyCas", "RequireModerator", MfaMaxAgeField},
 	)
 	if len(dbMask) == 0 && len(nullFields) == 0 {
 		return nil, db.NoRowsAffected, errors.New(ctx, errors.EmptyFieldMask, op, "empty field mask")
@@ -879,11 +890,13 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	var addressEndpoint string
 	var updateAddress, deleteAddress bool
 	var filteredDbMask, filteredNullFields []string
-	var updateModeration bool
+	var updateModeration, updateMfa bool
 	for _, f := range dbMask {
 		switch {
 		case strings.EqualFold("RequireModerator", f):
 			updateModeration = true
+		case strings.EqualFold(MfaMaxAgeField, f):
+			updateMfa = true
 		case strings.EqualFold("Address", f):
 			updateAddress = true
 			address, err := util.ParseAddress(ctx, target.GetAddress())
@@ -900,6 +913,8 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 		switch {
 		case strings.EqualFold("RequireModerator", f):
 			updateModeration = true
+		case strings.EqualFold(MfaMaxAgeField, f):
+			updateMfa = true
 		case strings.EqualFold("Address", f):
 			deleteAddress = true
 		default:
@@ -910,7 +925,7 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 	// If the Address field is the only present change, then we must still
 	// update the target's version because a target address is a child object
 	// of the target.
-	if (len(filteredDbMask) == 0 && len(filteredNullFields) == 0) && (updateAddress || deleteAddress || updateModeration) {
+	if (len(filteredDbMask) == 0 && len(filteredNullFields) == 0) && (updateAddress || deleteAddress || updateModeration || updateMfa) {
 		target.SetVersion(version + 1)
 		filteredDbMask = append(filteredDbMask, "Version")
 	}
@@ -1000,6 +1015,11 @@ func (r *Repository) UpdateTarget(ctx context.Context, target Target, version ui
 				// change of the target: an update of another version has
 				// already returned.
 				if err := storeModerationRequirement(ctx, w, t.GetPublicId(), requireModerator); err != nil {
+					return errors.Wrap(ctx, err, op)
+				}
+			}
+			if updateMfa {
+				if err := storeMfaRequirement(ctx, w, t.GetPublicId(), mfaMaxAge); err != nil {
 					return errors.Wrap(ctx, err, op)
 				}
 			}
