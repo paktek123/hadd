@@ -41,6 +41,7 @@ func TestRdpProtocolContext(t *testing.T) {
 	var sealed *pbs.RdpInjectedCredential
 	source := func(creds ...session.Credential) rdpContext {
 		return rdpContext{
+			recorded: func(context.Context, string) (bool, error) { return false, nil },
 			credentials: func(context.Context, string) ([]session.Credential, error) {
 				out := make([]session.Credential, 0, len(creds))
 				for _, c := range creds {
@@ -55,6 +56,7 @@ func TestRdpProtocolContext(t *testing.T) {
 			},
 		}
 	}
+	recordedInputs := 0
 	input := func(sess *session.Session, src rdpContext, workerId string) (*pbs.RdpSessionInput, bool, error) {
 		req := &pbs.AuthorizeConnectionRequest{SessionId: sess.PublicId, WorkerId: workerId}
 		relayed := false
@@ -69,6 +71,12 @@ func TestRdpProtocolContext(t *testing.T) {
 			return nil, relayed, nil
 		}
 		in := &pbs.RdpSessionInput{}
+		if pc.MessageIs(&pbs.RdpRecordedSessionInput{}) {
+			recorded := &pbs.RdpRecordedSessionInput{}
+			require.NoError(t, pc.UnmarshalTo(recorded))
+			recordedInputs++
+			return recorded.GetSession(), relayed, nil
+		}
 		require.NoError(t, pc.UnmarshalTo(in))
 		return in, relayed, nil
 	}
@@ -96,8 +104,38 @@ func TestRdpProtocolContext(t *testing.T) {
 		assert.Equal(t, tc.domain, sealed.GetDomain(), name)
 	}
 
+	require.Zero(t, recordedInputs)
+
+	// A target that records gets the message only a recording worker knows.
+	recording := source(password)
+	recording.recorded = func(_ context.Context, targetId string) (bool, error) {
+		assert.Equal(t, "trdp_1234567890", targetId)
+		return true, nil
+	}
+	in, relayed, err := input(good(), recording, "w_1234567890")
+	require.NoError(t, err)
+	assert.False(t, relayed)
+	assert.Equal(t, 1, recordedInputs)
+	assert.Equal(t, []byte("sealed"), in.GetInjectedCredential())
+
+	// It is never relayed, and a setting that can not be read refuses.
+	brokeredRecording := source()
+	brokeredRecording.recorded = recording.recorded
+	_, _, err = input(with(func(s *session.Session) { s.RdpUpstream = session.RdpUpstream{} }), brokeredRecording, "w_1234567890")
+	assert.Error(t, err)
+	for _, creds := range [][]session.Credential{nil, {password}} {
+		unreadable := source(creds...)
+		unreadable.recorded = func(context.Context, string) (bool, error) { return false, errors.New("read") }
+		_, _, err = input(good(), unreadable, "w_1234567890")
+		assert.Error(t, err)
+	}
+	noSetting := source(password)
+	noSetting.recorded = nil
+	_, _, err = input(good(), noSetting, "w_1234567890")
+	assert.Error(t, err)
+
 	// Brokered sessions are relayed as before, whatever the target's trust.
-	_, relayed, err := input(with(func(s *session.Session) { s.RdpUpstream = session.RdpUpstream{} }), source(), "w_1234567890")
+	_, relayed, err = input(with(func(s *session.Session) { s.RdpUpstream = session.RdpUpstream{} }), source(), "w_1234567890")
 	require.NoError(t, err)
 	assert.True(t, relayed)
 

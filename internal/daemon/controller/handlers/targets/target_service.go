@@ -850,6 +850,10 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		return nil, handlers.ConflictErrorf("Target does not have a valid host key policy and a single injected credential source.")
 	}
 
+	if err := requireRdpRecordingSource(ctx, t, credSources); err != nil {
+		return nil, handlers.ConflictErrorf("Target records sessions and does not have a single injected credential source.")
+	}
+
 	// Instantiate some repos
 	sessionRepo, err := s.sessionRepoFn()
 	if err != nil {
@@ -1435,6 +1439,17 @@ func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, 
 			}
 		}
 	}
+	if subtype == rdpSubtype {
+		current, err := repo.LookupTarget(ctx, id)
+		if err != nil && !errors.IsNotFoundError(err) {
+			return nil, nil, nil, errors.Wrap(ctx, err, op)
+		}
+		if current != nil {
+			if err := checkRdpRecordingUpdate(current, u, dbMask); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+	}
 	out, rowsUpdated, err := repo.UpdateTarget(ctx, u, version, dbMask, opts...)
 	if err != nil {
 		// Only the database sees both the stored and the new settings of an
@@ -1613,7 +1628,7 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 			return nil, nil, nil, err
 		}
 		if t != nil {
-			if err := checkSshRecordingKeepsSource(t, nil); err != nil {
+			if err := checkRecordingKeepsSource(t, nil); err != nil {
 				return nil, nil, nil, err
 			}
 		}
@@ -1676,7 +1691,7 @@ func (s Service) removeCredentialSourcesInRepo(ctx context.Context, targetId str
 			left := slices.DeleteFunc(injectedSourceIds(t.GetCredentialSources()), func(id string) bool {
 				return slices.Contains(ids.InjectedApplicationCredentialIds, id)
 			})
-			if err := checkSshRecordingKeepsSource(t, left); err != nil {
+			if err := checkRecordingKeepsSource(t, left); err != nil {
 				return nil, nil, nil, err
 			}
 		}

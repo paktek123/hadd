@@ -233,6 +233,7 @@ fork, which is independent of HashiCorp.
   ([#73](https://github.com/paktek123/hadd/issues/73))
 * An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
 * RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
+* `rdp` targets with an injected credential can record their sessions: set `enable_session_recording` and `storage_bucket_id` with an update. The credential can then be replaced but not removed, and a session that can not be recorded is refused. An `rdp` recording can not be played back or downloaded yet (#38).
 
 ## 0.23.0 (2026/12/29)
 
