@@ -574,7 +574,7 @@ session-recording:
         description: The upload of this recording has not been reported yet.
       available-no-connections:
         title: Recording uploaded
-        description: Playback and download are not available in the web UI yet. The recording is in the storage bucket.
+        description: The web UI cannot play or download this recording yet. Download it with the command hadd session-recordings download.
       unknown-no-connections:
         title: Session Recording Failure
         description: This Session cannot be played back because no connections were established, and the Session has failed.

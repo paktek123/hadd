@@ -42,7 +42,7 @@ func (c *DownloadCommand) Help() string {
 		"",
 		"  Download a session recording resource. Example:",
 		"",
-		`    $ hadd session-recordings download -id chr_u6e9wJ8B8H`,
+		`    $ hadd session-recordings download -id sr_u6e9wJ8B8H`,
 		"",
 		"",
 	}) + c.Flags().Help()

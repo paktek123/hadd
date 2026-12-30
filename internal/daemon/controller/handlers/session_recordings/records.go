@@ -34,7 +34,7 @@ type RepositoryFn func() (*records.Repository, error)
 
 // servedActions are the actions on a recording that the service implements.
 // authorized_actions never lists another one.
-var servedActions = action.NewActionSet(action.NoOp, action.Read)
+var servedActions = action.NewActionSet(action.NoOp, action.Read, action.Download)
 
 const sshType = "ssh"
 
