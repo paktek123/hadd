@@ -7,7 +7,8 @@
 // hour. Time is the database's, so controllers agree on expiry, and each change
 // is one conditional statement.
 //
-// The command itself is never stored, only its SHA-256. Errors are those of
+// A review holds only the SHA-256 of the command; CommandStore keeps what the
+// approver is shown. Errors are those of
 // this package. None wraps a database error, whose detail could hold the hash.
 //
 // The controller's answer to a worker (internal/guardrails/reviewcheck) uses

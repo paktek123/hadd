@@ -45,6 +45,8 @@ injected (id) as (
 named (kind, public_id, username, store_id) as (
 	select 'username_password', public_id, username, store_id from credential_static_username_password_credential
 	union all
+	select 'username_password', public_id, username, store_id from credential_static_username_password_domain_credential
+	union all
 	select 'ssh_private_key', public_id, username, store_id from credential_static_ssh_private_key_credential
 	union all
 	select 'json', public_id, '', store_id from credential_static_json_credential
