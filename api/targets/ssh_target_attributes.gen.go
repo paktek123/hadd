@@ -17,6 +17,7 @@ type SshTargetAttributes struct {
 	EnableSessionRecording bool     `json:"enable_session_recording,omitempty"`
 	HostKeyPolicyKeys      []string `json:"host_key_policy_keys,omitempty"`
 	HostKeyPolicyCas       []string `json:"host_key_policy_cas,omitempty"`
+	RequireModerator       bool     `json:"require_moderator,omitempty"`
 }
 
 func AttributesMapToSshTargetAttributes(in map[string]any) (*SshTargetAttributes, error) {

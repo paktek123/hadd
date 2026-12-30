@@ -28,6 +28,7 @@ const (
 	enableRecordingField   = "attributes.enable_session_recording"
 	hostKeyPolicyKeysField = "attributes.host_key_policy_keys"
 	hostKeyPolicyCasField  = "attributes.host_key_policy_cas"
+	requireModeratorField  = "attributes.require_moderator"
 
 	// defaultTargetPort is used when a default port is not provided.
 	defaultTargetPort = 22
@@ -56,6 +57,9 @@ func (a *attribute) Options() []target.Option {
 	if id := a.GetStorageBucketId().GetValue(); id != "" {
 		opts = append(opts, target.WithStorageBucketId(id))
 	}
+	if a.GetRequireModerator().GetValue() {
+		opts = append(opts, target.WithRequireModerator(true))
+	}
 	return opts
 }
 
@@ -77,6 +81,9 @@ func (a *attribute) Vet() map[string]string {
 	}
 	if a.GetStorageBucketId().GetValue() != "" {
 		badFields[storageBucketIdField] = "Set the storage bucket with the update that enables session recording."
+	}
+	if a.GetRequireModerator().GetValue() {
+		badFields[requireModeratorField] = "Enable session recording with an update, then require a moderator."
 	}
 	maps.Copy(badFields, policyFieldErrors(a.SshTargetAttributes, false))
 	if a.GetDefaultClientPort() != nil {
@@ -164,6 +171,9 @@ func setAttributes(t target.Target, out *pb.Target) error {
 		}
 		attrs.SshTargetAttributes.HostKeyPolicyKeys = keys
 		attrs.SshTargetAttributes.HostKeyPolicyCas = cas
+		if st.GetRequireModerator() {
+			attrs.SshTargetAttributes.RequireModerator = wrapperspb.Bool(true)
+		}
 	}
 	if t.GetEnableSessionRecording() {
 		attrs.SshTargetAttributes.EnableSessionRecording = wrapperspb.Bool(true)

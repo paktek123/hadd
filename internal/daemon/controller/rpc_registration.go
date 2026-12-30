@@ -71,6 +71,7 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
 	}
 	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
+	workerService.SetMaskingRecordWriter(rw)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
 	if err != nil {
@@ -118,6 +119,7 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
 	}
 	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
+	workerService.SetMaskingRecordWriter(rw)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
 	if err != nil {

@@ -35,9 +35,10 @@ import (
 )
 
 // A session of a target that requires a moderator carries no connection unless
-// one is watching. No API sets the requirement yet, and no target records, so
+// one is watching. This uses a tcp target to drive who is watching and when, so
 // the requirement is written to the database and the sessions are treated as
-// recorded by the service that issues and confirms the moderator's token.
+// recorded by the service that issues and confirms the moderator's token. The
+// sshrecording tests cover an ssh target set through the API.
 func TestModeratedSession(t *testing.T) {
 	logger := hclog.New(&hclog.LoggerOptions{Name: t.Name(), Level: hclog.Error})
 	conf, err := config.DevController()
