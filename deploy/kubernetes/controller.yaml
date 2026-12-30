@@ -1,0 +1,100 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hadd-controller
+  namespace: hadd
+spec:
+  # One copy only: the configuration names a single controller.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hadd
+      app.kubernetes.io/component: controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hadd
+        app.kubernetes.io/component: controller
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: controller
+          # Replace with the image you built. No hadd image is published yet.
+          image: localhost/hadd:local
+          imagePullPolicy: IfNotPresent
+          args: ["server", "-config", "/etc/hadd/controller.hcl", "-config", "/run/hadd/kms/kms.hcl"]
+          env:
+            - name: SKIP_CHOWN
+              value: "true"
+            - name: SKIP_SETCAP
+              value: "true"
+          ports:
+            - name: api
+              containerPort: 9200
+            - name: cluster
+              containerPort: 9201
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9203/health"]
+            periodSeconds: 5
+          # hadd locks its memory so that keys are not written to swap. The binary
+          # takes IPC_LOCK from its file capabilities, so privilege escalation cannot
+          # be turned off here.
+          securityContext:
+            capabilities:
+              drop: ["ALL"]
+              add: ["IPC_LOCK"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/hadd
+              readOnly: true
+            - name: kms
+              mountPath: /run/hadd/kms
+              readOnly: true
+            - name: database
+              mountPath: /run/hadd/database
+              readOnly: true
+            - name: tls
+              mountPath: /run/hadd/tls
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: hadd-config
+        - name: kms
+          secret:
+            secretName: hadd-controller-kms
+        - name: database
+          secret:
+            secretName: hadd-database
+        - name: tls
+          secret:
+            secretName: hadd-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hadd-controller
+  namespace: hadd
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hadd
+    app.kubernetes.io/component: controller
+  ports:
+    - name: api
+      port: 9200
+      targetPort: 9200
+    - name: cluster
+      port: 9201
+      targetPort: 9201
