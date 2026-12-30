@@ -186,6 +186,9 @@ fork, which is independent of HashiCorp.
   focus instead of indenting, and out of the desktop session shell with
   Ctrl+Shift+Tab, as the shell tab says
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
+  no longer also sends Ctrl+C to the running command
+  ([#1321](https://github.com/paktek123/hadd/issues/1321)).
 
 ## 0.23.0 (2026/12/29)
 
