@@ -32,6 +32,7 @@ const (
 	AuthMethodService_CreateScimToken_FullMethodName  = "/controller.api.services.v1.AuthMethodService/CreateScimToken"
 	AuthMethodService_ListScimTokens_FullMethodName   = "/controller.api.services.v1.AuthMethodService/ListScimTokens"
 	AuthMethodService_RevokeScimToken_FullMethodName  = "/controller.api.services.v1.AuthMethodService/RevokeScimToken"
+	AuthMethodService_UpdateScimSource_FullMethodName = "/controller.api.services.v1.AuthMethodService/UpdateScimSource"
 )
 
 // AuthMethodServiceClient is the client API for AuthMethodService service.
@@ -74,6 +75,8 @@ type AuthMethodServiceClient interface {
 	ListScimTokens(ctx context.Context, in *ListScimTokensRequest, opts ...grpc.CallOption) (*ListScimTokensResponse, error)
 	// RevokeScimToken: Revokes a SCIM token at once. The grant must name revoke-scim-token.
 	RevokeScimToken(ctx context.Context, in *RevokeScimTokenRequest, opts ...grpc.CallOption) (*RevokeScimTokenResponse, error)
+	// UpdateScimSource: Sets who may sign in to an AuthMethod that SCIM provisions. The grant must name update-scim-source.
+	UpdateScimSource(ctx context.Context, in *UpdateScimSourceRequest, opts ...grpc.CallOption) (*UpdateScimSourceResponse, error)
 }
 
 type authMethodServiceClient struct {
@@ -184,6 +187,16 @@ func (c *authMethodServiceClient) RevokeScimToken(ctx context.Context, in *Revok
 	return out, nil
 }
 
+func (c *authMethodServiceClient) UpdateScimSource(ctx context.Context, in *UpdateScimSourceRequest, opts ...grpc.CallOption) (*UpdateScimSourceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateScimSourceResponse)
+	err := c.cc.Invoke(ctx, AuthMethodService_UpdateScimSource_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthMethodServiceServer is the server API for AuthMethodService service.
 // All implementations must embed UnimplementedAuthMethodServiceServer
 // for forward compatibility.
@@ -224,6 +237,8 @@ type AuthMethodServiceServer interface {
 	ListScimTokens(context.Context, *ListScimTokensRequest) (*ListScimTokensResponse, error)
 	// RevokeScimToken: Revokes a SCIM token at once. The grant must name revoke-scim-token.
 	RevokeScimToken(context.Context, *RevokeScimTokenRequest) (*RevokeScimTokenResponse, error)
+	// UpdateScimSource: Sets who may sign in to an AuthMethod that SCIM provisions. The grant must name update-scim-source.
+	UpdateScimSource(context.Context, *UpdateScimSourceRequest) (*UpdateScimSourceResponse, error)
 	mustEmbedUnimplementedAuthMethodServiceServer()
 }
 
@@ -263,6 +278,9 @@ func (UnimplementedAuthMethodServiceServer) ListScimTokens(context.Context, *Lis
 }
 func (UnimplementedAuthMethodServiceServer) RevokeScimToken(context.Context, *RevokeScimTokenRequest) (*RevokeScimTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeScimToken not implemented")
+}
+func (UnimplementedAuthMethodServiceServer) UpdateScimSource(context.Context, *UpdateScimSourceRequest) (*UpdateScimSourceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateScimSource not implemented")
 }
 func (UnimplementedAuthMethodServiceServer) mustEmbedUnimplementedAuthMethodServiceServer() {}
 func (UnimplementedAuthMethodServiceServer) testEmbeddedByValue()                           {}
@@ -465,6 +483,24 @@ func _AuthMethodService_RevokeScimToken_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthMethodService_UpdateScimSource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateScimSourceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthMethodServiceServer).UpdateScimSource(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthMethodService_UpdateScimSource_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthMethodServiceServer).UpdateScimSource(ctx, req.(*UpdateScimSourceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthMethodService_ServiceDesc is the grpc.ServiceDesc for AuthMethodService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -511,6 +547,10 @@ var AuthMethodService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeScimToken",
 			Handler:    _AuthMethodService_RevokeScimToken_Handler,
+		},
+		{
+			MethodName: "UpdateScimSource",
+			Handler:    _AuthMethodService_UpdateScimSource_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

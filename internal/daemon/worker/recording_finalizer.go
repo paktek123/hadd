@@ -16,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/bsr"
 	"github.com/paktek123/hadd/internal/bsr/kms"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/finalize"
+	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/upload"
 	"github.com/paktek123/hadd/internal/storage"
 )
@@ -73,7 +74,10 @@ func (u storageUploader) Upload(ctx context.Context, rec upload.Recording) (err 
 			err = fmt.Errorf("%w: close", ErrRecordingUpload)
 		}
 	}()
-	walkErr := filepath.WalkDir(rec.Dir, func(p string, d fs.DirEntry, werr error) error {
+	// Only the recording itself: the rest of the directory is the scratch
+	// store's own, and storage plugins refuse its empty data file.
+	files := filepath.Join(rec.Dir, scratch.FilesDir)
+	walkErr := filepath.WalkDir(files, func(p string, d fs.DirEntry, werr error) error {
 		if werr != nil {
 			return werr
 		}
@@ -86,7 +90,7 @@ func (u storageUploader) Upload(ctx context.Context, rec upload.Recording) (err 
 		if !d.Type().IsRegular() {
 			return errors.New("irregular file")
 		}
-		rel, rerr := filepath.Rel(rec.Dir, p)
+		rel, rerr := filepath.Rel(files, p)
 		if rerr != nil {
 			return rerr
 		}

@@ -96,6 +96,9 @@ const (
 	CreateScimToken Type = 75
 	ListScimTokens  Type = 76
 	RevokeScimToken Type = 77
+	// UpdateScimSource changes who may sign in to an auth method with a SCIM
+	// source. Explicit only, like the token actions.
+	UpdateScimSource Type = 78
 
 	// When adding new actions, be sure to update:
 	//
@@ -181,6 +184,7 @@ var Map = map[string]Type{
 	CreateScimToken.String():                    CreateScimToken,
 	ListScimTokens.String():                     ListScimTokens,
 	RevokeScimToken.String():                    RevokeScimToken,
+	UpdateScimSource.String():                   UpdateScimSource,
 }
 
 var DeprecatedMap = map[string]Type{
@@ -272,6 +276,7 @@ func (a Type) String() string {
 		"create-scim-token",
 		"list-scim-tokens",
 		"revoke-scim-token",
+		"update-scim-source",
 	}[a]
 }
 
@@ -284,7 +289,7 @@ func (a Type) RouteOnly() bool {
 // ExplicitOnly reports whether a grant must name a: a wildcard action does not
 // include it.
 func (a Type) ExplicitOnly() bool {
-	return a == ResetMfa || (a >= CreateScimToken && a <= RevokeScimToken)
+	return a == ResetMfa || (a >= CreateScimToken && a <= UpdateScimSource)
 }
 
 // IsActionOrParent tests whether the given action is either the same as the

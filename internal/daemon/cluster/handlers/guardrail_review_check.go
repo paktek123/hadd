@@ -8,6 +8,8 @@ import (
 	"crypto/sha256"
 	"errors"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
 	"github.com/paktek123/hadd/internal/db"
@@ -24,6 +26,38 @@ import (
 
 // reviewCheckNonceLength is the length of the nonce of a check.
 const reviewCheckNonceLength = 32
+
+// reviewCheckMaxAge is how far the send time of a check may be from the
+// controller's clock, in either direction.
+const reviewCheckMaxAge = time.Minute
+
+// nonceMemory holds the nonces answered within the time a request stays fresh,
+// so that a relaying worker cannot have one answered again. It is per
+// controller process: another controller accepts a copy that is still fresh.
+type nonceMemory struct {
+	mu   sync.Mutex
+	seen map[string]time.Time
+}
+
+// first records nonce until it can no longer be fresh and reports whether it
+// was not yet recorded.
+func (m *nonceMemory) first(nonce []byte, now time.Time) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for n, until := range m.seen {
+		if now.After(until) {
+			delete(m.seen, n)
+		}
+	}
+	if _, ok := m.seen[string(nonce)]; ok {
+		return false
+	}
+	if m.seen == nil {
+		m.seen = map[string]time.Time{}
+	}
+	m.seen[string(nonce)] = now.Add(2 * reviewCheckMaxAge)
+	return true
+}
 
 // guardrailReviewCheckTypes describes the messages to both sides.
 type guardrailReviewCheckTypes struct{}
@@ -49,6 +83,7 @@ type guardrailReviewCheckHandler struct {
 	reader        db.Reader
 	writer        db.Writer
 	serversRepoFn common.ServersRepoFactory
+	answered      nonceMemory
 }
 
 var _ UpstreamMessageHandler = (*guardrailReviewCheckHandler)(nil)
@@ -72,7 +107,12 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 	keyId := authenticatedWorkerKeyId(ctx)
 	req, ok := request.(*pbs.CheckGuardrailReviewRequest)
 	if keyId == "" || !ok || req.GetSessionId() == "" || !validRuleId(req.GetRuleId()) ||
-		len(req.GetCommandSha256()) != sha256.Size || len(req.GetNonce()) != reviewCheckNonceLength {
+		len(req.GetCommandSha256()) != sha256.Size || len(req.GetNonce()) != reviewCheckNonceLength ||
+		len(req.ProtoReflect().GetUnknown()) > 0 || !req.GetSendTime().IsValid() {
+		return nil, refused
+	}
+	now := time.Now()
+	if age := now.Sub(req.GetSendTime().AsTime()); age > reviewCheckMaxAge || age < -reviewCheckMaxAge {
 		return nil, refused
 	}
 	repo, err := h.serversRepoFn()
@@ -85,7 +125,7 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 		event.WriteError(ctx, op, err)
 		return nil, failed
 	}
-	if workerId == "" {
+	if workerId == "" || !h.answered.first(req.GetNonce(), now) {
 		return nil, refused
 	}
 	res, err := reviewcheck.Check(ctx, h.reader, h.writer, reviewcheck.Request{

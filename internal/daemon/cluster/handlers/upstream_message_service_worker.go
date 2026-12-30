@@ -225,6 +225,8 @@ func toMsgType(ctx context.Context, m proto.Message) (pbs.MsgType, error) {
 		return pbs.MsgType_MSG_TYPE_ECHO, nil
 	case *pbs.RegisterSessionRecordingRequest, *pbs.RegisterSessionRecordingResponse:
 		return pbs.MsgType_MSG_TYPE_REGISTER_SESSION_RECORDING, nil
+	case *pbs.CompleteSessionRecordingRequest, *pbs.CompleteSessionRecordingResponse:
+		return pbs.MsgType_MSG_TYPE_COMPLETE_SESSION_RECORDING, nil
 	case *pbs.CheckGuardrailReviewRequest, *pbs.CheckGuardrailReviewResponse:
 		return pbs.MsgType_MSG_TYPE_CHECK_GUARDRAIL_REVIEW, nil
 	default:

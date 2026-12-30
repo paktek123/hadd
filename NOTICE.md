@@ -23,7 +23,7 @@ files in:
 - `internal/db/schema/migrations/oss/postgres/116` (access request terminal-state fix, replaces a function from upstream-headed migration 114)
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
-- `internal/masking`
+- `internal/masking`, its migration `internal/db/schema/migrations/oss/postgres/153` and its sqltests `internal/db/sqltest/tests/masking`
 - `internal/guardrails`, its migrations `internal/db/schema/migrations/oss/postgres/133` and `137` and its sqltests `internal/db/sqltest/tests/guardrails`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
@@ -54,7 +54,7 @@ files in:
 - `internal/session/repository_moderation.go`, its migration
   `internal/db/schema/migrations/oss/postgres/151`, its sqltest
   `internal/db/sqltest/tests/session/session_moderation.sql` and
-  `internal/tests/api/observe`
+  `internal/tests/api/observe`, and `internal/daemon/worker/moderation.go`
 - `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
@@ -71,7 +71,7 @@ files in:
 - `internal/daemon/worker/proxy/ssh` and `internal/daemon/worker/proxy/kube`
 - `internal/daemon/worker/proxy/rulesets` (session rule set verifier)
 - `internal/daemon/worker/proxy/selection` (proxy handler selection)
-- `internal/bsr/playback` and `internal/bsr/ssh/recorder`
+- `internal/bsr/playback`, `internal/bsr/rdp` and `internal/bsr/ssh/recorder`
 - in `internal/cmd/commands/connect`: `kube_credentials*.go`, `kubeconfig*.go`,
   `ssh_known_hosts*.go`, `ssh_pinned*.go` and the `kubecreds` package
 

@@ -132,6 +132,12 @@ func NewSshProtocolContext(lookup SshTargetLookup, injection ...sshInjection) Ss
 				return inj.encrypt(ctx, workerId, plaintext)
 			}
 		}
+		// Only a session with an injected credential can be recorded. This also
+		// refuses a worker too old to take one, which would relay the session
+		// without recording it.
+		if info.RecordingEnabled && credential == nil {
+			return refuse()
+		}
 		if credential == nil && info.Features == SshFeaturesDisabled && !info.RecordingEnabled &&
 			len(info.PinnedHostKeys) == 0 && len(info.HostCAs) == 0 {
 			pc, err := newPlainRelayInput(req.GetSessionId(), connectionId)

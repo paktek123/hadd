@@ -151,6 +151,52 @@ fork, which is independent of HashiCorp.
 * security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
 * controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
 * kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+* fix: `database init`, `database migrate` and `hadd dev` no longer print the
+  database password. Connection errors show the URL with the password replaced,
+  or no URL if it cannot be read safely. A connection string the PostgreSQL
+  driver cannot parse is now refused without repeating it.
+* Controller and worker listeners accept a worker connection only with a certificate issued for client use.
+* A connection of a session that requires a moderator now waits for one instead
+  of being refused. Such a session carries only what the moderator is shown:
+  commands without a terminal, file transfers, forwarding and session types that
+  can not be observed are refused. No API sets the requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
+* **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
+* Tightened when a moderator counts as attached to a session
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* test: fixed a timing failure in the test of what session observers see.
+* SSH session recording: a session that must be recorded was always refused,
+  because the worker did not know the injected credential to name in the
+  recording, and it refused a storage bucket without a prefix. A finished
+  recording could also never be uploaded. The settings are still not accepted
+  on a target.
+* A connection of a session that requires a moderator is checked before it is
+  held ([#73](https://github.com/paktek123/hadd/issues/73)).
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
+* An RDP recording protocol and a capture point in the RDP relay, which records a packet before passing it on and ends the connection if it cannot. Nothing uses them yet: session recording is still refused on `rdp` targets ([#1312](https://github.com/paktek123/hadd/issues/1312)).
+* worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222).
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet. **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
+* feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* ui: keyboard users can move out of the code editor with Tab, which now moves
+  focus instead of indenting, and out of the desktop session shell with
+  Ctrl+Shift+Tab, as the shell tab says
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
+* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38).
+* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
+  no longer also sends Ctrl+C to the running command
+  ([#1321](https://github.com/paktek123/hadd/issues/1321)).
+* Masking: the controller adds stored masking rules to the rule sets of a
+  session. They only add redactions, and a session is refused if they cannot be
+  read or applied. There is no API or CLI to create them yet. Adds a database
+  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
 
 ## 0.23.0 (2026/12/29)
 

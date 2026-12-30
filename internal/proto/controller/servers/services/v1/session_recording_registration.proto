@@ -32,3 +32,27 @@ message RegisterSessionRecordingResponse {
   // The nonce of the request.
   bytes nonce = 50; // @gotags: `class:"secret"`
 }
+
+// CompleteSessionRecordingRequest is sent as an encrypted upstream message
+// (MSG_TYPE_COMPLETE_SESSION_RECORDING) once the upload of a recording is
+// verified. Like a registration it has no worker field.
+//
+// The message type is not encrypted, so a relaying worker can change it. No
+// field number of these messages is used by another upstream message, so that
+// no other request reads as this one.
+message CompleteSessionRecordingRequest {
+  string session_id = 110; // @gotags: `class:"public"`
+
+  // 32 random bytes, new for every request.
+  bytes nonce = 120; // @gotags: `class:"secret"`
+}
+
+message CompleteSessionRecordingResponse {
+  string recording_id = 130; // @gotags: `class:"public"`
+
+  // The session_id of the request.
+  string session_id = 140; // @gotags: `class:"public"`
+
+  // The nonce of the request.
+  bytes nonce = 150; // @gotags: `class:"secret"`
+}
