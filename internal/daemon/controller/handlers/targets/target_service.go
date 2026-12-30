@@ -2029,9 +2029,6 @@ func validateCreateRequest(req *pbs.CreateTargetRequest) error {
 		if item.GetSessionMaxSeconds() != nil && item.GetSessionMaxSeconds().GetValue() == 0 {
 			badFields[globals.SessionMaxSecondsField] = "This must be greater than zero."
 		}
-		if msg := mfaMaxAgeError(item.GetMfaMaxAgeSeconds()); msg != "" {
-			badFields[mfaMaxAgeField] = msg
-		}
 		if item.GetType() == "" {
 			badFields[globals.TypeField] = "This is a required field."
 		} else if target.SubtypeFromType(item.GetType()) == "" {
