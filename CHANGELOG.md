@@ -232,6 +232,7 @@ fork, which is independent of HashiCorp.
   more than 5 seconds behind the session is dropped and no longer counts.
   ([#73](https://github.com/paktek123/hadd/issues/73))
 * An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
+* RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
 * ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)).
 
 ## 0.23.0 (2026/12/29)
