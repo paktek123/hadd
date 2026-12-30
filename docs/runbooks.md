@@ -281,7 +281,7 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
 ## Running a runbook
 
 A verified runbook runs over one of your own `ssh` sessions, after another user
-approves it. The HTTP API does this; the CLI, SDK and web UI do not yet.
+approves it. The CLI, the SDK and the HTTP API do this; the web UI does not yet.
 
 Both actions have to be named in a grant. `actions=*` and `type=*` do not
 include them.
@@ -300,29 +300,26 @@ The requester also needs `authorize-session` on the target.
    hadd targets authorize-session -id tssh_1234567890
    ```
 
-2. Ask for the run. `ttl_seconds` is how long the request lasts, waiting and
-   approved together: one hour by default, seven days at most.
+2. Ask for the run, with one `-param` for each parameter. `-ttl` is how long
+   the request lasts, waiting and approved together: one hour by default, seven
+   days at most.
 
    ```
-   curl -H "Authorization: Bearer <token>" -X POST \
-     https://hadd.example.com/v1/runbooks/rb_1234567890:execute \
-     -d '{"session_id":"s_1234567890","parameters":{"SERVICE":"api"}}'
+   hadd runbooks run -id rb_1234567890 -session-id s_1234567890 -param SERVICE=api
    ```
 
-   The answer holds the `run_id`.
+   The answer holds the run id. The values are on the command line, so your
+   shell history keeps them, and approvers see them. Do not pass secrets.
 
-3. The approver finds the run, reads it and approves it. `read` shows the
+3. The approver finds the run, reads it and approves it. `read-run` shows the
    commit, the script path and hash, the target and each value beside its
-   default, once for each user. Approving needs that read. `"approve":false`
-   refuses the run.
+   default, once for each user. Approving needs that read. `deny-run` refuses
+   the run.
 
    ```
-   curl -H "Authorization: Bearer <token>" \
-     "https://hadd.example.com/v1/runbooks/runs?scope_id=p_1234567890"
-   curl -H "Authorization: Bearer <token>" -X POST \
-     https://hadd.example.com/v1/runbooks/runs/rbap_1234567890:read -d '{}'
-   curl -H "Authorization: Bearer <token>" -X POST \
-     https://hadd.example.com/v1/runbooks/runs/rbap_1234567890:approve -d '{"approve":true}'
+   hadd runbooks list-runs -scope-id p_1234567890
+   hadd runbooks read-run -id rbap_1234567890
+   hadd runbooks approve-run -id rbap_1234567890
    ```
 
 4. The requester connects with the session's token and sends the command
@@ -331,6 +328,13 @@ The requester also needs `authorize-session` on the target.
    ```
    hadd connect ssh -authz-token <authorization-token> -remote-command hadd-runbook-run
    ```
+
+Over HTTP the same calls are `POST /v1/runbooks/{id}:execute` with
+`{"session_id":…,"parameters":{…},"ttl_seconds":…}`,
+`GET /v1/runbooks/runs?scope_id=…`, `POST /v1/runbooks/runs/{id}:read` with
+`{}` and `POST /v1/runbooks/runs/{id}:approve` with `{"approve":true}` or
+`{"approve":false}`. In the Go SDK they are `RequestRun`, `ListRuns`,
+`ReadRun` and `DecideRun` of `api/runbooks`.
 
 A session with a run gets that run or nothing: a connection is refused before
 approval, after the run has happened, and when the definition, script, values or
@@ -396,8 +400,8 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- Runs are requested and approved over the HTTP API only, and their exit
-  status is not recorded.
+- The web UI cannot show or decide runs, and the exit status of a run is not
+  recorded.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
   the SDK or the API.
