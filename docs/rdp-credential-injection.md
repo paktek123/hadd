@@ -68,6 +68,13 @@ open afterwards are not recorded.
 
 - A session that can not be recorded is refused before the server is reached,
   and one whose recording can not be written is ended.
+- So that a recording can be played back, the worker makes the RDP client ask
+  for plain bitmaps: no drawing orders, bulk compression, surface commands (and
+  with them RemoteFX and NSCodec) or lossy 32 bit bitmaps. A recorded session can
+  use more bandwidth than one that is not recorded. A server that sends
+  compressed data, drawing orders, surface commands or another graphics update
+  all the same is disconnected. Lossy bitmaps are only declined: the worker does
+  not check the bitmap data.
 - A session has one recorded connection. A second one, such as a reconnect of
   the RDP client, is refused: authorize a new session.
 - It is tested against test doubles of the server and the storage plugin, not

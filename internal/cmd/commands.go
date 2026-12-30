@@ -21,6 +21,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/commands/dev"
 	"github.com/paktek123/hadd/internal/cmd/commands/genericcmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/groupscmd"
+	"github.com/paktek123/hadd/internal/cmd/commands/guardrailreviewscmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/guardrailrulescmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/hostcatalogscmd"
 	"github.com/paktek123/hadd/internal/cmd/commands/hostscmd"
@@ -1399,6 +1400,35 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 			return &guardrailrulescmd.Command{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "delete",
+			}
+		}),
+		"guardrail-reviews": func() (cli.Command, error) {
+			return &guardrailreviewscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+			}, nil
+		},
+		"guardrail-reviews list": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailreviewscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list",
+			}
+		}),
+		"guardrail-reviews read": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailreviewscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "read",
+			}
+		}),
+		"guardrail-reviews approve": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailreviewscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "approve",
+			}
+		}),
+		"guardrail-reviews deny": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &guardrailreviewscmd.Command{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "deny",
 			}
 		}),
 		"masking-rules": func() (cli.Command, error) {
