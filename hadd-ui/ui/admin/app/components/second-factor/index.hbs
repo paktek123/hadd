@@ -34,7 +34,10 @@
   <Hds::Text::Body @tag='p' @weight='semibold'>
     {{t 'resources.second-factor.url.label'}}
   </Hds::Text::Body>
-  <Hds::Copy::Snippet @textToCopy={{this.enrolment.url}} @isFullWidth={{true}} />
+  <Hds::Copy::Snippet
+    @textToCopy={{this.enrolment.url}}
+    @isFullWidth={{true}}
+  />
   <Rose::Form
     class='full-width'
     @onSubmit={{this.confirm}}
