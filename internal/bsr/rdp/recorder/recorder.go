@@ -5,8 +5,6 @@
 // (Boundary Session Recording) connection container with internal/bsr/rdp. The
 // packet bytes are encrypted before they are written anywhere.
 //
-// It is a library only: nothing in the worker uses it yet.
-//
 // The recorder is fail-closed: after the first error every later Capture
 // returns it, so the relay ends the session rather than go on unrecorded.
 package recorder

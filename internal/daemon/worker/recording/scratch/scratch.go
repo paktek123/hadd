@@ -194,6 +194,26 @@ func (s *Store) Write(sessionID string, p []byte) (int, error) {
 	return w, nil
 }
 
+// MarkIncomplete marks a recording that lacks data, for a writer that failed
+// for a reason the store did not see. It can not be finished after that, so it
+// is not uploaded, and its data is kept. A finished recording is left as it is.
+func (s *Store) MarkIncomplete(sessionID string) error {
+	d, err := s.dir(sessionID)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, ok := s.recs[sessionID]
+	if !ok {
+		return ErrNotFound
+	}
+	if r.state == stateFinished {
+		return nil
+	}
+	return s.markIncompleteLocked(d, r)
+}
+
 func (s *Store) markIncompleteLocked(d string, r *recording) error {
 	if r.state != stateIncomplete {
 		if err := writeMarker(filepath.Join(d, incompleteFile)); err != nil {

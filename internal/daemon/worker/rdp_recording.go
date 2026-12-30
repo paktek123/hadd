@@ -33,15 +33,24 @@ const (
 // carries no detail, which could hold paths, bucket data or key material.
 var errRdpRecording = errors.New("worker: rdp session cannot be recorded")
 
+// rdpScratch is the local store of rdp recordings. It is satisfied by
+// *scratch.Store.
+type rdpScratch interface {
+	sshproxy.RecordingScratch
+	MarkIncomplete(sessionId string) error
+}
+
 // rdpRecordingDeps are what recording an rdp session needs. All are required.
 type rdpRecordingDeps struct {
-	Scratch   sshproxy.RecordingScratch
+	Scratch   rdpScratch
 	Finalizer sshproxy.RecordingFinalizer
 	Bucket    sshproxy.BucketChecker
 	Registrar sshproxy.RecordingRegistrar
 	Reporter  sshproxy.FinalizeReporter
 	Wrapper   wrapping.Wrapper
 	Sessions  AuthorisedSessionSource
+	// Events may be nil.
+	Events sysEventWriter
 }
 
 // installRdpRecording installs the rdp recorder when every dependency is
@@ -74,6 +83,7 @@ func installRdpRecording(ctx context.Context, d rdpRecordingDeps, write sysEvent
 		}
 		return false
 	}
+	d.Events = write
 	rdphandler.InstallRecorder(&rdpRecorder{deps: d})
 	return true
 }
@@ -152,13 +162,31 @@ type rdpRecording struct {
 	start      time.Time
 	ctx        context.Context
 
-	once sync.Once
-	err  error
+	once   sync.Once
+	err    error
+	failed sync.Once
 }
 
-// Capture implements rdphandler.Recording.
+// Capture implements rdphandler.Recording. A packet that can not be written
+// marks the recording incomplete.
 func (c *rdpRecording) Capture(fromClient bool, packet []byte) error {
-	return c.connection.Capture(fromClient, packet)
+	err := c.connection.Capture(fromClient, packet)
+	if err != nil {
+		c.failed.Do(c.markIncomplete)
+	}
+	return err
+}
+
+// markIncomplete keeps a recording that lacks a packet from being uploaded as
+// a whole one.
+func (c *rdpRecording) markIncomplete() {
+	// Not found once an uploaded recording was removed, which has nothing
+	// left to mark.
+	err := c.r.deps.Scratch.MarkIncomplete(c.sessionId)
+	if c.r.deps.Events != nil {
+		c.r.deps.Events(c.ctx, "worker.rdpRecording", "rdp session recording is incomplete",
+			"session_id", c.sessionId, "marked", err == nil)
+	}
 }
 
 // Close writes the summaries and finalises the recording, once. A failure is

@@ -107,3 +107,27 @@ func TestInstallRdpRecording_NeedsEverything(t *testing.T) {
 	assert.False(t, ok)
 	assert.NotEmpty(t, missing)
 }
+
+// A packet that can not be written marks the recording incomplete, so it is
+// never finished and uploaded as a whole one.
+func TestRdpRecording_CaptureFailureMarksIncomplete(t *testing.T) {
+	ctx := context.Background()
+	store, err := scratch.New(t.TempDir(), 1<<30)
+	require.NoError(t, err)
+	fakes := &rdpTestDeps{}
+	var events []string
+	r := &rdpRecorder{deps: rdpRecordingDeps{
+		Scratch: store, Finalizer: fakes, Bucket: fakes, Registrar: fakes, Reporter: fakes,
+		Wrapper: kms.TestWrapper(t), Sessions: fakes,
+		Events: func(_ context.Context, _ event.Op, msg string, _ ...any) { events = append(events, msg) },
+	}}
+	rec, err := r.Start(ctx, rdpTestSession, "sc_1234567890")
+	require.NoError(t, err)
+	require.NoError(t, rec.Capture(true, []byte("first")))
+	// The recorder refuses an empty packet, a failure the store does not see.
+	require.Error(t, rec.Capture(true, nil))
+	require.Error(t, rec.Capture(true, []byte("second")))
+	assert.ErrorIs(t, store.Finish(rdpTestSession), scratch.ErrIncomplete)
+	assert.Equal(t, []string{"rdp session recording is incomplete"}, events)
+	require.Error(t, rec.Close())
+}

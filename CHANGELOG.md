@@ -231,6 +231,7 @@ fork, which is independent of HashiCorp.
   connection is made unless a moderator is watching. A required moderator who is
   more than 5 seconds behind the session is dropped and no longer counts.
   ([#73](https://github.com/paktek123/hadd/issues/73))
+* An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
 
 ## 0.23.0 (2026/12/29)
 
