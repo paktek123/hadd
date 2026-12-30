@@ -258,6 +258,7 @@ fork, which is independent of HashiCorp.
 * runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218).
 * Guardrails: a `require_review` rule of the controller configuration is now accepted. A matched `ssh` command is refused and a review is recorded; once another user approves it (`hadd guardrail-reviews`), the same command runs one time. Workers that cannot ask for approvals refuse such sessions, so upgrade workers first. Stored guardrail rules still refuse `require_review` ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670))
+* Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
 
 ## 0.23.0 (2026/12/29)
 
