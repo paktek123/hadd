@@ -182,15 +182,22 @@ func buildRunbookServer(ctx context.Context, rw *db.Db, k *kms.Kms, repositories
 
 // runbookVerifier builds the verifier over the configured repositories.
 func runbookVerifier(repositories []config.RunbookRepository) (runbooks.ScriptVerifier, error) {
-	repos := make(map[string]gitfetch.Repository, len(repositories))
-	scopes := make(map[string][]string, len(repositories))
-	for _, r := range repositories {
-		repos[r.Name] = gitfetch.Repository{URL: r.URL, Ref: r.Ref, Username: r.Username, PasswordRef: r.PasswordRef, AllowCIDRs: r.AllowCIDRs}
-		scopes[r.Name] = r.Scopes
-	}
-	f, err := gitfetch.New(repos)
+	f, err := runbookFetcher(repositories)
 	if err != nil {
 		return nil, err
 	}
+	scopes := make(map[string][]string, len(repositories))
+	for _, r := range repositories {
+		scopes[r.Name] = r.Scopes
+	}
 	return runbooks.NewVerifier(f, scopes)
+}
+
+// runbookFetcher reads scripts from the configured repositories.
+func runbookFetcher(repositories []config.RunbookRepository) (*gitfetch.Fetcher, error) {
+	repos := make(map[string]gitfetch.Repository, len(repositories))
+	for _, r := range repositories {
+		repos[r.Name] = gitfetch.Repository{URL: r.URL, Ref: r.Ref, Username: r.Username, PasswordRef: r.PasswordRef, AllowCIDRs: r.AllowCIDRs}
+	}
+	return gitfetch.New(repos)
 }
