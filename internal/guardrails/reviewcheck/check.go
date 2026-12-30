@@ -29,11 +29,12 @@ var (
 // sessionQuery returns who the session belongs to and where it goes, when the
 // session is live and has a connection authorized on the worker.
 const sessionQuery = `
-select s.user_id, s.target_id
+select s.user_id, s.target_id, s.project_id
   from session s
  where s.public_id = @session_id
    and s.user_id is not null
    and s.target_id is not null
+   and s.project_id is not null
    and s.expiration_time > now()
    and exists (select 1 from session_connection c
                 where c.session_id = s.public_id and c.worker_id = @worker_id)
@@ -86,6 +87,10 @@ type Result struct {
 	Approved              bool
 	ReviewId              string
 	RequesterId, TargetId string
+	// ProjectId is the project of the session.
+	ProjectId string
+	// Created is true when this check recorded the review.
+	Created bool
 }
 
 // Check uses up the approval that covers the command and reports Approved. With
@@ -136,7 +141,7 @@ func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, 
 	case err != nil:
 		return Result{}, ErrFailed
 	}
-	res.ReviewId = id
+	res.ReviewId, res.Created = id, id == newId
 	return res, nil
 }
 
@@ -153,7 +158,7 @@ func lookupSession(ctx context.Context, r db.Reader, req Request) (Result, error
 		}
 		return Result{}, ErrRefused
 	}
-	if err := rows.Scan(&res.RequesterId, &res.TargetId); err != nil {
+	if err := rows.Scan(&res.RequesterId, &res.TargetId, &res.ProjectId); err != nil {
 		return Result{}, ErrFailed
 	}
 	return res, nil

@@ -80,7 +80,8 @@ func TestGuardrailReviewCheck(t *testing.T) {
 
 	controller, err := NewControllerUpstreamMessageServiceServer(ctx, authStorage)
 	require.NoError(t, err)
-	h, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil }, kmsCache)
+	announced := &recordedReviews{}
+	h, err := NewGuardrailReviewCheckHandler(ctx, rw, rw, func() (*server.Repository, error) { return serversRepo, nil }, kmsCache, announced)
 	require.NoError(t, err)
 	TestRegisterHandlerFn(t, pbs.MsgType_MSG_TYPE_CHECK_GUARDRAIL_REVIEW, h)(t)
 
@@ -141,6 +142,8 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, again.GetApproved())
 	assert.Equal(t, first.GetReviewId(), again.GetReviewId())
+	// Approvers are told once, with the review and project only.
+	assert.Equal(t, [][2]string{{first.GetReviewId(), sess.ProjectId}}, announced.got)
 
 	// The pending review keeps the command for an approver.
 	commands, err := reviewdb.NewCommandStore(rw, rw, kmsCache)
@@ -162,6 +165,7 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, next.GetApproved())
 	assert.NotEqual(t, first.GetReviewId(), next.GetReviewId())
+	assert.Equal(t, [][2]string{{first.GetReviewId(), sess.ProjectId}, {next.GetReviewId(), sess.ProjectId}}, announced.got)
 
 	// A canceled session is refused, also with an approval waiting.
 	require.NoError(t, reviews.Decide(ctx, next.GetReviewId(), approver.PublicId, true))
@@ -226,4 +230,10 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	}
 	_, err = h.Handler(ctx, request(sid))
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
+type recordedReviews struct{ got [][2]string }
+
+func (r *recordedReviews) ReviewRequested(reviewId, projectId string) {
+	r.got = append(r.got, [2]string{reviewId, projectId})
 }
