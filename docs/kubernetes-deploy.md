@@ -5,9 +5,12 @@ holds plain YAML manifests for one controller and one worker. This page is about
 running hadd itself in a cluster. To reach a cluster's API through hadd, see
 [Kubernetes targets](kubernetes-targets.md).
 
-**These manifests have not yet run pods in a cluster.** A Kubernetes API server
-accepted them in a server-side dry run, and the configuration was tried with
-`hadd` run directly against PostgreSQL.
+**CI runs these manifests on a kind cluster** ([`deploy-e2e`](https://github.com/paktek123/hadd/actions/workflows/deploy-e2e.yml)):
+it starts the pods, initializes the database, opens a `tcp` session through the
+worker, runs the upgrade steps with the same build and opens a session again.
+PostgreSQL runs in the same cluster there, and the client connects through
+`kubectl port-forward`. Other clusters, exposed Services, a cloud KMS and an
+upgrade between releases are not covered.
 
 You need:
 

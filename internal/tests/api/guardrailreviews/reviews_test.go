@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-hclog"
+	"github.com/paktek123/hadd/api"
+	"github.com/paktek123/hadd/api/guardrailreviews"
 	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/scopes"
 	"github.com/paktek123/hadd/api/targets"
@@ -23,15 +25,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-type review struct {
-	Id            string `json:"id"`
-	ScopeId       string `json:"scope_id"`
-	TargetId      string `json:"target_id"`
-	RequesterId   string `json:"requester_id"`
-	Command       string `json:"command"`
-	CommandMasked bool   `json:"command_masked"`
-}
 
 func TestGuardrailReviewApi(t *testing.T) {
 	conf, err := config.DevController()
@@ -77,43 +70,39 @@ func TestGuardrailReviewApi(t *testing.T) {
 	open("grrv_masked", requester.PublicId, "deploy AKIAIOSFODNN7EXAMPLE")
 	open("grrv_own", token.UserId, "uptime")
 
-	call := func(method, path string, query map[string]string, out any) error {
-		var body any
-		if method == "POST" {
-			body = map[string]any{}
+	client := guardrailreviews.NewClient(admin)
+	// message holds the status and message of an API error.
+	message := func(err error) error {
+		if apiErr := api.AsServerError(err); apiErr != nil {
+			return fmt.Errorf("%d %s: %s", apiErr.Response().HttpResponse().StatusCode, apiErr.Kind, apiErr.Message)
 		}
-		req, err := admin.NewRequest(ctx, method, path, body)
-		require.NoError(t, err)
-		q := req.URL.Query()
-		for k, v := range query {
-			q.Set(k, v)
-		}
-		req.URL.RawQuery = q.Encode()
-		resp, err := admin.Do(req)
-		require.NoError(t, err)
-		apiErr, err := resp.Decode(out)
-		require.NoError(t, err)
-		if apiErr != nil {
-			return fmt.Errorf("%d %s: %s", resp.HttpResponse().StatusCode, apiErr.Kind, apiErr.Message)
-		}
-		return nil
+		return err
 	}
-	list := func() ([]review, error) {
-		var out struct {
-			Items []review `json:"items"`
+	list := func() ([]*guardrailreviews.Review, error) {
+		out, err := client.List(ctx, projectId)
+		if err != nil {
+			return nil, message(err)
 		}
-		err := call("GET", "guardrail-reviews", map[string]string{"scope_id": projectId}, &out)
-		return out.Items, err
+		return out.Items, nil
 	}
+	read := func(id string) (*guardrailreviews.Review, error) {
+		out, err := client.Read(ctx, id)
+		if err != nil {
+			return &guardrailreviews.Review{}, message(err)
+		}
+		return out.Item, nil
+	}
+	approve := func(id string) error { _, err := client.Approve(ctx, id); return message(err) }
+	deny := func(id string) error { _, err := client.Deny(ctx, id); return message(err) }
 	forbidden := func(t *testing.T) {
 		t.Helper()
 		_, err := list()
 		require.ErrorContains(t, err, "PermissionDenied")
-		var got review
-		require.ErrorContains(t, call("GET", "guardrail-reviews/grrv_1", nil, &got), "PermissionDenied")
+		got, err := read("grrv_1")
+		require.ErrorContains(t, err, "PermissionDenied")
 		assert.Empty(t, got.Command)
-		require.ErrorContains(t, call("POST", "guardrail-reviews/grrv_1:approve", nil, &got), "PermissionDenied")
-		require.ErrorContains(t, call("POST", "guardrail-reviews/grrv_1:deny", nil, &got), "PermissionDenied")
+		require.ErrorContains(t, approve("grrv_1"), "PermissionDenied")
+		require.ErrorContains(t, deny("grrv_1"), "PermissionDenied")
 	}
 
 	// The wildcard type grant of the project's admin role does not cover
@@ -138,23 +127,23 @@ func TestGuardrailReviewApi(t *testing.T) {
 	assert.Equal(t, target.Item.Id, items[0].TargetId)
 	assert.Empty(t, items[0].Command, "a list shows no command")
 
-	var got review
-	require.NoError(t, call("GET", "guardrail-reviews/grrv_1", nil, &got))
+	got, err := read("grrv_1")
+	require.NoError(t, err)
 	assert.Equal(t, "systemctl restart app", got.Command)
 	assert.Equal(t, requester.PublicId, got.RequesterId)
 	assert.False(t, got.CommandMasked)
+	assert.False(t, got.ExpireTime.IsZero())
 
-	var masked review
-	require.NoError(t, call("GET", "guardrail-reviews/grrv_masked", nil, &masked))
+	masked, err := read("grrv_masked")
+	require.NoError(t, err)
 	assert.True(t, masked.CommandMasked)
 	assert.NotContains(t, masked.Command, "AKIAIOSFODNN7EXAMPLE")
 
-	var none struct{}
-	require.ErrorContains(t, call("POST", "guardrail-reviews/grrv_masked:approve", nil, &none), "masked")
-	require.ErrorContains(t, call("POST", "guardrail-reviews/grrv_own:approve", nil, &none), "PermissionDenied")
-	require.NoError(t, call("POST", "guardrail-reviews/grrv_masked:deny", nil, &none))
-	require.NoError(t, call("POST", "guardrail-reviews/grrv_1:approve", nil, &none))
-	require.ErrorContains(t, call("POST", "guardrail-reviews/grrv_1:deny", nil, &none), "PermissionDenied")
+	require.ErrorContains(t, approve("grrv_masked"), "masked")
+	require.ErrorContains(t, approve("grrv_own"), "PermissionDenied")
+	require.NoError(t, deny("grrv_masked"))
+	require.NoError(t, approve("grrv_1"))
+	require.ErrorContains(t, deny("grrv_1"), "PermissionDenied")
 
 	b, err := reviewdb.Bind("rule_1", target.Item.Id, requester.PublicId, []byte("systemctl restart app"))
 	require.NoError(t, err)
