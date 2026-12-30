@@ -63,7 +63,7 @@ Parts of the following are merged, but you cannot use them yet. The designs are 
 - Approval of commands the AI analyzer flags, masking or analyzer rules managed through the API, and guardrail rules in the web UI
 - RDP credential injection and session recording
 - Approval of commands the AI analyzer flags, masking or analyzer rules managed through the API
-- Watching and moderating live sessions (recorded `ssh` sessions only, not yet tried end to end)
+- Watching live sessions, and `ssh` targets that require a moderator (recorded `ssh` sessions only)
 - Multi-factor authentication
 
 ## HashiCorp Vault compatibility

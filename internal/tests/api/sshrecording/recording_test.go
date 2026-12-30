@@ -25,16 +25,21 @@ import (
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-secure-stdlib/configutil/v2"
 	"github.com/paktek123/hadd/api"
+	"github.com/paktek123/hadd/api/authtokens"
 	"github.com/paktek123/hadd/api/credentials"
 	"github.com/paktek123/hadd/api/credentialstores"
 	"github.com/paktek123/hadd/api/proxy"
+	"github.com/paktek123/hadd/api/roles"
 	"github.com/paktek123/hadd/api/sessionrecordings"
+	"github.com/paktek123/hadd/api/sessions"
 	"github.com/paktek123/hadd/api/storagebuckets"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/globals"
+	"github.com/paktek123/hadd/internal/cmd/commands/sessionscmd"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/plugin/loopback"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
@@ -98,7 +103,7 @@ func upstream(t *testing.T, hostKey ssh.Signer) net.Addr {
 			}
 			go func() {
 				for r := range chReqs {
-					_ = r.Reply(r.Type == "exec", nil)
+					_ = r.Reply(r.Type == "exec" || r.Type == "pty-req", nil)
 					if r.Type == "exec" {
 						_, _ = io.WriteString(ch, "recorded\n")
 						_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
@@ -118,6 +123,161 @@ func upstream(t *testing.T, hostKey ssh.Signer) net.Addr {
 		}
 	}()
 	return l.Addr()
+}
+
+// screen collects what a moderator is shown.
+type screen struct {
+	mu  sync.Mutex
+	out strings.Builder
+}
+
+func (s *screen) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.out.Write(p)
+}
+
+func (s *screen) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.out.String()
+}
+
+// moderatedSession requires a moderator on the target and checks, through the
+// API and a real worker, that a session is held until one is watching, that
+// they see its output and that it ends when they leave.
+func moderatedSession(t *testing.T, asUser *api.Client, user *authtokens.AuthToken, admin *api.Client, adminToken, adminTokenId, targetId string) {
+	t.Helper()
+	ctx := t.Context()
+	admin.SetToken(adminToken)
+	asUser.SetToken(user.Token)
+	tcl := targets.NewClient(admin)
+
+	current, err := tcl.Read(ctx, targetId)
+	require.NoError(t, err)
+	required, err := tcl.Update(ctx, targetId, current.Item.Version, targets.WithSshTargetRequireModerator(true))
+	require.NoError(t, err)
+	assert.Equal(t, true, required.Item.Attributes["require_moderator"])
+	read, err := tcl.Read(ctx, targetId)
+	require.NoError(t, err)
+	assert.Equal(t, true, read.Item.Attributes["require_moderator"])
+	// Recording stays on while a moderator is required.
+	_, err = tcl.Update(ctx, targetId, read.Item.Version, targets.WithSshTargetEnableSessionRecording(false))
+	assertRefused(t, err)
+
+	rc := roles.NewClient(admin)
+	role, err := rc.Create(ctx, "p_1234567890")
+	require.NoError(t, err)
+	withPrincipals, err := rc.AddPrincipals(ctx, role.Item.Id, role.Item.Version, []string{user.UserId})
+	require.NoError(t, err)
+	_, err = rc.AddGrants(ctx, role.Item.Id, withPrincipals.Item.Version, []string{"ids=*;type=target;actions=authorize-session"})
+	require.NoError(t, err)
+
+	// The moderator needs the grant on the project's sessions.
+	me, err := authtokens.NewClient(admin).Read(ctx, adminTokenId)
+	require.NoError(t, err)
+	moderators, err := rc.Create(ctx, "p_1234567890")
+	require.NoError(t, err)
+	moderator, err := rc.AddPrincipals(ctx, moderators.Item.Id, moderators.Item.Version, []string{me.Item.UserId})
+	require.NoError(t, err)
+	_, err = rc.AddGrants(ctx, moderators.Item.Id, moderator.Item.Version, []string{"ids=*;type=session;actions=read,observe,moderate"})
+	require.NoError(t, err)
+
+	authorized, err := targets.NewClient(asUser).AuthorizeSession(ctx, targetId)
+	require.NoError(t, err)
+	authz, err := authorized.GetSessionAuthorization()
+	require.NoError(t, err)
+	proxyCtx, stopProxy := context.WithCancel(ctx)
+	pxy, err := proxy.New(proxyCtx, authz.AuthorizationToken)
+	require.NoError(t, err)
+	done := make(chan error, 1)
+	go func() { done <- pxy.Start(proxy.WithSkipSessionTeardown(true)) }()
+	t.Cleanup(func() { stopProxy(); <-done })
+	lctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	local := pxy.ListenerAddress(lctx)
+	require.NotEmpty(t, local)
+
+	type dialed struct {
+		client *ssh.Client
+		err    error
+	}
+	answered := make(chan dialed, 1)
+	go func() {
+		c, err := ssh.Dial("tcp", local, &ssh.ClientConfig{User: "ignored", HostKeyCallback: ssh.InsecureIgnoreHostKey()})
+		answered <- dialed{c, err}
+	}()
+	select {
+	case d := <-answered:
+		t.Fatalf("answered with no moderator: %v", d.err)
+	case <-time.After(3 * time.Second):
+	}
+
+	ticket, err := sessions.NewClient(admin).Moderate(ctx, authz.SessionId)
+	require.NoError(t, err)
+	moderatorCtx, leave := context.WithCancel(ctx)
+	shown := &screen{}
+	left := make(chan struct{})
+	go func() {
+		defer close(left)
+		reason, err := sessionscmd.Watch(moderatorCtx, ticket.Item, shown)
+		t.Log("moderator stopped:", reason, err)
+	}()
+	defer func() { leave(); <-left }()
+
+	var sshClient *ssh.Client
+	select {
+	case d := <-answered:
+		require.NoError(t, d.err)
+		sshClient = d.client
+	case <-time.After(20 * time.Second):
+		t.Fatal("the held connection was not carried")
+	}
+	defer sshClient.Close()
+	// Someone who only watches is shown the same.
+	observation, err := sessions.NewClient(admin).Observe(ctx, authz.SessionId)
+	require.NoError(t, err)
+	observerCtx, stopWatching := context.WithCancel(ctx)
+	watched := &screen{}
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		reason, err := sessionscmd.Watch(observerCtx, observation.Item, watched)
+		t.Log("observer stopped:", reason, err)
+	}()
+	defer func() { stopWatching(); <-stopped }()
+	// Attaching takes a moment, and only what is written afterwards is shown.
+	time.Sleep(2 * time.Second)
+
+	// The moderator would not be shown a command run without a terminal.
+	unseen, err := sshClient.NewSession()
+	require.NoError(t, err)
+	_, err = unseen.Output("run")
+	require.Error(t, err)
+	session, err := sshClient.NewSession()
+	require.NoError(t, err)
+	require.NoError(t, session.RequestPty("xterm", 24, 80, ssh.TerminalModes{}))
+	out, err := session.Output("run")
+	require.NoError(t, err)
+	assert.Equal(t, "recorded\n", string(out))
+	require.Eventually(t, func() bool { return strings.Contains(shown.String(), "recorded") }, 10*time.Second, 50*time.Millisecond, "shown: %q", shown.String())
+	require.Eventually(t, func() bool { return strings.Contains(watched.String(), "recorded") }, 10*time.Second, 50*time.Millisecond, "watched: %q", watched.String())
+
+	// The connection ends with the last moderator.
+	closed := make(chan struct{})
+	go func() { _ = sshClient.Wait(); close(closed) }()
+	leave()
+	select {
+	case <-closed:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the connection outlived its moderator")
+	}
+
+	current, err = tcl.Read(ctx, targetId)
+	require.NoError(t, err)
+	off, err := tcl.Update(ctx, targetId, current.Item.Version, targets.WithSshTargetRequireModerator(false))
+	require.NoError(t, err)
+	assert.NotContains(t, off.Item.Attributes, "require_moderator")
 }
 
 // assertRefused checks that the controller refused a request as invalid.
@@ -154,6 +314,19 @@ func TestRecordedSshSession(t *testing.T) {
 		Purpose: []string{globals.KmsPurposeBsr},
 		Config:  map[string]string{"aead_type": "aes-gcm", "key": config.DevKeyGeneration(), "key_id": "bsr"},
 	})
+	// Nobody watches a session unless it can be audited.
+	workerConf.Eventing = &event.EventerConfig{
+		AuditEnabled:        true,
+		ErrorEventsDisabled: true,
+		Sinks: []*event.SinkConfig{{
+			Name:        "file",
+			Type:        event.FileSink,
+			Format:      event.JSONSinkFormat,
+			EventTypes:  []event.Type{event.EveryType},
+			FileConfig:  &event.FileSinkTypeConfig{Path: t.TempDir(), FileName: "events.log"},
+			AuditConfig: event.DefaultAuditConfig(),
+		}},
+	}
 	recordingPath := t.TempDir()
 	w1 := worker.NewTestWorker(t, &worker.TestWorkerOpts{
 		Config:           workerConf,
@@ -270,6 +443,8 @@ func TestRecordedSshSession(t *testing.T) {
 		return err == nil && len(recordings.Items) == 1 && recordings.Items[0].StorageBucketId == bucket.Item.Id &&
 			recordings.Items[0].State == "available"
 	}, 30*time.Second, 100*time.Millisecond)
+
+	moderatedSession(t, client.Clone(), c1.UnprivilegedToken(), client, c1.Token().Token, c1.Token().Id, target.Item.Id)
 
 	// Recording can be turned off again, and the credential then removed.
 	current, err := tcl.Read(ctx, target.Item.Id)

@@ -57,3 +57,63 @@ func TestServe_DroppedModeratorIsNotAttached(t *testing.T) {
 	assert.Equal(t, observation.ReasonLagged, got.reason)
 	assert.Equal(t, 1, sends)
 }
+
+// A moderator who is sent output but has not received it for longer than the
+// limit stops counting; one who keeps up, or an observer, does not.
+func TestServe_ModeratorLagLimit(t *testing.T) {
+	const lag = 200 * time.Millisecond
+	for name, tc := range map[string]struct {
+		role     observation.Role
+		receives bool
+		dropped  bool
+	}{
+		"moderator who has stopped reading": {observation.Moderator, false, true},
+		"moderator who keeps up":            {observation.Moderator, true, false},
+		"observer who has stopped reading":  {observation.Observer, false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var r observe.Registry
+			b, release := r.Join(sid)
+			defer release()
+			confirm := func(context.Context, string, bool) (observe.Authorization, error) {
+				return observe.Authorization{SessionId: sid, UserId: uid, Role: tc.role, ModerationRequired: true, Expiry: time.Now().Add(time.Hour)}, nil
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			receipt := func(ctx context.Context) error {
+				if tc.receives {
+					return nil
+				}
+				<-ctx.Done()
+				return ctx.Err()
+			}
+			done := make(chan observation.Reason, 1)
+			got := make(chan struct{}, 1)
+			go func() {
+				reason, _ := observe.Serve(ctx, &r, confirm, noRecord, "presented", time.Hour, func(context.Context, []byte) error {
+					select {
+					case got <- struct{}{}:
+					default:
+					}
+					return nil
+				}, observe.WithReceipt(receipt), observe.WithModeratorLag(lag))
+				done <- reason
+			}()
+			// Sends succeed, as they do while the network still takes them.
+			require.Eventually(t, func() bool {
+				_, _ = b.Write([]byte("x"))
+				return len(got) == 1
+			}, 5*time.Second, time.Millisecond)
+			select {
+			case reason := <-done:
+				require.True(t, tc.dropped, "dropped: %s", reason)
+				assert.Equal(t, observation.ReasonLagged, reason)
+				assert.False(t, r.Moderated(sid))
+			case <-time.After(5 * lag):
+				require.False(t, tc.dropped, "still attached")
+				cancel()
+				assert.Equal(t, observation.ReasonLeft, <-done)
+			}
+		})
+	}
+}
