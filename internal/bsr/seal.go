@@ -22,13 +22,18 @@ import (
 // wrapped by the bsr KMS. The additional data names the session, the
 // connection, the channel, the file, the chunk type and the position of the
 // chunk in its file, so a chunk moved, repeated or copied from elsewhere does
-// not open.
+// not open. A file of a connection, not of one of its channels, has
+// connectionChannelId in the place of the channel.
 const (
 	sealVersion = 1
 	// sealOverhead is what sealing adds to the data of a chunk.
 	sealOverhead = 1 + 12 + 16
 
 	sealKeyLabel = "hadd bsr channel data v1"
+
+	// connectionChannelId is no channel's id: a channel id is part of a file
+	// name, so it has no slash.
+	connectionChannelId = "/"
 )
 
 var (
@@ -110,9 +115,18 @@ func (s *ChunkSealer) open(t ChunkType, data []byte) ([]byte, error) {
 }
 
 // CanSealChunks reports whether the session holds the key that sealing the
-// data of its channels needs.
+// data of its connections and channels needs.
 func (s *Session) CanSealChunks() bool {
 	return s != nil && s.container != nil && s.keys != nil && s.keys.BsrKey != nil && len(s.keys.BsrKey.Key) == 32
+}
+
+// MessagesSealer returns the sealer to write or read the messages file that the
+// connection itself holds in direction dir, for a protocol without channels.
+func (c *Connection) MessagesSealer(dir Direction) (*ChunkSealer, error) {
+	if c.container == nil || c.keys == nil || c.keys.BsrKey == nil || c.session == nil || c.session.Meta == nil || c.Meta == nil {
+		return nil, ErrSealKey
+	}
+	return newChunkSealer(c.keys.BsrKey.Key, c.session.Meta.Id, c.Meta.Id, connectionChannelId, fmt.Sprintf(messagesFileNameTemplate, dir.String()))
 }
 
 func (c *Channel) chunkSealer(fileName string) (*ChunkSealer, error) {
