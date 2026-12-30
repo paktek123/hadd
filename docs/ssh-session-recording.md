@@ -68,9 +68,13 @@ being recorded.
 
 ## Masking
 
-A recorded session is masked with the built-in detectors, even with no masking
-rule set. The recording holds only the masked output, which is also what the
-user sees. See [data masking](masking-and-guardrails.md).
+In a recorded session, what the target sends back is masked with the built-in
+detectors, even with no masking rule set. The recording holds that output as the
+user sees it, masked. See [data masking](masking-and-guardrails.md).
+
+**What the user sends is recorded without masking.** This includes everything
+typed, passwords among it, the command of `ssh host command` and environment
+variables. Anyone who can read a recording can read them.
 
 ## Encryption
 
@@ -85,8 +89,9 @@ The other files of a recording are not encrypted. They hold what describes it,
 such as the user, the target, the worker, the ids and names of the credentials
 (not their secrets), times, byte counts and the name of a requested subsystem.
 
-Recordings made before this are not encrypted and are not changed. They are
-read as before. A release without this encryption cannot read the newer
+Only recordings made by a worker with this encryption
+([#1328](https://github.com/paktek123/hadd/pull/1328)) are encrypted. Older
+ones are not, and are not changed. They are read as before. A release without this encryption cannot read the newer
 recordings, so upgrade whatever reads recordings before the workers.
 
 ## What is refused
