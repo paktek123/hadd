@@ -4,10 +4,11 @@
 // Package dispatch builds the ssh session input that carries one approved
 // runbook run to the assigned worker (docs/rfc/runbooks.md).
 //
-// It is a library: the controller does not call it yet, so runbooks cannot be
-// run. It uses up no approval, emits no event and limits no connection. A
-// caller must do all three: consume the approval once, audit the start and the
-// finish of the run, and authorize the session for a single connection.
+// The controller calls it when it authorizes the connection of a session with an
+// approved run. No API can request a run yet, so runbooks cannot be run. It
+// uses up no approval, emits no event and limits no connection. A caller must do
+// all three: consume the approval once, audit the start and the finish of the
+// run, and give the session no connection but the one of the run.
 package dispatch
 
 import (
