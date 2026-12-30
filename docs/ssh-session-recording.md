@@ -7,9 +7,9 @@ Before you rely on it:
 
 - There is no playback or download yet
   ([#14](https://github.com/paktek123/hadd/issues/14)).
-- A recording record stays in the `started` state after its upload
-  ([#1307](https://github.com/paktek123/hadd/issues/1307)). Look in the bucket
-  to see whether a recording is there.
+- A recording record is `started` until the worker reports a verified upload,
+  and then `available`. A report that never arrives leaves it `started`, so
+  look in the bucket before you conclude that a recording is missing.
 - It is tested against a test storage plugin, not yet against Amazon S3 or an
   S3-compatible server.
 
@@ -61,6 +61,16 @@ credential source can be replaced but not removed. To stop recording:
 ```bash
 hadd targets update ssh -id <target id> -enable-session-recording=false
 ```
+
+This also applies to sessions that are already authorized: connections they
+open afterwards are not recorded. A connection that is already open goes on
+being recorded.
+
+## Masking
+
+A recorded session is masked with the built-in detectors, even with no masking
+rule set. The recording holds only the masked output, which is also what the
+user sees. See [data masking](masking-and-guardrails.md).
 
 ## What is refused
 

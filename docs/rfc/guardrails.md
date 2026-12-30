@@ -211,9 +211,12 @@ these reviews (`internal/guardrails/reviewdb`) exists. The controller can answer
 a worker that asks about a matched command (`MSG_TYPE_CHECK_GUARDRAIL_REVIEW`):
 the request is encrypted and names the session, the rule and the SHA-256 of the
 command; the controller takes the worker from the key and the user and target
-from the session, then uses up an approval or records a pending review. No
-worker asks yet, nothing but a test approves a review, and `require_review` is
-still refused.
+from the session, then uses up an approval or records a pending review. The
+worker's ssh handler asks when a command matches a `require_review` rule, runs
+the command only on an approval answering that very request, and audits it. A
+request is answered once and only while recent; each controller keeps its own
+memory of answered requests. Sessions still refuse `require_review` rules,
+nothing but a test approves a review, and `require_review` is still refused.
 
 ## Appendix A: required safeguards
 
