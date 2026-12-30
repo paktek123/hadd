@@ -113,6 +113,7 @@ module('Acceptance | accounts | second factor', function (hooks) {
       `/scopes/${scope.id}/auth-methods/${authMethod.id}/accounts/${account.id}`,
     );
 
+    this.owner.lookup('service:confirm').enabled = true;
     await click('[data-test-manage-account-auth-method] button');
     await click('[data-test-reset-second-factor]');
     await click(commonSelectors.MODAL_WARNING_CONFIRM_BTN);
