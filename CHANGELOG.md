@@ -192,6 +192,10 @@ fork, which is independent of HashiCorp.
 * fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
   no longer also sends Ctrl+C to the running command
   ([#1321](https://github.com/paktek123/hadd/issues/1321)).
+* Masking: the controller adds stored masking rules to the rule sets of a
+  session. They only add redactions, and a session is refused if they cannot be
+  read or applied. There is no API or CLI to create them yet. Adds a database
+  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
 
 ## 0.23.0 (2026/12/29)
 

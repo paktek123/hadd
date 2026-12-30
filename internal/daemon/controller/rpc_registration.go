@@ -16,6 +16,7 @@ import (
 	"github.com/paktek123/hadd/internal/db"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/guardrails/ruledb"
+	maskingruledb "github.com/paktek123/hadd/internal/masking/ruledb"
 )
 
 var controllerGrpcServiceRegistrationFunctions []func(context.Context, *Controller, *grpc.Server) error
@@ -65,6 +66,11 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		return fmt.Errorf("%s: unable to build the guardrail rule store: %w", op, err)
 	}
 	workerService.SetStoredRuleSource(storedRules)
+	storedMaskingRules, err := maskingruledb.New(ctx, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
+	}
+	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
 	if err != nil {
@@ -107,6 +113,11 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		return fmt.Errorf("%s: unable to build the guardrail rule store: %w", op, err)
 	}
 	workerService.SetStoredRuleSource(storedRules)
+	storedMaskingRules, err := maskingruledb.New(ctx, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
+	}
+	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
 	if err != nil {
