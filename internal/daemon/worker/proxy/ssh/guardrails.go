@@ -282,9 +282,19 @@ func (g *guardChannel) exec(wantReply bool, payload []byte) (bool, error) {
 	} else {
 		d = guardrails.Decision{Verdict: guardrails.VerdictBlock, RuleSetHash: u.cfg.compiled.RuleSetHash()}
 	}
-	if d.Verdict == guardrails.VerdictAllow ||
-		(d.Verdict == guardrails.VerdictReview && g.approvedByReview(d.RuleID, d.RuleSetHash, cmd)) {
+	if d.Verdict == guardrails.VerdictAllow {
 		return g.Channel.SendRequest("exec", wantReply, payload)
+	}
+	// An approval covers the command only, not the parameters of a runbook
+	// run, so a run is never released by one.
+	if d.Verdict == guardrails.VerdictReview && !u.runbookEnv && g.approvedByReview(d.RuleID, d.RuleSetHash, cmd) {
+		// The check takes time: other commands may have used up the limit
+		// meanwhile.
+		if !u.limitReached() && !g.conn.isTerminated() {
+			return g.Channel.SendRequest("exec", wantReply, payload)
+		}
+		_ = g.Close()
+		return false, errGuardrails
 	}
 	// Block or review (or anything unknown): nothing is forwarded.
 	g.mu.Lock()

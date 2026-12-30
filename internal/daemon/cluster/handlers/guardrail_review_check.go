@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/controller/common"
@@ -30,34 +29,6 @@ const reviewCheckNonceLength = 32
 // reviewCheckMaxAge is how far the send time of a check may be from the
 // controller's clock, in either direction.
 const reviewCheckMaxAge = time.Minute
-
-// nonceMemory holds the nonces answered within the time a request stays fresh,
-// so that a relaying worker cannot have one answered again. It is per
-// controller process: another controller accepts a copy that is still fresh.
-type nonceMemory struct {
-	mu   sync.Mutex
-	seen map[string]time.Time
-}
-
-// first records nonce until it can no longer be fresh and reports whether it
-// was not yet recorded.
-func (m *nonceMemory) first(nonce []byte, now time.Time) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for n, until := range m.seen {
-		if now.After(until) {
-			delete(m.seen, n)
-		}
-	}
-	if _, ok := m.seen[string(nonce)]; ok {
-		return false
-	}
-	if m.seen == nil {
-		m.seen = map[string]time.Time{}
-	}
-	m.seen[string(nonce)] = now.Add(2 * reviewCheckMaxAge)
-	return true
-}
 
 // guardrailReviewCheckTypes describes the messages to both sides.
 type guardrailReviewCheckTypes struct{}
@@ -83,7 +54,6 @@ type guardrailReviewCheckHandler struct {
 	reader        db.Reader
 	writer        db.Writer
 	serversRepoFn common.ServersRepoFactory
-	answered      nonceMemory
 }
 
 var _ UpstreamMessageHandler = (*guardrailReviewCheckHandler)(nil)
@@ -125,7 +95,17 @@ func (h *guardrailReviewCheckHandler) Handler(ctx context.Context, request proto
 		event.WriteError(ctx, op, err)
 		return nil, failed
 	}
-	if workerId == "" || !h.answered.first(req.GetNonce(), now) {
+	if workerId == "" {
+		return nil, refused
+	}
+	// Recorded in the database, so that no controller answers a copy. A
+	// request can be up to reviewCheckMaxAge old or ahead when recorded.
+	first, err := reviewcheck.FirstRequest(ctx, h.writer, req.GetNonce(), 3*reviewCheckMaxAge)
+	if err != nil {
+		event.WriteError(ctx, op, err)
+		return nil, failed
+	}
+	if !first {
 		return nil, refused
 	}
 	res, err := reviewcheck.Check(ctx, h.reader, h.writer, reviewcheck.Request{

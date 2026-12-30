@@ -65,6 +65,7 @@ nav:
   - Deploy:
       - Docker Compose: docker-compose.md
       - Kubernetes manifests: kubernetes-deploy.md
+      - Helm chart: kubernetes-helm.md
   - Controller configuration:
       - SCIM provisioning: scim.md
       - Notifier: notifier.md

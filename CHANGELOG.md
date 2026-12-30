@@ -199,9 +199,20 @@ fork, which is independent of HashiCorp.
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
   migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not.
+* deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256.
+* kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+* security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14.
+* guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222).
+* runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+* Docs: the SSH session recording page now says that masking covers what the
+  target sends back, not what the user types or sends.
+* feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
+* fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14.
 * Masking: the database now keeps, for each session recording, the hash of
   every masking rule set its session was given, or that it was given none. The
-  API does not show it yet. Adds a database migration.
+  built-in detectors of recordings apply in either case. The API does not show
+  it yet. Adds a database migration.
   (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
 
 ## 0.23.0 (2026/12/29)

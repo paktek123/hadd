@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  -- What masking a session was given, and so what its recording holds. The
-  -- controller inserts a row for every rule set hash it delivers to a worker
+  -- Which masking rule set a session was given. The built-in detectors of a
+  -- recording apply whether or not there is one. The controller inserts a row for every rule set hash it delivers to a worker
   -- for a session of a target that records; the empty hash means it delivered
   -- no masking rule set. Triggers copy the rows to the recording record, which
   -- outlives the session.
@@ -28,9 +28,9 @@ begin;
   create trigger default_create_time_column before insert on session_masking_delivery
     for each row execute procedure default_create_time();
 
-  -- A recording with no row here has an unknown masking state, not an
-  -- unmasked one. Masking was active if a row has a non-empty hash, and also
-  -- not active for part of the session if a row has the empty one.
+  -- A recording with no row here has an unknown rule set, not none. A rule set
+  -- applied if a row has a non-empty hash, and was also missing for part of the
+  -- session if a row has the empty one.
   create table recording_session_masking (
     recording_id wt_public_id not null
       constraint recording_session_fkey
