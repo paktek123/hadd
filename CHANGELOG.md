@@ -193,6 +193,10 @@ fork, which is independent of HashiCorp.
   no longer also sends Ctrl+C to the running command
   ([#1321](https://github.com/paktek123/hadd/issues/1321)).
 * ci: the Go test job allows 500 database connections, so parallel tests no longer fail with "too many clients already". Refs #1303.
+* Masking: the controller adds stored masking rules to the rule sets of a
+  session. They only add redactions, and a session is refused if they cannot be
+  read or applied. There is no API or CLI to create them yet. Adds a database
+  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
 
 ## 0.23.0 (2026/12/29)
 
