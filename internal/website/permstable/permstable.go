@@ -471,6 +471,16 @@ var resources = map[resource.Type]info{
 			action.Delete: "Delete a stored guardrail rule",
 		},
 	},
+	resource.MaskingRule: {
+		scopes: []string{"Global", "Org", "Project"},
+		actionDescOverrides: map[action.Type]string{
+			action.Create: "Create a stored masking rule",
+			action.List:   "List stored masking rules",
+			action.Read:   "Read a stored masking rule",
+			action.Update: "Update a stored masking rule",
+			action.Delete: "Delete a stored masking rule",
+		},
+	},
 	resource.AccessRequest: {
 		scopes: []string{"Global", "Org", "Project"},
 		actionDescOverrides: map[action.Type]string{
