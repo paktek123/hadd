@@ -58,6 +58,7 @@ import (
 	"github.com/paktek123/hadd/internal/plugin/loopback"
 	"github.com/paktek123/hadd/internal/ratelimit"
 	"github.com/paktek123/hadd/internal/recording"
+	"github.com/paktek123/hadd/internal/runbook/paramstore"
 	"github.com/paktek123/hadd/internal/scheduler"
 	"github.com/paktek123/hadd/internal/scheduler/job"
 	"github.com/paktek123/hadd/internal/scim/scimstore"
@@ -741,6 +742,13 @@ func (c *Controller) registerJobs() error {
 		return err
 	}
 	if err := recording.RegisterJob(c.baseContext, c.scheduler, rw, rw, c.ControllerExtension, c.kms); err != nil {
+		return err
+	}
+	runParameters, err := paramstore.New(rw, rw, c.kms)
+	if err != nil {
+		return err
+	}
+	if err := paramstore.RegisterJob(c.baseContext, c.scheduler, runParameters); err != nil {
 		return err
 	}
 
