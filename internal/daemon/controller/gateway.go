@@ -117,6 +117,17 @@ func newGrpcServerListener() grpcServerListener {
 	return bufconn.Listen(int(buffer))
 }
 
+// streamInterceptorChain is the interceptor of streaming calls. Recovery comes
+// after ctxInterceptor, so that a panic is reported with the request's context.
+func streamInterceptorChain(ctxInterceptor grpc.StreamServerInterceptor) grpc.StreamServerInterceptor {
+	return grpc_middleware.ChainStreamServer(
+		ctxInterceptor,
+		grpc_recovery.StreamServerInterceptor( // recover from panics with a grpc internal error
+			grpc_recovery.WithRecoveryHandlerContext(recoveryHandler()),
+		),
+	)
+}
+
 func newGrpcServer(
 	ctx context.Context,
 	iamRepoFn common.IamRepoFactory,
@@ -157,11 +168,7 @@ func newGrpcServer(
 	return grpc.NewServer(
 		grpc.MaxRecvMsgSize(math.MaxInt32),
 		grpc.MaxSendMsgSize(math.MaxInt32),
-		grpc.StreamInterceptor(
-			grpc_middleware.ChainStreamServer(
-				streamCtxInterceptor,
-			),
-		),
+		grpc.StreamInterceptor(streamInterceptorChain(streamCtxInterceptor)),
 		grpc.UnaryInterceptor(
 			grpc_middleware.ChainUnaryServer(
 				unaryCtxInterceptor,                           // populated requestInfo from headers into the request ctx
