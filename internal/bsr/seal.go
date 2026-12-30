@@ -1,0 +1,133 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+package bsr
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/binary"
+	"errors"
+	"fmt"
+)
+
+// In a chunk file whose header says SealedEncryption, the data of every chunk
+// but the header and the end chunk is
+//
+//	version (1 byte) | nonce (12 bytes) | AES-256-GCM ciphertext and tag
+//
+// The key is derived from the BSR key of the recording, which is stored only
+// wrapped by the bsr KMS. The additional data names the session, the
+// connection, the channel, the file, the chunk type and the position of the
+// chunk in its file, so a chunk moved, repeated or copied from elsewhere does
+// not open.
+const (
+	sealVersion = 1
+	// sealOverhead is what sealing adds to the data of a chunk.
+	sealOverhead = 1 + 12 + 16
+
+	sealKeyLabel = "hadd bsr channel data v1"
+)
+
+var (
+	// ErrSealKey is returned when the recording has no usable BSR key.
+	ErrSealKey = errors.New("bsr: no usable recording key")
+	// ErrSealed is returned for chunk data that does not open. It never
+	// carries any of the data.
+	ErrSealed = errors.New("bsr: chunk data does not open")
+)
+
+// ChunkSealer encrypts or decrypts the chunk data of one chunk file, in the
+// order of the file. One is used for one pass over the file. It is not safe for
+// concurrent use.
+type ChunkSealer struct {
+	aead   cipher.AEAD
+	prefix []byte
+	seq    uint64
+}
+
+// WithChunkSealer gives a ChunkEncoder or ChunkDecoder the sealer of the file
+// it writes or reads.
+func WithChunkSealer(s *ChunkSealer) Option {
+	return func(o *options) {
+		o.withChunkSealer = s
+	}
+}
+
+func newChunkSealer(key []byte, sessionId, connectionId, channelId, fileName string) (*ChunkSealer, error) {
+	const op = "bsr.newChunkSealer"
+	if len(key) != 32 {
+		return nil, fmt.Errorf("%s: %w", op, ErrSealKey)
+	}
+	prefix := []byte(sealKeyLabel)
+	for _, part := range []string{sessionId, connectionId, channelId, fileName} {
+		if part == "" {
+			return nil, fmt.Errorf("%s: missing id or file name: %w", op, ErrInvalidParameter)
+		}
+		prefix = append(append(prefix, 0), part...)
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(sealKeyLabel))
+	block, err := aes.NewCipher(mac.Sum(nil))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, ErrSealKey)
+	}
+	aead, err := cipher.NewGCMWithRandomNonce(block)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, ErrSealKey)
+	}
+	return &ChunkSealer{aead: aead, prefix: append(prefix, 0)}, nil
+}
+
+func (s *ChunkSealer) additional(t ChunkType) []byte {
+	out := append(append([]byte(nil), s.prefix...), t...)
+	return binary.BigEndian.AppendUint64(out, s.seq)
+}
+
+// seal returns the data of the next chunk of the file.
+func (s *ChunkSealer) seal(t ChunkType, data []byte) []byte {
+	out := make([]byte, 1, len(data)+sealOverhead)
+	out[0] = sealVersion
+	// NewGCMWithRandomNonce puts the nonce in front of the ciphertext.
+	out = s.aead.Seal(out, nil, data, s.additional(t))
+	s.seq++
+	return out
+}
+
+// open returns the plaintext of the data of the next chunk of the file.
+func (s *ChunkSealer) open(t ChunkType, data []byte) ([]byte, error) {
+	if len(data) < sealOverhead || data[0] != sealVersion {
+		return nil, ErrSealed
+	}
+	out, err := s.aead.Open(nil, nil, data[1:], s.additional(t))
+	if err != nil {
+		return nil, ErrSealed
+	}
+	s.seq++
+	return out, nil
+}
+
+// CanSealChunks reports whether the session holds the key that sealing the
+// data of its channels needs.
+func (s *Session) CanSealChunks() bool {
+	return s != nil && s.container != nil && s.keys != nil && s.keys.BsrKey != nil && len(s.keys.BsrKey.Key) == 32
+}
+
+func (c *Channel) chunkSealer(fileName string) (*ChunkSealer, error) {
+	if c.container == nil || c.keys == nil || c.keys.BsrKey == nil || c.Meta == nil {
+		return nil, ErrSealKey
+	}
+	return newChunkSealer(c.keys.BsrKey.Key, c.sessionId, c.connectionId, c.Meta.Id, fileName)
+}
+
+// MessagesSealer returns the sealer to write the messages file of direction dir.
+func (c *Channel) MessagesSealer(dir Direction) (*ChunkSealer, error) {
+	return c.chunkSealer(fmt.Sprintf(messagesFileNameTemplate, dir.String()))
+}
+
+// RequestsSealer returns the sealer to write the requests file of direction dir.
+func (c *Channel) RequestsSealer(dir Direction) (*ChunkSealer, error) {
+	return c.chunkSealer(fmt.Sprintf(requestsFileNameTemplate, dir.String()))
+}

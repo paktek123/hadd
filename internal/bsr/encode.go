@@ -48,10 +48,12 @@ type ChunkEncoder struct {
 	w           storage.Writer
 	compression Compression
 	encryption  Encryption
+	sealer      *ChunkSealer
 }
 
-// NewChunkEncoder creates a ChunkEncoder.
-func NewChunkEncoder(ctx context.Context, w storage.Writer, c Compression, e Encryption) (*ChunkEncoder, error) {
+// NewChunkEncoder creates a ChunkEncoder. SealedEncryption needs the
+// WithChunkSealer option, and no other encryption accepts it.
+func NewChunkEncoder(ctx context.Context, w storage.Writer, c Compression, e Encryption, options ...Option) (*ChunkEncoder, error) {
 	const op = "bsr.NewChunkEncoder"
 
 	if w == nil {
@@ -66,7 +68,13 @@ func NewChunkEncoder(ctx context.Context, w storage.Writer, c Compression, e Enc
 		return nil, fmt.Errorf("%s: invalid encryption: %w", op, ErrInvalidParameter)
 	}
 
+	sealer := getOpts(options...).withChunkSealer
+	if (e == SealedEncryption) != (sealer != nil) {
+		return nil, fmt.Errorf("%s: a chunk sealer goes with sealed encryption: %w", op, ErrInvalidParameter)
+	}
+
 	return &ChunkEncoder{
+		sealer:      sealer,
 		w:           w,
 		compression: c,
 		encryption:  e,
@@ -108,7 +116,17 @@ func (e ChunkEncoder) Encode(ctx context.Context, c Chunk) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	length := encode.compress.Len()
+	payload := encode.compress.Bytes()
+	if e.encryption == SealedEncryption && c.GetType() != ChunkHeader && c.GetType() != ChunkEnd {
+		if e.sealer == nil {
+			return 0, ErrSealKey
+		}
+		payload = e.sealer.seal(c.GetType(), payload)
+	}
+	length := len(payload)
+	if length > MaxChunkDataLength {
+		return 0, fmt.Errorf("bsr.(ChunkEncoder).Encode: chunk data is too long: %w", ErrInvalidParameter)
+	}
 
 	copy(encode.crced[0:], []byte(c.GetProtocol()))
 	copy(encode.crced[protocolSize:], []byte(c.GetType()))
@@ -118,7 +136,7 @@ func (e ChunkEncoder) Encode(ctx context.Context, c Chunk) (int, error) {
 	if _, err := encode.crc.Write(encode.crced[0:]); err != nil {
 		return 0, err
 	}
-	if _, err := encode.crc.Write(encode.compress.Bytes()); err != nil {
+	if _, err := encode.crc.Write(payload); err != nil {
 		return 0, err
 	}
 	sum := encode.crc.Sum32()
@@ -126,7 +144,7 @@ func (e ChunkEncoder) Encode(ctx context.Context, c Chunk) (int, error) {
 	encodedChunk := make([]byte, chunkBaseSize+length+crcSize)
 	binary.BigEndian.PutUint32(encodedChunk[0:], uint32(length))
 	copy(encodedChunk[lengthSize:], encode.crced[0:])
-	copy(encodedChunk[chunkBaseSize:], encode.compress.Bytes())
+	copy(encodedChunk[chunkBaseSize:], payload)
 	binary.BigEndian.PutUint32(encodedChunk[chunkBaseSize+length:], sum)
 
 	if c.GetType() == ChunkEnd {
