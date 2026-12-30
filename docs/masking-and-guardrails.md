@@ -166,7 +166,9 @@ hadd guardrail-reviews approve -id <review id>
 hadd guardrail-reviews deny -id <review id>
 ```
 
-The web UI does the same under **Command Reviews** in a project.
+The web UI does the same under **Command Reviews** in a project. For a review of
+an AI analyzer rule it has a **Run even though it's blocked** box, unchecked by
+default.
 
 Nobody has access to reviews by default, so matched commands stay refused until
 a role grants it on the target's project. A grant has to name the type:
