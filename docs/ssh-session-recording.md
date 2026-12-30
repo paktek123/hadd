@@ -5,8 +5,8 @@ and upload each recording to a [storage bucket](storage-buckets.md).
 
 Before you rely on it:
 
-- There is no playback or download yet
-  ([#14](https://github.com/paktek123/hadd/issues/14)).
+- A recording can be [downloaded](#play-back-a-recording) once it is
+  `available`. There is no playback in the web UI.
 - A recording record is `started` until the worker reports a verified upload,
   and then `available`. A report that never arrives leaves it `started`, so
   look in the bucket before you conclude that a recording is missing.
@@ -66,11 +66,54 @@ This also applies to sessions that are already authorized: connections they
 open afterwards are not recorded. A connection that is already open goes on
 being recorded.
 
+## Play back a recording
+
+Download a recording as an [asciicast](https://docs.asciinema.org/) and play it
+with `asciinema`:
+
+```bash
+hadd session-recordings download -id <session recording id> -output session.cast
+asciinema play session.cast
+```
+
+Only recordings of `ssh` targets can be downloaded. The id of the recorded
+session works too. The download needs the `download`
+action on the recording, for example the grant
+`ids=*;type=session-recording;actions=list,read,download`. A grant with
+`actions=*` on session recordings includes `download`, so check your existing
+grants.
+
+The controller reads the recording from the storage bucket, so every controller
+needs:
+
+- the same `kms` block with the purpose `bsr` as the workers;
+- the storage plugin of the bucket enabled, and a custom `endpoint_url` listed,
+  as for any other use of the bucket.
+
+Each object the download reads is checked against the recording's signatures
+before anything is sent. The download is refused when one of them was changed or
+is missing. Objects that the download does not read are not checked.
+
+The file holds the terminal output of the session's shells and commands, in
+time order; channels that were open at the same time are interleaved. File
+transfers over SFTP and port forwards are not in it. A session that ran no
+shell or command has nothing to download.
+
+`hadd session-recordings export` and `video/webm` are not supported.
+
+A recording made before this release can be downloaded only if its session had
+not yet been deleted when the controllers were upgraded. Terminated sessions
+are deleted after about an hour.
+
 ## Masking
 
-A recorded session is masked with the built-in detectors, even with no masking
-rule set. The recording holds only the masked output, which is also what the
-user sees. See [data masking](masking-and-guardrails.md).
+In a recorded session, what the target sends back is masked with the built-in
+detectors, even with no masking rule set. The recording holds that output as the
+user sees it, masked. See [data masking](masking-and-guardrails.md).
+
+**What the user sends is recorded without masking.** This includes everything
+typed, passwords among it, the command of `ssh host command` and environment
+variables. Anyone who can read a recording can read them.
 
 ## Encryption
 
@@ -85,8 +128,9 @@ The other files of a recording are not encrypted. They hold what describes it,
 such as the user, the target, the worker, the ids and names of the credentials
 (not their secrets), times, byte counts and the name of a requested subsystem.
 
-Recordings made before this are not encrypted and are not changed. They are
-read as before. A release without this encryption cannot read the newer
+Only recordings made by a worker with this encryption
+([#1328](https://github.com/paktek123/hadd/pull/1328)) are encrypted. Older
+ones are not, and are not changed. They are read as before. A release without this encryption cannot read the newer
 recordings, so upgrade whatever reads recordings before the workers.
 
 ## What is refused
