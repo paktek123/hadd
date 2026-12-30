@@ -359,4 +359,7 @@ for password in "$db_password" "$wrong_password"; do
   fi
 done
 echo "PASS  no database password is in the audit log or the hadd output"
+if [ -z "$local_pg" ]; then
+  "$(dirname "$0")/redis_e2e.sh"
+fi
 finished=1
