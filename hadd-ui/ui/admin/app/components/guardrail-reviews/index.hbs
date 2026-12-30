@@ -18,7 +18,10 @@
       <Hds::Text::Display @tag='h2' @size='300'>
         {{this.shown.id}}
       </Hds::Text::Display>
-      <pre class='guardrail-review-command' data-test-review-command>{{this.shown.command}}</pre>
+      <pre
+        class='guardrail-review-command'
+        data-test-review-command
+      >{{this.shown.command}}</pre>
       {{#if this.shown.isMasked}}
         <Hds::Alert @type='compact' @color='warning' as |A|>
           <A.Description>
@@ -98,7 +101,7 @@
       {{/each}}
     </:body>
   </Hds::Table>
-{{else if this.reviews}}
+{{else if this.hasNoReviews}}
   <Hds::ApplicationState data-test-no-reviews as |A|>
     <A.Header @title={{t 'resources.guardrail-review.messages.none.title'}} />
     <A.Body

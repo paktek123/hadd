@@ -35,6 +35,11 @@ export default class GuardrailReviewsComponent extends Component {
     this.load();
   }
 
+  // An empty list is falsy in a template, so it needs its own getter.
+  get hasNoReviews() {
+    return this.reviews?.length === 0;
+  }
+
   get rows() {
     const userID = this.session.data?.authenticated?.user_id;
     return this.reviews?.map((review) => ({
