@@ -6,6 +6,7 @@
 package sshrecording_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -34,6 +35,7 @@ import (
 	"github.com/paktek123/hadd/api/storagebuckets"
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/globals"
+	"github.com/paktek123/hadd/internal/bsr"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
@@ -51,14 +53,27 @@ type recordingStore struct {
 
 	mu   sync.Mutex
 	keys []string
+	// output is the content of the uploaded channel output files.
+	output [][]byte
 }
 
 func (s *recordingStore) PutObject(ctx context.Context, req *plgpb.PutObjectRequest, opts ...grpc.CallOption) (*plgpb.PutObjectResponse, error) {
+	var content []byte
+	if strings.HasSuffix(req.GetKey(), "/messages-outbound.data") {
+		b, err := os.ReadFile(req.GetPath())
+		if err != nil {
+			return nil, err
+		}
+		content = b
+	}
 	res, err := s.StoragePluginServiceClient.PutObject(ctx, req, opts...)
 	if err == nil {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.keys = append(s.keys, req.GetKey())
+		if content != nil {
+			s.output = append(s.output, content)
+		}
 	}
 	return res, err
 }
@@ -67,6 +82,12 @@ func (s *recordingStore) uploaded() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.keys)
+}
+
+func (s *recordingStore) uploadedOutput() [][]byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.output)
 }
 
 func signer(t *testing.T) ssh.Signer {
@@ -267,8 +288,8 @@ func TestRecordedSshSession(t *testing.T) {
 		_, err := os.Stat(scratch)
 		return errors.Is(err, fs.ErrNotExist)
 	}, 30*time.Second, 100*time.Millisecond, "uploaded: %v", store.uploaded())
-	bsr := authz.SessionId + "/" + authz.SessionId + ".bsr/"
-	assert.Subset(t, store.uploaded(), []string{bsr + "session-meta.json", bsr + "session-recording-summary.json", bsr + "SHA256SUM.sig"})
+	dir := authz.SessionId + "/" + authz.SessionId + ".bsr/"
+	assert.Subset(t, store.uploaded(), []string{dir + "session-meta.json", dir + "session-recording-summary.json", dir + "SHA256SUM.sig"})
 
 	// The worker then reports the upload.
 	require.Eventually(t, func() bool {
@@ -276,6 +297,16 @@ func TestRecordedSshSession(t *testing.T) {
 		return err == nil && len(recordings.Items) == 1 && recordings.Items[0].StorageBucketId == bucket.Item.Id &&
 			recordings.Items[0].State == "available"
 	}, 30*time.Second, 100*time.Millisecond)
+
+	// The bucket holds the output encrypted; the download below decrypts it.
+	outputs := store.uploadedOutput()
+	require.Len(t, outputs, 1)
+	assert.NotContains(t, string(outputs[0]), "recorded")
+	scanner, err := bsr.NewChunkScanner(ctx, bytes.NewReader(outputs[0]))
+	require.NoError(t, err)
+	head, err := scanner.Scan(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, bsr.SealedEncryption, head.(*bsr.HeaderChunk).Encryption)
 
 	downloadRecording(t, client, c1, authz.SessionId)
 
