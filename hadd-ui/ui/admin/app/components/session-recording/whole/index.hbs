@@ -1,0 +1,52 @@
+{{!
+  Copyright (c) hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Hds::ApplicationState data-test-recording-uploaded as |A|>
+  <A.Header
+    @title={{t
+      'resources.session-recording.channels-by-connection.messages.available-no-connections.title'
+    }}
+  />
+  {{#if (can 'download session-recording' @sessionRecording)}}
+    <A.Body
+      @text={{t
+        'resources.session-recording.channels-by-connection.messages.available-no-connections.description'
+      }}
+    />
+  {{else}}
+    <A.Body
+      @text={{t
+        'resources.session-recording.channels-by-connection.messages.available-no-connections.no-download'
+      }}
+    />
+  {{/if}}
+</Hds::ApplicationState>
+
+{{#if (can 'download session-recording' @sessionRecording)}}
+  <Hds::ButtonSet>
+    <Hds::Button
+      @icon='play'
+      @text={{t 'actions.play'}}
+      {{on 'click' this.play}}
+      data-test-recording-play
+    />
+    <Hds::Button
+      @icon='download'
+      @color='secondary'
+      @text={{t
+        'resources.session-recording.channels-by-connection.messages.available-no-connections.download'
+      }}
+      {{on 'click' this.download}}
+      data-test-recording-download
+    />
+  </Hds::ButtonSet>
+  {{#if this.asciicast}}
+    <div class='session-recording-player'>
+      <div class='session-recording-player-theme'>
+        <Heap::Player @data={{this.asciicast}} />
+      </div>
+    </div>
+  {{/if}}
+{{/if}}

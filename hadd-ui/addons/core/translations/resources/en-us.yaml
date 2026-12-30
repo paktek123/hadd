@@ -574,7 +574,9 @@ session-recording:
         description: The upload of this recording has not been reported yet.
       available-no-connections:
         title: Recording uploaded
-        description: The web UI cannot play or download this recording yet. Download it with the command hadd session-recordings download.
+        description: Play the terminal output here, or download it as an asciicast file.
+        no-download: This recording cannot be played or downloaded. Only recordings of ssh targets can be, with permission to download them.
+        download: Download
       unknown-no-connections:
         title: Session Recording Failure
         description: This Session cannot be played back because no connections were established, and the Session has failed.
