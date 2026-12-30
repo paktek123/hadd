@@ -63,7 +63,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
   });
 
   test('cannot attach policy on a scope without proper authorization', async function (assert) {
-    assert.false(featuresService.isEnabled('ssh-session-recording'));
+    featuresService.disable('ssh-session-recording');
 
     await visit(urls.orgScopeEdit);
 
@@ -81,6 +81,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     await visit(urls.orgScopeEdit);
 
     assert.dom(selectors.ADD_STORAGE_POLICY_LINK).doesNotExist();
@@ -101,6 +102,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     instances.scopes.org.update({
       storagePolicyId: policyOne.id,
     });
@@ -122,6 +124,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     await visit(urls.orgScopeEdit);
     await click(selectors.ADD_STORAGE_POLICY_BTN);
 
@@ -144,6 +147,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     await visit(urls.orgScopeEdit);
     await click(selectors.ADD_STORAGE_POLICY_BTN);
 
@@ -172,6 +176,7 @@ module('Acceptance | scopes | add storage policy', function (hooks) {
     });
 
     featuresService.enable('ssh-session-recording');
+    featuresService.enable('storage-policy');
     instances.scopes.org.update({
       storagePolicyId: policyOne.id,
     });

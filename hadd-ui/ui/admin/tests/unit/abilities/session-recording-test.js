@@ -54,6 +54,7 @@ module('Unit | Abilities | session-recording', function (hooks) {
   });
 
   test('cannot read session recording when feature is disabled', function (assert) {
+    features.disable('ssh-session-recording');
     const recordingWithAuthorizedAction = store.createRecord(
       'session-recording',
       {
@@ -159,6 +160,7 @@ module('Unit | Abilities | session-recording', function (hooks) {
   });
 
   test('cannot navigate to session recording when feature is disabled', function (assert) {
+    features.disable('ssh-session-recording');
     const scopeModelWithAuthorizedAction = store.createRecord('scope', {
       authorized_collection_actions: { ['session-recordings']: ['list'] },
       type: 'global',

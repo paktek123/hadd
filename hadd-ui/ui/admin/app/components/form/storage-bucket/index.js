@@ -11,6 +11,7 @@ import { assert } from '@ember/debug';
 import {
   TYPE_CREDENTIAL_DYNAMIC,
   TYPES_STORAGE_BUCKET_PLUGIN,
+  TYPE_STORAGE_BUCKET_PLUGIN_MINIO,
 } from 'api/models/storage-bucket';
 import awsFormComponent from './aws';
 import minioFormComponent from './minio';
@@ -23,12 +24,18 @@ const modelCompositeTypeToComponent = {
 export default class FormStorageBucketComponent extends Component {
   // =attributes
   @service intl;
+  @service features;
 
   /**
    * returns an array of available storage bucket plugin types
    */
   get pluginTypes() {
-    return TYPES_STORAGE_BUCKET_PLUGIN;
+    // hadd refuses the MinIO plugin. S3-compatible stores use `aws`.
+    return TYPES_STORAGE_BUCKET_PLUGIN.filter(
+      (type) =>
+        type !== TYPE_STORAGE_BUCKET_PLUGIN_MINIO ||
+        this.features.isEnabled('storage-bucket-minio'),
+    );
   }
 
   /**
