@@ -307,7 +307,8 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.workerRPCGracePeriod,
 			c.kms,
 			c.conf.RawConfig.Controller.MaxPageSize,
-			c.ControllerExtension)
+			c.ControllerExtension,
+			session_recordings.Storage{Buckets: c.PluginStorageBucketRepoFn, Plugins: c.storagePlugins})
 		if err != nil {
 			return fmt.Errorf("failed to create session recording handler service: %w", err)
 		}

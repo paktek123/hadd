@@ -42,8 +42,8 @@ func init() {
 	action.RegisterResource(resource.SessionRecording, IdActions, CollectionActions)
 }
 
-// NewServiceFn returns the session recording service. It serves get and list;
-// the other calls are not implemented.
+// NewServiceFn returns the session recording service. It serves get, list and
+// download; the other calls are not implemented.
 var NewServiceFn = func(ctx context.Context,
 	repoFn RepositoryFn,
 	iamRepoFn common.IamRepoFactory,
@@ -52,16 +52,17 @@ var NewServiceFn = func(ctx context.Context,
 	kms *kms.Kms,
 	maxPageSize uint,
 	controllerExt intglobals.ControllerExtension,
+	storage Storage,
 ) (pbs.SessionRecordingServiceServer, error) {
 	const op = "session_recordings.NewServiceFn"
 	switch {
-	case repoFn == nil || iamRepoFn == nil:
+	case repoFn == nil || iamRepoFn == nil || kms == nil:
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing repository")
 	}
 	if maxPageSize == 0 {
 		maxPageSize = uint(globals.DefaultMaxPageSize)
 	}
-	return Service{repoFn: repoFn, iamRepoFn: iamRepoFn, maxPageSize: maxPageSize}, nil
+	return Service{repoFn: repoFn, iamRepoFn: iamRepoFn, maxPageSize: maxPageSize, kms: kms, storage: storage}, nil
 }
 
 type Service struct {
@@ -69,14 +70,11 @@ type Service struct {
 	repoFn      RepositoryFn
 	iamRepoFn   common.IamRepoFactory
 	maxPageSize uint
+	kms         *kms.Kms
+	storage     Storage
 }
 
 var _ pbs.SessionRecordingServiceServer = (*Service)(nil)
-
-// Download implements the interface pbs.SessionRecordingServiceServer.
-func (s Service) Download(*pbs.DownloadRequest, pbs.SessionRecordingService_DownloadServer) error {
-	return status.Errorf(codes.Unimplemented, "session recordings are an Enterprise-only feature")
-}
 
 // ReApplyStoragePolicy implements the interface pbs.SessionRecordingServiceServer.
 func (s Service) ReApplyStoragePolicy(context.Context, *pbs.ReApplyStoragePolicyRequest) (*pbs.ReApplyStoragePolicyResponse, error) {
