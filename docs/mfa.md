@@ -11,7 +11,14 @@ setting requires users to enrol: each user chooses to. The design is in
 
 ## Enrol
 
-Log in with the password account, then run:
+Log in with the password account, then use the web UI or the CLI.
+
+In the web UI, choose **Second factor** in the user menu. Enter your current
+password and choose **Set up a second factor**. Add the secret or the setup URL
+to your authenticator app, enter the code the app shows, and store the recovery
+codes. No QR code is shown.
+
+With the CLI, run:
 
 ```bash
 hadd accounts enrol-mfa -id <account id>
@@ -77,7 +84,10 @@ lock was the reason.
 hadd accounts remove-mfa -id <account id>
 ```
 
-This asks for your password and a code or a recovery code, and deletes the
+In the web UI, the **Second factor** page does the same. The page does not show
+whether you have a factor, so it offers both set up and remove.
+
+Removing asks for your password and a code or a recovery code, and deletes the
 factor with its recovery codes. Changing or setting the password does not remove
 the factor.
 
@@ -88,6 +98,9 @@ A user who has lost both the app and the recovery codes needs an administrator:
 ```bash
 hadd accounts reset-mfa -id <account id>
 ```
+
+In the web UI, open the account under its auth method and choose **Manage**,
+then **Reset second factor**.
 
 No code or password of the user is needed, and a lock is removed with the
 factor. The account then logs in with its password alone, so check who is asking

@@ -113,6 +113,21 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	_, err = send(keyId, creds, "s_doesnotexist")
 	assert.ErrorContains(t, err, "guardrail review check refused")
 
+	// A check for an approval only records no review.
+	onlyApproved := request(sid)
+	onlyApproved.ApprovedOnly = true
+	got, err := h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), onlyApproved)
+	require.NoError(t, err)
+	assert.False(t, got.(*pbs.CheckGuardrailReviewResponse).GetApproved())
+	assert.Empty(t, got.(*pbs.CheckGuardrailReviewResponse).GetReviewId())
+	var recorded int
+	rows, err := rw.Query(ctx, `select count(*) from guardrail_review`, nil)
+	require.NoError(t, err)
+	require.True(t, rows.Next())
+	require.NoError(t, rows.Scan(&recorded))
+	require.NoError(t, rows.Close())
+	assert.Zero(t, recorded)
+
 	// The first check records a pending review, the next finds it.
 	first, err := send(keyId, creds, sid)
 	require.NoError(t, err)
