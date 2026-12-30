@@ -75,3 +75,21 @@ func TestParseLogin(t *testing.T) {
 		assert.ErrorIs(t, err, ErrMalformed, name)
 	}
 }
+
+// Only binary XML and unknown collation handling of OptionFlags3 reach the
+// server.
+func TestLogin_EncodeFlags3(t *testing.T) {
+	for name, tc := range map[string]struct{ set, want byte }{
+		"change password":    {0x01, 0},
+		"binary XML":         {0x02, 0x02},
+		"user instance":      {0x04, 0},
+		"unknown collations": {0x08, 0x08},
+		"extension":          {0x10, 0},
+		"reserved":           {0xe0, 0},
+		"all":                {0xff, 0x0a},
+	} {
+		b, err := (&Login{TDSVersion: version74, PacketSize: DefaultPacketSize, Flags3: tc.set}).Encode("u", "p")
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, b[27], name)
+	}
+}

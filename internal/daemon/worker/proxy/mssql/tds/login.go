@@ -113,8 +113,9 @@ func ParseLogin(b []byte) (*Login, error) {
 func (l *Login) Encode(user, password string) ([]byte, error) {
 	const (
 		language, odbc = 0x01, 0x02
-		// Keeps the collation handling and binary XML bits of Flags3.
-		flags3Kept = 0x0c
+		// The binary XML (0x02) and unknown collation handling (0x08) bits of
+		// Flags3. Among the others, 0x04 asks for a user instance.
+		flags3Kept = 0x0a
 	)
 	le := binary.LittleEndian
 	b := make([]byte, login7FixedLen)
