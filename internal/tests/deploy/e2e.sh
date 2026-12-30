@@ -198,16 +198,21 @@ open_session() {
   "$HADD_BIN" targets update tcp -id "$target" -address hadd-controller -default-port 9200 \
     -token env://HADD_TOKEN > /dev/null || fail "update the target"
 
-  "$HADD_BIN" connect -target-id "$target" -listen-port 8080 -token env://HADD_TOKEN > "$work/connect.log" 2>&1 &
-  pids+=($!)
-
   # The certificate is the controller's, so a TLS response on the listener shows
-  # that bytes went through the worker to the controller and back.
+  # that bytes went through the worker to the controller and back. A finished
+  # rollout does not mean the controller has heard from the worker yet, and
+  # connect exits when no worker is available, so it is started again.
   code=000
-  for _ in $(seq 1 60); do
-    code=$(curl -s --cacert "$HADD_CACERT" -o /dev/null -w '%{http_code}' https://127.0.0.1:8080/ || true)
+  connect_pid=
+  for _ in $(seq 1 90); do
+    if [ -z "$connect_pid" ] || ! kill -0 "$connect_pid" 2>/dev/null; then
+      "$HADD_BIN" connect -target-id "$target" -listen-port 8080 -token env://HADD_TOKEN > "$work/connect.log" 2>&1 &
+      connect_pid=$!
+      pids+=("$connect_pid")
+    fi
+    sleep 2
+    code=$(curl -s --max-time 10 --cacert "$HADD_CACERT" -o /dev/null -w '%{http_code}' https://127.0.0.1:8080/ || true)
     [ "$code" != 000 ] && break
-    sleep 1
   done
   [ "$code" != 000 ] || { cat "$work/connect.log" >&2; fail "no response through the session"; }
   echo "session opened, HTTP $code from the controller through the worker"
