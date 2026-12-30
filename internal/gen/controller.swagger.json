@@ -1487,6 +1487,46 @@
         ]
       }
     },
+    "/v1/auth-methods/{id}:update-scim-source": {
+      "post": {
+        "summary": "Sets who may sign in to an AuthMethod that SCIM provisions. The grant must name update-scim-source.",
+        "operationId": "AuthMethodService_UpdateScimSource",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.UpdateScimSourceResponse"
+            }
+          },
+          "default": {
+            "description": "Returned when there is an error processing the request.",
+            "schema": {
+              "$ref": "#/definitions/controller.api.v1.Error"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "The ID of the OIDC or LDAP AuthMethod.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/controller.api.services.v1.AuthMethodService.UpdateScimSourceBody"
+            }
+          }
+        ],
+        "tags": [
+          "Auth method service"
+        ]
+      }
+    },
     "/v1/auth-tokens": {
       "get": {
         "summary": "Lists all Auth Tokens.",
@@ -10595,6 +10635,15 @@
         }
       }
     },
+    "controller.api.services.v1.AuthMethodService.UpdateScimSourceBody": {
+      "type": "object",
+      "properties": {
+        "require_provisioned_users": {
+          "type": "boolean",
+          "description": "Whether only the users SCIM provisioned may sign in with the AuthMethod."
+        }
+      }
+    },
     "controller.api.services.v1.AuthenticateResponse": {
       "type": "object",
       "properties": {
@@ -12149,6 +12198,10 @@
             "type": "object",
             "$ref": "#/definitions/controller.api.services.v1.ScimToken"
           }
+        },
+        "require_provisioned_users": {
+          "type": "boolean",
+          "description": "Whether only the users SCIM provisioned may sign in with the AuthMethod.\nFalse when nothing provisions it."
         }
       }
     },
@@ -13233,6 +13286,15 @@
       "properties": {
         "item": {
           "$ref": "#/definitions/controller.api.resources.runbooks.v1.Runbook"
+        }
+      }
+    },
+    "controller.api.services.v1.UpdateScimSourceResponse": {
+      "type": "object",
+      "properties": {
+        "require_provisioned_users": {
+          "type": "boolean",
+          "title": ""
         }
       }
     },

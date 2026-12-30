@@ -94,6 +94,13 @@ func Serve(ctx context.Context, conn net.Conn, hostKey ssh.Signer, auth Authoriz
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 
+	if opts.moderated {
+		if opts.outputTee == nil {
+			return errors.New(ctx, errors.InvalidParameter, op, "a moderated session has no observers")
+		}
+		opts.policy = opts.policy.moderated()
+	}
+
 	cfg := &ssh.ServerConfig{NoClientAuth: true}
 	cfg.AddHostKey(hostKey)
 	_ = conn.SetDeadline(time.Now().Add(handshakeTimeout))
@@ -145,7 +152,7 @@ func Serve(ctx context.Context, conn net.Conn, hostKey ssh.Signer, auth Authoriz
 			if nc.ChannelType() == "session" {
 				tee = opts.outputTee
 			}
-			bridgeChannel(nc, upConn, opts.policy, tee)
+			bridgeChannel(nc, upConn, opts.policy, tee, opts.moderated)
 		}()
 	}
 	// chans is closed once the client connection is gone.
@@ -176,7 +183,7 @@ func forwardGlobal(reqs <-chan *ssh.Request, up UpstreamConn, p Policy) {
 // bridgeChannel copies one channel both ways. When tee is not nil it is given
 // the output of a shell, or of a command with a pty, after the client has it
 // and the client has been told of the observers; its WriteTold must not block.
-func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee toldWriter) {
+func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee toldWriter, moderated bool) {
 	upCh, upReqs, err := up.OpenChannel(nc.ChannelType(), nc.ExtraData())
 	if err != nil {
 		if oe, ok := err.(*ssh.OpenChannelError); ok {
@@ -205,7 +212,7 @@ func bridgeChannel(nc ssh.NewChannel, up UpstreamConn, p Policy, tee toldWriter)
 	if tee != nil {
 		stderr := &lockedWriter{w: toClientErr}
 		toClientErr = stderr
-		gate = &terminalGate{tee: tee, notice: stderr}
+		gate = &terminalGate{tee: tee, notice: stderr, terminalOnly: moderated}
 		toClient, toClientErr = io.MultiWriter(toClient, gate), io.MultiWriter(toClientErr, gate)
 	}
 	go func() { defer output.Done(); _, _ = io.Copy(toClient, upCh) }()

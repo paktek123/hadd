@@ -1,10 +1,7 @@
 # Storage buckets
 
 A storage bucket tells hadd where an object store is and which key to use with
-it. It is where session recordings will go.
-
-**Nothing records into a storage bucket yet.** You can create and manage them,
-and that is all. See [the design](rfc/ssh-session-recording.md).
+it. It is where [SSH session recordings](ssh-session-recording.md) go.
 
 ## Before you start
 
@@ -131,6 +128,9 @@ worker that reaches the controller through another worker gets no key, so a
 recorded session on it is refused.
 
 The controller checks a worker certificate's key id against its own key.
+
+The controller also checks that a worker's call comes from the worker it names.
+See [worker identity](worker-identity.md).
 
 ## Read, change and delete
 

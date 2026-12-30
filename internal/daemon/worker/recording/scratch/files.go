@@ -13,10 +13,10 @@ import (
 	"strings"
 )
 
-// filesDir holds the named files of a recording (for example the files of a
+// FilesDir holds the named files of a recording (for example the files of a
 // BSR container) below the recording's directory. It is separate from the
 // single data file so the fixed marker and data names cannot be shadowed.
-const filesDir = "files"
+const FilesDir = "files"
 
 // ErrInvalidFileName is returned for names that are not a confined, relative,
 // slash separated path.
@@ -46,7 +46,7 @@ func (s *Store) FilePath(sessionID, name string) (string, error) {
 	if _, ok := s.recs[sessionID]; !ok {
 		return "", ErrNotFound
 	}
-	return filepath.Join(append([]string{d, filesDir}, parts...)...), nil
+	return filepath.Join(append([]string{d, FilesDir}, parts...)...), nil
 }
 
 // WriteFile appends p to the named file of the recording, creating the file
@@ -113,7 +113,7 @@ func (s *Store) WriteFile(sessionID, name string, p []byte) (int, error) {
 // files directory, used by Recover to account for them.
 func filesSize(d string) int64 {
 	var size int64
-	_ = filepath.WalkDir(filepath.Join(d, filesDir), func(_ string, e fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(filepath.Join(d, FilesDir), func(_ string, e fs.DirEntry, err error) error {
 		if err != nil || !e.Type().IsRegular() {
 			return nil
 		}

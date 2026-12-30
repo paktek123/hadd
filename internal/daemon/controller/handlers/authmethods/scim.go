@@ -108,7 +108,11 @@ func (s Service) ListScimTokens(ctx context.Context, req *pbs.ListScimTokensRequ
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
-	out := &pbs.ListScimTokensResponse{BaseUrl: s.scimBaseURL(sourceId)}
+	require, err := s.scimStore.RequiresProvisionedUsers(ctx, scopeId, req.GetId())
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	out := &pbs.ListScimTokensResponse{BaseUrl: s.scimBaseURL(sourceId), RequireProvisionedUsers: require}
 	for _, t := range tokens {
 		item := &pbs.ScimToken{
 			Id:             t.PublicId,
@@ -146,6 +150,30 @@ func (s Service) RevokeScimToken(ctx context.Context, req *pbs.RevokeScimTokenRe
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	return &pbs.RevokeScimTokenResponse{}, nil
+}
+
+// UpdateScimSource implements the interface pbs.AuthMethodServiceServer. It
+// works whether or not this controller serves SCIM, and before the first token,
+// so that the refusal can be turned off without locking anyone out.
+func (s Service) UpdateScimSource(ctx context.Context, req *pbs.UpdateScimSourceRequest) (*pbs.UpdateScimSourceResponse, error) {
+	const op = "authmethods.(Service).UpdateScimSource"
+	if req.GetRequireProvisionedUsers() == nil {
+		return nil, handlers.InvalidArgumentErrorf("Error in provided request.",
+			map[string]string{"require_provisioned_users": "This field is required."})
+	}
+	require := req.GetRequireProvisionedUsers().GetValue()
+	scopeId, err := s.scimScope(ctx, req.GetId(), action.UpdateScimSource)
+	if err != nil {
+		return nil, err
+	}
+	sourceId, err := s.scimStore.EnsureSource(ctx, scopeId, req.GetId())
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	if err := s.scimStore.SetRequireProvisionedUsers(ctx, sourceId, require); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	return &pbs.UpdateScimSourceResponse{RequireProvisionedUsers: require}, nil
 }
 
 func (s Service) scimBaseURL(sourceId string) string {

@@ -297,3 +297,29 @@ func TestRegistry_Moderate(t *testing.T) {
 	assert.False(t, r.Moderated(sid))
 	assert.Equal(t, []string{sid}, ended)
 }
+
+func TestRegistry_AwaitModerator(t *testing.T) {
+	var r observe.Registry
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	assert.ErrorIs(t, r.AwaitModerator(gone, sid), context.Canceled)
+
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	results := make(chan error, 20)
+	for range 20 {
+		go func() { results <- r.AwaitModerator(ctx, sid) }()
+	}
+	// Only so many connections of a session are held.
+	for range 12 {
+		assert.ErrorIs(t, <-results, observe.ErrTooManyWaiting)
+	}
+	assert.Empty(t, results)
+
+	release := r.Moderate(sid)
+	defer release()
+	for range 8 {
+		assert.NoError(t, <-results)
+	}
+	assert.NoError(t, r.AwaitModerator(ctx, sid))
+}

@@ -22,6 +22,7 @@ import (
 	"github.com/paktek123/hadd/internal/auth/oidc"
 	"github.com/paktek123/hadd/internal/cmd/base/internal/docker"
 	"github.com/paktek123/hadd/internal/db"
+	"github.com/paktek123/hadd/internal/db/common"
 	"github.com/paktek123/hadd/internal/db/schema"
 	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/iam"
@@ -47,6 +48,8 @@ func (b *Server) CreateDevDatabase(ctx context.Context, opt ...Option) error {
 		dialect = opts.withDialect
 	}
 
+	// Set when the caller passed a database URL, which can hold a real password.
+	var givenDatabaseUrl bool
 	switch b.DatabaseUrl {
 	case "":
 		if opts.withDatabaseTemplate != "" {
@@ -85,6 +88,7 @@ func (b *Server) CreateDevDatabase(ctx context.Context, opt ...Option) error {
 		b.DevDatabaseCleanupFunc = c
 		b.DatabaseUrl = url
 	default:
+		givenDatabaseUrl = true
 		// Let migrate store manage the dirty bit since dev DBs should be ephemeral anyways.
 		if _, err := schema.MigrateStore(ctx, schema.Dialect(dialect), b.DatabaseUrl); err != nil {
 			err = fmt.Errorf("error initializing store: %w", err)
@@ -97,6 +101,9 @@ func (b *Server) CreateDevDatabase(ctx context.Context, opt ...Option) error {
 
 	b.InfoKeys = append(b.InfoKeys, "dev database url")
 	b.Info["dev database url"] = b.DatabaseUrl
+	if givenDatabaseUrl {
+		b.Info["dev database url"] = common.RedactURL(b.DatabaseUrl)
+	}
 	if container != "" {
 		b.InfoKeys = append(b.InfoKeys, "dev database container")
 		b.Info["dev database container"] = strings.TrimPrefix(container, "/")

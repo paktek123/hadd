@@ -54,7 +54,6 @@ func TestNewLookupSessionBucketLookup(t *testing.T) {
 			return &services.LookupSessionResponse{RecordingBucket: &services.RecordingBucket{StorageBucketId: "sb_1234567890"}}, nil
 		}, "s_1", false},
 		"empty bucket name refused":    {withoutField(func(rb *services.RecordingBucket) { rb.BucketName = "" }), "s_1", false},
-		"empty bucket prefix refused":  {withoutField(func(rb *services.RecordingBucket) { rb.BucketPrefix = "" }), "s_1", false},
 		"empty storage plugin refused": {withoutField(func(rb *services.RecordingBucket) { rb.StoragePluginId = "" }), "s_1", false},
 		"present":                      {func(context.Context, string) (*services.LookupSessionResponse, error) { return ok, nil }, "s_1", true},
 	} {
@@ -83,6 +82,18 @@ func TestNewLookupSessionBucketLookup(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A storage bucket needs no prefix.
+func TestLookupSessionBucketLookup_NoPrefix(t *testing.T) {
+	ref, err := NewLookupSessionBucketLookup(func(context.Context, string) (*services.LookupSessionResponse, error) {
+		return &services.LookupSessionResponse{RecordingBucket: &services.RecordingBucket{
+			StorageBucketId: "sb_1234567890", Secret: []byte("secret"), BucketName: "test-bucket", StoragePluginId: "spl_test",
+		}}, nil
+	})(context.Background(), "s_1")
+	require.NoError(t, err)
+	assert.Empty(t, ref.BucketPrefix)
+	assert.Equal(t, "test-bucket", ref.BucketName)
 }
 
 // With the lookup wired into the bucket source, an absent bucket (controller

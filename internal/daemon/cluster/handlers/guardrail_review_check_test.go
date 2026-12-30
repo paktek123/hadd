@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/nodeenrollment"
 	"github.com/hashicorp/nodeenrollment/registration"
@@ -25,6 +26,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestGuardrailReviewCheck(t *testing.T) {
@@ -83,8 +86,11 @@ func TestGuardrailReviewCheck(t *testing.T) {
 
 	nonce := bytes.Repeat([]byte{7}, reviewCheckNonceLength)
 	sum := sha256.Sum256([]byte("systemctl restart app"))
+	var sent byte
 	request := func(sessionId string) *pbs.CheckGuardrailReviewRequest {
-		return &pbs.CheckGuardrailReviewRequest{SessionId: sessionId, RuleId: "restart", CommandSha256: sum[:], Nonce: nonce}
+		sent++
+		nonce = bytes.Repeat([]byte{sent}, reviewCheckNonceLength)
+		return &pbs.CheckGuardrailReviewRequest{SessionId: sessionId, RuleId: "restart", CommandSha256: sum[:], Nonce: nonce, SendTime: timestamppb.Now()}
 	}
 	send := func(keyId string, creds *types.NodeCredentials, sessionId string) (*pbs.CheckGuardrailReviewResponse, error) {
 		resp, err := SendUpstreamMessage(ctx, func(context.Context) (pbs.UpstreamMessageServiceClient, error) {
@@ -139,6 +145,34 @@ func TestGuardrailReviewCheck(t *testing.T) {
 	require.NoError(t, err)
 	_, err = send(keyId, creds, sid)
 	assert.ErrorContains(t, err, "guardrail review check refused")
+
+	// A request is answered once, only while fresh, and only as this
+	// controller reads it.
+	refusedRequest := func(req *pbs.CheckGuardrailReviewRequest) {
+		t.Helper()
+		_, err := h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), req)
+		assert.Equal(t, codes.PermissionDenied, status.Code(err))
+	}
+	live := session.TestSession(t, conn, wrapper, composed).PublicId
+	_, err = rw.Exec(ctx, `insert into session_connection (public_id, session_id, worker_id) values ('sc_2234567890', ?, ?)`,
+		[]any{live, workerId})
+	require.NoError(t, err)
+	once := request(live)
+	_, err = h.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), once)
+	require.NoError(t, err)
+	refusedRequest(once)
+	for _, at := range []*timestamppb.Timestamp{
+		nil,
+		timestamppb.New(time.Now().Add(-2 * reviewCheckMaxAge)),
+		timestamppb.New(time.Now().Add(2 * reviewCheckMaxAge)),
+	} {
+		req := request(live)
+		req.SendTime = at
+		refusedRequest(req)
+	}
+	extra := request(live)
+	extra.ProtoReflect().SetUnknown(protowire.AppendVarint(protowire.AppendTag(nil, 999, protowire.VarintType), 1))
+	refusedRequest(extra)
 
 	// Incomplete requests, and messages that did not come through decryption.
 	bad := []*pbs.CheckGuardrailReviewRequest{
