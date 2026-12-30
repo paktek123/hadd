@@ -111,6 +111,23 @@ A recorded session is masked with the built-in detectors, even with no masking
 rule set. The recording holds only the masked output, which is also what the
 user sees. See [data masking](masking-and-guardrails.md).
 
+## Encryption
+
+The channel data of a recording (what is typed and what is shown) and its SSH
+requests, such as the command of `ssh host command` and environment variables,
+are encrypted with AES-256-GCM before the worker writes them, both in the
+recording directory and in the storage bucket. The key is made for each
+recording and is stored only wrapped by the `bsr` key. A worker without that
+key does not record, and a reader without it gets no data.
+
+The other files of a recording are not encrypted. They hold what describes it,
+such as the user, the target, the worker, the ids and names of the credentials
+(not their secrets), times, byte counts and the name of a requested subsystem.
+
+Recordings made before this are not encrypted and are not changed. They are
+read as before. A release without this encryption cannot read the newer
+recordings, so upgrade whatever reads recordings before the workers.
+
 ## What is refused
 
 A session that should be recorded is refused, not run unrecorded, when:

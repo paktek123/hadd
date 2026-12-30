@@ -1,0 +1,49 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Rendered only with databaseCommand set. It has its own ConfigMap, so that it
+# can be applied before the release exists without taking over its objects.
+{{- if .Values.databaseCommand }}
+{{- $name := printf "%s-db-%s" (include "hadd.fullname" .) .Values.databaseCommand }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+data:
+  controller.hcl: |
+    {{- include "hadd.controllerConfig" . | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        {{- include "hadd.selector" (dict "root" . "component" (printf "db-%s" .Values.databaseCommand)) | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      {{- include "hadd.podSettings" . | nindent 6 }}
+      containers:
+        - name: database
+          image: {{ include "hadd.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["database", {{ .Values.databaseCommand | quote }}, "-config", "/etc/hadd/controller.hcl", "-config", "/run/hadd/kms/kms.hcl"]
+          {{- include "hadd.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/hadd, readOnly: true}
+            - {name: kms, mountPath: /run/hadd/kms, readOnly: true}
+            - {name: database, mountPath: /run/hadd/database, readOnly: true}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $name }}
+        - name: kms
+          secret:
+            secretName: {{ .Values.secrets.controllerKms }}
+        - name: database
+          secret:
+            secretName: {{ .Values.secrets.database }}
+{{- end }}
