@@ -60,7 +60,7 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 		}
 		return repo.LookupTarget(ctx, id)
 	}
-	return sshSessionProtocolContext(sess, lookup, ws.sshInjectionFor(sess))
+	return ws.withRunbookRun(sess, sshSessionProtocolContext(sess, lookup, ws.sshInjectionFor(sess)))
 }
 
 // sshSessionProtocolContext builds the hook for one ssh session from a stored

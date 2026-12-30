@@ -83,6 +83,9 @@ func WithGuardrails(compiled *guardrails.Compiled, emitter guardrails.Emitter, o
 // an implementation must send it encrypted and never log it.
 type ReviewChecker interface {
 	CheckReview(ctx context.Context, sessionId, ruleId string, command []byte) (approved bool, err error)
+	// UseApproval is CheckReview without asking for a review: with no approval
+	// for the command, none is recorded.
+	UseApproval(ctx context.Context, sessionId, ruleId string, command []byte) (approved bool, err error)
 }
 
 // reviewCheckTimeout bounds how long a command waits for the review check.

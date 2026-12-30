@@ -74,6 +74,8 @@ type Request struct {
 	WorkerId string
 	// CommandSum is the SHA-256 of the exact command bytes.
 	CommandSum []byte
+	// ApprovedOnly records no review when no approval covers the command.
+	ApprovedOnly bool
 }
 
 // Result is the answer. ReviewId is the review whose approval was used when
@@ -85,7 +87,8 @@ type Result struct {
 }
 
 // Check uses up the approval that covers the command and reports Approved. With
-// no approval it records a pending review, or finds the one already waiting.
+// no approval it records a pending review, or finds the one already waiting,
+// unless req.ApprovedOnly is set.
 // Anything else is an error, and the command must then not run.
 func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, error) {
 	if r == nil || w == nil || req.SessionId == "" || req.WorkerId == "" || req.RuleId == "" {
@@ -110,6 +113,9 @@ func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, 
 		return res, nil
 	case !errors.Is(err, reviewdb.ErrNotApproved):
 		return Result{}, ErrFailed
+	}
+	if req.ApprovedOnly {
+		return res, nil
 	}
 	newId, err := db.NewPublicId(ctx, reviewIdPrefix)
 	if err != nil {

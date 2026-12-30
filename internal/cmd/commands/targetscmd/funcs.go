@@ -593,6 +593,9 @@ func printItemTable(item *targets.Target, resp *api.Response) string {
 		if resp.Map[globals.SessionMaxSecondsField] != nil {
 			nonAttributeMap["Session Max Seconds"] = item.SessionMaxSeconds
 		}
+		if resp.Map["mfa_max_age_seconds"] != nil {
+			nonAttributeMap["MFA Max Age Seconds"] = item.MfaMaxAgeSeconds
+		}
 	}
 
 	maxLength := base.MaxAttributesLength(nonAttributeMap, item.Attributes, keySubstMap)
