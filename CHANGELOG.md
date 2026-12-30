@@ -178,6 +178,7 @@ fork, which is independent of HashiCorp.
 * A connection of a session that requires a moderator is checked before it is
   held ([#73](https://github.com/paktek123/hadd/issues/73)).
 * feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
+* An RDP recording protocol and a capture point in the RDP relay, which records a packet before passing it on and ends the connection if it cannot. Nothing uses them yet: session recording is still refused on `rdp` targets ([#1312](https://github.com/paktek123/hadd/issues/1312)).
 * worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222).
 
 ## 0.23.0 (2026/12/29)
