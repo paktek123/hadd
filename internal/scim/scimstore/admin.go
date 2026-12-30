@@ -19,6 +19,9 @@ type Source struct {
 	AuthMethodId string
 	Name         string
 	CreateTime   time.Time
+	// RequireProvisionedUsers refuses sign-in to users the source did not
+	// provision.
+	RequireProvisionedUsers bool
 }
 
 // Token describes a bearer token. It never holds the token or its digest.
@@ -36,7 +39,7 @@ func (r *Repository) ListSources(ctx context.Context, scopeId string) ([]Source,
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "missing scope id")
 	}
 	rows, err := r.reader.Query(ctx, `
-select public_id, scope_id, auth_method_id, name, create_time from scim_source
+select public_id, scope_id, auth_method_id, name, create_time, require_provisioned_users from scim_source
  where scope_id = ? order by create_time, public_id`, []any{scopeId})
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
@@ -45,7 +48,7 @@ select public_id, scope_id, auth_method_id, name, create_time from scim_source
 	var out []Source
 	for rows.Next() {
 		var s Source
-		if err := rows.Scan(&s.PublicId, &s.ScopeId, &s.AuthMethodId, &s.Name, &s.CreateTime); err != nil {
+		if err := rows.Scan(&s.PublicId, &s.ScopeId, &s.AuthMethodId, &s.Name, &s.CreateTime, &s.RequireProvisionedUsers); err != nil {
 			return nil, errors.Wrap(ctx, err, op)
 		}
 		out = append(out, s)
@@ -54,6 +57,39 @@ select public_id, scope_id, auth_method_id, name, create_time from scim_source
 		return nil, errors.Wrap(ctx, err, op)
 	}
 	return out, nil
+}
+
+// RequiresProvisionedUsers reports whether the auth method has a source that
+// refuses sign-in to users it did not provision.
+func (r *Repository) RequiresProvisionedUsers(ctx context.Context, scopeId, authMethodId string) (bool, error) {
+	const op = "scimstore.(Repository).RequiresProvisionedUsers"
+	sources, err := r.ListSources(ctx, scopeId)
+	if err != nil {
+		return false, errors.Wrap(ctx, err, op)
+	}
+	for _, s := range sources {
+		if s.AuthMethodId == authMethodId && s.RequireProvisionedUsers {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// SetRequireProvisionedUsers sets whether a source refuses sign-in to users it
+// did not provision. Auth tokens that already exist are not changed.
+func (r *Repository) SetRequireProvisionedUsers(ctx context.Context, sourceId string, require bool) error {
+	const op = "scimstore.(Repository).SetRequireProvisionedUsers"
+	if sourceId == "" {
+		return errors.New(ctx, errors.InvalidParameter, op, "missing source id")
+	}
+	n, err := r.exec(ctx, op, `update scim_source set require_provisioned_users = ? where public_id = ?`, require, sourceId)
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // ListTokens returns the tokens of a source, including revoked and expired

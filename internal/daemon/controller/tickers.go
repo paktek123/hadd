@@ -238,6 +238,12 @@ func (c *Controller) startWorkerConnectionMaintenanceTicking(cancelCtx context.C
 						break
 					}
 					connectionState.DisconnectMissingUnmappedKeyIds(authorized)
+					workerIds, err := repo.WorkerIdsByKeyIds(cancelCtx, authorized)
+					if err != nil {
+						event.WriteError(cancelCtx, op, err, event.WithInfoMsg("couldn't get the workers of key ids from repo"))
+						break
+					}
+					connectionState.MapUnmappedKeyIds(workerIds)
 				}
 			}
 			timer.Reset(getRandomInterval())

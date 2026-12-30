@@ -47,6 +47,7 @@ func init() {
 		action.CreateScimToken,
 		action.ListScimTokens,
 		action.RevokeScimToken,
+		action.UpdateScimSource,
 	)
 }
 

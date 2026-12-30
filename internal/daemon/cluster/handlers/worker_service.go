@@ -639,6 +639,7 @@ func (ws *workerServiceServer) RoutingInfo(ctx context.Context, req *pbs.Routing
 		AuthorizedDownstreamWorkers: &pbs.AuthorizedDownstreamWorkerList{
 			WorkerPublicIds:              authorizedDownstreams.WorkerPublicIds,
 			UnmappedWorkerKeyIdentifiers: authorizedDownstreams.UnmappedWorkerKeyIds,
+			WorkerIdsByKeyIdentifier:     authorizedDownstreams.WorkerIdsByKeyId,
 		},
 	}
 	return ret, nil
@@ -810,15 +811,27 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 		}
 	}
 
+	// A recording names the injected credentials. They go only with the bucket,
+	// so to the same worker.
+	var recordedCredentials []*pbs.RecordingCredential
+	if recordingBucket != nil {
+		creds, err := sessRepo.ListRecordingCredentials(ctx, sessionInfo.GetPublicId())
+		if err != nil {
+			return nil, status.Error(codes.Internal, "Error reading session credentials.")
+		}
+		recordedCredentials = recordingCredentials(creds)
+	}
+
 	moderated, err := sessRepo.IsModerated(ctx, sessionInfo.GetPublicId())
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Error looking up session moderation: %v", err)
 	}
 
 	resp := &pbs.LookupSessionResponse{
-		Moderated:       moderated,
-		RecordingBucket: recordingBucket,
-		SessionRuleSets: ruleSets,
+		Moderated:            moderated,
+		RecordingBucket:      recordingBucket,
+		RecordingCredentials: recordedCredentials,
+		SessionRuleSets:      ruleSets,
 		Authorization: &targets.SessionAuthorizationData{
 			SessionId:   sessionInfo.GetPublicId(),
 			Certificate: sessionInfo.Certificate,

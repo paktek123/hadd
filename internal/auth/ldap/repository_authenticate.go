@@ -144,6 +144,9 @@ func (r *Repository) Authenticate(ctx context.Context, authMethodId, loginName, 
 		acct.MemberOfGroups = string(encodedGroups)
 	}
 
+	if err := r.refuseUnprovisioned(ctx, am.PublicId, loginName); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
 	oplogWrapper, err := r.kms.GetWrapper(ctx, am.ScopeId, kms.KeyPurposeOplog)
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)

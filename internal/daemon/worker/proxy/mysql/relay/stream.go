@@ -52,6 +52,9 @@ func (s *session) run(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		if s.cfg.Mask != nil && !maskedCommand(name) {
+			return fmt.Errorf("%w: command is not supported on a masked target", ErrRefused)
+		}
 		var record *queryaudit.Record
 		switch name {
 		case "query", "prepare":
@@ -246,7 +249,7 @@ func (s *session) response(ctx context.Context, command string, record *queryaud
 		}
 		continued = p.length == maxFullPacket
 
-		done, code := false, ""
+		done, code, at := false, "", st
 		malformed := func() error {
 			return s.lost(ctx, record, fmt.Errorf("%w: malformed response", ErrRefused))
 		}
@@ -300,6 +303,17 @@ func (s *session) response(ctx context.Context, command string, record *queryaud
 					st = first
 				} else {
 					done = true
+				}
+			}
+		}
+
+		if s.cfg.Mask != nil {
+			if err := s.mask(&p, command, at == first, at == rows); err != nil {
+				return s.lost(ctx, record, err)
+			}
+			if done {
+				if err := s.cfg.Mask.Flush(); err != nil {
+					return s.lost(ctx, record, err)
 				}
 			}
 		}

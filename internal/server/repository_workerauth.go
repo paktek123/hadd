@@ -663,6 +663,36 @@ func (r *WorkerAuthRepositoryStorage) findCertBundles(ctx context.Context, worke
 	return certBundle, nil
 }
 
+// WorkerIdsByKeyIds returns the id of the worker that each of the key ids
+// belongs to. Key ids that belong to no worker are left out.
+func (r *WorkerAuthRepositoryStorage) WorkerIdsByKeyIds(ctx context.Context, workerKeyIds []string) (map[string]string, error) {
+	const op = "server.(WorkerAuthRepositoryStorage).WorkerIdsByKeyIds"
+	if len(workerKeyIds) == 0 {
+		return nil, nil
+	}
+	rows, err := r.reader.Query(ctx, workerIdsByKeyIdQuery, []any{workerKeyIds})
+	if err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	defer rows.Close()
+
+	ret := make(map[string]string, len(workerKeyIds))
+	for rows.Next() {
+		var result struct {
+			WorkerKeyIdentifier string
+			WorkerId            string
+		}
+		if err := r.reader.ScanRows(ctx, rows, &result); err != nil {
+			return nil, errors.Wrap(ctx, err, op)
+		}
+		ret[result.WorkerKeyIdentifier] = result.WorkerId
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrap(ctx, err, op)
+	}
+	return ret, nil
+}
+
 // FilterToAuthorizedWorkerKeyIds returns all the worker key identifiers that
 // are authorizable from the slice of key identifiers provided to the function.
 func (r *WorkerAuthRepositoryStorage) FilterToAuthorizedWorkerKeyIds(ctx context.Context, workerKeyIds []string) ([]string, error) {

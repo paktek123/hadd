@@ -75,6 +75,7 @@ module('Integration | Component | session/tabs', function (hooks) {
 
       if (shouldShowTabs) {
         assert.dom('.hds-tabs').exists();
+        assert.dom('[data-test-shell-exit-hint]').exists();
       } else {
         assert.dom('.hds-tabs').doesNotExist();
       }

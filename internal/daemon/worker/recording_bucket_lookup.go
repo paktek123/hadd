@@ -32,10 +32,10 @@ func NewLookupSessionBucketLookup(fetch SessionLookupFunc) SessionBucketLookup {
 		}
 		rb := resp.GetRecordingBucket()
 		// The non-secret descriptor is required too: a response without the
-		// bucket name, prefix or storage plugin cannot build the storage
-		// singleton, so the session is refused (fail closed).
+		// bucket name or storage plugin cannot build the storage singleton, so
+		// the session is refused (fail closed). The prefix is optional.
 		if rb.GetStorageBucketId() == "" || len(rb.GetSecret()) == 0 ||
-			rb.GetBucketName() == "" || rb.GetStoragePluginId() == "" || rb.GetBucketPrefix() == "" {
+			rb.GetBucketName() == "" || rb.GetStoragePluginId() == "" {
 			return SessionBucketRef{}, ErrNoRecordingBucket
 		}
 		secret := make([]byte, len(rb.GetSecret()))

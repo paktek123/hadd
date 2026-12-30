@@ -4,6 +4,7 @@
 package worker
 
 import (
+	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/cmd/config"
 )
@@ -15,4 +16,7 @@ type Config struct {
 	// The underlying configuration, passed in here to avoid duplicating values
 	// everywhere
 	RawConfig *config.Config
+	// TestStoragePluginClients replaces storage plugin clients, by plugin
+	// name, when recording is configured. Only tests set it.
+	TestStoragePluginClients map[string]plgpb.StoragePluginServiceClient
 }

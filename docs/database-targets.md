@@ -90,5 +90,12 @@ failed write when audit events are enabled: that still ends the session.
   `COM_CHANGE_USER` are refused.
 - CI runs the `psql` and `mysql` clients through a session against PostgreSQL
   17 and MySQL 8.4 containers (`internal/tests/database/`). Other versions,
-  other clients, `mysql_native_password`, Vault-issued credentials and managed
-  database services have not been tried.
+  other clients, masking, `mysql_native_password`, Vault-issued credentials
+  and managed database services have not been tried against real servers.
+
+## Masking
+
+The controller configuration can require that the worker masks sensitive text in
+the results of a `postgres` or `mysql` target. A masked connection takes text
+results only. See
+[masking on database targets](masking-and-guardrails.md#masking-on-database-targets).

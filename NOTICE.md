@@ -54,7 +54,7 @@ files in:
 - `internal/session/repository_moderation.go`, its migration
   `internal/db/schema/migrations/oss/postgres/151`, its sqltest
   `internal/db/sqltest/tests/session/session_moderation.sql` and
-  `internal/tests/api/observe`
+  `internal/tests/api/observe`, and `internal/daemon/worker/moderation.go`
 - `internal/target/tlstrust`
 - `internal/auth/saml`
 - `internal/daemon/worker/proxy/postgres/upstreamauth`
@@ -71,7 +71,7 @@ files in:
 - `internal/daemon/worker/proxy/ssh` and `internal/daemon/worker/proxy/kube`
 - `internal/daemon/worker/proxy/rulesets` (session rule set verifier)
 - `internal/daemon/worker/proxy/selection` (proxy handler selection)
-- `internal/bsr/playback` and `internal/bsr/ssh/recorder`
+- `internal/bsr/playback`, `internal/bsr/rdp` and `internal/bsr/ssh/recorder`
 - in `internal/cmd/commands/connect`: `kube_credentials*.go`, `kubeconfig*.go`,
   `ssh_known_hosts*.go`, `ssh_pinned*.go` and the `kubecreds` package
 

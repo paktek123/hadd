@@ -48,9 +48,9 @@ func TestCheck(t *testing.T) {
 		"absent", nil, "https://s3.example.com", "HTTPS://S3.Example.com:443/",
 		"http://10.0.0.1:9000", "https://[FD00:0::1]:9000",
 	} {
-		assert.NoError(t, l.check(bucket(t, ok).GetAttributes()), "%v", ok)
+		assert.NoError(t, l.Check(bucket(t, ok).GetAttributes()), "%v", ok)
 		if ok == "absent" || ok == nil {
-			assert.NoError(t, List{}.check(bucket(t, ok).GetAttributes()), "default AWS endpoints need no entry")
+			assert.NoError(t, List{}.Check(bucket(t, ok).GetAttributes()), "default AWS endpoints need no entry")
 		}
 	}
 	for _, bad := range []any{
@@ -59,9 +59,9 @@ func TestCheck(t *testing.T) {
 		"https://evil.test/?https://s3.example.com", "https://s3.example.com/path", "s3.example.com",
 		"http://10.0.0.1", "http://169.254.169.254",
 	} {
-		assert.ErrorIs(t, l.check(bucket(t, bad).GetAttributes()), ErrNotAllowed, "%v", bad)
+		assert.ErrorIs(t, l.Check(bucket(t, bad).GetAttributes()), ErrNotAllowed, "%v", bad)
 	}
-	assert.ErrorIs(t, List{}.check(bucket(t, "https://s3.example.com").GetAttributes()), ErrNotAllowed)
+	assert.ErrorIs(t, List{}.Check(bucket(t, "https://s3.example.com").GetAttributes()), ErrNotAllowed)
 }
 
 type countingPlugin struct {

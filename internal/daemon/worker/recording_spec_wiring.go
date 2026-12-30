@@ -9,8 +9,10 @@ import (
 	wrapping "github.com/hashicorp/go-kms-wrapping/v2"
 	"github.com/paktek123/hadd/internal/bsr"
 	bsrssh "github.com/paktek123/hadd/internal/bsr/ssh"
+	"github.com/paktek123/hadd/internal/credential"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/daemon/worker/session"
+	pbs "github.com/paktek123/hadd/internal/gen/controller/servers/services"
 )
 
 // defaultSSHSessionCapacity is the number of scratch bytes reserved for one
@@ -24,6 +26,9 @@ const defaultSSHSessionCapacity int64 = 256 << 20
 type managedSessionSource struct {
 	manager  func() session.Manager
 	workerId func() string
+	// credentials reads the injected credentials of a session from the
+	// controller.
+	credentials func(ctx context.Context, sessionId string) ([]*pbs.RecordingCredential, error)
 }
 
 var _ AuthorisedSessionSource = (*managedSessionSource)(nil)
@@ -31,10 +36,11 @@ var _ AuthorisedSessionSource = (*managedSessionSource)(nil)
 // SessionMeta returns ErrRecordingSpec until the manager exists, and for any
 // session or worker it cannot identify completely.
 //
-// The controller does not yet send credential metadata, so bsr.NewSession
-// refuses to open a recording from this value: recording stays refused.
-func (s *managedSessionSource) SessionMeta(_ context.Context, sessionId string) (*bsr.SessionMeta, error) {
-	if s == nil || s.manager == nil || s.workerId == nil || sessionId == "" {
+// A recording names the injected credentials, which the controller sends only
+// to the worker that may record the session. Without one that can be named,
+// bsr.NewSession refuses to open the recording.
+func (s *managedSessionSource) SessionMeta(ctx context.Context, sessionId string) (*bsr.SessionMeta, error) {
+	if s == nil || s.manager == nil || s.workerId == nil || s.credentials == nil || sessionId == "" {
 		return nil, ErrRecordingSpec
 	}
 	m := s.manager()
@@ -53,13 +59,50 @@ func (s *managedSessionSource) SessionMeta(_ context.Context, sessionId string) 
 	if workerId == "" || userId == "" || targetId == "" {
 		return nil, ErrRecordingSpec
 	}
-	return &bsr.SessionMeta{
+	creds, err := s.credentials(ctx, sessionId)
+	if err != nil {
+		return nil, ErrRecordingSpec
+	}
+	sm := &bsr.SessionMeta{
 		PublicId: sessionId,
 		Endpoint: sess.GetEndpoint(),
 		User:     &bsr.User{PublicId: userId},
 		Target:   &bsr.Target{PublicId: targetId, EnableSessionRecording: true},
 		Worker:   &bsr.Worker{PublicId: workerId},
-	}, nil
+	}
+	for _, c := range creds {
+		addRecordingCredential(sm, c)
+	}
+	return sm, nil
+}
+
+// addRecordingCredential names c in sm. A kind this worker does not know is
+// left out.
+func addRecordingCredential(sm *bsr.SessionMeta, c *pbs.RecordingCredential) {
+	id, username := c.GetPublicId(), c.GetUsername()
+	if id == "" {
+		return
+	}
+	purposes := []string{string(credential.InjectedApplicationPurpose)}
+	static := bsr.StaticCredentialStore{PublicId: c.GetCredentialStoreId(), ProjectId: c.GetProjectId()}
+	vault := bsr.VaultCredentialStore{PublicId: c.GetCredentialStoreId(), ProjectId: c.GetProjectId()}
+	switch c.GetKind() {
+	case pbs.RecordingCredential_KIND_STATIC_USERNAME_PASSWORD:
+		sm.StaticUsernamePasswordCredentials = append(sm.StaticUsernamePasswordCredentials,
+			bsr.StaticUsernamePasswordCredential{PublicId: id, Username: username, Purposes: purposes, CredentialStore: static})
+	case pbs.RecordingCredential_KIND_STATIC_SSH_PRIVATE_KEY:
+		sm.StaticSshPrivateKeyCredentials = append(sm.StaticSshPrivateKeyCredentials,
+			bsr.StaticSshPrivateKeyCredential{PublicId: id, Username: username, Purposes: purposes, CredentialStore: static})
+	case pbs.RecordingCredential_KIND_STATIC_JSON:
+		sm.StaticJSONCredentials = append(sm.StaticJSONCredentials,
+			bsr.StaticJsonCredential{PublicId: id, Purposes: purposes, CredentialStore: static})
+	case pbs.RecordingCredential_KIND_VAULT_LIBRARY:
+		sm.VaultGenericLibraries = append(sm.VaultGenericLibraries,
+			bsr.VaultGenericLibrary{PublicId: id, Purposes: purposes, CredentialStore: vault})
+	case pbs.RecordingCredential_KIND_VAULT_SSH_CERTIFICATE_LIBRARY:
+		sm.VaultSshCertificateLibraries = append(sm.VaultSshCertificateLibraries,
+			bsr.VaultSshCertificateLibrary{PublicId: id, Username: username, Purposes: purposes, CredentialStore: vault})
+	}
 }
 
 // sshRecordingSignals reports a recording failure as a system event. The

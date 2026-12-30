@@ -12,7 +12,7 @@ import (
 	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/aianalyzer/anthropicclient"
 	"github.com/paktek123/hadd/internal/cmd/config"
-	httphandler "github.com/paktek123/hadd/internal/daemon/worker/proxy/httpproxy/handler"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
 	"github.com/paktek123/hadd/internal/event"
@@ -80,9 +80,14 @@ func (e guardrailsSysEmitter) Emit(ctx context.Context, ev guardrails.Event) err
 // itself: masking and guardrails stay off unless a session configures them.
 func installSSHAuditEmitters(write sysEventWriter) {
 	sshproxy.InstallMaskingEmitter(maskingSysEmitter{write: write})
-	httphandler.InstallMaskingEmitter(maskingSysEmitter{write: write})
+	sessionmask.InstallEmitter(maskingSysEmitter{write: write})
 	sshproxy.InstallGuardrailsEmitter(guardrailsSysEmitter{write: write})
 }
+
+// installSSHReviewChecker installs what the registered ssh handler asks about
+// commands under a require_review rule. No session has such a rule yet: the
+// compiled rules of a session refuse them.
+func installSSHReviewChecker(c sshproxy.ReviewChecker) { sshproxy.InstallReviewChecker(c) }
 
 // newSSHScratch builds the ssh recording scratch store under the configured
 // recording storage path. It returns nil, nil when no path is configured.

@@ -103,8 +103,8 @@ func TestSshSessionProtocolContext(t *testing.T) {
 	// The target was edited after the session was authorized: the session
 	// keeps the policy it was authorized with.
 	for _, onTarget := range []string{edited, ""} {
-		pc, err := call(atAuthorize, lookupTarget(true, onTarget), nil)
-		require.NoError(t, err, "recording with a host key policy")
+		pc, err := call(atAuthorize, lookupTarget(false, onTarget), nil)
+		require.NoError(t, err, "a host key policy")
 		in := &pbs.SshSessionInput{}
 		require.NoError(t, pc.UnmarshalTo(in))
 		assert.Equal(t, []string{atAuthorize}, in.GetPinnedHostKeys())

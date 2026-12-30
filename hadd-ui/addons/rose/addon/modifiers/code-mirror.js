@@ -30,6 +30,11 @@ const _PRESET_DEFAULTS = {
   mode: 'hcl',
 };
 
+// CodeMirror would otherwise use Tab for indentation, and keyboard users could
+// not move out of the editor, a read only one included (#670). Ctrl+] and
+// Ctrl+[ (Cmd on macOS) still indent.
+const _KEYS = { Tab: false, 'Shift-Tab': false };
+
 /**
  *
  * `CodeMirror` implements a modifier that creates a CodeMirror instance on the provided element.
@@ -87,6 +92,7 @@ export default class CodeMirrorModifier extends Modifier {
     const editor = codemirror(element, {
       ..._PRESET_DEFAULTS,
       ...(named.options || {}),
+      extraKeys: { ..._KEYS, ...named.options?.extraKeys },
       value: named.value,
     });
 

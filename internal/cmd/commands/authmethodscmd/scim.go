@@ -25,11 +25,13 @@ var (
 type ScimCommand struct {
 	*base.Command
 
-	// Func is "create-scim-token", "list-scim-tokens" or "revoke-scim-token".
+	// Func is "create-scim-token", "list-scim-tokens", "revoke-scim-token" or
+	// "update-scim-source".
 	Func string
 
 	flagLifetime time.Duration
 	flagTokenId  string
+	flagRequire  string
 }
 
 func (c *ScimCommand) Synopsis() string {
@@ -38,6 +40,8 @@ func (c *ScimCommand) Synopsis() string {
 		return "Create a token for an identity provider to provision users and groups with SCIM"
 	case "revoke-scim-token":
 		return "Revoke a SCIM token at once"
+	case "update-scim-source":
+		return "Set whether only users provisioned by SCIM can sign in with an auth method"
 	}
 	return "List the SCIM tokens of an auth method"
 }
@@ -73,6 +77,12 @@ func (c *ScimCommand) Flags() *base.FlagSets {
 			Target: &c.flagTokenId,
 			Usage:  "The id of the token to revoke.",
 		})
+	case "update-scim-source":
+		f.StringVar(&base.StringVar{
+			Name:   "require-provisioned-users",
+			Target: &c.flagRequire,
+			Usage:  `"true" refuses sign-in to users SCIM did not provision, which is the default. "false" allows it: deactivating a SCIM user then does not stop a sign-in that uses another account.`,
+		})
 	}
 	return set
 }
@@ -92,6 +102,10 @@ func (c *ScimCommand) Run(args []string) int {
 	}
 	if c.Func == "revoke-scim-token" && c.flagTokenId == "" {
 		c.PrintCliError(errors.New("Token ID must be passed in via -token-id"))
+		return base.CommandUserError
+	}
+	if c.Func == "update-scim-source" && c.flagRequire != "true" && c.flagRequire != "false" {
+		c.PrintCliError(errors.New(`-require-provisioned-users must be "true" or "false"`))
 		return base.CommandUserError
 	}
 	client, err := c.Client()
@@ -121,7 +135,21 @@ func (c *ScimCommand) Run(args []string) int {
 			"  Token:    " + res.Token,
 			"  Base URL: " + res.BaseUrl,
 			"  Expires:  " + res.ExpirationTime.Local().Format(time.RFC1123),
+			"",
+			"Unless turned off with update-scim-source, only users SCIM provisions can now sign in with this auth method.",
 		})
+	case "update-scim-source":
+		if err := amClient.UpdateScimSource(c.Context, c.FlagId, c.flagRequire == "true"); err != nil {
+			return c.fail(err)
+		}
+		if base.Format(c.UI) == "json" {
+			c.UI.Output(`{"require_provisioned_users":` + c.flagRequire + "}")
+		} else if c.flagRequire == "true" {
+			c.UI.Output("Only users provisioned by SCIM can sign in with this auth method.")
+		} else {
+			c.UI.Output("Users SCIM did not provision can sign in with this auth method.")
+		}
+		return base.CommandSuccess
 	case "revoke-scim-token":
 		if err := amClient.RevokeScimToken(c.Context, c.FlagId, c.flagTokenId); err != nil {
 			return c.fail(err)
@@ -141,7 +169,11 @@ func (c *ScimCommand) Run(args []string) int {
 	if len(res.Tokens) == 0 {
 		return c.print(res.GetResponse(), []string{"No SCIM tokens found"})
 	}
-	lines := []string{"Base URL: " + res.BaseUrl, ""}
+	require := "no"
+	if res.RequireProvisionedUsers {
+		require = "yes"
+	}
+	lines := []string{"Base URL: " + res.BaseUrl, "Only provisioned users can sign in: " + require, ""}
 	for _, t := range res.Tokens {
 		state := "active"
 		switch {

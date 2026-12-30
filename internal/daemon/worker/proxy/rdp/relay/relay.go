@@ -16,11 +16,22 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"sync/atomic"
 )
 
 // ErrRefused means a packet ended the connection: it was malformed or not one
 // the worker passes on. It carries no packet content.
 var ErrRefused = errors.New("rdp packet refused")
+
+// ErrCapture means a packet could not be recorded and the connection ended. It
+// carries neither the packet nor the recorder's error.
+var ErrCapture = errors.New("rdp packet could not be recorded")
+
+// Capture records one packet before the relay passes it on; fromClient says
+// which way it goes. It is called in order for each direction, and for both
+// directions at the same time. It must not change or keep the packet, and it
+// must return once the context of the relay ends.
+type Capture func(fromClient bool, packet []byte) error
 
 // The first byte of the MCS PDUs that matter here (T.125).
 const (
@@ -63,6 +74,35 @@ type Channels struct {
 // connect exchange, until one closes, a packet is refused or ctx ends. It
 // closes both. A leg that closes is not an error.
 func Run(ctx context.Context, client, server io.ReadWriteCloser, channels Channels) error {
+	return run(ctx, client, server, channels, func(bool, []byte) error { return nil })
+}
+
+// RunCaptured is Run for a recorded connection. Every packet that passes from
+// one leg to the other is given to capture first; a packet the worker drops,
+// refuses or answers itself is not. If capture fails, the packet is not passed
+// on, both legs are closed and ErrCapture is returned. A nil capture closes
+// both legs without relaying.
+func RunCaptured(ctx context.Context, client, server io.ReadWriteCloser, channels Channels, capture Capture) error {
+	if capture == nil {
+		_ = client.Close()
+		_ = server.Close()
+		return ErrCapture
+	}
+	return run(ctx, client, server, channels, capture)
+}
+
+func run(ctx context.Context, client, server io.ReadWriteCloser, channels Channels, capture Capture) error {
+	// Set apart from cause: it is reported even when the connection was
+	// already ending for another reason.
+	var captureFailed atomic.Bool
+	record := func(fromClient bool, packet []byte) error {
+		// After one failure nothing more is passed on, in either direction.
+		if captureFailed.Load() || capture(fromClient, packet) != nil {
+			captureFailed.Store(true)
+			return ErrCapture
+		}
+		return nil
+	}
 	var once sync.Once
 	var cause error
 	end := func(err error) {
@@ -101,6 +141,9 @@ func Run(ctx context.Context, client, server io.ReadWriteCloser, channels Channe
 				err = checkServer(pdu)
 			}
 			if err == nil {
+				err = record(false, pdu)
+			}
+			if err == nil {
 				err = writeClient(pdu)
 			}
 			if err != nil {
@@ -117,6 +160,9 @@ func Run(ctx context.Context, client, server io.ReadWriteCloser, channels Channe
 			var forward, answer []byte
 			forward, answer, err = fromClient(pdu, channels)
 			if err == nil && forward != nil {
+				err = record(true, forward)
+			}
+			if err == nil && forward != nil {
 				_, err = server.Write(forward)
 			}
 			if err == nil && answer != nil {
@@ -129,6 +175,9 @@ func Run(ctx context.Context, client, server io.ReadWriteCloser, channels Channe
 		}
 	}
 	wg.Wait()
+	if captureFailed.Load() {
+		return ErrCapture
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}

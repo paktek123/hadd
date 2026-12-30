@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	pluginrepo "github.com/paktek123/hadd/internal/plugin"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	storageplugin "github.com/paktek123/hadd/internal/storage/plugin"
 	"github.com/paktek123/hadd/internal/storage/plugin/store"
 	"github.com/stretchr/testify/assert"
@@ -69,7 +70,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, err := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
+		src, err := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1", endpointlist.List{})
 		require.NoError(t, err)
 		d, err := src.LookupRecordingBucket(ctx, "sb_1")
 		require.NoError(t, err)
@@ -82,16 +83,16 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 	})
 
 	t.Run("not configured", func(t *testing.T) {
-		_, err := newRepoRecordingBucketSource(ctx, nil, okPlugins(), okStates, "w_1")
+		_, err := newRepoRecordingBucketSource(ctx, nil, okPlugins(), okStates, "w_1", endpointlist.List{})
 		require.Error(t, err)
-		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), nil, "w_1")
+		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), nil, "w_1", endpointlist.List{})
 		require.Error(t, err)
-		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "")
+		_, err = newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "", endpointlist.List{})
 		require.Error(t, err)
 	})
 
 	t.Run("missing plugin reader", func(t *testing.T) {
-		_, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, nil, okStates, "w_1")
+		_, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, nil, okStates, "w_1", endpointlist.List{})
 		require.Error(t, err)
 	})
 
@@ -105,7 +106,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		require.NoError(t, err)
 		encoded, err := proto.Marshal(secrets)
 		require.NoError(t, err)
-		src, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{bucket: b, secret: encoded}, okPlugins(), okStates, "w_1")
+		src, err := newRepoRecordingBucketSource(ctx, &fakeBucketReader{bucket: b, secret: encoded}, okPlugins(), okStates, "w_1", endpointlist.List{})
 		require.NoError(t, err)
 		got, err := recordingBucketForWorker(ctx, allowedInput(), src)
 		require.NoError(t, err)
@@ -139,7 +140,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		for name, c := range cases {
 			t.Run(name, func(t *testing.T) {
 				r := &fakeBucketReader{bucket: c.bucket, secret: []byte(canarySecret)}
-				src, err := newRepoRecordingBucketSource(ctx, r, c.plugins, okStates, "w_1")
+				src, err := newRepoRecordingBucketSource(ctx, r, c.plugins, okStates, "w_1", endpointlist.List{})
 				require.NoError(t, err)
 				got, err := recordingBucketForWorker(ctx, allowedInput(), src)
 				require.Error(t, err)
@@ -150,8 +151,44 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		}
 	})
 
+	t.Run("a custom endpoint has to be listed before the secret is read", func(t *testing.T) {
+		listed, err := endpointlist.Parse([]string{"https://s3.example.com"})
+		require.NoError(t, err)
+		for name, c := range map[string]struct {
+			endpoint string
+			list     endpointlist.List
+			allowed  bool
+		}{
+			"listed":       {"https://s3.example.com", listed, true},
+			"other host":   {"https://other.example.com", listed, false},
+			"other scheme": {"http://s3.example.com", listed, false},
+			"no list":      {"https://s3.example.com", endpointlist.List{}, false},
+		} {
+			t.Run(name, func(t *testing.T) {
+				attrs, err := structpb.NewStruct(map[string]any{"endpoint_url": c.endpoint})
+				require.NoError(t, err)
+				b := testBucket()
+				b.Attributes, err = proto.Marshal(attrs)
+				require.NoError(t, err)
+				r := &fakeBucketReader{bucket: b, secret: []byte(canarySecret)}
+				src, err := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1", c.list)
+				require.NoError(t, err)
+				got, err := recordingBucketForWorker(ctx, allowedInput(), src)
+				if c.allowed {
+					require.NoError(t, err)
+					assert.NotNil(t, got)
+					return
+				}
+				require.Error(t, err)
+				assert.Nil(t, got)
+				assert.NotContains(t, err.Error(), c.endpoint)
+				assert.Zero(t, r.secretHit)
+			})
+		}
+	})
+
 	t.Run("missing bucket id", func(t *testing.T) {
-		src, _ := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "w_1")
+		src, _ := newRepoRecordingBucketSource(ctx, &fakeBucketReader{}, okPlugins(), okStates, "w_1", endpointlist.List{})
 		_, err := src.LookupRecordingBucket(ctx, "")
 		require.Error(t, err)
 	})
@@ -164,7 +201,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 	}
 	for name, r := range failures {
 		t.Run(name, func(t *testing.T) {
-			src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
+			src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1", endpointlist.List{})
 			d, err := src.LookupRecordingBucket(ctx, "sb_1")
 			require.Error(t, err)
 			assert.Nil(t, d)
@@ -176,7 +213,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
 		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
 			return nil, stderrors.New("boom")
-		}, "w_1")
+		}, "w_1", endpointlist.List{})
 		_, err := src.LookupRecordingBucket(ctx, "sb_1")
 		require.Error(t, err)
 		assert.Zero(t, r.secretHit)
@@ -186,7 +223,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
 		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), func(context.Context, string) (map[string]*plugin.StorageBucketCredentialState, error) {
 			return map[string]*plugin.StorageBucketCredentialState{}, nil
-		}, "w_1")
+		}, "w_1", endpointlist.List{})
 		in := allowedInput()
 		in.BucketState = okState()
 		got, err := recordingBucketForWorker(ctx, in, src)
@@ -196,7 +233,7 @@ func TestRepoRecordingBucketSource(t *testing.T) {
 
 	t.Run("end to end through the gate", func(t *testing.T) {
 		r := &fakeBucketReader{bucket: testBucket(), secret: []byte(canarySecret)}
-		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1")
+		src, _ := newRepoRecordingBucketSource(ctx, r, okPlugins(), okStates, "w_1", endpointlist.List{})
 		got, err := recordingBucketForWorker(ctx, allowedInput(), src)
 		require.NoError(t, err)
 		require.NotNil(t, got)
