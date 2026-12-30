@@ -183,8 +183,8 @@ versions, never the pattern or the message.
 ## Masking rules stored through the API
 
 Masking rules can also be stored through the API and managed with
-`hadd masking-rules`, without a restart or reload. They apply to sessions
-created after the change.
+`hadd masking-rules` or under **Masking rules** in a scope in the web UI,
+without a restart or reload. They apply to sessions created after the change.
 
 ```bash
 hadd masking-rules create -scope-id p_1234567890 -name ssn \

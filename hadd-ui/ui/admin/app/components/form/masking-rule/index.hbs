@@ -1,0 +1,94 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<form {{on 'submit' this.submit}}>
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{this.name}}
+    name='name'
+    {{on 'input' (fn this.setValue 'name')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.name.label'}}</F.Label>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Textarea::Field
+    @isOptional={{true}}
+    @value={{this.description}}
+    name='description'
+    {{on 'input' (fn this.setValue 'description')}}
+    as |F|
+  >
+    <F.Label>{{t 'form.description.label'}}</F.Label>
+  </Hds::Form::Textarea::Field>
+  <Hds::Form::Select::Field
+    name='detector'
+    {{on 'change' (fn this.setValue 'detector')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.masking-rule.form.detector.label'}}</F.Label>
+    <F.Options>
+      {{#each this.detectors as |detector|}}
+        <option value={{detector}} selected={{eq this.detector detector}}>
+          {{t (concat 'resources.masking-rule.detectors.' detector)}}
+        </option>
+      {{/each}}
+    </F.Options>
+  </Hds::Form::Select::Field>
+  {{#if (eq this.detector 'regex')}}
+    <Hds::Form::TextInput::Field
+      @isRequired={{true}}
+      @value={{this.regex}}
+      name='regex'
+      {{on 'input' (fn this.setValue 'regex')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.masking-rule.form.regex.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.masking-rule.form.regex.help'}}
+      </F.HelperText>
+    </Hds::Form::TextInput::Field>
+  {{/if}}
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{this.replacement}}
+    name='replacement'
+    {{on 'input' (fn this.setValue 'replacement')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.masking-rule.form.replacement.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.masking-rule.form.replacement.help'}}
+    </F.HelperText>
+  </Hds::Form::TextInput::Field>
+  <Hds::Form::Textarea::Field
+    @isRequired={{true}}
+    @value={{this.targetIds}}
+    name='target_ids'
+    {{on 'input' (fn this.setValue 'targetIds')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.masking-rule.form.target_ids.label'}}</F.Label>
+    <F.HelperText>
+      {{t 'resources.masking-rule.form.target_ids.help'}}
+    </F.HelperText>
+  </Hds::Form::Textarea::Field>
+  <Hds::Form::Checkbox::Field
+    name='enabled'
+    checked={{this.enabled}}
+    {{on 'change' (fn this.setValue 'enabled')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.masking-rule.form.enabled.label'}}</F.Label>
+  </Hds::Form::Checkbox::Field>
+
+  <Hds::ButtonSet>
+    <Hds::Button @text={{t 'actions.save'}} type='submit' />
+    <Hds::Button
+      @text={{t 'actions.cancel'}}
+      @color='secondary'
+      {{on 'click' @cancel}}
+    />
+  </Hds::ButtonSet>
+</form>
