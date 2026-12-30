@@ -6,6 +6,9 @@
 //
 // It is a library only: nothing in the worker, API or targets uses it yet.
 //
+// The data and request chunks are sealed with the recording key; see
+// bsr.SealedEncryption. A session without that key is not recorded.
+//
 // The recorder is fail-closed: after the first write error every later call
 // returns that error, so a caller can terminate the session rather than
 // continue unrecorded.
@@ -81,6 +84,8 @@ func NewRecorder(ctx context.Context, session *bsr.Session, connectionId string,
 		return nil, fmt.Errorf("%s: missing session: %w", op, bsr.ErrInvalidParameter)
 	case connectionId == "":
 		return nil, fmt.Errorf("%s: missing connection id: %w", op, bsr.ErrInvalidParameter)
+	case !session.CanSealChunks():
+		return nil, fmt.Errorf("%s: %w", op, bsr.ErrSealKey)
 	}
 	o := getOpts(opt...)
 	conn, err := session.NewConnection(ctx, &bsr.ConnectionRecordingMeta{Id: connectionId})
@@ -214,14 +219,22 @@ func newChannelRecorder(r *Recorder, channelType, channelId string) (*ChannelRec
 		if err != nil {
 			return nil, err
 		}
-		if c.messages[d], err = c.start0(mw, d); err != nil {
+		ms, err := ch.MessagesSealer(d)
+		if err != nil {
+			return nil, err
+		}
+		if c.messages[d], err = c.start0(mw, d, ms); err != nil {
 			return nil, err
 		}
 		rw, err := ch.NewRequestsWriter(r.ctx, d)
 		if err != nil {
 			return nil, err
 		}
-		if c.requests[d], err = c.start0(rw, d); err != nil {
+		rs, err := ch.RequestsSealer(d)
+		if err != nil {
+			return nil, err
+		}
+		if c.requests[d], err = c.start0(rw, d, rs); err != nil {
 			return nil, err
 		}
 	}
@@ -229,15 +242,15 @@ func newChannelRecorder(r *Recorder, channelType, channelId string) (*ChannelRec
 }
 
 // start0 writes the BSR magic and header chunk to w.
-func (c *ChannelRecorder) start0(w storage.Writer, d bsr.Direction) (*dirWriter, error) {
+func (c *ChannelRecorder) start0(w storage.Writer, d bsr.Direction, sealer *bsr.ChunkSealer) (*dirWriter, error) {
 	if _, err := w.Write(bsr.Magic.Bytes()); err != nil {
 		return nil, err
 	}
-	enc, err := bsr.NewChunkEncoder(c.ctx, w, bsr.NoCompression, bsr.NoEncryption)
+	enc, err := bsr.NewChunkEncoder(c.ctx, w, bsr.NoCompression, bsr.SealedEncryption, bsr.WithChunkSealer(sealer))
 	if err != nil {
 		return nil, err
 	}
-	h, err := bsr.NewHeader(c.ctx, bssh.Protocol, d, bsr.NewTimestamp(c.r.now()), bsr.NoCompression, bsr.NoEncryption, c.r.sessID)
+	h, err := bsr.NewHeader(c.ctx, bssh.Protocol, d, bsr.NewTimestamp(c.r.now()), bsr.NoCompression, bsr.SealedEncryption, c.r.sessID)
 	if err != nil {
 		return nil, err
 	}

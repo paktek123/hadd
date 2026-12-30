@@ -199,6 +199,7 @@ fork, which is independent of HashiCorp.
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
   migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
+* security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14.
 
 ## 0.23.0 (2026/12/29)
 
