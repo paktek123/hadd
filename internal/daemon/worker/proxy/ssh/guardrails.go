@@ -5,6 +5,7 @@ package ssh
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"strings"
@@ -31,6 +32,8 @@ type guardrailConfig struct {
 	// sharedUntil, when set, makes all connections of the session share one
 	// block counter until that time.
 	sharedUntil time.Time
+	// reviews, when set, is asked about commands that need a review.
+	reviews ReviewChecker
 }
 
 // WithGuardrailPrincipalId sets the principal recorded in guardrail audit
@@ -72,6 +75,46 @@ func WithGuardrails(compiled *guardrails.Compiled, emitter guardrails.Emitter, o
 		}
 		o.guardrails = c
 	}
+}
+
+// ReviewChecker asks whether a command that a require_review rule matched may
+// run. approved is true only when an approval covering this exact command was
+// used up by this call. It is given the SHA-256 of the command, never the
+// command.
+type ReviewChecker interface {
+	CheckReview(ctx context.Context, sessionId, ruleId string, commandSum []byte) (approved bool, err error)
+}
+
+// reviewCheckTimeout bounds how long a command waits for the review check.
+const reviewCheckTimeout = 10 * time.Second
+
+// withGuardrailReviews makes review verdicts ask c.
+func withGuardrailReviews(c ReviewChecker) GuardrailOption {
+	return func(cfg *guardrailConfig) { cfg.reviews = c }
+}
+
+// approvedByReview reports whether an approval releases cmd. Every failure,
+// and an approval that cannot be audited, is a no.
+func (g *guardChannel) approvedByReview(ruleId, ruleSetHash string, cmd []byte) (approved bool) {
+	u := g.conn.u
+	if isNilValue(u.cfg.reviews) {
+		return false
+	}
+	defer func() {
+		if recover() != nil {
+			approved = false
+		}
+	}()
+	ctx, cancel := context.WithTimeout(g.conn.ctx, reviewCheckTimeout)
+	defer cancel()
+	sum := sha256.Sum256(cmd)
+	ok, err := u.cfg.reviews.CheckReview(ctx, u.sessionId, ruleId, sum[:])
+	if err != nil || !ok {
+		return false
+	}
+	return u.cfg.emitSafe(g.conn.ctx, func() (guardrails.Event, error) {
+		return guardrails.NewReviewUsedEvent(u.sessionId, u.cfg.principalId, ruleId, ruleSetHash, time.Now())
+	})
 }
 
 // emitSafe emits e and reports whether it succeeded; a panic counts as failure.
@@ -126,6 +169,9 @@ type guardUpstream struct {
 	cfg       *guardrailConfig
 	sessionId string
 	counter   *guardrails.BlockCounter
+	// runbookEnv allows the parameter variables of a runbook run. It is only
+	// set below a runbookUpstream, which sends no variable of the client's.
+	runbookEnv bool
 }
 
 func (u *guardUpstream) Dial(ctx context.Context) (UpstreamConn, error) {
@@ -220,7 +266,7 @@ func (g *guardChannel) SendRequest(name string, wantReply bool, payload []byte) 
 		// A variable such as PATH or BASH_ENV changes what an allowed command
 		// runs, and rules only see the command. Refused without ending the
 		// session, since clients send locale variables by default.
-		if !localeEnv(payload) {
+		if !allowedEnv(payload, g.conn.u.runbookEnv) {
 			return false, nil
 		}
 	}
@@ -236,7 +282,8 @@ func (g *guardChannel) exec(wantReply bool, payload []byte) (bool, error) {
 	} else {
 		d = guardrails.Decision{Verdict: guardrails.VerdictBlock, RuleSetHash: u.cfg.compiled.RuleSetHash()}
 	}
-	if d.Verdict == guardrails.VerdictAllow {
+	if d.Verdict == guardrails.VerdictAllow ||
+		(d.Verdict == guardrails.VerdictReview && g.approvedByReview(d.RuleID, d.RuleSetHash, cmd)) {
 		return g.Channel.SendRequest("exec", wantReply, payload)
 	}
 	// Block or review (or anything unknown): nothing is forwarded.

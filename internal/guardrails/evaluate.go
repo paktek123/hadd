@@ -85,7 +85,8 @@ func (c *Compiled) block(rule string) Decision {
 // so no command text can reach an error or log.
 //
 // Without an allow list, a command that matches no rule is allowed. After
-// WithAllowList, it is allowed only if both forms match an allow pattern.
+// WithAllowList, both forms must match an allow pattern: a command outside the
+// list is blocked, whether or not a require_review rule matches it.
 //
 // Deny and require_review rules are checked against the whole command and also
 // against each of its lines with leading blanks removed, so a prefix rule, or a
@@ -125,11 +126,12 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 			return c.block(m.id) // unknown action: fail closed
 		}
 	}
-	if review != "" {
-		return Decision{Verdict: VerdictReview, RuleID: review, RuleSetHash: c.hash}
-	}
+	// Before the review verdict: an approval does not widen the allow list.
 	if c.defaultDeny && (!anyMatch(c.allow, rawStr) || !anyMatch(c.allow, norm)) {
 		return c.block("")
+	}
+	if review != "" {
+		return Decision{Verdict: VerdictReview, RuleID: review, RuleSetHash: c.hash}
 	}
 	return Decision{Verdict: VerdictAllow, RuleSetHash: c.hash}
 }

@@ -26,7 +26,7 @@ func noRecord(context.Context, observation.Event) error { return nil }
 
 func granted(expiry time.Duration) observe.Confirmer {
 	until := time.Now().Add(expiry)
-	return func(context.Context, string) (observe.Authorization, error) {
+	return func(context.Context, string, bool) (observe.Authorization, error) {
 		return observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Observer, Expiry: until}, nil
 	}
 }
@@ -88,7 +88,7 @@ func TestServe_Refuses(t *testing.T) {
 	b, release := r.Join(sid)
 	defer release()
 	answer := func(a observe.Authorization, err error) observe.Confirmer {
-		return func(context.Context, string) (observe.Authorization, error) { return a, err }
+		return func(context.Context, string, bool) (observe.Authorization, error) { return a, err }
 	}
 	later := time.Now().Add(time.Hour)
 	for name, tc := range map[string]struct {
@@ -189,11 +189,11 @@ func TestServe_Departures(t *testing.T) {
 			var revoked atomic.Bool
 			ok := granted(time.Hour)
 			var after atomic.Int32
-			got := serve(t, context.Background(), &r, b, func(ctx context.Context, s string) (observe.Authorization, error) {
+			got := serve(t, context.Background(), &r, b, func(ctx context.Context, s string, _ bool) (observe.Authorization, error) {
 				if revoked.Load() {
 					return tc.answer, tc.err
 				}
-				return ok(ctx, s)
+				return ok(ctx, s, false)
 			}, 20*time.Millisecond, func(context.Context, []byte) error {
 				if revoked.Load() {
 					after.Add(1)
@@ -254,4 +254,72 @@ func TestServe_Records(t *testing.T) {
 	reason, attached = observe.Serve(context.Background(), &r, granted(time.Hour), nil, "presented", time.Second, discard)
 	assert.False(t, attached)
 	assert.Equal(t, observation.ReasonInvalidRequest, reason)
+}
+
+// The controller hears that a moderator is watching as soon as they are, and
+// not before.
+func TestServe_ModeratorReportsAttached(t *testing.T) {
+	var r observe.Registry
+	_, release := r.Join(sid)
+	defer release()
+
+	var heard []bool
+	ctx, cancel := context.WithCancel(context.Background())
+	confirm := func(_ context.Context, _ string, attached bool) (observe.Authorization, error) {
+		heard = append(heard, attached)
+		if attached {
+			cancel()
+		}
+		return observe.Authorization{SessionId: sid, UserId: uid, Role: observation.Moderator, Expiry: time.Now().Add(time.Hour)}, nil
+	}
+	_, attached := observe.Serve(ctx, &r, confirm, noRecord, "presented", time.Hour, discard)
+	assert.True(t, attached)
+	assert.Equal(t, []bool{false, true}, heard)
+}
+
+// Unmoderated is called when the last moderator leaves, and only then.
+func TestRegistry_Moderate(t *testing.T) {
+	var ended []string
+	r := observe.Registry{
+		Awaits:      func(id string) bool { return id == sid },
+		Unmoderated: func(id string) { ended = append(ended, id) },
+	}
+	assert.True(t, r.Observable(sid))
+	assert.False(t, r.Observable("s_0000000000"))
+	assert.False(t, r.Moderated(sid))
+
+	first, second := r.Moderate(sid), r.Moderate(sid)
+	first()
+	first()
+	assert.True(t, r.Moderated(sid))
+	assert.Empty(t, ended)
+	second()
+	assert.False(t, r.Moderated(sid))
+	assert.Equal(t, []string{sid}, ended)
+}
+
+func TestRegistry_AwaitModerator(t *testing.T) {
+	var r observe.Registry
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	assert.ErrorIs(t, r.AwaitModerator(gone, sid), context.Canceled)
+
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	results := make(chan error, 20)
+	for range 20 {
+		go func() { results <- r.AwaitModerator(ctx, sid) }()
+	}
+	// Only so many connections of a session are held.
+	for range 12 {
+		assert.ErrorIs(t, <-results, observe.ErrTooManyWaiting)
+	}
+	assert.Empty(t, results)
+
+	release := r.Moderate(sid)
+	defer release()
+	for range 8 {
+		assert.NoError(t, <-results)
+	}
+	assert.NoError(t, r.AwaitModerator(ctx, sid))
 }

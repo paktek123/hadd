@@ -62,6 +62,7 @@ func (w *Worker) handler(props HandlerProperties, sm session.Manager) (http.Hand
 	}
 	h = proxyHandlers.ProxyHandlerCounter(h)
 	mux.Handle("/v1/proxy", metric.InstrumentWebsocketWrapper(h))
+	w.observers.Unmoderated = func(sessionId string) { w.endUnmoderated(sm, sessionId) }
 	mux.Handle(observe.Path, metric.InstrumentWebsocketWrapper(
 		observe.Handler(&w.observers, w.confirmer, recordObservation, observerTokenWait, observerRecheck)))
 
@@ -182,6 +183,26 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			return
 		}
 
+		// A connection of a moderated session is held until a moderator is
+		// attached. Nothing of the session changes meanwhile.
+		var held net.Conn
+		if sess.GetModerated() {
+			// A client that would be turned away below is not held first.
+			// Both are checked again after the wait.
+			if !mayProxy(sess, handshake.GetTofuToken()) {
+				event.WriteError(ctx, op, stderrors.New("refusing to hold a connection for this client"), event.WithInfo("session_id", sessionId))
+				_ = conn.Close(websocket.StatusPolicyViolation, "connection not allowed")
+				return
+			}
+			held, err = w.awaitModerator(connCtx, conn, sess)
+			if err != nil {
+				_ = w.noModerator(context.WithoutCancel(ctx), sessionId)
+				_ = conn.Close(websocket.StatusPolicyViolation, "no moderator attached")
+				return
+			}
+			defer func() { _ = held.Close() }()
+		}
+
 		if sess.GetTofuToken() != "" {
 			if subtle.ConstantTimeCompare([]byte(sess.GetTofuToken()), []byte(handshake.GetTofuToken())) != 1 {
 				event.WriteError(ctx, op, stderrors.New("WARNING: mismatched tofu token"), event.WithInfo("session_id", sessionId))
@@ -234,7 +255,11 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 
 		// Wrapping the client websocket with a `net.Conn` implementation that
 		// records the bytes that go across Read() and Write().
-		cc := &countingConn{Conn: websocket.NetConn(connCtx, conn, websocket.MessageBinary)}
+		client := held
+		if client == nil {
+			client = websocket.NetConn(connCtx, conn, websocket.MessageBinary)
+		}
+		cc := &countingConn{Conn: client}
 		err = sess.ApplyConnectionCounterCallbacks(acResp.GetConnectionId(), cc.BytesRead, cc.BytesWritten)
 		if err != nil {
 			event.WriteError(ctx, op, err, event.WithInfoMsg("unable to set counter callbacks for session connection"))
@@ -257,6 +282,15 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 				event.WriteSysEvent(ctx, op, "connection closed", "session_id", sessionId, "connection_id", acResp.GetConnectionId())
 			}
 		}()
+
+		// Asked again now that the connection can be canceled, in case the
+		// last moderator left while it was being authorized.
+		if sess.GetModerated() && w.noModerator(ctx, sessionId) {
+			if err = conn.Close(websocket.StatusPolicyViolation, "no moderator is attached"); err != nil {
+				event.WriteError(ctx, op, err, event.WithInfoMsg("error closing client connection"))
+			}
+			return
+		}
 
 		handshakeResult := &proxy.HandshakeResult{
 			Expiration:      timestamppb.New(sess.GetExpiration()),
@@ -315,6 +349,20 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 			event.WriteError(ctx, op, err)
 			return
 		}
+		// A moderator sees the terminal of an ssh session the worker
+		// terminates and nothing else, so nothing else is carried.
+		if sess.GetModerated() && !w.relayModerated.Load() {
+			name, err := selection.HandlerName(selection.Input{
+				ProtocolContext: acResp.GetProtocolContext(),
+				Endpoint:        sess.GetEndpoint(),
+				RuleSets:        sess.GetSessionRuleSets(),
+			})
+			if err != nil || name != proxyHandlers.SshHandlerName {
+				event.WriteError(ctx, op, stderrors.New("a moderator could not see this kind of session"), event.WithInfo("session_id", sessionId))
+				conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "this session can not be moderated")
+				return
+			}
+		}
 		decryptFn, err := w.credDecryptFn(ctx)
 		if err != nil {
 			conn.Close(proxyHandlers.WebsocketStatusProtocolSetupError, "error getting decryption function")
@@ -322,6 +370,9 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 		}
 
 		handlerOpts := []proxyHandlers.Option{proxyHandlers.WithLogger(w.logger), proxyHandlers.WithRandomReader(w.conf.SecureRandomReader), proxyHandlers.WithObservers(&w.observers)}
+		if sess.GetModerated() {
+			handlerOpts = append(handlerOpts, proxyHandlers.WithModerated())
+		}
 		if cb := w.SshKnownHostsCallback.Load(); cb != nil {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSshHostKeyCallback(*cb))
 		}

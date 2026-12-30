@@ -45,7 +45,8 @@ Run hadd with [Docker Compose](docker-compose.md) or with
 | Kubernetes targets | [Kubernetes targets](kubernetes-targets.md) |
 | Kubernetes host catalogs | [Kubernetes host catalogs](kubernetes-host-plugin.md) |
 | Target aliases | [Target aliases](target-aliases.md) |
-| Storage buckets (nothing records into them yet) | [Storage buckets](storage-buckets.md) |
+| SSH session recording | [SSH session recording](ssh-session-recording.md) |
+| Storage buckets for session recordings | [Storage buckets](storage-buckets.md) |
 | Open a web application in your browser | [hadd connect http](connect-http.md) |
 | OCI and Alibaba Cloud host catalogs | [OCI and Alibaba Cloud host catalogs](oci-and-alicloud-host-plugins.md) |
 | AWS RDS host catalogs | [AWS RDS host catalogs](aws-rds-host-plugin.md) |

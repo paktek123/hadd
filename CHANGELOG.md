@@ -137,6 +137,61 @@ fork, which is independent of HashiCorp.
   session recording yet, so no session can be moderated for now
   ([#74](https://github.com/paktek123/hadd/issues/74)).
 * The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
+* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
+* The controller and workers can now require an attached moderator for a
+  session: no connection is made until one is watching, and connections end when
+  the last one leaves. No API sets this requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
+* `masking_rules` now apply to `postgres` and `mysql` targets. A masked
+  connection takes text results only: binary results, prepared statements on
+  `mysql`, `COPY ... TO STDOUT` and function calls are refused
+  ([#1260](https://github.com/paktek123/hadd/issues/1260)).
+* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
+* controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
+* fix: `database init`, `database migrate` and `hadd dev` no longer print the
+  database password. Connection errors show the URL with the password replaced,
+  or no URL if it cannot be read safely. A connection string the PostgreSQL
+  driver cannot parse is now refused without repeating it.
+* Controller and worker listeners accept a worker connection only with a certificate issued for client use.
+* A connection of a session that requires a moderator now waits for one instead
+  of being refused. Such a session carries only what the moderator is shown:
+  commands without a terminal, file transfers, forwarding and session types that
+  can not be observed are refused. No API sets the requirement yet
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
+* **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
+* Tightened when a moderator counts as attached to a session
+  ([#73](https://github.com/paktek123/hadd/issues/73)).
+* test: fixed a timing failure in the test of what session observers see.
+* SSH session recording: a session that must be recorded was always refused,
+  because the worker did not know the injected credential to name in the
+  recording, and it refused a storage bucket without a prefix. A finished
+  recording could also never be uploaded. The settings are still not accepted
+  on a target.
+* A connection of a session that requires a moderator is checked before it is
+  held ([#73](https://github.com/paktek123/hadd/issues/73)).
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
+* An RDP recording protocol and a capture point in the RDP relay, which records a packet before passing it on and ends the connection if it cannot. Nothing uses them yet: session recording is still refused on `rdp` targets ([#1312](https://github.com/paktek123/hadd/issues/1312)).
+* worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222).
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet. **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
+* feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* ui: keyboard users can move out of the code editor with Tab, which now moves
+  focus instead of indenting, and out of the desktop session shell with
+  Ctrl+Shift+Tab, as the shell tab says
+  ([#670](https://github.com/paktek123/hadd/issues/670)).
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
+* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38).
+* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
+* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
+  no longer also sends Ctrl+C to the running command
+  ([#1321](https://github.com/paktek123/hadd/issues/1321)).
 * deploy: add Kubernetes manifests in `deploy/kubernetes/` for a controller and a worker, with database init and migration Jobs. They use an existing PostgreSQL database and Secrets that you create; a script generates the keys. See [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). Refs #1256.
 
 ## 0.23.0 (2026/12/29)

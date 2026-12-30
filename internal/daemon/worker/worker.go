@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -164,6 +165,9 @@ type Worker struct {
 
 	// observers holds the output of the live sessions that can be observed.
 	observers observe.Registry
+	// relayModerated lets tests carry a moderated session no moderator can
+	// see. Only TestWorker sets it.
+	relayModerated atomic.Bool
 
 	// observeConfirmer is how observers are confirmed: by asking the
 	// controller, outside tests.
@@ -389,6 +393,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 				enableStorageLoopback = true
 			}
 		}
+		maps.Copy(plgClients, conf.TestStoragePluginClients)
 	}
 
 	if w.conf.RawConfig.Worker.RecordingStoragePath != "" && recordingStorageFactory != nil {
@@ -406,6 +411,7 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 	}
 
 	installSSHAuditEmitters(event.WriteSysEvent)
+	installSSHReviewChecker(reviewChecker{send: w.sendWhenConnected})
 	installSSHSessionInput()
 	database.Configure(database.Config{AllowUnaudited: w.conf.RawConfig.Worker.AllowUnauditedDatabaseSessions})
 	if w.analyzerEnabled, err = installSSHAnalyzer(w.conf.RawConfig.AnalyzerModel, event.WriteSysEvent); err != nil {
@@ -436,8 +442,12 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 	recordingDeps.Specs = sshSpecProviderFor(w.conf.BsrKms, &managedSessionSource{
 		manager:  func() session.Manager { return w.sessionManager },
 		workerId: workerId,
+
+		credentials: w.recordingCredentials(workerId),
 	}, event.WriteSysEvent)
-	recordingDeps.Registrar = recordingRegistrar{send: w.sendWhenConnected}
+	registrar := recordingRegistrar{send: w.sendWhenConnected}
+	recordingDeps.Registrar = registrar
+	recordingDeps.Reporter = sshFinalizeReporter{write: event.WriteSysEvent, uploaded: registrar.ReportUploaded}
 	if _, err := installSSHRecording(ctx, recordingDeps, event.WriteSysEvent); err != nil {
 		return nil, fmt.Errorf("error installing ssh recording: %w", err)
 	}
@@ -780,6 +790,11 @@ func (w *Worker) Start() error {
 		sessionManager.SupportStatementAnalyzer()
 	}
 	w.sessionManager = sessionManager
+	// Set before the listeners start.
+	w.observers.Awaits = func(sessionId string) bool {
+		s := sessionManager.Get(sessionId)
+		return s != nil && s.GetModerated()
+	}
 
 	if err := w.startListeners(w.sessionManager); err != nil {
 		return errors.Wrap(w.baseContext, err, op, errors.WithMsg("error starting worker listeners"))
@@ -1034,11 +1049,6 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 
 		var sess session.Session
 		if observer {
-			// Anyone who knows a session ID can get here, so the controller is
-			// not asked: only a session this worker is serving can be observed.
-			if _, served := w.observers.Lookup(sessionId); !served {
-				return nil, fmt.Errorf("no session to observe")
-			}
 			sess = sessionManager.Get(sessionId)
 		}
 		if sess == nil {
@@ -1048,6 +1058,15 @@ func (w *Worker) getSessionTls(sessionManager session.Manager) func(hello *tls.C
 			sess, err = sessionManager.LoadLocalSession(timeoutContext, sessionId, lastSuccess.GetWorkerId())
 			if err != nil {
 				return nil, fmt.Errorf("error refreshing session: %w", err)
+			}
+		}
+
+		// Anyone who knows a session ID can get this far, as they can without
+		// the observer protocol. Only a session this worker is serving, or one
+		// that waits for a moderator, can be observed.
+		if observer && !sess.GetModerated() {
+			if _, served := w.observers.Lookup(sessionId); !served {
+				return nil, fmt.Errorf("no session to observe")
 			}
 		}
 

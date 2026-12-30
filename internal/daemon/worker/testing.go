@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
+
 	"github.com/hashicorp/go-hclog"
 	wrapping "github.com/hashicorp/go-kms-wrapping/v2"
 	"github.com/hashicorp/go-kms-wrapping/v2/extras/multi"
@@ -240,6 +242,9 @@ type TestWorkerOpts struct {
 
 	// Enable error events
 	EnableErrorEvents bool
+
+	// Storage plugin clients of the worker, by plugin name
+	StoragePluginClients map[string]plgpb.StoragePluginServiceClient
 }
 
 func NewTestWorker(t testing.TB, opts *TestWorkerOpts) *TestWorker {
@@ -362,6 +367,8 @@ func NewTestWorker(t testing.TB, opts *TestWorkerOpts) *TestWorker {
 	conf := &Config{
 		RawConfig: opts.Config,
 		Server:    tw.b,
+
+		TestStoragePluginClients: opts.StoragePluginClients,
 	}
 
 	tw.w, err = New(ctx, conf)
@@ -565,4 +572,11 @@ func (tw *TestWorker) SetObserveConfirmer(c observe.Confirmer) {
 // Observers returns the sessions the worker can show to observers.
 func (tw *TestWorker) Observers() *observe.Registry {
 	return &tw.w.observers
+}
+
+// RelayModeratedSessions makes the worker carry moderated sessions of any
+// kind, so that tests can use a plain tcp target. A moderator sees nothing of
+// such a session.
+func (tw *TestWorker) RelayModeratedSessions() {
+	tw.w.relayModerated.Store(true)
 }

@@ -30,7 +30,26 @@ type GuardrailsInput struct {
 var (
 	grEmitterMu sync.RWMutex
 	grEmitter   guardrails.Emitter
+	grReviews   ReviewChecker
 )
+
+// InstallReviewChecker installs what the registered ssh handler asks about
+// commands that a require_review rule matched. Passing nil uninstalls it, after
+// which such commands are refused.
+func InstallReviewChecker(c ReviewChecker) {
+	grEmitterMu.Lock()
+	defer grEmitterMu.Unlock()
+	if isNilValue(c) {
+		c = nil
+	}
+	grReviews = c
+}
+
+func installedReviewChecker() ReviewChecker {
+	grEmitterMu.RLock()
+	defer grEmitterMu.RUnlock()
+	return grReviews
+}
 
 // InstallGuardrailsEmitter installs the counts-only guardrails audit emitter
 // used by the registered ssh handler, bound to the worker event emitter at
@@ -80,7 +99,7 @@ func guardrailOptions(ctx context.Context, cfg SessionConfig) ([]HandleOption, e
 	if compiled.Len() == 0 {
 		return nil, errNew(ctx, op, "guardrails apply but no rule applies to this session")
 	}
-	gopts := []GuardrailOption{WithGuardrailPrincipalId(in.PrincipalID)}
+	gopts := []GuardrailOption{WithGuardrailPrincipalId(in.PrincipalID), withGuardrailReviews(installedReviewChecker())}
 	if in.BlockLimit != 0 {
 		gopts = append(gopts, WithGuardrailBlockLimit(in.BlockLimit))
 	}

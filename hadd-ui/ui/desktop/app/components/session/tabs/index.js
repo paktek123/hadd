@@ -16,6 +16,36 @@ const terminalOptions = {
   cursorBlink: true,
 };
 
+// The shell takes Tab and Shift+Tab, so this moves focus back to the Shell tab
+// for keyboard users (#670). The template tells them about it.
+export const leaveShellOnShortcut = (event) => {
+  if (!(event.ctrlKey && event.shiftKey && event.key === 'Tab')) {
+    return false;
+  }
+  if (event.type === 'keydown') {
+    event.preventDefault();
+    document.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+  }
+  return true;
+};
+
+// On Windows, Ctrl+C copies the selection, as on the other OS's, and only
+// interrupts when nothing is selected. xterm holds a key back only when its
+// handler returns false itself, not a promise of it, so this must stay
+// synchronous.
+export const copySelectionOnShortcut = (event, xterm) => {
+  const { ctrlKey, code, type } = event;
+  if (!(ctrlKey && code === 'KeyC' && type === 'keydown')) {
+    return false;
+  }
+  const selection = xterm.getSelection();
+  if (!selection) {
+    return false;
+  }
+  navigator.clipboard.writeText(selection);
+  return true;
+};
+
 // This dynamically sets the terminal container's height inline so we have an accurate
 // height for the terminal container. This is necessary because we don't have an
 // intrinsic height from our parent containers and we don't have any content yet from
@@ -57,25 +87,17 @@ export default class SessionTerminalTabsComponent extends Component {
     const termContainer = document.getElementById(`terminal-container`);
     calculateTerminalContainerHeight(termContainer);
 
-    /**
-     * Custom key event handler for windows to achieve Ctrl+C as on the other OS's
-     */
-    if (isWindows) {
-      xterm.attachCustomKeyEventHandler(async (arg) => {
-        if (arg.ctrlKey && arg.code === 'KeyC' && arg.type === 'keydown') {
-          const selection = xterm.getSelection();
-          if (selection) {
-            await navigator.clipboard.writeText(selection);
-            return false;
-          }
-        }
-        return true;
-      });
-    }
+    xterm.attachCustomKeyEventHandler((event) => {
+      if (leaveShellOnShortcut(event)) {
+        return false;
+      }
+      return !(isWindows && copySelectionOnShortcut(event, xterm));
+    });
 
     xterm.loadAddon(fitAddon);
     xterm.loadAddon(new CanvasAddon());
     xterm.open(termContainer);
+    xterm.textarea?.setAttribute('aria-describedby', 'terminal-exit-hint');
     fitAddon.fit();
     xterm.focus();
 

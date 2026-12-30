@@ -52,6 +52,18 @@ func checkSshInjectedSources(ctx context.Context, t target.Target, ids []string)
 	return nil
 }
 
+// checkSshRecordingKeepsSource refuses to leave a recorded ssh target without
+// an injected credential source. ids are the injected sources the target would
+// have afterwards.
+func checkSshRecordingKeepsSource(t target.Target, ids []string) error {
+	if t.GetType() != sshSubtype || !t.GetEnableSessionRecording() || len(ids) > 0 {
+		return nil
+	}
+	return handlers.InvalidArgumentErrorf("Errors in provided fields.", map[string]string{
+		"injected_application_credential_source_ids": "Disable session recording before removing the injected credential source.",
+	})
+}
+
 // sshPolicyStore is an ssh target whose host key policy can be replaced.
 type sshPolicyStore interface {
 	hostKeyPolicyReader

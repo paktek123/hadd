@@ -101,6 +101,30 @@ message LookupSessionResponse {
   // populate it yet; a worker must treat an absent value as "no rule sets" only
   // when the target does not require them.
   SessionRuleSets session_rule_sets = 160; // @gotags: `class:"public"`
+  // The session needs an attached moderator for every connection.
+  bool moderated = 170; // @gotags: `class:"public"`
+  // The injected credentials to name in the recording of the session. Set only
+  // together with recording_bucket.
+  repeated RecordingCredential recording_credentials = 180;
+}
+
+// RecordingCredential names a credential injected into a recorded session. It
+// holds no secret and no HMAC of one.
+message RecordingCredential {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_STATIC_USERNAME_PASSWORD = 1;
+    KIND_STATIC_SSH_PRIVATE_KEY = 2;
+    KIND_STATIC_JSON = 3;
+    KIND_VAULT_LIBRARY = 4;
+    KIND_VAULT_SSH_CERTIFICATE_LIBRARY = 5;
+  }
+  Kind kind = 10; // @gotags: `class:"public"`
+  // The id of the credential, or of the library that issues it.
+  string public_id = 20; // @gotags: `class:"public"`
+  string username = 30; // @gotags: `class:"sensitive"`
+  string credential_store_id = 40; // @gotags: `class:"public"`
+  string project_id = 50; // @gotags: `class:"public"`
 }
 
 message ActivateSessionRequest {
@@ -195,6 +219,8 @@ message CloseConnectionResponse {
 message ConfirmObservationRequest {
   string observation_token = 1; // @gotags: `class:"secret"`
   string worker_id = 2; // @gotags: `class:"public" eventstream:"observation"`
+  // The holder of the token is watching now.
+  bool attached = 3; // @gotags: `class:"public" eventstream:"observation"`
 }
 
 message ConfirmObservationResponse {
@@ -203,4 +229,6 @@ message ConfirmObservationResponse {
   google.protobuf.Timestamp expiration_time = 3; // @gotags: `class:"public"`
   // "observe" or "moderate".
   string role = 4; // @gotags: `class:"public" eventstream:"observation"`
+  // The session needs an attached moderator for every connection.
+  bool moderation_required = 5; // @gotags: `class:"public" eventstream:"observation"`
 }

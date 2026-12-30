@@ -7,8 +7,8 @@
 // approved invocation, and nothing from the client, to the target. Everything
 // else is refused.
 //
-// It is a library: no worker imports it, so it restricts and runs nothing yet.
-// A handler that uses it must ask it about every channel, channel request and
+// The worker's ssh handler uses it (internal/daemon/worker/proxy/ssh). No
+// controller sends a runbook run yet. A handler that uses it must ask it about every channel, channel request and
 // global request, must not forward client input, and must apply guardrails,
 // masking and recording to the exec request as to any other.
 package sessiongate

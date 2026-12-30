@@ -38,6 +38,17 @@ func (m *DownstreamManager) mapKeyToWorkerId(keyId, wId string) {
 	m.workerIdToKeyIds[wId][keyId] = struct{}{}
 }
 
+// mapConnectedKeyToWorkerId is mapKeyToWorkerId for a key id that still has
+// connections.
+func (m *DownstreamManager) mapConnectedKeyToWorkerId(keyId, wId string) {
+	m.l.RLock()
+	_, connected := m.workerConnections[keyId]
+	m.l.RUnlock()
+	if connected {
+		m.mapKeyToWorkerId(keyId, wId)
+	}
+}
+
 // addConnection adds a connection associated with the provided downstream
 // worker key identifier.
 func (m *DownstreamManager) addConnection(id string, c net.Conn) {
@@ -134,6 +145,18 @@ func (s *connectedState) UnmappedKeyIds() []string {
 // WorkerIds are the public ids for workers which we are tracking connections.
 func (s *connectedState) WorkerIds() []string {
 	return s.workerIds
+}
+
+// MapUnmappedKeyIds records the worker of key ids that had none. The worker ids
+// must come from the controller, never from the downstream worker itself. A
+// worker's connections then stay open when its keys are replaced, for as long
+// as the worker exists.
+func (s *connectedState) MapUnmappedKeyIds(workerIds map[string]string) {
+	for _, keyId := range s.unmappedKeyIds {
+		if workerId := workerIds[keyId]; workerId != "" {
+			s.dm.mapConnectedKeyToWorkerId(keyId, workerId)
+		}
+	}
 }
 
 // DisconnectMissingWorkers disconnects all workers that are not in the slice

@@ -15,6 +15,8 @@ import (
 type AuthorizedWorkers struct {
 	WorkerPublicIds      []string
 	UnmappedWorkerKeyIds []string
+	// WorkerIdsByKeyId is the worker of each of the UnmappedWorkerKeyIds.
+	WorkerIdsByKeyId map[string]string
 }
 
 // VerifyKnownAndUnmappedWorkers verifies the connected worker ids and unmapped worker key ids are known to the controller
@@ -47,6 +49,11 @@ func VerifyKnownAndUnmappedWorkers(
 			return nil, errors.Wrap(ctx, err, op, errors.WithMsg("error getting authorized unmapped worker key ids"))
 		}
 		authorizedDownstreams.UnmappedWorkerKeyIds = authorizedKeyIds
+		workerIds, err := workerAuthRepo.WorkerIdsByKeyIds(ctx, authorizedKeyIds)
+		if err != nil {
+			return nil, errors.Wrap(ctx, err, op, errors.WithMsg("error getting the workers of unmapped worker key ids"))
+		}
+		authorizedDownstreams.WorkerIdsByKeyId = workerIds
 	}
 	return &authorizedDownstreams, nil
 }

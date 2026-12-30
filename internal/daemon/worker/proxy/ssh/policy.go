@@ -59,6 +59,20 @@ func (p Policy) validate(ctx context.Context) error {
 	return nil
 }
 
+// moderated returns what of p a moderator can be shown: session channels with
+// a terminal. There is no file transfer, no forwarding, and no environment,
+// which could make a shell run what is never printed.
+func (p Policy) moderated() Policy {
+	keep := func(have []string, allowed ...string) []string {
+		return slices.DeleteFunc(slices.Clone(have), func(s string) bool { return !slices.Contains(allowed, s) })
+	}
+	p.AllowedChannelTypes = keep(p.AllowedChannelTypes, "session")
+	p.AllowedChannelRequests = keep(p.AllowedChannelRequests,
+		"pty-req", "shell", "exec", "window-change", "signal", "eow@openssh.com", "keepalive@openssh.com")
+	p.AllowedGlobalRequests = nil
+	return p
+}
+
 func (p Policy) allowChannelType(t string) bool { return slices.Contains(p.AllowedChannelTypes, t) }
 func (p Policy) allowChannelRequest(t string) bool {
 	return slices.Contains(p.AllowedChannelRequests, t)
@@ -67,6 +81,7 @@ func (p Policy) allowChannelRequest(t string) bool {
 func (p Policy) allowUpstreamRequest(t string) bool {
 	return slices.Contains(p.AllowedUpstreamRequests, t)
 }
+
 func (p Policy) allowGlobalRequest(t string) bool { return slices.Contains(p.AllowedGlobalRequests, t) }
 
 // Option configures Serve.
@@ -75,6 +90,7 @@ type Option func(*options)
 type options struct {
 	policy    Policy
 	outputTee toldWriter
+	moderated bool
 }
 
 func getOpts(opt ...Option) options {
@@ -89,6 +105,11 @@ func getOpts(opt ...Option) options {
 // not block.
 func withOutputTee(w toldWriter) Option {
 	return func(o *options) { o.outputTee = w }
+}
+
+// withModerated limits the connection to what observers are given.
+func withModerated() Option {
+	return func(o *options) { o.moderated = true }
 }
 
 // WithPolicy replaces the default Policy. Serve fails closed if the policy is

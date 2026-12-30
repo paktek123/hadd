@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"slices"
 	"testing"
 	"time"
 
@@ -124,6 +125,15 @@ func TestServe_ObserversSeeTerminalsOnly(t *testing.T) {
 			require.NoError(t, err)
 			for _, r := range tc.requests {
 				r(t, sess)
+			}
+			if tc.seen {
+				// Requests and data travel apart, and the fake target echoes
+				// whether or not a program runs. A real one says nothing before
+				// it has the request, so wait for that when no reply did.
+				require.Eventually(t, func() bool {
+					got := ft.seen(&ft.reqTypes)
+					return slices.Contains(got, "shell") || slices.Contains(got, "exec")
+				}, 5*time.Second, time.Millisecond)
 			}
 			_, err = stdin.Write([]byte("data"))
 			require.NoError(t, err)

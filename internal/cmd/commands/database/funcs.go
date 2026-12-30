@@ -31,7 +31,7 @@ func migrateDatabase(ctx context.Context, ui cli.Ui, dialect, u string, initiali
 	}
 	dBase.SetMaxOpenConns(maxOpenConns)
 	if err := dBase.PingContext(ctx); err != nil {
-		ui.Error(fmt.Sprintf("Unable to connect to the database at %q", u))
+		ui.Error(fmt.Sprintf("Unable to connect to the database at %q", common.RedactURL(u)))
 		return noop, 2
 	}
 	man, err := schema.NewManager(ctx, schema.Dialect(dialect), dBase, schema.WithRepairMigrations(selectedRepairs))

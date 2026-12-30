@@ -8,7 +8,9 @@ import (
 
 	"github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	pluginrepo "github.com/paktek123/hadd/internal/plugin"
+	"github.com/paktek123/hadd/internal/storage/endpointlist"
 	storageplugin "github.com/paktek123/hadd/internal/storage/plugin"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -39,20 +41,23 @@ type repoRecordingBucketSource struct {
 	plugins  storagePluginReader
 	states   workerBucketStateLister
 	workerId string
+	// endpoints are the custom endpoint_url addresses a worker may be given
+	// the key of. The zero value allows none.
+	endpoints endpointlist.List
 }
 
 // newRepoRecordingBucketSource returns a source for the given worker. Missing
 // dependencies or an empty worker id yield an error so callers fail closed.
-func newRepoRecordingBucketSource(ctx context.Context, buckets storageBucketReader, plugins storagePluginReader, states workerBucketStateLister, workerId string) (*repoRecordingBucketSource, error) {
+func newRepoRecordingBucketSource(ctx context.Context, buckets storageBucketReader, plugins storagePluginReader, states workerBucketStateLister, workerId string, endpoints endpointlist.List) (*repoRecordingBucketSource, error) {
 	const op = "handlers.newRepoRecordingBucketSource"
 	if buckets == nil || plugins == nil || states == nil || workerId == "" {
 		return nil, errors.New(ctx, errors.InvalidParameter, op, "recording bucket source is not configured")
 	}
-	return &repoRecordingBucketSource{buckets: buckets, plugins: plugins, states: states, workerId: workerId}, nil
+	return &repoRecordingBucketSource{buckets: buckets, plugins: plugins, states: states, workerId: workerId, endpoints: endpoints}, nil
 }
 
 // LookupRecordingBucket reads the bucket descriptor, the worker's credential
-// state, its plugin name and attributes, and the decrypted secret, in that
+// state, its plugin name and attributes, checks its endpoint, and reads the decrypted secret, in that
 // order, so the secret is only read once everything else is usable. Every failure returns a fixed error that carries no
 // bucket or secret data; recordingBucketForWorker drops it anyway.
 func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, bucketId string) (*RecordingBucketData, error) {
@@ -75,6 +80,11 @@ func (s *repoRecordingBucketSource) LookupRecordingBucket(ctx context.Context, b
 	attrs := &structpb.Struct{}
 	if err := proto.Unmarshal(sb.GetAttributes(), attrs); err != nil {
 		return nil, errors.New(ctx, errors.Internal, op, "storage bucket attributes could not be read")
+	}
+	// The worker calls the endpoint with the key, so it has to be listed too.
+	if err := s.endpoints.Check(attrs); err != nil {
+		event.WriteSysEvent(ctx, op, "recording bucket key refused: the endpoint_url is not in storage_bucket_allowed_endpoints", "storage_bucket_id", bucketId, "worker_id", s.workerId)
+		return nil, errors.New(ctx, errors.InvalidParameter, op, "storage bucket endpoint is not allowed")
 	}
 	secret, err := s.buckets.LookupStorageBucketSecret(ctx, bucketId)
 	if err != nil {

@@ -127,6 +127,17 @@ becomes part of it:
 The `env` delivery and placeholder command are how this RFC proposes to meet the
 owner's decision; they are not part of it.
 
+Status: the worker side of this is built. The session input is a message of its
+own, `SshRunbookSessionInput`, so a worker that does not know it refuses the
+session. The invocation in it is encrypted to the worker and names its session.
+A worker lets a session run once. The controller can build this input, after
+fetching and verifying the script again (`internal/runbook/dispatch`), but does
+not send it yet; when it does, it must also authorize the session for a single connection, since
+a worker does not see runs on other workers. A session recording, where the
+target has one, holds the script and the `RB_` variables with their values.
+Live observers see no output of a run: a run has no terminal, and only terminal
+output is offered to them.
+
 ## Audit
 
 Events: run requested, started, finished (with exit status), refused. Fields:

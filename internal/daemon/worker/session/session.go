@@ -74,6 +74,9 @@ type Session interface {
 	// reported by the controller in LookupSession. It is never read from a
 	// client request.
 	GetUserId() string
+	// GetModerated says whether every connection of the session needs an
+	// attached moderator, as reported by the controller in LookupSession.
+	GetModerated() bool
 	GetHostKeys() ([]crypto.Signer, error)
 	GetCredentials() []*pbs.Credential
 	GetExpiration() time.Time
@@ -262,6 +265,13 @@ func (s *sess) GetUserId() string {
 	s.lock.RLock()
 	defer s.lock.RUnlock()
 	return s.resp.GetUserId()
+}
+
+// GetModerated satisfies the Session interface
+func (s *sess) GetModerated() bool {
+	s.lock.RLock()
+	defer s.lock.RUnlock()
+	return s.resp.GetModerated()
 }
 
 func (s *sess) GetSessionRuleSets() *pbs.SessionRuleSets {
