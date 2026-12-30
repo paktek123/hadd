@@ -33,6 +33,7 @@
           <H.Tr>
             <H.Th>{{t 'form.name.label'}}</H.Th>
             <H.Th>{{t 'form.id.label'}}</H.Th>
+            <H.Th>{{t 'resources.guardrail-rule.form.action.label'}}</H.Th>
             <H.Th>{{t 'resources.guardrail-rule.form.state.label'}}</H.Th>
           </H.Tr>
         </:head>
@@ -52,6 +53,13 @@
                   @textToCopy={{data.id}}
                   @color='secondary'
                 />
+              </B.Td>
+              <B.Td>
+                {{t
+                  (concat
+                    'resources.guardrail-rule.rule_actions.' data.action
+                  )
+                }}
               </B.Td>
               <B.Td>
                 <Hds::Badge

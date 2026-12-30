@@ -43,6 +43,12 @@
     >
       <F.Label>{{t 'resources.guardrail-rule.form.state.label'}}</F.Label>
     </InfoField>
+    <InfoField
+      @value={{t (concat 'resources.guardrail-rule.rule_actions.' @model.action)}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.guardrail-rule.form.action.label'}}</F.Label>
+    </InfoField>
     <InfoField @value={{@model.match_kind}} as |F|>
       <F.Label>{{t 'resources.guardrail-rule.form.match_kind.label'}}</F.Label>
     </InfoField>
