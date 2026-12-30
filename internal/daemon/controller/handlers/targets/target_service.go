@@ -10,6 +10,7 @@ import (
 	"math/rand"
 	"net"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -1421,6 +1422,9 @@ func (s Service) updateInRepo(ctx context.Context, actorId, scopeId, id string, 
 			if err := checkSshPolicyUpdate(ctx, current, current.GetCredentialSources(), u, dbMask); err != nil {
 				return nil, nil, nil, err
 			}
+			if err := checkSshRecordingUpdate(ctx, current, u, dbMask); err != nil {
+				return nil, nil, nil, err
+			}
 			if policyMasked(dbMask) {
 				// Audited before the change, so that a change that can not
 				// be audited is not made.
@@ -1605,7 +1609,17 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 		ids.InjectedApplicationCredentialIds = strutil.RemoveDuplicates(injectedAppIds, false)
 	}
 
-	if len(ids.InjectedApplicationCredentialIds) > 0 {
+	if len(ids.InjectedApplicationCredentialIds) == 0 {
+		t, err := repo.LookupTarget(ctx, targetId)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if t != nil {
+			if err := checkSshRecordingKeepsSource(t, nil); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+	} else {
 		t, err := repo.LookupTarget(ctx, targetId)
 		if err != nil {
 			return nil, nil, nil, err
@@ -1653,6 +1667,21 @@ func (s Service) removeCredentialSourcesInRepo(ctx context.Context, targetId str
 	}
 	if len(injectedAppIds) > 0 {
 		ids.InjectedApplicationCredentialIds = strutil.RemoveDuplicates(injectedAppIds, false)
+	}
+	if len(ids.InjectedApplicationCredentialIds) > 0 {
+		// A concurrent change bumps the version, so this check cannot be raced.
+		t, err := repo.LookupTarget(ctx, targetId)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		if t != nil {
+			left := slices.DeleteFunc(injectedSourceIds(t.GetCredentialSources()), func(id string) bool {
+				return slices.Contains(ids.InjectedApplicationCredentialIds, id)
+			})
+			if err := checkSshRecordingKeepsSource(t, left); err != nil {
+				return nil, nil, nil, err
+			}
+		}
 	}
 	_, err = repo.DeleteTargetCredentialSources(ctx, targetId, version, ids)
 	if err != nil {

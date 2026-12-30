@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang/protobuf/ptypes/wrappers"
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/targets"
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/session"
@@ -17,6 +18,7 @@ import (
 	"github.com/paktek123/hadd/internal/target/ssh"
 	sshStore "github.com/paktek123/hadd/internal/target/ssh/store"
 	"github.com/paktek123/hadd/internal/target/store"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 const (
@@ -48,6 +50,12 @@ func (a *attribute) Options() []target.Option {
 	if len(a.GetHostKeyPolicyKeys())+len(a.GetHostKeyPolicyCas()) > 0 {
 		opts = append(opts, target.WithHostKeyPolicy(a.GetHostKeyPolicyKeys(), a.GetHostKeyPolicyCas()))
 	}
+	if a.GetEnableSessionRecording().GetValue() {
+		opts = append(opts, target.WithEnableSessionRecording(true))
+	}
+	if id := a.GetStorageBucketId().GetValue(); id != "" {
+		opts = append(opts, target.WithStorageBucketId(id))
+	}
 	return opts
 }
 
@@ -61,9 +69,15 @@ func (a *attribute) Vet() map[string]string {
 			badFields[defaultPortField] = "Value is greater than maximum port number."
 		}
 	}
-	vetRecording(a.SshTargetAttributes, badFields)
-	// A new target has no credential sources and recording is refused, so the
-	// policy is optional here.
+	// Recording needs an injected credential, which a new target does not have
+	// yet. So neither recording field is accepted here and the host key policy
+	// is optional.
+	if a.GetEnableSessionRecording().GetValue() {
+		badFields[enableRecordingField] = "Add an injected application credential source to the target, then enable session recording with an update."
+	}
+	if a.GetStorageBucketId().GetValue() != "" {
+		badFields[storageBucketIdField] = "Set the storage bucket with the update that enables session recording."
+	}
 	maps.Copy(badFields, policyFieldErrors(a.SshTargetAttributes, false))
 	if a.GetDefaultClientPort() != nil {
 		if a.GetDefaultClientPort().GetValue() == 0 {
@@ -78,8 +92,11 @@ func (a *attribute) Vet() map[string]string {
 
 func (a *attribute) VetForUpdate(p []string) map[string]string {
 	badFields := map[string]string{}
-	if handlers.MaskContains(p, storageBucketIdField) || handlers.MaskContains(p, enableRecordingField) {
-		vetRecording(a.SshTargetAttributes, badFields)
+	// The service checks the recording fields together with the stored target.
+	if handlers.MaskContains(p, storageBucketIdField) {
+		if id := a.GetStorageBucketId().GetValue(); id != "" && !handlers.ValidId(handlers.Id(id), globals.PluginStorageBucketPrefix) {
+			badFields[storageBucketIdField] = "Incorrectly formatted identifier."
+		}
 	}
 	// Only the masked lists are checked here. The service checks them together
 	// with the stored ones and the target's credential sources.
@@ -112,17 +129,6 @@ func (a *attribute) VetForUpdate(p []string) map[string]string {
 		}
 	}
 	return badFields
-}
-
-// vetRecording rejects attempts to enable session recording, which is not
-// supported by this build. Leaving the fields unset or false/empty is allowed.
-func vetRecording(a *pb.SshTargetAttributes, badFields map[string]string) {
-	if a.GetEnableSessionRecording().GetValue() {
-		badFields[enableRecordingField] = "Session recording is not supported."
-	}
-	if a.GetStorageBucketId().GetValue() != "" {
-		badFields[storageBucketIdField] = "Storage buckets are not supported."
-	}
 }
 
 func newAttribute(m any) targets.Attributes {
@@ -158,6 +164,12 @@ func setAttributes(t target.Target, out *pb.Target) error {
 		}
 		attrs.SshTargetAttributes.HostKeyPolicyKeys = keys
 		attrs.SshTargetAttributes.HostKeyPolicyCas = cas
+	}
+	if t.GetEnableSessionRecording() {
+		attrs.SshTargetAttributes.EnableSessionRecording = wrapperspb.Bool(true)
+	}
+	if id := t.GetStorageBucketId(); id != "" {
+		attrs.SshTargetAttributes.StorageBucketId = wrapperspb.String(id)
 	}
 
 	out.Attrs = attrs

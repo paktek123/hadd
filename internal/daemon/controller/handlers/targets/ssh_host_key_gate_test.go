@@ -59,7 +59,8 @@ func TestRequireSshHostKeyPolicy(t *testing.T) {
 	}{
 		{"injection on, policy populated", &gateTarget{typ: sshSubtype, keys: []string{canary}}, injected, false},
 		{"two injected sources", &gateTarget{typ: sshSubtype, keys: []string{canary}}, append(injected, injected...), true},
-		{"recording on, policy populated", &gateTarget{typ: sshSubtype, recording: true, keys: []string{canary}}, nil, false},
+		{"recording on, policy populated", &gateTarget{typ: sshSubtype, recording: true, keys: []string{canary}}, injected, false},
+		{"recording on, nothing injected fails closed", &gateTarget{typ: sshSubtype, recording: true, keys: []string{canary}}, brokered, true},
 		{"injection on, empty policy fails closed", &gateTarget{typ: sshSubtype}, injected, true},
 		{"recording on, empty policy fails closed", &gateTarget{typ: sshSubtype, recording: true}, nil, true},
 		{"injection on, invalid policy fails closed", &gateTarget{typ: sshSubtype, keys: []string{canary}, err: errors.New("bad")}, injected, true},

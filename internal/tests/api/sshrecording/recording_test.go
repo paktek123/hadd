@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package sshrecording_test records an ssh session through a controller and a
-// worker, from a target that records to the upload.
+// worker, from enabling recording on the target to the upload.
 package sshrecording_test
 
 import (
@@ -24,6 +24,7 @@ import (
 	plgpb "github.com/hashicorp/boundary/sdk/pbs/plugin"
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-secure-stdlib/configutil/v2"
+	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/credentials"
 	"github.com/paktek123/hadd/api/credentialstores"
 	"github.com/paktek123/hadd/api/proxy"
@@ -34,7 +35,6 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
 	"github.com/paktek123/hadd/internal/daemon/worker"
-	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/plugin/loopback"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
@@ -120,6 +120,15 @@ func upstream(t *testing.T, hostKey ssh.Signer) net.Addr {
 	return l.Addr()
 }
 
+// assertRefused checks that the controller refused a request as invalid.
+func assertRefused(t *testing.T, err error) {
+	t.Helper()
+	require.Error(t, err)
+	apiErr := api.AsServerError(err)
+	require.NotNil(t, apiErr, err)
+	assert.Equal(t, 400, apiErr.Response().StatusCode(), err)
+}
+
 func TestRecordedSshSession(t *testing.T) {
 	ctx := t.Context()
 	logger := hclog.New(&hclog.LoggerOptions{Name: t.Name(), Level: hclog.Error})
@@ -179,21 +188,43 @@ func TestRecordedSshSession(t *testing.T) {
 		targets.WithSshTargetHostKeyPolicyKeys([]string{strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostKey.PublicKey())))}))
 	require.NoError(t, err)
 
+	version := target.Item.Version
+	refused := func(_ *targets.TargetUpdateResult, err error) {
+		t.Helper()
+		assertRefused(t, err)
+	}
+	record := []targets.Option{targets.WithSshTargetEnableSessionRecording(true), targets.WithSshTargetStorageBucketId(bucket.Item.Id)}
+	// Without an injected credential the session could not be recorded.
+	refused(tcl.Update(ctx, target.Item.Id, version, record...))
+
 	cstore, err := credentialstores.NewClient(client).Create(ctx, "static", "p_1234567890")
 	require.NoError(t, err)
 	cred, err := credentials.NewClient(client).Create(ctx, "username_password", cstore.Item.Id,
 		credentials.WithUsernamePasswordCredentialUsername("recorded-user"),
 		credentials.WithUsernamePasswordCredentialPassword("test-password"))
 	require.NoError(t, err)
-	_, err = tcl.AddCredentialSources(ctx, target.Item.Id, target.Item.Version,
+	added, err := tcl.AddCredentialSources(ctx, target.Item.Id, version,
 		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
 	require.NoError(t, err)
+	version = added.Item.Version
 
-	// The API does not accept the recording settings on an ssh target yet, so
-	// they are written to the database.
-	_, err = db.New(c1.DbConn()).Exec(ctx, `update target_ssh set enable_session_recording = true, storage_bucket_id = ? where public_id = ?`,
-		[]any{bucket.Item.Id, target.Item.Id})
+	// Both fields are needed.
+	refused(tcl.Update(ctx, target.Item.Id, version, targets.WithSshTargetStorageBucketId(bucket.Item.Id)))
+	refused(tcl.Update(ctx, target.Item.Id, version, targets.WithSshTargetEnableSessionRecording(true)))
+	updated, err := tcl.Update(ctx, target.Item.Id, version, record...)
 	require.NoError(t, err)
+	version = updated.Item.Version
+	assert.Equal(t, true, updated.Item.Attributes["enable_session_recording"])
+	assert.Equal(t, bucket.Item.Id, updated.Item.Attributes["storage_bucket_id"])
+	// A recorded target keeps its storage bucket, host key policy and
+	// injected credential.
+	refused(tcl.Update(ctx, target.Item.Id, version, targets.DefaultSshTargetStorageBucketId()))
+	refused(tcl.Update(ctx, target.Item.Id, version, targets.DefaultSshTargetHostKeyPolicyKeys()))
+	_, err = tcl.RemoveCredentialSources(ctx, target.Item.Id, version,
+		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
+	assertRefused(t, err)
+	_, err = tcl.SetCredentialSources(ctx, target.Item.Id, version, targets.DefaultInjectedApplicationCredentialSourceIds())
+	assertRefused(t, err)
 
 	authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
 	require.NoError(t, err)
@@ -239,4 +270,14 @@ func TestRecordedSshSession(t *testing.T) {
 		return err == nil && len(recordings.Items) == 1 && recordings.Items[0].StorageBucketId == bucket.Item.Id &&
 			recordings.Items[0].State == "available"
 	}, 30*time.Second, 100*time.Millisecond)
+
+	// Recording can be turned off again, and the credential then removed.
+	current, err := tcl.Read(ctx, target.Item.Id)
+	require.NoError(t, err)
+	off, err := tcl.Update(ctx, target.Item.Id, current.Item.Version, targets.WithSshTargetEnableSessionRecording(false))
+	require.NoError(t, err)
+	assert.NotContains(t, off.Item.Attributes, "enable_session_recording")
+	_, err = tcl.RemoveCredentialSources(ctx, target.Item.Id, off.Item.Version,
+		targets.WithInjectedApplicationCredentialSourceIds([]string{cred.Item.Id}))
+	require.NoError(t, err)
 }
