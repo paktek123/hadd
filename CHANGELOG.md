@@ -244,6 +244,13 @@ fork, which is independent of HashiCorp.
 * ui: a scope has a **Masking rules** screen to create, list, edit and delete
   stored masking rules
   ([#670](https://github.com/paktek123/hadd/issues/670)).
+* SCIM: the endpoint is checked by tests against RFC 7643 and 7644.
+  It serves single `Schemas` and `ResourceTypes` documents, takes `attributes`
+  and `excludedAttributes`, accepts names with their schema URN and group
+  `PATCH` without a path (as Okta renames groups) or of `externalId`, and
+  answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
+  `User` schema now says `userName` and `emails` are immutable.
+  ([#42](https://github.com/paktek123/hadd/issues/42))
 
 ## 0.23.0 (2026/12/29)
 
