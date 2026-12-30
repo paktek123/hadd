@@ -150,10 +150,15 @@ approves their own run.
 
 `internal/runbook/runaccess` applies the rules on who may read and decide: the
 requester and the deciders only, each shown the values once and audited, no
-decision on your own run, and no approval without having seen the values. No
-API uses it. Still missing before anything stores a value: showing the
-defaults, commit and target, recomputing the binding, and checking that the
-stored project is the target's project.
+decision on your own run, and no approval without having seen the values.
+`internal/runbook/runrequest` puts it together for one ssh session: it shows
+the defaults, commit and target, works out the binding again from the stored
+values before a run is shown, approved or started, checks that the stored
+project is the target's project, holds only an HMAC of the binding keyed from
+the project's database key, and uses an approval up when it starts. No API uses
+it. Still missing before a run can be requested: the API and its grants, limiting
+the session to the run, giving the worker the run, and the finished and refused
+events.
 
 ## Audit
 
