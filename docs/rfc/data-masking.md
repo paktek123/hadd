@@ -221,6 +221,10 @@ handlers to text results (#1260; binary results, `COPY ... TO STDOUT` and
 function calls are refused, by owner decision). Every other handler refuses a
 session with a rule set.
 
-Not built: stored rules with an API (#1261), scope, role and principal
-selectors, and a masking flag and rule-set hash on recording records. Partial and
-hash replacements are not built, by owner decision (#1262).
+The controller also adds stored rules from the `masking_rule` table to a
+session's set (#1261). Nothing writes that table yet.
+
+Not built: an API for stored rules (#1261; needs the separate security review of
+the schema and grant names), scope, role and principal selectors, and a masking
+flag and rule-set hash on recording records. Partial and hash replacements are
+not built, by owner decision (#1262).

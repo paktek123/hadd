@@ -1,0 +1,6 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hadd
