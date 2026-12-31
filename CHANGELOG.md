@@ -307,6 +307,10 @@ fork, which is independent of HashiCorp.
 * web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
 * docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
 * controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
+* ui: the page of an `rdp` session recording downloads it, for a user with
+  `download-rdp`. `authorized_actions` of an `rdp` recording now lists
+  `download-rdp` when the caller has it.
+  ([#1423](https://github.com/paktek123/hadd/issues/1423))
 
 ## 0.23.0 (2026/12/29)
 
