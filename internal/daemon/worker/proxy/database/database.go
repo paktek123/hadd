@@ -1,8 +1,9 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package database holds the worker handlers of the postgres and mysql target
-// types (docs/rfc/database-targets.md), and registers them.
+// Package database holds the worker handlers of the postgres, mysql and redis
+// target types (docs/rfc/database-targets.md, docs/rfc/redis-targets.md), and
+// registers them.
 //
 // A session is refused when its input is missing or invalid, and when audit
 // events are disabled unless the operator allows unaudited sessions. A query
@@ -23,6 +24,7 @@ import (
 	myrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/mysql/relay"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/cancel"
 	pgrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/relay"
+	redisrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/redis/relay"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionguard"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
@@ -76,7 +78,7 @@ type Handlers struct {
 	mu       sync.Mutex
 	sessions map[string]*session
 
-	postgres, mysql serveFunc
+	postgres, mysql, redis serveFunc
 }
 
 // New returns the handlers.
@@ -107,6 +109,18 @@ func New(cfg Config) *Handlers {
 		}
 		return myrelay.Serve(ctx, client, cfg)
 	}
+	h.redis = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		// The relay applies no rule. A session with rules never gets this far.
+		if in.Mask != nil || inspect.check != nil || inspect.uninspected != nil {
+			_ = client.Close()
+			return errRefused
+		}
+		return redisrelay.Serve(ctx, client, redisrelay.Config{
+			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
+			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
+			Dial: dial, Audit: audit,
+		})
+	}
 	return h
 }
 
@@ -115,6 +129,21 @@ func (h *Handlers) Postgres() proxy.Handler { return h.handler(queryaudit.Postgr
 
 // MySQL is the handler of mysql sessions.
 func (h *Handlers) MySQL() proxy.Handler { return h.handler(queryaudit.MySQL, h.mysql) }
+
+// Redis is the handler of redis sessions. It applies no rule sets, so it
+// refuses a session that was delivered any.
+func (h *Handlers) Redis() proxy.Handler {
+	serve := h.handler(queryaudit.Redis, h.redis)
+	return func(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, rm proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
+		if len(proxy.GetOpts(popts...).WithSessionRuleSets.GetRuleSets()) > 0 {
+			if conn != nil {
+				_ = conn.Close()
+			}
+			return nil, errRefused
+		}
+		return serve(controlCtx, dataCtx, df, conn, pd, connId, pb, rm, popts...)
+	}
+}
 
 // session returns the shared state of id, dropping that of expired sessions.
 func (h *Handlers) session(id string, expires time.Time) *session {
@@ -271,7 +300,7 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 			if in.Mask != nil {
 				_ = in.Mask.Flush()
 			}
-			if errors.Is(err, pgrelay.ErrAudit) || errors.Is(err, myrelay.ErrAudit) {
+			if errors.Is(err, pgrelay.ErrAudit) || errors.Is(err, myrelay.ErrAudit) || errors.Is(err, redisrelay.ErrAudit) {
 				s.end(errSessionOver)
 			}
 			// The session ends once the client has been told of the last block.
