@@ -21,6 +21,7 @@ import (
 	"github.com/paktek123/hadd/internal/target"
 	targethttp "github.com/paktek123/hadd/internal/target/http"
 	targetmongodb "github.com/paktek123/hadd/internal/target/mongodb"
+	targetmssql "github.com/paktek123/hadd/internal/target/mssql"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
 	targetredis "github.com/paktek123/hadd/internal/target/redis"
@@ -208,7 +209,7 @@ func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential
 // AuthorizeConnection.
 func workerGetsNoPlainCredentials(targetId string) bool {
 	switch target.SubtypeFromId(targetId).String() {
-	case "ssh", "rdp", "kubernetes", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmongodb.Subtype.String(), targetredis.Subtype.String():
+	case "ssh", "rdp", "kubernetes", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmongodb.Subtype.String(), targetredis.Subtype.String(), targetmssql.Subtype.String():
 		return true
 	}
 	return false

@@ -1256,6 +1256,15 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &targets.MssqlTargetAttributes{},
+		outFile:        "targets/mssql_target_attributes.gen.go",
+		subtypeName:    "MssqlTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:        &targets.HttpTargetAttributes{},
 		outFile:        "targets/http_target_attributes.gen.go",
 		subtypeName:    "HttpTarget",

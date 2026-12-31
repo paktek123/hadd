@@ -78,6 +78,8 @@ project {
     "internal/types/action/guardrail_review.go",
     "internal/dbaudit/**",
     "internal/daemon/worker/proxy/mysql/**",
+    "internal/daemon/worker/proxy/mssql/**",
+    "internal/db/sqltest/tests/target/target_mssql.sql",
     "internal/daemon/worker/proxy/mongodb/**",
     "internal/daemon/worker/proxy/redis/**",
     "internal/daemon/worker/proxy/httpproxy/requestaudit/**",

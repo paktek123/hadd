@@ -139,6 +139,8 @@ func HandlerName(in Input) (string, error) {
 			name, scheme = proxy.MongodbHandlerName, "mongodb"
 		case proxy.RedisHandlerName:
 			name, scheme = proxy.RedisHandlerName, "redis"
+		case proxy.MssqlHandlerName:
+			name, scheme = proxy.MssqlHandlerName, "mssql"
 		default:
 			return "", ErrUnknownInput
 		}

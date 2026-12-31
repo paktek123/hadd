@@ -201,7 +201,7 @@ const MaxSelectorEntries = 256
 // targetIdRE is the shape of a generated target id. A selector holds ids only,
 // never a name or an alias (security decision on #671).
 var targetIdRE = regexp.MustCompile(`^(` + strings.Join([]string{
-	globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix, globals.MongodbTargetPrefix, globals.RedisTargetPrefix,
+	globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix, globals.MongodbTargetPrefix, globals.RedisTargetPrefix, globals.MssqlTargetPrefix,
 }, "|") + `)_[A-Za-z0-9]{10}$`)
 
 func validateSelector(sel TargetSelector) error {

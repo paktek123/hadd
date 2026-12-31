@@ -1,11 +1,12 @@
-# PostgreSQL, MySQL, MongoDB and Redis targets
+# PostgreSQL, MySQL, SQL Server, MongoDB and Redis targets
 
 Redis works differently in places: see [Redis](#redis) at the end.
 
-On a `postgres`, `mysql` or `mongodb` target the worker logs in to the database itself,
+On a `postgres`, `mysql`, `mssql` or `mongodb` target the worker logs in to the database itself,
 with a user name and password the user never sees, and writes an audit event
 for each statement. The design is in
-[rfc/database-targets.md](rfc/database-targets.md) and, for MongoDB,
+[rfc/database-targets.md](rfc/database-targets.md), for SQL Server in
+[rfc/mssql-targets.md](rfc/mssql-targets.md) and for MongoDB in
 [rfc/mongodb-targets.md](rfc/mongodb-targets.md).
 
 ## Before you start
@@ -16,6 +17,8 @@ for each statement. The design is in
 - PostgreSQL must authenticate the user with `scram-sha-256`. MD5, clear text
   and trust authentication are refused.
   MySQL may use `caching_sha2_password` or `mysql_native_password`.
+  SQL Server must authenticate the user with SQL Server authentication (a user
+  name and password). Windows and Entra ID authentication are not supported.
   MongoDB must be 4.4 or later, with the user defined in the `admin` database
   and `SCRAM-SHA-256`.
 - The worker must be registered with worker credentials (worker-led or
@@ -40,8 +43,9 @@ hadd targets add-credential-sources -id tpg_1234567890 \
   -injected-application-credential-source credup_1234567890
 ```
 
-Use `hadd targets create mysql` for MySQL and `hadd targets create mongodb` for
-MongoDB. The port defaults to 5432, 3306 or 27017:
+Use `hadd targets create mysql` for MySQL, `hadd targets create mssql` for
+SQL Server and `hadd targets create mongodb` for MongoDB. The port defaults to
+5432, 3306, 1433 or 27017:
 
 ```bash
 hadd targets create mongodb -scope-id p_1234567890 -name catalog \
@@ -68,6 +72,9 @@ psql "host=127.0.0.1 port=PORT sslmode=disable dbname=orders"
 
 hadd connect -target-id tmy_1234567890
 mysql -h 127.0.0.1 -P PORT --ssl-mode=DISABLED -D orders
+
+hadd connect -target-id tms_1234567890
+sqlcmd -S tcp:127.0.0.1,PORT -No -U any -P any -d orders
 ```
 
 For MongoDB, `hadd connect mongo` starts `mongosh` through the session:
@@ -82,7 +89,16 @@ or password:
 
 `PORT` is the one `hadd connect` prints. The user name your client sends is
 replaced, and no password is asked for by the worker. Name the database:
-`psql` otherwise uses your own user name.
+`psql` otherwise uses your own user name. The ODBC `sqlcmd` asks for a user
+name and a password of its own; give it any, they are discarded. `-No` is for
+the ODBC `sqlcmd`; the Go one takes `-N disable`.
+
+## Who the session is on SQL Server
+
+SQL text is not filtered. `EXECUTE AS`, `SETUSER` and `sp_setapprole` reach the
+server, so what a user can change to is decided by the server permissions of
+the injected login. Give it only what the session needs: not `sysadmin`, no
+`IMPERSONATE`, and no application role password within reach.
 
 ## What is audited
 
@@ -111,16 +127,23 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Guardrail rules and masking apply, see [Guardrails](#guardrails) and
-- Command guardrails do not apply. A target that the controller configuration
-  requires guardrails for is refused. Masking does apply to PostgreSQL and MySQL, see
-  [Masking](#masking).
+- Guardrail `deny` rules and masking apply to PostgreSQL and MySQL, see
+  [Guardrails](#guardrails) and [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
 - MongoDB sessions pass on a fixed list of commands. User and role management,
   transactions, the `config` and `local` databases and `system.` collections are
   refused, and `admin` takes only a few commands. See
   [what is passed on](rfc/mongodb-targets.md#what-is-passed-on).
+- Command guardrails and masking do not apply to SQL Server. A session of a
+  `mssql` target that is given either kind of rule set is refused, so a `deny`
+  rule with `all_targets = true`, or one that the configuration requires for
+  the target, closes it.
+- For SQL Server, MARS, TDS 8.0 strict encryption, bulk load, distributed
+  transactions and redirects to another server (Azure SQL) are refused or not
+  offered. One audit record covers one batch or RPC message, and no error
+  number is recorded.
+- A `mssql` target has not been tried against a real SQL Server.
 - Command guardrails and masking do not apply to MongoDB. A session of a
   `mongodb` target with either kind of rule set is refused.
 - CI runs `mongosh` against MongoDB 8.0 through the worker's MongoDB relay

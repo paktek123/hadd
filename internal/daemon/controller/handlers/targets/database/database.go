@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package database serves the API of postgres, mysql, mongodb and redis
+// Package database serves the API of postgres, mysql, mongodb, redis and mssql
 // targets. Importing it
 // lets the API create them.
 package database
@@ -17,6 +17,8 @@ import (
 	"github.com/paktek123/hadd/internal/target"
 	targetmongodb "github.com/paktek123/hadd/internal/target/mongodb"
 	mongodbStore "github.com/paktek123/hadd/internal/target/mongodb/store"
+	targetmssql "github.com/paktek123/hadd/internal/target/mssql"
+	mssqlStore "github.com/paktek123/hadd/internal/target/mssql/store"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	mysqlStore "github.com/paktek123/hadd/internal/target/mysql/store"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
@@ -43,6 +45,7 @@ const (
 	defaultMysqlPort    = 3306
 	defaultMongodbPort  = 27017
 	defaultRedisPort    = 6379
+	defaultMssqlPort    = 1433
 )
 
 // attributeValues is what the attribute messages of these types have.
@@ -153,6 +156,14 @@ func newMongodbAttribute(m any) targets.Attributes {
 	return &attribute{attributeValues: v, port: defaultMongodbPort}
 }
 
+func newMssqlAttribute(m any) targets.Attributes {
+	v := &pb.MssqlTargetAttributes{}
+	if a, ok := m.(*pb.Target_MssqlTargetAttributes); ok && a.MssqlTargetAttributes != nil {
+		v = a.MssqlTargetAttributes
+	}
+	return &attribute{attributeValues: v, port: defaultMssqlPort}
+}
+
 // storedTrust is implemented by every database target type.
 type storedTrust interface {
 	GetCaCertificate() string
@@ -226,6 +237,16 @@ func setRedisAttributes(t target.Target, out *pb.Target) error {
 	return nil
 }
 
+func setMssqlAttributes(t target.Target, out *pb.Target) error {
+	if t == nil {
+		return nil
+	}
+	a := &pb.MssqlTargetAttributes{}
+	a.DefaultPort, a.DefaultClientPort, a.CaCertificate, a.TlsServerName = stored(t)
+	out.Attrs = &pb.Target_MssqlTargetAttributes{MssqlTargetAttributes: a}
+	return nil
+}
+
 // noopSessionValidation: the settings of a database session are checked when a
 // connection is authorized, against the session's own snapshot.
 func noopSessionValidation(context.Context, *session.Session) error { return nil }
@@ -251,4 +272,6 @@ func init() {
 		newMongodbAttribute, setMongodbAttributes, noopSessionValidation)
 	targets.Register(targetredis.Subtype, maskManager(&redisStore.Target{}, &pb.RedisTargetAttributes{}),
 		newRedisAttribute, setRedisAttributes, noopSessionValidation)
+	targets.Register(targetmssql.Subtype, maskManager(&mssqlStore.Target{}, &pb.MssqlTargetAttributes{}),
+		newMssqlAttribute, setMssqlAttributes, noopSessionValidation)
 }
