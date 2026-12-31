@@ -130,8 +130,9 @@ func check(r *http.Request) error {
 	case reads || r.Method == http.MethodDelete:
 		return nil
 	case res.group == "certificates.k8s.io" && res.resource == "certificatesigningrequests":
-		// Server side apply creates with a PATCH.
-		if r.Method == http.MethodPost || contentType(r) == "application/apply-patch+yaml" {
+		// Some patch types create the object, so only the ones that change
+		// an existing object are let through.
+		if r.Method == http.MethodPost || (r.Method == http.MethodPatch && !changesOnly(r)) {
 			return errMintToken
 		}
 	case res.group == "" && res.resource == "secrets":
@@ -146,6 +147,20 @@ func contentType(r *http.Request) string {
 		return ""
 	}
 	return t
+}
+
+// changesOnly reports whether a PATCH names one patch type that cannot create
+// an object. A header that does not parse is refused, because the API server
+// may still read a type from it.
+func changesOnly(r *http.Request) bool {
+	if len(r.Header.Values("Content-Type")) != 1 {
+		return false
+	}
+	switch contentType(r) {
+	case "application/merge-patch+json", "application/strategic-merge-patch+json", "application/json-patch+json":
+		return true
+	}
+	return false
 }
 
 // checkSecretWrite refuses a write that names a Secret type or annotation that

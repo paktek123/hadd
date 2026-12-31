@@ -247,6 +247,12 @@ func TestInjectorRefusesRequests(t *testing.T) {
 		{name: "method", method: "TRACE", path: "/api"},
 		{name: "csr", method: "POST", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests"},
 		{name: "csr apply", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", header: map[string]string{"Content-Type": "application/apply-patch+yaml"}, body: `{}`},
+		{name: "csr apply parameter", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", header: map[string]string{"Content-Type": "application/apply-patch+yaml; x"}, body: `{}`},
+		{name: "csr apply cbor", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", header: map[string]string{"Content-Type": "application/apply-patch+cbor"}, body: `{}`},
+		{name: "csr merge parameter", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", header: map[string]string{"Content-Type": "application/merge-patch+json; x"}, body: `{}`},
+		{name: "csr unknown patch", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", header: map[string]string{"Content-Type": "application/json"}, body: `{}`},
+		{name: "csr patch without a type", method: "PATCH", path: "/apis/certificates.k8s.io/v1/certificatesigningrequests/a", body: `{}`},
+		{name: "secret type parameter", method: "PATCH", path: secrets + "/a", header: map[string]string{"Content-Type": "application/apply-patch+yaml; x"}, body: `{}`},
 		{name: "token secret", method: "POST", path: secrets, header: json, body: `{"type":"kubernetes.io/service-account-token"}`},
 		{name: "token secret escaped", method: "POST", path: secrets, header: json, body: `{"type":"kubernetes.io\/service-account-token"}`},
 		{name: "token secret repeated key", method: "POST", path: secrets, header: json, body: `{"type":"kubernetes.io/service-account-token","type":"Opaque"}`},
@@ -262,6 +268,12 @@ func TestInjectorRefusesRequests(t *testing.T) {
 		{name: "encoded", method: "POST", path: secrets, header: map[string]string{"Content-Type": "application/json", "Content-Encoding": "gzip"}, body: "x"},
 		{name: "too large", method: "POST", path: secrets, header: json, body: `"` + strings.Repeat("a", maxSecretBody) + `"`},
 	}
+	t.Run("csr patch with two types", func(t *testing.T) {
+		r := httptest.NewRequest("PATCH", "https://127.0.0.1:1/apis/certificates.k8s.io/v1/certificatesigningrequests/a", strings.NewReader(`{}`))
+		r.Header.Add("Content-Type", "application/merge-patch+json")
+		r.Header.Add("Content-Type", "application/apply-patch+yaml")
+		require.Error(t, check(r))
+	})
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(tc.method, "https://127.0.0.1:1"+tc.path, strings.NewReader(tc.body))
