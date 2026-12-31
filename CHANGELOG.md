@@ -304,6 +304,9 @@ fork, which is independent of HashiCorp.
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
   Nothing is built yet. Refs #70.
+* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
+* docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
 * A `redis` target type, in the API, SDK and CLI: the worker signs in to the
   server with an injected password, audits each command without its arguments
   and refuses scripts and administrative commands, now including `FLUSHALL`
