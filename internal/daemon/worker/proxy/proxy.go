@@ -38,6 +38,7 @@ var (
 	MysqlHandlerName    = "mysql"
 	MongodbHandlerName  = "mongodb"
 	RedisHandlerName    = "redis"
+	MssqlHandlerName    = "mssql"
 
 	// RdpHandlerName is the name the handler of rdp sessions with an injected
 	// credential registers under. An rdp session without one is relayed by the

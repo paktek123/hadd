@@ -12,7 +12,7 @@ import (
 )
 
 var targetIdShape = regexp.MustCompile(`^(` + strings.Join([]string{
-	globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix, globals.MongodbTargetPrefix, globals.RedisTargetPrefix,
+	globals.TcpTargetPrefix, globals.SshTargetPrefix, globals.RdpTargetPrefix, globals.KubernetesTargetPrefix, globals.HttpTargetPrefix, globals.PostgresTargetPrefix, globals.MysqlTargetPrefix, globals.MongodbTargetPrefix, globals.RedisTargetPrefix, globals.MssqlTargetPrefix,
 }, "|") + `)_[A-Za-z0-9]{10}$`)
 
 // RequestedTargets returns every target the request asks for, so that it can be

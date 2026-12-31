@@ -226,6 +226,11 @@ func HandleSession(ctx context.Context, conn net.Conn, cfg SessionConfig, opt ..
 	for _, o := range opt {
 		o(&opts)
 	}
+	// The controller recorded the run as started when it sent it here, so how it
+	// ended is reported however this connection ends, also when it is refused.
+	if cfg.Runbook != nil {
+		defer reportRunbook(ctx, cfg.Authorization.SessionId, cfg.Runbook)
+	}
 
 	// Snapshot everything the session depends on before doing anything else.
 	pol := snapshotPolicy(cfg.Policy)

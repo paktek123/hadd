@@ -53,6 +53,10 @@ type Gate struct {
 	mu      sync.Mutex
 	opened  bool
 	started bool
+	// sent is set once the script may be running on the target.
+	sent bool
+	// exited is set once the target reported how the script ended.
+	exited, succeeded bool
 }
 
 // New returns the gate for one approved run. It copies the invocation.
@@ -110,10 +114,56 @@ func (g *Gate) Run(requestType string, payload []byte, target Sender) error {
 			return ErrTarget
 		}
 	}
-	if ok, err := target.SendRequest("exec", true, ssh.Marshal(struct{ Command string }{g.script})); err != nil || !ok {
+	ok, err := target.SendRequest("exec", true, ssh.Marshal(struct{ Command string }{g.script}))
+	// Without an answer the target may have started the script.
+	if ok || err != nil {
+		g.mu.Lock()
+		g.sent = true
+		g.mu.Unlock()
+	}
+	if err != nil || !ok {
 		return ErrTarget
 	}
 	return nil
+}
+
+// TargetRequest looks at a request the target sent on the session channel, for
+// how the script ended.
+func (g *Gate) TargetRequest(requestType string, payload []byte) {
+	var status struct{ Status uint32 }
+	var succeeded bool
+	switch requestType {
+	case "exit-status":
+		if ssh.Unmarshal(payload, &status) != nil {
+			return
+		}
+		succeeded = status.Status == 0
+	case "exit-signal":
+	default:
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.exited {
+		g.exited, g.succeeded = true, succeeded
+	}
+}
+
+// Outcome is how the run ended, as far as the gate saw.
+func (g *Gate) Outcome() runbook.Outcome {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	switch {
+	case g.exited && g.succeeded:
+		return runbook.OutcomeSuccess
+	case g.exited:
+		return runbook.OutcomeFailure
+	// A status that arrives before the answer to exec has been read is kept
+	// above; this is a script sent and never heard of again.
+	case g.sent:
+		return runbook.OutcomeUnknown
+	}
+	return runbook.OutcomeNotRun
 }
 
 func (g *Gate) start(requestType string, payload []byte, target Sender) error {

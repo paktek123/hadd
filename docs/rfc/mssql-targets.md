@@ -1,6 +1,6 @@
 # RFC: SQL Server targets (`mssql`)
 
-Status: proposed. The open questions at the end are for the owner.
+Status: Approved by the owner; the decisions are at the end.
 Tracking: epic #28, issues #1371 (relay) and #1372 (target type).
 
 ## Summary
@@ -65,6 +65,8 @@ no error and no routing to another server. On failure the client gets a fixed
 | attention (cancel) | passed on |
 | bulk load, distributed transaction, federated token, SSPI, a second login, anything else | the connection ends |
 
+The client login and the sign-in to the server have 30 seconds together.
+
 A message is read whole, up to 16 MiB, and its record is written before any of
 it is sent. A failed write ends the session.
 
@@ -89,20 +91,18 @@ As for the other databases, it is not proof against the user being audited:
 2. #1372: the protocol context, the worker handler, the target type, API and
    CLI, in one change. Until then creating a `mssql` target fails as unknown.
 
-## Open questions for the owner
+## Decisions
 
-1. **Changing the logged-in user in SQL.** The relay refuses every
-   protocol-level way to sign in again. It cannot reliably refuse
-   `EXECUTE AS`, `SETUSER` or `sp_setapprole` written in SQL, because a batch
-   can build and run text (`EXEC('...')`). PostgreSQL and MySQL targets do not
-   filter statements either. *Recommendation:* do not filter SQL text. Document
-   that the injected login must not be `sysadmin` and must not hold
-   `IMPERSONATE`, and that the server's permissions are what bounds it. #1371
-   asks that "anything that would change the logged-in user" is refused, so
-   #1372 should not merge until this is answered.
-2. **Plain text on the client's loopback leg.** Answered for PostgreSQL and
-   MySQL on #28. *Recommendation:* the same for SQL Server.
+1. **Changing the logged-in user in SQL.** Decided by the owner: "rely on SQL
+   Server permissions, don't filter SQL text". The relay refuses every
+   protocol-level way to sign in again, and passes `EXECUTE AS`, `SETUSER` and
+   `sp_setapprole` through. Whether they work is decided by the permissions of
+   the injected login on the server, which must not be `sysadmin` and should
+   hold no `IMPERSONATE` permission. Filtering would not hold, as a batch can
+   build and run text (`EXEC('...')`).
+2. **Plain text on the client's loopback leg** is accepted, as for PostgreSQL
+   and MySQL.
 3. **The SQL Server licence in CI.** The test against a real server runs
    Microsoft's container image, which needs its licence terms accepted
    (`ACCEPT_EULA=Y`). The workflow runs only when the repository variable
-   `MSSQL_ACCEPT_EULA` is `Y`, which only the owner should set.
+   `MSSQL_ACCEPT_EULA` is `Y`, which only the owner sets.

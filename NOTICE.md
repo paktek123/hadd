@@ -19,7 +19,7 @@ files in:
 
 - `internal/accessrequest`
 - the access request API protos (`internal/proto/controller/api/resources/accessrequests`, `internal/proto/controller/api/services/v1/access_request_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/accessrequests`, `internal/gen/controller/api/services/access_request_service*.go`)
-- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115`, `154`, `160` and `165` and its sqltest `internal/db/sqltest/tests/runbook`
+- `internal/runbook` (including `source` and `approval`), its migrations `internal/db/schema/migrations/oss/postgres/115`, `154`, `160`, `165` and `174` and its sqltest `internal/db/sqltest/tests/runbook`
 - `internal/db/schema/migrations/oss/postgres/116` (access request terminal-state fix, replaces a function from upstream-headed migration 114)
 - `internal/daemon/controller/handlers/runbooks`
 - the runbook API protos (`internal/proto/controller/api/resources/runbooks`, `internal/proto/controller/api/services/v1/runbook_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/runbooks`, `internal/gen/controller/api/services/runbook_service*.go`)
@@ -29,6 +29,8 @@ files in:
 - the guardrail review API, SDK and CLI: `api/guardrailreviews`, `internal/cmd/commands/guardrailreviewscmd`, `internal/daemon/controller/handlers/guardrailreviews`, its protos (`internal/proto/controller/api/resources/guardrailreviews`, `internal/proto/controller/api/services/v1/guardrail_review_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/guardrailreviews`, `internal/gen/controller/api/services/guardrail_review_service*.go`), and `internal/tests/api/guardrailreviews`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/mssql` and the sqltest
+  `internal/db/sqltest/tests/target/target_mssql.sql`
 - `internal/daemon/worker/proxy/mongodb`
 - `internal/daemon/worker/proxy/redis`
 - `internal/daemon/worker/proxy/dbinput`

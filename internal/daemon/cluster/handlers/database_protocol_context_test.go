@@ -56,7 +56,7 @@ func TestDatabaseProtocolContext(t *testing.T) {
 		return in, nil
 	}
 
-	for protocol, targetId := range map[string]string{"postgres": "tpg_1234567890", "mysql": "tmy_1234567890"} {
+	for protocol, targetId := range map[string]string{"postgres": "tpg_1234567890", "mysql": "tmy_1234567890", "mssql": "tms_1234567890"} {
 		t.Run(protocol, func(t *testing.T) {
 			sess := databaseSession(protocol, targetId)
 			in, err := input(sess, source(httpPasswordCredential(t)), "w_1234567890")

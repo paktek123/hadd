@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"time"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/mssql/tds"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
@@ -29,6 +30,9 @@ const (
 	// maxMessage bounds one client command, maxLogin the login messages.
 	maxMessage = 16 << 20
 	maxLogin   = 64 << 10
+	// defaultLoginTimeout bounds the client's login and the sign-in to the
+	// server together.
+	defaultLoginTimeout = 30 * time.Second
 )
 
 var (
@@ -53,6 +57,8 @@ type Config struct {
 	Dial func(context.Context) (net.Conn, error)
 	// Audit writes a record. An error ends the connection.
 	Audit func(context.Context, queryaudit.Record) error
+	// loginTimeout replaces defaultLoginTimeout in tests.
+	loginTimeout time.Duration
 }
 
 // Serve handles the client connection until either side ends it or ctx is done.
@@ -71,26 +77,44 @@ func Serve(ctx context.Context, client net.Conn, cfg Config) error {
 	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
 	defer stop()
 
+	timeout := cfg.loginTimeout
+	if timeout <= 0 {
+		timeout = defaultLoginTimeout
+	}
+	deadline := time.Now().Add(timeout)
+	if err := client.SetDeadline(deadline); err != nil {
+		return fmt.Errorf("%w: cannot bound the login", ErrRefused)
+	}
 	login, err := readClientLogin(client)
 	if err != nil {
 		return err
 	}
-	raw, err := cfg.Dial(ctx)
+	loginCtx, loginDone := context.WithDeadline(ctx, deadline)
+	defer loginDone()
+	raw, err := cfg.Dial(loginCtx)
 	if err != nil {
 		return fmt.Errorf("%w: cannot reach the server", ErrRefused)
 	}
 	defer raw.Close()
 	stopServer := context.AfterFunc(ctx, func() { _ = raw.Close() })
 	defer stopServer()
-	server, answer, packetSize, err := signIn(ctx, raw, cfg, login)
+	if err := raw.SetDeadline(deadline); err != nil {
+		return fmt.Errorf("%w: cannot bound the sign-in", ErrRefused)
+	}
+	server, answer, packetSize, err := signIn(loginCtx, raw, cfg, login)
 	if err != nil {
+		// The client is told even when the time for the sign-in is up.
+		_ = client.SetDeadline(time.Now().Add(time.Second))
 		_ = tds.WriteMessage(client, tds.TypeResponse, 0, tds.LoginFailed(), tds.DefaultPacketSize)
 		return err
 	}
 	if err := tds.WriteMessage(client, tds.TypeResponse, 0, answer, packetSize); err != nil {
 		return err
 	}
-	err = run(ctx, cfg, client, server)
+	if err := errors.Join(client.SetDeadline(time.Time{}), raw.SetDeadline(time.Time{})); err != nil {
+		return fmt.Errorf("%w: cannot lift the login time limit", ErrRefused)
+	}
+	err = run(ctx, cfg, client, server, packetSize)
 	if ctx.Err() != nil && !errors.Is(err, ErrAudit) {
 		return ctx.Err()
 	}
@@ -204,7 +228,7 @@ func receive[T any](done <-chan struct{}, read func() (T, error)) <-chan receive
 
 // run relays commands and responses. A command is sent only when the server
 // has answered the one before; only a cancel may come in between.
-func run(ctx context.Context, cfg Config, client, server net.Conn) error {
+func run(ctx context.Context, cfg Config, client, server net.Conn, packetSize int) error {
 	done := make(chan struct{})
 	defer close(done)
 	commands := receive(done, func() (*tds.Message, error) { return tds.ReadMessage(client, maxMessage) })
@@ -249,7 +273,7 @@ func run(ctx context.Context, cfg Config, client, server net.Conn) error {
 				return fmt.Errorf("%w: %w", ErrAudit, err)
 			}
 			pending, answering = &record, true
-			if err := tds.WriteMessage(server, m.Type, m.Status, m.Payload, tds.DefaultPacketSize); err != nil {
+			if err := tds.WriteMessage(server, m.Type, m.Status, m.Payload, packetSize); err != nil {
 				return err
 			}
 		case r := <-responses:

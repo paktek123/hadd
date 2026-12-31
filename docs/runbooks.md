@@ -346,7 +346,16 @@ target have changed since. Also:
 - A target that requires a moderator cannot run runbooks.
 - Audit events must be on. Requests, reads, decisions, starts and refusals are
   recorded from `controller.runbookRunAudit`, with ids and parameter names and
-  no values. There is no event for how a run finished.
+  no values.
+- When the run's connection ends, the worker reports how it ended and a
+  `runbook.run_finished` event is recorded with `outcome=success` (exit status
+  0), `failure` (another status, or a signal), `unknown` (the script was sent to
+  the target and no status came back, so it may still be running) or `not_run`
+  (the script never ran: for example the command sent was not
+  `hadd-runbook-run`). The exit status itself and the output are not in the
+  event. A worker that stops during a run, cannot reach the controller, or runs
+  an older version reports nothing, so a start without a finish means the
+  outcome is not known. Run `hadd database migrate` when you upgrade.
 
 ### In the web UI
 
@@ -410,8 +419,7 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- The web UI cannot ask for or start a run, and the exit status of a run is not
-  recorded.
+- The web UI cannot ask for or start a run.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
   the SDK or the API.

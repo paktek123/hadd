@@ -32,6 +32,11 @@ const (
 	OutcomeSuccess  Outcome = "success"
 	OutcomeFailure  Outcome = "failure"
 	OutcomeRejected Outcome = "rejected"
+	// OutcomeUnknown is a run that may have started on the target and whose
+	// exit status was never seen.
+	OutcomeUnknown Outcome = "unknown"
+	// OutcomeNotRun is a started run whose script was never run.
+	OutcomeNotRun Outcome = "not_run"
 )
 
 // Errors returned by the event constructor. Messages never carry caller input.
@@ -68,11 +73,14 @@ type Event struct {
 
 // EventInput is what a caller supplies to NewEvent.
 type EventInput struct {
-	Type           EventType
-	RunbookId      string
-	CommitSHA      string
-	ScriptSHA256   string
-	Params         Validated // only the names are read
+	Type         EventType
+	RunbookId    string
+	CommitSHA    string
+	ScriptSHA256 string
+	Params       Validated // only the names are read
+	// ParamNames, when not nil, is used instead of the names of Params, for
+	// an event written where the values are no longer known.
+	ParamNames     []string
 	PrincipalId    string
 	TargetId       string
 	SessionId      string // optional: empty before a session exists
@@ -155,7 +163,7 @@ func NewEvent(in EventInput) (e Event, err error) {
 		return Event{}, ErrInvalidAuditInput
 	}
 	switch in.Outcome {
-	case OutcomeNone, OutcomeSuccess, OutcomeFailure, OutcomeRejected:
+	case OutcomeNone, OutcomeSuccess, OutcomeFailure, OutcomeRejected, OutcomeUnknown, OutcomeNotRun:
 	default:
 		return Event{}, ErrInvalidAuditInput
 	}
@@ -177,6 +185,9 @@ func NewEvent(in EventInput) (e Event, err error) {
 		return Event{}, ErrInvalidAuditInput
 	}
 	names := in.Params.Names()
+	if in.ParamNames != nil {
+		names = append([]string(nil), in.ParamNames...)
+	}
 	if len(names) > maxAuditParams {
 		return Event{}, ErrInvalidAuditInput
 	}

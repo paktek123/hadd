@@ -38,6 +38,7 @@ const (
 	MsgType_MSG_TYPE_REGISTER_SESSION_RECORDING MsgType = 100
 	MsgType_MSG_TYPE_CHECK_GUARDRAIL_REVIEW     MsgType = 101
 	MsgType_MSG_TYPE_COMPLETE_SESSION_RECORDING MsgType = 102
+	MsgType_MSG_TYPE_REPORT_RUNBOOK_RESULT      MsgType = 103
 )
 
 // Enum value maps for MsgType.
@@ -53,6 +54,7 @@ var (
 		100: "MSG_TYPE_REGISTER_SESSION_RECORDING",
 		101: "MSG_TYPE_CHECK_GUARDRAIL_REVIEW",
 		102: "MSG_TYPE_COMPLETE_SESSION_RECORDING",
+		103: "MSG_TYPE_REPORT_RUNBOOK_RESULT",
 	}
 	MsgType_value = map[string]int32{
 		"MSG_TYPE_UNSPECIFIED":                0,
@@ -65,6 +67,7 @@ var (
 		"MSG_TYPE_REGISTER_SESSION_RECORDING": 100,
 		"MSG_TYPE_CHECK_GUARDRAIL_REVIEW":     101,
 		"MSG_TYPE_COMPLETE_SESSION_RECORDING": 102,
+		"MSG_TYPE_REPORT_RUNBOOK_RESULT":      103,
 	}
 )
 
@@ -402,7 +405,7 @@ const file_controller_servers_services_v1_upstream_message_service_proto_rawDesc
 	" \x01(\tR\x03msg\"/\n" +
 	"\x1bEchoUpstreamMessageResponse\x12\x10\n" +
 	"\x03msg\x18\n" +
-	" \x01(\tR\x03msg*\xdc\x02\n" +
+	" \x01(\tR\x03msg*\x80\x03\n" +
 	"\aMsgType\x12\x18\n" +
 	"\x14MSG_TYPE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rMSG_TYPE_ECHO\x10\x01\x12\x18\n" +
@@ -413,7 +416,8 @@ const file_controller_servers_services_v1_upstream_message_service_proto_rawDesc
 	"!MSG_TYPE_CREATE_CHANNEL_RECORDING\x10\x06\x12'\n" +
 	"#MSG_TYPE_REGISTER_SESSION_RECORDING\x10d\x12#\n" +
 	"\x1fMSG_TYPE_CHECK_GUARDRAIL_REVIEW\x10e\x12'\n" +
-	"#MSG_TYPE_COMPLETE_SESSION_RECORDING\x10f2\x9f\x01\n" +
+	"#MSG_TYPE_COMPLETE_SESSION_RECORDING\x10f\x12\"\n" +
+	"\x1eMSG_TYPE_REPORT_RUNBOOK_RESULT\x10g2\x9f\x01\n" +
 	"\x16UpstreamMessageService\x12\x84\x01\n" +
 	"\x0fUpstreamMessage\x126.controller.servers.services.v1.UpstreamMessageRequest\x1a7.controller.servers.services.v1.UpstreamMessageResponse\"\x00BMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 

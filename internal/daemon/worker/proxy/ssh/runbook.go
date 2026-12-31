@@ -12,6 +12,7 @@ import (
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	herrors "github.com/paktek123/hadd/internal/errors"
+	"github.com/paktek123/hadd/internal/event"
 	"github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/paktek123/hadd/internal/runbook"
 	"github.com/paktek123/hadd/internal/runbook/sessiongate"
@@ -144,7 +145,59 @@ func (c *runbookConn) OpenChannel(name string, data []byte) (ssh.Channel, <-chan
 	if err != nil {
 		return nil, nil, err
 	}
-	return &runbookChannel{Channel: ch, gate: c.u.gate}, reqs, nil
+	return &runbookChannel{Channel: ch, gate: c.u.gate}, watchExit(c.u.gate, reqs), nil
+}
+
+// watchExit shows the gate each request of the target before passing it on.
+func watchExit(gate *sessiongate.Gate, in <-chan *ssh.Request) <-chan *ssh.Request {
+	out := make(chan *ssh.Request)
+	go func() {
+		defer close(out)
+		for r := range in {
+			gate.TargetRequest(r.Type, r.Payload)
+			out <- r
+		}
+	}()
+	return out
+}
+
+// RunbookReporter tells the controller how the run of a session ended.
+type RunbookReporter interface {
+	ReportRunbookResult(ctx context.Context, sessionId string, outcome runbook.Outcome) error
+}
+
+var (
+	runbookReporterMu sync.RWMutex
+	runbookReporter   RunbookReporter
+)
+
+// InstallRunbookReporter installs what the ssh handler reports runbook runs
+// with. Passing nil uninstalls it.
+func InstallRunbookReporter(r RunbookReporter) {
+	runbookReporterMu.Lock()
+	defer runbookReporterMu.Unlock()
+	if isNilValue(r) {
+		r = nil
+	}
+	runbookReporter = r
+}
+
+// runbookReportTimeout bounds how long the end of a connection waits for its
+// report.
+const runbookReportTimeout = 30 * time.Second
+
+// reportRunbook reports how the run of gate ended. It runs even when ctx is
+// cancelled: the run happened.
+func reportRunbook(ctx context.Context, sessionId string, gate *sessiongate.Gate) {
+	const op = "ssh.reportRunbook"
+	runbookReporterMu.RLock()
+	r := runbookReporter
+	runbookReporterMu.RUnlock()
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), runbookReportTimeout)
+	defer cancel()
+	if r == nil || r.ReportRunbookResult(rctx, sessionId, gate.Outcome()) != nil {
+		event.WriteError(rctx, op, errors.New("how a runbook run finished could not be reported"), event.WithInfo("session_id", sessionId))
+	}
 }
 
 func (c *runbookConn) SendRequest(string, bool, []byte) (bool, []byte, error) {

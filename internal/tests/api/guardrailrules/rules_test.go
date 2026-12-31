@@ -117,6 +117,17 @@ func TestGuardrailRuleLifecycle(t *testing.T) {
 		require.ErrorContains(t, err, "InvalidArgument", name)
 	}
 
+	// The SQL Server relay applies no rule, so no rule may name its targets.
+	mssql, err := targetClient.Create(ctx, "mssql", projectId, targets.WithName("mssql-db"),
+		targets.WithAddress("127.0.0.1"), targets.WithMssqlTargetDefaultPort(1433))
+	require.NoError(t, err)
+	for _, enabled := range []bool{true, false} {
+		onMssql := *item
+		onMssql.TargetIds, onMssql.Enabled = []string{mssql.Item.Id}, enabled
+		_, err = client.Create(ctx, &onMssql)
+		require.ErrorContains(t, err, "InvalidArgument")
+	}
+
 	// A database target takes deny rules, and no other kind yet.
 	for _, kind := range []string{"postgres", "mysql"} {
 		options := []targets.Option{targets.WithName(kind + "-db"), targets.WithAddress("127.0.0.1")}

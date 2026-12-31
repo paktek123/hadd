@@ -215,7 +215,7 @@ func TestHandler_AuditFailureEndsSession(t *testing.T) {
 func TestHandler_Relay(t *testing.T) {
 	ctx, _ := testContext(t, true)
 	pd, _ := testDialer(t)
-	for protocol, handler := range map[string]proxy.Handler{"postgres": New(Config{}).Postgres(), "mysql": New(Config{}).MySQL()} {
+	for protocol, handler := range map[string]proxy.Handler{"postgres": New(Config{}).Postgres(), "mysql": New(Config{}).MySQL(), "mssql": New(Config{}).MSSQL()} {
 		fn, client, err := call(t, ctx, handler, pd, "s_1234567890", protocol)
 		require.NoError(t, err)
 		done := make(chan struct{})
@@ -258,7 +258,7 @@ func TestHandler_RedisRefusesRuleSets(t *testing.T) {
 func TestConfigure(t *testing.T) {
 	t.Cleanup(func() { Configure(Config{}) })
 	ctx, _ := testContext(t, false)
-	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MongodbHandlerName, proxy.RedisHandlerName} {
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MongodbHandlerName, proxy.RedisHandlerName, proxy.MssqlHandlerName} {
 		handler, err := proxy.LookupHandler(name)
 		require.NoError(t, err)
 		protocol := name
@@ -273,4 +273,19 @@ func TestConfigure(t *testing.T) {
 		_, _, err = call(t, ctx, handler, pd, "s_1234567890", protocol)
 		assert.NoError(t, err)
 	}
+}
+
+// The SQL Server relay applies no rules, so a session that has any is refused.
+func TestHandler_MssqlRuleSets(t *testing.T) {
+	ctx, _ := testContext(t, true)
+	pd, dials := testDialer(t)
+	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS} {
+		client, worker := net.Pipe()
+		sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
+		_, err := New(Config{}).MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
+			proxy.WithSessionRuleSets(sets))
+		assert.ErrorIs(t, err, errRefused)
+		assert.True(t, closed(t, client))
+	}
+	assert.Zero(t, *dials)
 }

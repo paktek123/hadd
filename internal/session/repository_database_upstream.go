@@ -12,7 +12,7 @@ import (
 )
 
 // DatabaseUpstream is the TLS trust of the database server of a postgres or
-// mysql session, as it was when the session was authorized.
+// mysql or mssql session, as it was when the session was authorized.
 type DatabaseUpstream struct {
 	CaCertificate string
 	TlsServerName string

@@ -25,7 +25,7 @@ import (
 // runbookRuns starts approved runbook runs (runrequest.Starter).
 type runbookRuns interface {
 	HasRun(ctx context.Context, sessionId string) (bool, error)
-	Start(ctx context.Context, sessionId, connectionId string) (string, run.Request, error)
+	Start(ctx context.Context, sessionId, connectionId, workerId string) (string, run.Request, error)
 	Refused(ctx context.Context, sessionId string) error
 }
 
@@ -116,7 +116,7 @@ func newRunbookProtocolContext(
 		if base == nil || !base.MessageIs(input) || base.UnmarshalTo(input) != nil || req.GetWorkerId() == "" || encrypt == nil {
 			return refuse()
 		}
-		approvalId, runReq, err := runs.Start(ctx, sess.PublicId, connectionId)
+		approvalId, runReq, err := runs.Start(ctx, sess.PublicId, connectionId, req.GetWorkerId())
 		if err != nil {
 			return refuse()
 		}

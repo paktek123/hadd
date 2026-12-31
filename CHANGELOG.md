@@ -346,6 +346,8 @@ fork, which is independent of HashiCorp.
   a live session, and `web_addresses` in the response of `:observe`. The web UI
   page that uses it is not built yet. Run the database migration.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
+* runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
+* feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
 
 ## 0.23.0 (2026/12/29)
 

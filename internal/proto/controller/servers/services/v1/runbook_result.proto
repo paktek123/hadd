@@ -1,0 +1,32 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// ReportRunbookResultRequest is sent as an encrypted upstream message
+// (MSG_TYPE_REPORT_RUNBOOK_RESULT) by the worker that was given a runbook run,
+// once the connection of that run is over. The controller takes the worker from
+// the key that encrypted the message and accepts the report only from the
+// worker it sent the run to. A session has one run, and a run finishes once, so
+// a repeated report changes nothing.
+//
+// The request and the response share no field number, so a request reflected
+// back does not read as a response.
+message ReportRunbookResultRequest {
+  string session_id = 10; // @gotags: `class:"public"`
+
+  // outcome is success, failure, unknown or not_run.
+  string outcome = 20; // @gotags: `class:"public"`
+}
+
+message ReportRunbookResultResponse {
+  // The session_id of the request.
+  string session_id = 30; // @gotags: `class:"public"`
+
+  // recorded is true when how the run finished is recorded.
+  bool recorded = 40; // @gotags: `class:"public"`
+}
