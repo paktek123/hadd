@@ -14,7 +14,7 @@ import (
 // are checked by checkSshInjectedSources.
 func checkSingleInjectedSource(t target.Target, ids []string) error {
 	switch t.GetType().String() {
-	case "http", "mongodb", "mysql", "postgres", "rdp":
+	case "http", "mongodb", "mysql", "postgres", "rdp", "redis":
 	default:
 		return nil
 	}

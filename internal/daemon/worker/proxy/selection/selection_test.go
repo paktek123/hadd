@@ -41,6 +41,7 @@ func TestHandlerName(t *testing.T) {
 	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
 	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
 	mongo := pack(t, &services.DatabaseSessionInput{Protocol: "mongodb"})
+	redis := pack(t, &services.DatabaseSessionInput{Protocol: "redis"})
 	oracle := pack(t, &services.DatabaseSessionInput{Protocol: "oracle"})
 
 	tests := []struct {
@@ -70,6 +71,9 @@ func TestHandlerName(t *testing.T) {
 		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
 		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},
+		{"redis input", redis, "redis://h:6379", nil, proxy.RedisHandlerName, nil},
+		{"redis input with rules", redis, "redis://h:6379", rules, "", ErrUnenforced},
+		{"redis input tcp endpoint", redis, "tcp://h:6379", nil, "", ErrMismatch},
 		{"unknown database protocol", oracle, "postgres://h:5432", nil, "", ErrUnknownInput},
 		{"database input with rules", pg, "postgres://h:5432", rules, "", ErrUnenforced},
 		{"postgres without input", nil, "postgres://h:5432", nil, "", ErrNoInput},

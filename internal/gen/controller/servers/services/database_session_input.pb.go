@@ -25,7 +25,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// DatabaseSessionInput is the argument of the postgres, mysql and mongodb worker
+// DatabaseSessionInput is the argument of the postgres, mysql, mongodb and redis worker
 // handlers, carried in the protocol_context of the session authorization
 // (docs/rfc/database-targets.md). Every field is non-secret except
 // injected_credential.
@@ -38,7 +38,7 @@ type DatabaseSessionInput struct {
 	ConnectionId string `protobuf:"bytes,20,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
 	// target_id is the id of the target.
 	TargetId string `protobuf:"bytes,30,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	// protocol is "postgres", "mysql" or "mongodb". A handler refuses the others.
+	// protocol is "postgres", "mysql", "mongodb" or "redis". A handler refuses the others.
 	Protocol string `protobuf:"bytes,40,opt,name=protocol,proto3" json:"protocol,omitempty"`
 	// upstream_address is the resolved host:port of the database server.
 	UpstreamAddress string `protobuf:"bytes,50,opt,name=upstream_address,json=upstreamAddress,proto3" json:"upstream_address,omitempty"`

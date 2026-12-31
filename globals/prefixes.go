@@ -138,6 +138,8 @@ const (
 	MysqlTargetPrefix = "tmy"
 	// MongodbTargetPrefix is the prefix for MongoDB targets
 	MongodbTargetPrefix = "tmg"
+	// RedisTargetPrefix is the prefix for Redis targets
+	RedisTargetPrefix = "trds"
 
 	// WorkerPrefix is the prefix for workers
 	WorkerPrefix = "w"
@@ -383,6 +385,10 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	MongodbTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	RedisTargetPrefix: {
 		Type:    resource.Target,
 		Subtype: UnknownSubtype,
 	},
