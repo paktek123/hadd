@@ -872,6 +872,14 @@ role:
       title: Remove all selected orgs?
       description: You're about to remove all the selected orgs. Do you want to remove the projects under these orgs as well? Or do you just want to remove just the orgs?
 target:
+  connect:
+    action: Connect
+    action-for: Connect to {name}
+    title: Connect to {name}
+    description: Your browser cannot open the connection. Run this command on your computer, after signing in with "hadd authenticate".
+    close: Close
+    request: Request access
+    request-for: Request access to {name}
   title: Target
   title_plural: Targets
   description: A target is a logical collection of host sets which may be used to initiate sessions.

@@ -1,0 +1,58 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<div class='hadd-target-card-connect'>
+  {{#if (can 'connect target' @target)}}
+    <Hds::Button
+      @size='small'
+      @text={{t 'resources.target.connect.action'}}
+      aria-label={{t
+        'resources.target.connect.action-for'
+        name=@target.displayName
+      }}
+      data-test-target-connect={{@target.id}}
+      {{on 'click' this.toggle}}
+    />
+  {{else}}
+    <Hds::Button
+      @size='small'
+      @color='secondary'
+      @text={{t 'resources.target.connect.request'}}
+      @route='scopes.scope.access-requests.new'
+      @query={{hash target=@target.id}}
+      aria-label={{t
+        'resources.target.connect.request-for'
+        name=@target.displayName
+      }}
+      data-test-target-request={{@target.id}}
+    />
+  {{/if}}
+</div>
+
+{{#if this.isOpen}}
+  <Hds::Modal @onClose={{this.toggle}} data-test-target-connect-modal as |M|>
+    <M.Header>
+      {{t 'resources.target.connect.title' name=@target.displayName}}
+    </M.Header>
+    <M.Body>
+      <Hds::Text::Body @tag='p'>
+        {{t 'resources.target.connect.description'}}
+      </Hds::Text::Body>
+      <Hds::Copy::Snippet
+        @textToCopy={{this.command}}
+        @color='secondary'
+        data-test-target-connect-command
+      />
+    </M.Body>
+    <M.Footer as |F|>
+      <Hds::Button
+        @color='secondary'
+        @text={{t 'resources.target.connect.close'}}
+        data-test-target-connect-close
+        {{on 'click' F.close}}
+      />
+    </M.Footer>
+  </Hds::Modal>
+{{/if}}

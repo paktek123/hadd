@@ -304,6 +304,7 @@ fork, which is independent of HashiCorp.
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
   Nothing is built yet. Refs #70.
+* web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
 
 ## 0.23.0 (2026/12/29)
 
