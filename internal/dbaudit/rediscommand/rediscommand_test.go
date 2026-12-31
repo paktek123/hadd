@@ -31,7 +31,7 @@ func TestCheck(t *testing.T) {
 	for _, command := range []string{
 		"", "AUTH x", "RESET", "HELLO 4", "HELLO 3 AUTH u p", "HELLO SETNAME a", "ACL", "ACL LIST",
 		"CONFIG GET requirepass", "EVAL s 0", "EVALSHA s 0", "FCALL f 0", "SCRIPT LOAD s", "FUNCTION LIST",
-		"DEBUG SLEEP 1", "CLUSTER NODES", "PSUBSCRIBE p", "SYNC", "\u212Aeys *", strings.Repeat("a", 100),
+		"DEBUG SLEEP 1", "CLUSTER NODES", "PSUBSCRIBE p", "SYNC", "FLUSHALL", "FLUSHDB", "RESTORE k 0 v", "\u212Aeys *", strings.Repeat("a", 100),
 	} {
 		name, ok := check(command)
 		assert.False(t, ok, command)

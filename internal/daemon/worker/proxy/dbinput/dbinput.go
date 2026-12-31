@@ -50,7 +50,7 @@ func Decode(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any, protocol, co
 		return nil, errors.New(ctx, errors.InvalidParameter, op, msg)
 	}
 	switch {
-	case protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.MongoDB:
+	case protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.MongoDB && protocol != queryaudit.Redis:
 		return refuse("unknown protocol")
 	case pb == nil:
 		return refuse("missing session input")

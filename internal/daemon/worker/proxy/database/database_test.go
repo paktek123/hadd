@@ -233,12 +233,24 @@ func TestHandler_Relay(t *testing.T) {
 	}
 }
 
+// The redis handler applies no rule sets, so it refuses a session with any.
+func TestHandler_RedisRefusesRuleSets(t *testing.T) {
+	ctx, _ := testContext(t, true)
+	pd, dials := testDialer(t)
+	client, worker := net.Pipe()
+	sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: services.SessionRuleSet_KIND_MASKING}}}
+	_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil, proxy.WithSessionRuleSets(sets))
+	assert.ErrorIs(t, err, errRefused)
+	assert.True(t, closed(t, client))
+	assert.Zero(t, *dials)
+}
+
 // The registered handlers refuse unaudited sessions until the operator allows
 // them.
 func TestConfigure(t *testing.T) {
 	t.Cleanup(func() { Configure(Config{}) })
 	ctx, _ := testContext(t, false)
-	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName} {
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.RedisHandlerName} {
 		handler, err := proxy.LookupHandler(name)
 		require.NoError(t, err)
 		protocol := name
