@@ -979,7 +979,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported(), req.GetSessionDatabaseGuardrailsSupported()); err != nil {
 		return nil, err
 	}
-	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
+	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported(), req.GetSessionDatabaseGuardrailsSupported()); err != nil {
 		return nil, err
 	}
 	if err := ws.requireStoredMaskingRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {

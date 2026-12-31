@@ -20,6 +20,8 @@ import (
 	"github.com/paktek123/hadd/api/targets"
 	"github.com/paktek123/hadd/internal/cmd/config"
 	"github.com/paktek123/hadd/internal/daemon/controller"
+	// The postgres and mysql target types.
+	_ "github.com/paktek123/hadd/internal/daemon/controller/handlers/targets/database"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
@@ -113,6 +115,38 @@ func TestGuardrailRuleLifecycle(t *testing.T) {
 		change(&bad)
 		_, err = client.Create(ctx, &bad)
 		require.ErrorContains(t, err, "InvalidArgument", name)
+	}
+
+	// A database target takes deny rules, and no other kind yet.
+	for _, kind := range []string{"postgres", "mysql"} {
+		options := []targets.Option{targets.WithName(kind + "-db"), targets.WithAddress("127.0.0.1")}
+		if kind == "postgres" {
+			options = append(options, targets.WithPostgresTargetDefaultPort(5432))
+		} else {
+			options = append(options, targets.WithMysqlTargetDefaultPort(3306))
+		}
+		db, err := targetClient.Create(ctx, kind, projectId, options...)
+		require.NoError(t, err)
+		onDatabase := *item
+		onDatabase.TargetIds = []string{db.Item.Id}
+		for _, enabled := range []bool{true, false} {
+			review := onDatabase
+			review.Action, review.Enabled = "require_review", enabled
+			_, err = client.Create(ctx, &review)
+			require.ErrorContains(t, err, "InvalidArgument", kind)
+		}
+		stored, err := client.Create(ctx, &onDatabase)
+		require.NoError(t, err, kind)
+		assert.Equal(t, []string{db.Item.Id}, stored.Item.TargetIds)
+		review := *stored.Item
+		review.Action = "require_review"
+		_, err = client.Update(ctx, stored.Item.Id, &review)
+		require.ErrorContains(t, err, "InvalidArgument", kind)
+		// With the target gone the admin may remove the rule.
+		_, err = targetClient.Delete(ctx, db.Item.Id)
+		require.NoError(t, err)
+		_, err = client.Delete(ctx, stored.Item.Id, 1)
+		require.NoError(t, err)
 	}
 
 	created, err := client.Create(ctx, item)

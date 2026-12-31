@@ -17,7 +17,7 @@ option (custom_options.v1.domain) = "guardrail_rules";
 service GuardrailRuleService {
   option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {
     name: "Guardrail rule service"
-    description: "Stored guardrail rules deny matching commands on ssh sessions with injected credentials."
+    description: "Stored guardrail rules deny matching commands on ssh sessions with injected credentials, and matching statements on postgres and mysql sessions."
   };
 
   // GetGuardrailRule returns a stored rule.

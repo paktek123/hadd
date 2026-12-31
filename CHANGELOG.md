@@ -325,6 +325,7 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* Guardrails: stored rules (API, `hadd guardrail-rules` and the web UI) can name `postgres` and `mysql` targets, to `deny` statements ([#1401](https://github.com/paktek123/hadd/issues/1401)).
 
 ## 0.23.0 (2026/12/29)
 

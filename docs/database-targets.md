@@ -137,8 +137,9 @@ results only. See
 
 ## Guardrails
 
-A `deny` rule of the controller configuration can stop statements. It names the
-target as it names an `ssh` target:
+A `deny` rule can stop statements. It is written in the controller
+configuration, or stored with `hadd guardrail-rules`, and names the target as it
+names an `ssh` target:
 
 ```hcl
 guardrail_rules {
