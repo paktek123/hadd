@@ -8,7 +8,8 @@ package controller.api.resources.guardrailrules.v1;
 option go_package = "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/guardrailrules;guardrailrules";
 
 // GuardrailRule is a stored rule that denies matching commands on ssh sessions
-// with injected credentials.
+// with injected credentials, and matching statements on postgres and mysql
+// sessions.
 message GuardrailRule {
   string id = 10; // @gotags: `class:"public" eventstream:"observation"`
   // The scope that owns the rule. It cannot change.
@@ -19,9 +20,10 @@ message GuardrailRule {
   string match_kind = 50 [json_name = "match_kind"]; // @gotags: `class:"public"`
   string pattern = 60; // @gotags: `class:"secret"`
   // "deny", or "require_review" to hold the command until a second user
-  // approves it.
+  // approves it. A rule that names a postgres or mysql target can only deny.
   string action = 70; // @gotags: `class:"public"`
-  // The ssh targets, with injected credentials, that the rule applies to.
+  // The targets that the rule applies to: ssh targets with injected
+  // credentials, and postgres and mysql targets.
   repeated string target_ids = 80 [json_name = "target_ids"]; // @gotags: `class:"public"`
   // The next four selectors are not yet supported and are refused.
   bool all_targets = 90 [json_name = "all_targets"]; // @gotags: `class:"public"`

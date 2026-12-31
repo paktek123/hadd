@@ -42,7 +42,10 @@ func (g guardrailTargets) Lookup(ctx context.Context, id string) (guardrailrules
 		return out, fmt.Errorf("controller: the project of a target could not be read")
 	}
 	out = guardrailrules.Target{Id: t.GetPublicId(), ProjectId: t.GetProjectId(), OrgId: project.GetParentId()}
-	if t.GetType() == "ssh" {
+	switch t.GetType() {
+	case "postgres", "mysql":
+		out.Database = true
+	case "ssh":
 		for _, s := range t.GetCredentialSources() {
 			if s.CredentialPurpose() == credential.InjectedApplicationPurpose {
 				out.InjectedSsh = true
