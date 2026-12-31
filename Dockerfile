@@ -42,6 +42,38 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["server", "-config", "/boundary/config.hcl"]
 
 
+# hadd release image, published to ghcr.io by .github/workflows/publish-image.yml
+# from the release's binaries in dist/linux/<arch>/. It ships no configuration:
+# the upstream demo configuration holds published keys.
+FROM docker.io/library/alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab as hadd
+
+ARG TARGETARCH
+
+LABEL org.opencontainers.image.title="hadd" \
+      org.opencontainers.image.description="hadd controller and worker" \
+      org.opencontainers.image.source="https://github.com/paktek123/hadd" \
+      org.opencontainers.image.licenses="BUSL-1.1 AND MPL-2.0 AND MIT"
+
+RUN set -eux && \
+    addgroup boundary && \
+    adduser -s /bin/sh -S -G boundary boundary && \
+    apk add --no-cache wget ca-certificates dumb-init gnupg libcap openssl su-exec iputils libc6-compat iptables && \
+    mkdir /boundary && \
+    chown boundary:boundary /boundary
+
+COPY dist/linux/${TARGETARCH}/hadd /bin/hadd
+COPY dist/linux/${TARGETARCH}/LICENSE.txt /usr/share/doc/hadd/LICENSE.txt
+RUN setcap cap_ipc_lock=+ep /bin/hadd
+
+EXPOSE 9200 9201 9202
+
+COPY .release/docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+USER boundary
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["server"]
+
+
 # Official docker image that uses binaries from releases.hashicorp.com
 FROM docker.mirror.hashicorp.services/alpine:3.21 as official
 

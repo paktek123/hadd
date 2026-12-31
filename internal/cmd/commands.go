@@ -1367,6 +1367,37 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "update",
 			}
 		}),
+		"runbooks run": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.RunCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "run",
+			}
+		}),
+		"runbooks list-runs": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.RunCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "list-runs",
+			}
+		}),
+		"runbooks read-run": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.RunCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "read-run",
+			}
+		}),
+		"runbooks approve-run": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.RunCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "approve-run",
+			}
+		}),
+		"runbooks deny-run": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &runbookscmd.RunCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "deny-run",
+			}
+		}),
+
 		"guardrail-rules": func() (cli.Command, error) {
 			return &guardrailrulescmd.Command{
 				Command: base.NewCommand(ui, opts...),

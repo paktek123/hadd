@@ -141,18 +141,20 @@ starting. Each rule label has to be unique within its block.
 ## Command reviews
 
 [AI analyzer](ai-analyzer.md#approvals) rules with `require_approval` use the
-same reviews.
+same reviews. Only their approvals can use `-run-even-if-blocked`.
 
-A command that matches a `require_review` rule of the controller configuration
+A command that matches a `require_review` rule, from the controller
+configuration or stored through the API,
 is refused: the channel closes and nothing reaches the target. A pending review
 is recorded for that rule, target, user and exact command. Once another user
 approves it, running the same command again succeeds, one time. A review and its
 approval lapse after at most an hour. A command that also matches a `deny` rule
 is denied, and cannot be approved.
 
-The person who ran the command is not told that a review is waiting, and
-approvers are not notified: they have to list the reviews. A runbook run is
-never released by an approval.
+The person who ran the command is not told that a review is waiting. Approvers
+are told only through [notifier destinations that ask for it](notifier.md#guardrail-command-reviews);
+otherwise they have to list the reviews. A runbook run is never released by an
+approval.
 
 A worker that cannot ask for approvals refuses sessions that have such a rule.
 Upgrade workers before adding one.
@@ -164,7 +166,9 @@ hadd guardrail-reviews approve -id <review id>
 hadd guardrail-reviews deny -id <review id>
 ```
 
-The web UI does the same under **Command Reviews** in a project.
+The web UI does the same under **Command Reviews** in a project. For a review of
+an AI analyzer rule it has a **Run even though it's blocked** box, unchecked by
+default.
 
 Nobody has access to reviews by default, so matched commands stay refused until
 a role grants it on the target's project. A grant has to name the type:
@@ -194,7 +198,9 @@ hadd guardrail-rules delete -id grr_1234567890 -version 2
 
 A stored guardrail rule is narrower than a configured one:
 
-- `action` is `deny`. `require_review` is refused.
+- `action` is `deny` or `require_review` (see [Command reviews](#command-reviews)),
+  set with `-action`. A stored rule only adds restrictions: where a `deny` rule
+  also matches, the command is denied.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
   an injected credential, in the scope that owns the rule or below it. Selecting
   all targets, a scope, a role or a user is refused.

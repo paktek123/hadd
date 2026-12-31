@@ -87,6 +87,7 @@ id_of() { # prints the id of a created item, or the answer that had none
   jq -re .item.id <<<"$out" 2>/dev/null || { echo "no id in: $out" >&2; return 1; }
 }
 
+caller_home=$HOME
 export HOME="$work/home"
 mkdir -p "$HOME"
 export HADD_SKIP_CACHE_DAEMON=1
@@ -359,4 +360,8 @@ for password in "$db_password" "$wrong_password"; do
   fi
 done
 echo "PASS  no database password is in the audit log or the hadd output"
+if [ -z "$local_pg" ]; then
+  # With the caller's HOME, so that go uses its own module cache.
+  HOME=$caller_home "$(dirname "$0")/redis_e2e.sh"
+fi
 finished=1

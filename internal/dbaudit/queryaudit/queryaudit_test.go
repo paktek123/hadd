@@ -65,3 +65,17 @@ func TestVerb(t *testing.T) {
 	assert.Equal(t, "other", verb(MySQL, "/*!50100 drop table t */ select 1"))
 	assert.Equal(t, "other", verb(MySQL, "/*M!100000 drop table t */ select 1"), "MariaDB")
 }
+
+func TestNewCommand(t *testing.T) {
+	r, err := NewCommand("s_1", "sc_1", "get", 20, "")
+	require.NoError(t, err)
+	assert.Equal(t, Record{SessionId: "s_1", ConnectionId: "sc_1", Protocol: Redis, Command: CommandCommand, Verb: "get", Bytes: 20, Outcome: OutcomeOK}, r)
+	for code, want := range map[string]string{"WRONGTYPE": "WRONGTYPE", "SECRETTEXT": "other"} {
+		r, err = NewCommand("s_1", "sc_1", "get", 20, code)
+		require.NoError(t, err)
+		assert.Equal(t, OutcomeError, r.Outcome)
+		assert.Equal(t, want, r.ErrorCode)
+	}
+	_, err = NewCommand("s_1", "sc_1", "get secret-key", 20, "")
+	assert.ErrorIs(t, err, ErrInvalid)
+}

@@ -17,6 +17,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -565,11 +566,640 @@ func (*DeleteRunbookResponse) Descriptor() ([]byte, []int) {
 	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{9}
 }
 
+type RequestRunbookRunRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`                 // @gotags: `class:"public" eventstream:"observation"`
+	SessionId string                 `protobuf:"bytes,2,opt,name=session_id,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// The parameter values. They are never written to an event.
+	Parameters map[string]string `protobuf:"bytes,3,rep,name=parameters,proto3" json:"parameters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" class:"secret"` // @gotags: `class:"secret"`
+	// How long the request lasts, waiting and approved together. 0 means one
+	// hour. It may not be more than 7 days.
+	TtlSeconds    uint32 `protobuf:"varint,4,opt,name=ttl_seconds,proto3" json:"ttl_seconds,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestRunbookRunRequest) Reset() {
+	*x = RequestRunbookRunRequest{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestRunbookRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestRunbookRunRequest) ProtoMessage() {}
+
+func (x *RequestRunbookRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestRunbookRunRequest.ProtoReflect.Descriptor instead.
+func (*RequestRunbookRunRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RequestRunbookRunRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RequestRunbookRunRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *RequestRunbookRunRequest) GetParameters() map[string]string {
+	if x != nil {
+		return x.Parameters
+	}
+	return nil
+}
+
+func (x *RequestRunbookRunRequest) GetTtlSeconds() uint32 {
+	if x != nil {
+		return x.TtlSeconds
+	}
+	return 0
+}
+
+type RequestRunbookRunResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,proto3" json:"run_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestRunbookRunResponse) Reset() {
+	*x = RequestRunbookRunResponse{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestRunbookRunResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestRunbookRunResponse) ProtoMessage() {}
+
+func (x *RequestRunbookRunResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestRunbookRunResponse.ProtoReflect.Descriptor instead.
+func (*RequestRunbookRunResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RequestRunbookRunResponse) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+type RunbookRunSummary struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`                     // @gotags: `class:"public" eventstream:"observation"`
+	RunbookId   string                 `protobuf:"bytes,2,opt,name=runbook_id,proto3" json:"runbook_id,omitempty" class:"public" eventstream:"observation"`     // @gotags: `class:"public" eventstream:"observation"`
+	RequesterId string                 `protobuf:"bytes,3,opt,name=requester_id,proto3" json:"requester_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	SessionId   string                 `protobuf:"bytes,4,opt,name=session_id,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`     // @gotags: `class:"public" eventstream:"observation"`
+	TargetId    string                 `protobuf:"bytes,5,opt,name=target_id,proto3" json:"target_id,omitempty" class:"public" eventstream:"observation"`       // @gotags: `class:"public" eventstream:"observation"`
+	// pending, approved, denied, used or expired.
+	Status         string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty" class:"public" eventstream:"observation"`                   // @gotags: `class:"public" eventstream:"observation"`
+	CreatedTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_time,proto3" json:"created_time,omitempty" class:"public"`       // @gotags: `class:"public"`
+	ExpirationTime *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expiration_time,proto3" json:"expiration_time,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RunbookRunSummary) Reset() {
+	*x = RunbookRunSummary{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunbookRunSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunbookRunSummary) ProtoMessage() {}
+
+func (x *RunbookRunSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunbookRunSummary.ProtoReflect.Descriptor instead.
+func (*RunbookRunSummary) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RunbookRunSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetRunbookId() string {
+	if x != nil {
+		return x.RunbookId
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *RunbookRunSummary) GetCreatedTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedTime
+	}
+	return nil
+}
+
+func (x *RunbookRunSummary) GetExpirationTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpirationTime
+	}
+	return nil
+}
+
+type ListRunbookRunsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ScopeId       string                 `protobuf:"bytes,1,opt,name=scope_id,proto3" json:"scope_id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRunbookRunsRequest) Reset() {
+	*x = ListRunbookRunsRequest{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRunbookRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRunbookRunsRequest) ProtoMessage() {}
+
+func (x *ListRunbookRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRunbookRunsRequest.ProtoReflect.Descriptor instead.
+func (*ListRunbookRunsRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListRunbookRunsRequest) GetScopeId() string {
+	if x != nil {
+		return x.ScopeId
+	}
+	return ""
+}
+
+type ListRunbookRunsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*RunbookRunSummary   `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRunbookRunsResponse) Reset() {
+	*x = ListRunbookRunsResponse{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRunbookRunsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRunbookRunsResponse) ProtoMessage() {}
+
+func (x *ListRunbookRunsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRunbookRunsResponse.ProtoReflect.Descriptor instead.
+func (*ListRunbookRunsResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListRunbookRunsResponse) GetItems() []*RunbookRunSummary {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type ShowRunbookRunRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowRunbookRunRequest) Reset() {
+	*x = ShowRunbookRunRequest{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowRunbookRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowRunbookRunRequest) ProtoMessage() {}
+
+func (x *ShowRunbookRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowRunbookRunRequest.ProtoReflect.Descriptor instead.
+func (*ShowRunbookRunRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ShowRunbookRunRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type RunbookRunParameter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty" class:"public"`   // @gotags: `class:"public"`
+	Value string                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// The definition's default, set when has_default is true.
+	DefaultValue  string `protobuf:"bytes,3,opt,name=default_value,proto3" json:"default_value,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	HasDefault    bool   `protobuf:"varint,4,opt,name=has_default,proto3" json:"has_default,omitempty" class:"public"`    // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunbookRunParameter) Reset() {
+	*x = RunbookRunParameter{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunbookRunParameter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunbookRunParameter) ProtoMessage() {}
+
+func (x *RunbookRunParameter) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunbookRunParameter.ProtoReflect.Descriptor instead.
+func (*RunbookRunParameter) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RunbookRunParameter) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RunbookRunParameter) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *RunbookRunParameter) GetDefaultValue() string {
+	if x != nil {
+		return x.DefaultValue
+	}
+	return ""
+}
+
+func (x *RunbookRunParameter) GetHasDefault() bool {
+	if x != nil {
+		return x.HasDefault
+	}
+	return false
+}
+
+type ShowRunbookRunResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`                        // @gotags: `class:"public" eventstream:"observation"`
+	RunbookId     string                 `protobuf:"bytes,2,opt,name=runbook_id,proto3" json:"runbook_id,omitempty" class:"public" eventstream:"observation"`        // @gotags: `class:"public" eventstream:"observation"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty" class:"public"`                    // @gotags: `class:"public"`
+	RequesterId   string                 `protobuf:"bytes,4,opt,name=requester_id,proto3" json:"requester_id,omitempty" class:"public" eventstream:"observation"`    // @gotags: `class:"public" eventstream:"observation"`
+	SessionId     string                 `protobuf:"bytes,5,opt,name=session_id,proto3" json:"session_id,omitempty" class:"public" eventstream:"observation"`        // @gotags: `class:"public" eventstream:"observation"`
+	TargetId      string                 `protobuf:"bytes,6,opt,name=target_id,proto3" json:"target_id,omitempty" class:"public" eventstream:"observation"`          // @gotags: `class:"public" eventstream:"observation"`
+	Repository    string                 `protobuf:"bytes,7,opt,name=repository,proto3" json:"repository,omitempty" class:"public"`        // @gotags: `class:"public"`
+	CommitSha     string                 `protobuf:"bytes,8,opt,name=commit_sha,proto3" json:"commit_sha,omitempty" class:"public"`        // @gotags: `class:"public"`
+	ScriptPath    string                 `protobuf:"bytes,9,opt,name=script_path,proto3" json:"script_path,omitempty" class:"public"`      // @gotags: `class:"public"`
+	ScriptSha256  string                 `protobuf:"bytes,10,opt,name=script_sha256,proto3" json:"script_sha256,omitempty" class:"public"` // @gotags: `class:"public"`
+	Parameters    []*RunbookRunParameter `protobuf:"bytes,11,rep,name=parameters,proto3" json:"parameters,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ShowRunbookRunResponse) Reset() {
+	*x = ShowRunbookRunResponse{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShowRunbookRunResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShowRunbookRunResponse) ProtoMessage() {}
+
+func (x *ShowRunbookRunResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShowRunbookRunResponse.ProtoReflect.Descriptor instead.
+func (*ShowRunbookRunResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ShowRunbookRunResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetRunbookId() string {
+	if x != nil {
+		return x.RunbookId
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetCommitSha() string {
+	if x != nil {
+		return x.CommitSha
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetScriptPath() string {
+	if x != nil {
+		return x.ScriptPath
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetScriptSha256() string {
+	if x != nil {
+		return x.ScriptSha256
+	}
+	return ""
+}
+
+func (x *ShowRunbookRunResponse) GetParameters() []*RunbookRunParameter {
+	if x != nil {
+		return x.Parameters
+	}
+	return nil
+}
+
+type DecideRunbookRunRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"`            // @gotags: `class:"public" eventstream:"observation"`
+	Approve       bool                   `protobuf:"varint,2,opt,name=approve,proto3" json:"approve,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DecideRunbookRunRequest) Reset() {
+	*x = DecideRunbookRunRequest{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecideRunbookRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecideRunbookRunRequest) ProtoMessage() {}
+
+func (x *DecideRunbookRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DecideRunbookRunRequest.ProtoReflect.Descriptor instead.
+func (*DecideRunbookRunRequest) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *DecideRunbookRunRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DecideRunbookRunRequest) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+type DecideRunbookRunResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DecideRunbookRunResponse) Reset() {
+	*x = DecideRunbookRunResponse{}
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecideRunbookRunResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecideRunbookRunResponse) ProtoMessage() {}
+
+func (x *DecideRunbookRunResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_api_services_v1_runbook_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DecideRunbookRunResponse.ProtoReflect.Descriptor instead.
+func (*DecideRunbookRunResponse) Descriptor() ([]byte, []int) {
+	return file_controller_api_services_v1_runbook_service_proto_rawDescGZIP(), []int{19}
+}
+
 var File_controller_api_services_v1_runbook_service_proto protoreflect.FileDescriptor
 
 const file_controller_api_services_v1_runbook_service_proto_rawDesc = "" +
 	"\n" +
-	"0controller/api/services/v1/runbook_service.proto\x12\x1acontroller.api.services.v1\x1a2controller/api/resources/runbooks/v1/runbook.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"#\n" +
+	"0controller/api/services/v1/runbook_service.proto\x12\x1acontroller.api.services.v1\x1a2controller/api/resources/runbooks/v1/runbook.proto\x1a*controller/custom_options/v1/options.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"#\n" +
 	"\x11GetRunbookRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"W\n" +
 	"\x12GetRunbookResponse\x12A\n" +
@@ -606,15 +1236,84 @@ const file_controller_api_services_v1_runbook_service_proto_rawDesc = "" +
 	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.runbooks.v1.RunbookR\x04item\"&\n" +
 	"\x14DeleteRunbookRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
-	"\x15DeleteRunbookResponse2\x9c\b\n" +
+	"\x15DeleteRunbookResponse\"\x91\x02\n" +
+	"\x18RequestRunbookRunRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1e\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\n" +
+	"session_id\x12d\n" +
+	"\n" +
+	"parameters\x18\x03 \x03(\v2D.controller.api.services.v1.RequestRunbookRunRequest.ParametersEntryR\n" +
+	"parameters\x12 \n" +
+	"\vttl_seconds\x18\x04 \x01(\rR\vttl_seconds\x1a=\n" +
+	"\x0fParametersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"3\n" +
+	"\x19RequestRunbookRunResponse\x12\x16\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x06run_id\"\xc3\x02\n" +
+	"\x11RunbookRunSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1e\n" +
+	"\n" +
+	"runbook_id\x18\x02 \x01(\tR\n" +
+	"runbook_id\x12\"\n" +
+	"\frequester_id\x18\x03 \x01(\tR\frequester_id\x12\x1e\n" +
+	"\n" +
+	"session_id\x18\x04 \x01(\tR\n" +
+	"session_id\x12\x1c\n" +
+	"\ttarget_id\x18\x05 \x01(\tR\ttarget_id\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12>\n" +
+	"\fcreated_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\fcreated_time\x12D\n" +
+	"\x0fexpiration_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpiration_time\"4\n" +
+	"\x16ListRunbookRunsRequest\x12\x1a\n" +
+	"\bscope_id\x18\x01 \x01(\tR\bscope_id\"^\n" +
+	"\x17ListRunbookRunsResponse\x12C\n" +
+	"\x05items\x18\x01 \x03(\v2-.controller.api.services.v1.RunbookRunSummaryR\x05items\"'\n" +
+	"\x15ShowRunbookRunRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x87\x01\n" +
+	"\x13RunbookRunParameter\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\x12$\n" +
+	"\rdefault_value\x18\x03 \x01(\tR\rdefault_value\x12 \n" +
+	"\vhas_default\x18\x04 \x01(\bR\vhas_default\"\x97\x03\n" +
+	"\x16ShowRunbookRunResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1e\n" +
+	"\n" +
+	"runbook_id\x18\x02 \x01(\tR\n" +
+	"runbook_id\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\"\n" +
+	"\frequester_id\x18\x04 \x01(\tR\frequester_id\x12\x1e\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\n" +
+	"session_id\x12\x1c\n" +
+	"\ttarget_id\x18\x06 \x01(\tR\ttarget_id\x12\x1e\n" +
+	"\n" +
+	"repository\x18\a \x01(\tR\n" +
+	"repository\x12\x1e\n" +
+	"\n" +
+	"commit_sha\x18\b \x01(\tR\n" +
+	"commit_sha\x12 \n" +
+	"\vscript_path\x18\t \x01(\tR\vscript_path\x12$\n" +
+	"\rscript_sha256\x18\n" +
+	" \x01(\tR\rscript_sha256\x12O\n" +
+	"\n" +
+	"parameters\x18\v \x03(\v2/.controller.api.services.v1.RunbookRunParameterR\n" +
+	"parameters\"C\n" +
+	"\x17DecideRunbookRunRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aapprove\x18\x02 \x01(\bR\aapprove\"\x1a\n" +
+	"\x18DecideRunbookRunResponse2\xe9\x0e\n" +
 	"\x0eRunbookService\x12\xa7\x01\n" +
 	"\n" +
 	"GetRunbook\x12-.controller.api.services.v1.GetRunbookRequest\x1a..controller.api.services.v1.GetRunbookResponse\":\x92A\x18\x12\x16Gets a single Runbook.\x82\xd3\xe4\x93\x02\x19b\x04item\x12\x11/v1/runbooks/{id}\x12\xa4\x01\n" +
 	"\fListRunbooks\x12/.controller.api.services.v1.ListRunbooksRequest\x1a0.controller.api.services.v1.ListRunbooksResponse\"1\x92A\x1a\x12\x18Gets a list of Runbooks.\x82\xd3\xe4\x93\x02\x0e\x12\f/v1/runbooks\x12\xac\x01\n" +
 	"\rCreateRunbook\x120.controller.api.services.v1.CreateRunbookRequest\x1a1.controller.api.services.v1.CreateRunbookResponse\"6\x92A\x13\x12\x11Creates a Runbook\x82\xd3\xe4\x93\x02\x1a:\x04itemb\x04item\"\f/v1/runbooks\x12\xb1\x01\n" +
 	"\rUpdateRunbook\x120.controller.api.services.v1.UpdateRunbookRequest\x1a1.controller.api.services.v1.UpdateRunbookResponse\";\x92A\x13\x12\x11Updates a Runbook\x82\xd3\xe4\x93\x02\x1f:\x04itemb\x04item2\x11/v1/runbooks/{id}\x12\xa5\x01\n" +
-	"\rDeleteRunbook\x120.controller.api.services.v1.DeleteRunbookRequest\x1a1.controller.api.services.v1.DeleteRunbookResponse\"/\x92A\x13\x12\x11Deletes a Runbook\x82\xd3\xe4\x93\x02\x13*\x11/v1/runbooks/{id}\x1a\xad\x01\x92A\xa9\x01\n" +
-	"\x0fRunbook service\x12\x95\x01A runbook is a parameterised script pinned to a full commit. The runbook service manages runbook definitions; running a runbook is not yet supported.BU\xa2\xe3)\brunbooksZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
+	"\rDeleteRunbook\x120.controller.api.services.v1.DeleteRunbookRequest\x1a1.controller.api.services.v1.DeleteRunbookResponse\"/\x92A\x13\x12\x11Deletes a Runbook\x82\xd3\xe4\x93\x02\x13*\x11/v1/runbooks/{id}\x12\xc6\x01\n" +
+	"\x11RequestRunbookRun\x124.controller.api.services.v1.RequestRunbookRunRequest\x1a5.controller.api.services.v1.RequestRunbookRunResponse\"D\x92A\x1d\x12\x1bRequests a run of a Runbook\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/runbooks/{id}:execute\x12\xb5\x01\n" +
+	"\x0fListRunbookRuns\x122.controller.api.services.v1.ListRunbookRunsRequest\x1a3.controller.api.services.v1.ListRunbookRunsResponse\"9\x92A\x1d\x12\x1bGets a list of Runbook runs\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/runbooks/runs\x12\xd0\x01\n" +
+	"\x0eShowRunbookRun\x121.controller.api.services.v1.ShowRunbookRunRequest\x1a2.controller.api.services.v1.ShowRunbookRunResponse\"W\x92A.\x12,Shows a Runbook run and its parameter values\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/runbooks/runs/{id}:read\x12\xcd\x01\n" +
+	"\x10DecideRunbookRun\x123.controller.api.services.v1.DecideRunbookRunRequest\x1a4.controller.api.services.v1.DecideRunbookRunResponse\"N\x92A\"\x12 Approves or denies a Runbook run\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/runbooks/runs/{id}:approve\x1a\xd6\x01\x92A\xd2\x01\n" +
+	"\x0fRunbook service\x12\xbe\x01A runbook is a parameterised script pinned to a full commit. The runbook service manages runbook definitions; a run is requested on an ssh session, approved by another user and happens once.BU\xa2\xe3)\brunbooksZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
 var (
 	file_controller_api_services_v1_runbook_service_proto_rawDescOnce sync.Once
@@ -628,44 +1327,69 @@ func file_controller_api_services_v1_runbook_service_proto_rawDescGZIP() []byte 
 	return file_controller_api_services_v1_runbook_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_runbook_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_controller_api_services_v1_runbook_service_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_controller_api_services_v1_runbook_service_proto_goTypes = []any{
-	(*GetRunbookRequest)(nil),     // 0: controller.api.services.v1.GetRunbookRequest
-	(*GetRunbookResponse)(nil),    // 1: controller.api.services.v1.GetRunbookResponse
-	(*ListRunbooksRequest)(nil),   // 2: controller.api.services.v1.ListRunbooksRequest
-	(*ListRunbooksResponse)(nil),  // 3: controller.api.services.v1.ListRunbooksResponse
-	(*CreateRunbookRequest)(nil),  // 4: controller.api.services.v1.CreateRunbookRequest
-	(*CreateRunbookResponse)(nil), // 5: controller.api.services.v1.CreateRunbookResponse
-	(*UpdateRunbookRequest)(nil),  // 6: controller.api.services.v1.UpdateRunbookRequest
-	(*UpdateRunbookResponse)(nil), // 7: controller.api.services.v1.UpdateRunbookResponse
-	(*DeleteRunbookRequest)(nil),  // 8: controller.api.services.v1.DeleteRunbookRequest
-	(*DeleteRunbookResponse)(nil), // 9: controller.api.services.v1.DeleteRunbookResponse
-	(*runbooks.Runbook)(nil),      // 10: controller.api.resources.runbooks.v1.Runbook
-	(*fieldmaskpb.FieldMask)(nil), // 11: google.protobuf.FieldMask
+	(*GetRunbookRequest)(nil),         // 0: controller.api.services.v1.GetRunbookRequest
+	(*GetRunbookResponse)(nil),        // 1: controller.api.services.v1.GetRunbookResponse
+	(*ListRunbooksRequest)(nil),       // 2: controller.api.services.v1.ListRunbooksRequest
+	(*ListRunbooksResponse)(nil),      // 3: controller.api.services.v1.ListRunbooksResponse
+	(*CreateRunbookRequest)(nil),      // 4: controller.api.services.v1.CreateRunbookRequest
+	(*CreateRunbookResponse)(nil),     // 5: controller.api.services.v1.CreateRunbookResponse
+	(*UpdateRunbookRequest)(nil),      // 6: controller.api.services.v1.UpdateRunbookRequest
+	(*UpdateRunbookResponse)(nil),     // 7: controller.api.services.v1.UpdateRunbookResponse
+	(*DeleteRunbookRequest)(nil),      // 8: controller.api.services.v1.DeleteRunbookRequest
+	(*DeleteRunbookResponse)(nil),     // 9: controller.api.services.v1.DeleteRunbookResponse
+	(*RequestRunbookRunRequest)(nil),  // 10: controller.api.services.v1.RequestRunbookRunRequest
+	(*RequestRunbookRunResponse)(nil), // 11: controller.api.services.v1.RequestRunbookRunResponse
+	(*RunbookRunSummary)(nil),         // 12: controller.api.services.v1.RunbookRunSummary
+	(*ListRunbookRunsRequest)(nil),    // 13: controller.api.services.v1.ListRunbookRunsRequest
+	(*ListRunbookRunsResponse)(nil),   // 14: controller.api.services.v1.ListRunbookRunsResponse
+	(*ShowRunbookRunRequest)(nil),     // 15: controller.api.services.v1.ShowRunbookRunRequest
+	(*RunbookRunParameter)(nil),       // 16: controller.api.services.v1.RunbookRunParameter
+	(*ShowRunbookRunResponse)(nil),    // 17: controller.api.services.v1.ShowRunbookRunResponse
+	(*DecideRunbookRunRequest)(nil),   // 18: controller.api.services.v1.DecideRunbookRunRequest
+	(*DecideRunbookRunResponse)(nil),  // 19: controller.api.services.v1.DecideRunbookRunResponse
+	nil,                               // 20: controller.api.services.v1.RequestRunbookRunRequest.ParametersEntry
+	(*runbooks.Runbook)(nil),          // 21: controller.api.resources.runbooks.v1.Runbook
+	(*fieldmaskpb.FieldMask)(nil),     // 22: google.protobuf.FieldMask
+	(*timestamppb.Timestamp)(nil),     // 23: google.protobuf.Timestamp
 }
 var file_controller_api_services_v1_runbook_service_proto_depIdxs = []int32{
-	10, // 0: controller.api.services.v1.GetRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
-	10, // 1: controller.api.services.v1.ListRunbooksResponse.items:type_name -> controller.api.resources.runbooks.v1.Runbook
-	10, // 2: controller.api.services.v1.CreateRunbookRequest.item:type_name -> controller.api.resources.runbooks.v1.Runbook
-	10, // 3: controller.api.services.v1.CreateRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
-	10, // 4: controller.api.services.v1.UpdateRunbookRequest.item:type_name -> controller.api.resources.runbooks.v1.Runbook
-	11, // 5: controller.api.services.v1.UpdateRunbookRequest.update_mask:type_name -> google.protobuf.FieldMask
-	10, // 6: controller.api.services.v1.UpdateRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
-	0,  // 7: controller.api.services.v1.RunbookService.GetRunbook:input_type -> controller.api.services.v1.GetRunbookRequest
-	2,  // 8: controller.api.services.v1.RunbookService.ListRunbooks:input_type -> controller.api.services.v1.ListRunbooksRequest
-	4,  // 9: controller.api.services.v1.RunbookService.CreateRunbook:input_type -> controller.api.services.v1.CreateRunbookRequest
-	6,  // 10: controller.api.services.v1.RunbookService.UpdateRunbook:input_type -> controller.api.services.v1.UpdateRunbookRequest
-	8,  // 11: controller.api.services.v1.RunbookService.DeleteRunbook:input_type -> controller.api.services.v1.DeleteRunbookRequest
-	1,  // 12: controller.api.services.v1.RunbookService.GetRunbook:output_type -> controller.api.services.v1.GetRunbookResponse
-	3,  // 13: controller.api.services.v1.RunbookService.ListRunbooks:output_type -> controller.api.services.v1.ListRunbooksResponse
-	5,  // 14: controller.api.services.v1.RunbookService.CreateRunbook:output_type -> controller.api.services.v1.CreateRunbookResponse
-	7,  // 15: controller.api.services.v1.RunbookService.UpdateRunbook:output_type -> controller.api.services.v1.UpdateRunbookResponse
-	9,  // 16: controller.api.services.v1.RunbookService.DeleteRunbook:output_type -> controller.api.services.v1.DeleteRunbookResponse
-	12, // [12:17] is the sub-list for method output_type
-	7,  // [7:12] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	21, // 0: controller.api.services.v1.GetRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
+	21, // 1: controller.api.services.v1.ListRunbooksResponse.items:type_name -> controller.api.resources.runbooks.v1.Runbook
+	21, // 2: controller.api.services.v1.CreateRunbookRequest.item:type_name -> controller.api.resources.runbooks.v1.Runbook
+	21, // 3: controller.api.services.v1.CreateRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
+	21, // 4: controller.api.services.v1.UpdateRunbookRequest.item:type_name -> controller.api.resources.runbooks.v1.Runbook
+	22, // 5: controller.api.services.v1.UpdateRunbookRequest.update_mask:type_name -> google.protobuf.FieldMask
+	21, // 6: controller.api.services.v1.UpdateRunbookResponse.item:type_name -> controller.api.resources.runbooks.v1.Runbook
+	20, // 7: controller.api.services.v1.RequestRunbookRunRequest.parameters:type_name -> controller.api.services.v1.RequestRunbookRunRequest.ParametersEntry
+	23, // 8: controller.api.services.v1.RunbookRunSummary.created_time:type_name -> google.protobuf.Timestamp
+	23, // 9: controller.api.services.v1.RunbookRunSummary.expiration_time:type_name -> google.protobuf.Timestamp
+	12, // 10: controller.api.services.v1.ListRunbookRunsResponse.items:type_name -> controller.api.services.v1.RunbookRunSummary
+	16, // 11: controller.api.services.v1.ShowRunbookRunResponse.parameters:type_name -> controller.api.services.v1.RunbookRunParameter
+	0,  // 12: controller.api.services.v1.RunbookService.GetRunbook:input_type -> controller.api.services.v1.GetRunbookRequest
+	2,  // 13: controller.api.services.v1.RunbookService.ListRunbooks:input_type -> controller.api.services.v1.ListRunbooksRequest
+	4,  // 14: controller.api.services.v1.RunbookService.CreateRunbook:input_type -> controller.api.services.v1.CreateRunbookRequest
+	6,  // 15: controller.api.services.v1.RunbookService.UpdateRunbook:input_type -> controller.api.services.v1.UpdateRunbookRequest
+	8,  // 16: controller.api.services.v1.RunbookService.DeleteRunbook:input_type -> controller.api.services.v1.DeleteRunbookRequest
+	10, // 17: controller.api.services.v1.RunbookService.RequestRunbookRun:input_type -> controller.api.services.v1.RequestRunbookRunRequest
+	13, // 18: controller.api.services.v1.RunbookService.ListRunbookRuns:input_type -> controller.api.services.v1.ListRunbookRunsRequest
+	15, // 19: controller.api.services.v1.RunbookService.ShowRunbookRun:input_type -> controller.api.services.v1.ShowRunbookRunRequest
+	18, // 20: controller.api.services.v1.RunbookService.DecideRunbookRun:input_type -> controller.api.services.v1.DecideRunbookRunRequest
+	1,  // 21: controller.api.services.v1.RunbookService.GetRunbook:output_type -> controller.api.services.v1.GetRunbookResponse
+	3,  // 22: controller.api.services.v1.RunbookService.ListRunbooks:output_type -> controller.api.services.v1.ListRunbooksResponse
+	5,  // 23: controller.api.services.v1.RunbookService.CreateRunbook:output_type -> controller.api.services.v1.CreateRunbookResponse
+	7,  // 24: controller.api.services.v1.RunbookService.UpdateRunbook:output_type -> controller.api.services.v1.UpdateRunbookResponse
+	9,  // 25: controller.api.services.v1.RunbookService.DeleteRunbook:output_type -> controller.api.services.v1.DeleteRunbookResponse
+	11, // 26: controller.api.services.v1.RunbookService.RequestRunbookRun:output_type -> controller.api.services.v1.RequestRunbookRunResponse
+	14, // 27: controller.api.services.v1.RunbookService.ListRunbookRuns:output_type -> controller.api.services.v1.ListRunbookRunsResponse
+	17, // 28: controller.api.services.v1.RunbookService.ShowRunbookRun:output_type -> controller.api.services.v1.ShowRunbookRunResponse
+	19, // 29: controller.api.services.v1.RunbookService.DecideRunbookRun:output_type -> controller.api.services.v1.DecideRunbookRunResponse
+	21, // [21:30] is the sub-list for method output_type
+	12, // [12:21] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_controller_api_services_v1_runbook_service_proto_init() }
@@ -679,7 +1403,7 @@ func file_controller_api_services_v1_runbook_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_api_services_v1_runbook_service_proto_rawDesc), len(file_controller_api_services_v1_runbook_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
