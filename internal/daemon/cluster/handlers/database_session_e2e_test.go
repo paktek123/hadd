@@ -287,8 +287,12 @@ func TestMongodbSessionInputReachesHandler(t *testing.T) {
 
 	handler, err := selection.Handler(selection.Input{ProtocolContext: pc, Endpoint: sess.Endpoint})
 	require.NoError(t, err)
+	// The handler reaches the server when it is set up.
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer listener.Close()
 	dialer, err := proxy.NewProxyDialer(ctx, func(...proxy.Option) (net.Conn, error) {
-		return nil, io.EOF
+		return net.Dial("tcp", listener.Addr().String())
 	})
 	require.NoError(t, err)
 
