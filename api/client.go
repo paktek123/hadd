@@ -48,7 +48,9 @@ const (
 
 	AsciiCastMimeType = "application/x-asciicast"
 	VideoMimeType     = "video/webm"
-	StreamChunkSize   = 1024 * 64 // stream chuck buffer size
+	// ImagesMimeType is a zip of pictures, the download of an rdp recording.
+	ImagesMimeType  = "application/zip"
+	StreamChunkSize = 1024 * 64 // stream chuck buffer size
 )
 
 // Config is used to configure the creation of the client
