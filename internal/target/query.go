@@ -111,6 +111,11 @@ mongodb_targets as (
     from target_mongodb
    where public_id in (select public_id from targets)
 ),
+redis_targets as (
+  select *
+    from target_redis
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -303,6 +308,30 @@ final as (
          '' as upstream_scheme,
          'mongodb' as type
     from mongodb_targets
+  union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'redis' as type
+    from redis_targets
 )
   select *
     from final
@@ -358,6 +387,11 @@ mongodb_targets as (
     from target_mongodb
    where public_id in (select public_id from targets)
 ),
+redis_targets as (
+  select *
+    from target_redis
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -550,6 +584,30 @@ final as (
          '' as upstream_scheme,
          'mongodb' as type
     from mongodb_targets
+  union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'redis' as type
+    from redis_targets
 )
   select *
     from final
@@ -605,6 +663,11 @@ mongodb_targets as (
     from target_mongodb
    where public_id in (select public_id from targets)
 ),
+redis_targets as (
+  select *
+    from target_redis
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -797,6 +860,30 @@ final as (
          '' as upstream_scheme,
          'mongodb' as type
     from mongodb_targets
+  union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'redis' as type
+    from redis_targets
 )
   select *
     from final
@@ -853,6 +940,11 @@ mongodb_targets as (
     from target_mongodb
    where public_id in (select public_id from targets)
 ),
+redis_targets as (
+  select *
+    from target_redis
+   where public_id in (select public_id from targets)
+),
 final as (
   select public_id,
          project_id,
@@ -1045,6 +1137,30 @@ final as (
          '' as upstream_scheme,
          'mongodb' as type
     from mongodb_targets
+  union
+  select public_id,
+         project_id,
+         name,
+         description,
+         default_port,
+         session_max_seconds,
+         session_connection_limit,
+         version,
+         create_time,
+         update_time,
+         worker_filter,
+         egress_worker_filter,
+         ingress_worker_filter,
+         default_client_port,
+         null as storage_bucket_id,
+         false as enable_session_recording,
+         '' as host_key_policy_keys,
+         '' as host_key_policy_cas,
+         ca_certificate,
+         tls_server_name,
+         '' as upstream_scheme,
+         'redis' as type
+    from redis_targets
 )
   select *
     from final

@@ -20,6 +20,7 @@ import (
 	targetmongodb "github.com/paktek123/hadd/internal/target/mongodb"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
+	targetredis "github.com/paktek123/hadd/internal/target/redis"
 	"github.com/paktek123/hadd/internal/target/tlstrust"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -88,7 +89,7 @@ func newDatabaseProtocolContext(sess *session.Session, src databaseContext) Prot
 			return refuse("the request does not match a session with a target")
 		}
 		protocol := target.SubtypeFromId(sess.TargetId)
-		if protocol != targetpostgres.Subtype && protocol != targetmysql.Subtype && protocol != targetmongodb.Subtype {
+		if protocol != targetpostgres.Subtype && protocol != targetmysql.Subtype && protocol != targetmongodb.Subtype && protocol != targetredis.Subtype {
 			return refuse("the session is not a database session")
 		}
 		u, err := url.Parse(sess.Endpoint)

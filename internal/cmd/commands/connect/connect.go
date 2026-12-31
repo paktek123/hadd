@@ -960,7 +960,7 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 		return
 	}
 
-	args = append(passthroughArgs, args...)
+	args = clientArgs(c.Func, passthroughArgs, args)
 
 	stringReplacer := func(in, typ, replacer string) string {
 		for _, style := range []string{
@@ -1036,4 +1036,14 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			return
 		}
 	}
+}
+
+// clientArgs joins the arguments given after "--" to those built for the
+// client. redis-cli reads everything after the first word that is not an option
+// as the command to run, so for it the built options go first.
+func clientArgs(fn string, passthrough, built []string) []string {
+	if fn == "redis" {
+		return append(built, passthrough...)
+	}
+	return append(passthrough, built...)
 }
