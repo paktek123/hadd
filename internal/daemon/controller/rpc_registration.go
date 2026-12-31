@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/nodeenrollment/multihop"
 	"google.golang.org/grpc"
 
+	analyzerruledb "github.com/paktek123/hadd/internal/aianalyzer/ruledb"
 	"github.com/paktek123/hadd/internal/daemon/cluster/handlers"
 	"github.com/paktek123/hadd/internal/daemon/controller/observing"
 	"github.com/paktek123/hadd/internal/db"
@@ -76,6 +77,11 @@ func registerControllerServerCoordinationService(ctx context.Context, c *Control
 		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
 	}
 	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
+	storedAnalyzerRules, err := analyzerruledb.New(ctx, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the analyzer rule store: %w", op, err)
+	}
+	workerService.SetStoredAnalyzerRuleSource(storedAnalyzerRules, c.conf.RawConfig.Controller.AnalyzerApiRules)
 	workerService.SetMaskingRecordWriter(rw)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
@@ -129,6 +135,11 @@ func registerControllerSessionService(ctx context.Context, c *Controller, server
 		return fmt.Errorf("%s: unable to build the masking rule store: %w", op, err)
 	}
 	workerService.SetStoredMaskingRuleSource(storedMaskingRules)
+	storedAnalyzerRules, err := analyzerruledb.New(ctx, rw)
+	if err != nil {
+		return fmt.Errorf("%s: unable to build the analyzer rule store: %w", op, err)
+	}
+	workerService.SetStoredAnalyzerRuleSource(storedAnalyzerRules, c.conf.RawConfig.Controller.AnalyzerApiRules)
 	workerService.SetMaskingRecordWriter(rw)
 	workerService.SetKubernetesTargetRepo(c.TargetRepoFn)
 	observers, err := observing.New(rw, rw, c.SessionRepoFn, c.TargetRepoFn, c.IamRepoFn)
