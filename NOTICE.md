@@ -48,7 +48,7 @@ files in:
 - `internal/daemon/worker/proxy/rdp`, and `rdp_recording*.go` in `internal/daemon/worker`
 - `internal/rdpbitmap` and `scripts/rdp-decoder.sh`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
-- `internal/aianalyzer`
+- `internal/aianalyzer`, its migration `internal/db/schema/migrations/oss/postgres/169` and its sqltests `internal/db/sqltest/tests/analyzer`
 - `internal/daemon/worker/observe`
 - `internal/daemon/controller/observing`
 - `api/sessions/observe.go`, and `watch*.go` and `terminal*.go` in `internal/cmd/commands/sessionscmd`

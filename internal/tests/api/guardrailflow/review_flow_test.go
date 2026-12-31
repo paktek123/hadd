@@ -33,6 +33,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/daemon/worker"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
+	"github.com/paktek123/hadd/internal/db"
 	"github.com/paktek123/hadd/internal/tests/helper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -120,17 +121,26 @@ type env struct {
 	roles      *roles.Client
 	approver   *api.Client
 	approverId string
+	// db is the database of the controller. try opens a new session and runs
+	// a command in it, and returns why it could not.
+	db  *db.DB
+	try func(cmd string) error
 }
 
 // start builds an env under the rules of sets. installed runs once the worker
 // is up.
-func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
+func start(t *testing.T, sets *config.RuleSetsConfig, installed func(), configure ...func(controller, worker *config.Config)) env {
 	t.Helper()
 	ctx := t.Context()
 	logger := hclog.New(&hclog.LoggerOptions{Name: t.Name(), Level: hclog.Error})
 	conf, err := config.DevController()
 	require.NoError(t, err)
 	conf.RuleSets = sets
+	workerConf, err := config.DevWorker()
+	require.NoError(t, err)
+	for _, f := range configure {
+		f(conf, workerConf)
+	}
 	c1 := controller.NewTestController(t, &controller.TestControllerOpts{
 		Config:                 conf,
 		InitialResourcesSuffix: "1234567890",
@@ -138,8 +148,6 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 		WorkerRPCGracePeriod:   helper.DefaultControllerRPCGracePeriod,
 	})
 	helper.ExpectWorkers(t, c1)
-	workerConf, err := config.DevWorker()
-	require.NoError(t, err)
 	workerConf.Worker.Name = "w1"
 	// A worker without a model is given no session that needs the analyzer.
 	// installed replaces the client it builds, so nothing is called.
@@ -200,8 +208,8 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 	approver.SetToken(other.Token)
 	reviews := guardrailreviews.NewClient(approver)
 
-	// dial opens another hadd session on the target.
-	dial := func() *ssh.Client {
+	// open opens another hadd session on the target.
+	open := func() (*ssh.Client, error) {
 		t.Helper()
 		authorized, err := tcl.AuthorizeSession(ctx, target.Item.Id)
 		require.NoError(t, err)
@@ -222,9 +230,30 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 			HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 			Timeout:         10 * time.Second,
 		})
-		require.NoError(t, err)
+		if err != nil {
+			return nil, err
+		}
 		t.Cleanup(func() { _ = client.Close() })
+		return client, nil
+	}
+	dial := func() *ssh.Client {
+		t.Helper()
+		client, err := open()
+		require.NoError(t, err)
 		return client
+	}
+	try := func(cmd string) error {
+		t.Helper()
+		client, err := open()
+		if err != nil {
+			return err
+		}
+		session, err := client.NewSession()
+		if err != nil {
+			return err
+		}
+		_, err = session.Output(cmd)
+		return err
 	}
 	// connect opens a session on the target and returns a function that runs
 	// a command in it. A session has the rules of the time it was created.
@@ -264,6 +293,7 @@ func start(t *testing.T, sets *config.RuleSetsConfig, installed func()) env {
 	return env{
 		server: server, target: target, reviews: reviews, admin: guardrailreviews.NewClient(admin), run: run, pending: pending,
 		session: another, connect: connect, roles: rc, approver: approver, approverId: other.UserId,
+		db: c1.DbConn(), try: try,
 	}
 }
 
