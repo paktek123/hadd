@@ -300,6 +300,9 @@ fork, which is independent of HashiCorp.
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
+* docs: a proposed design for watching a live session from the web UI
+  ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
+  Nothing is built yet. Refs #70.
 
 ## 0.23.0 (2026/12/29)
 
