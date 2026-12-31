@@ -16,6 +16,7 @@ func init() {
 	for name, handler := range map[string]proxy.Handler{
 		proxy.PostgresHandlerName: registered.Postgres(),
 		proxy.MysqlHandlerName:    registered.MySQL(),
+		proxy.MongodbHandlerName:  registered.MongoDB(),
 	} {
 		if err := proxy.RegisterHandler(name, handler); err != nil {
 			panic(err)

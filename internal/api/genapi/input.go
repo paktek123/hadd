@@ -1238,6 +1238,15 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &targets.MongodbTargetAttributes{},
+		outFile:        "targets/mongodb_target_attributes.gen.go",
+		subtypeName:    "MongodbTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:        &targets.HttpTargetAttributes{},
 		outFile:        "targets/http_target_attributes.gen.go",
 		subtypeName:    "HttpTarget",

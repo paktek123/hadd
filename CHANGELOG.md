@@ -312,6 +312,10 @@ fork, which is independent of HashiCorp.
 * web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
 * controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
 * live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)).
+* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
+  password and audits each command. Create them with `hadd targets create
+  mongodb` and connect with `hadd connect mongo`. The relay also refuses
+  transaction fields and NUL bytes in database and collection names (#1377).
 
 ## 0.23.0 (2026/12/29)
 
