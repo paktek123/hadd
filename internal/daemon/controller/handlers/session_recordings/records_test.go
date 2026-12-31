@@ -253,6 +253,20 @@ func TestGetAndListRecordings(t *testing.T) {
 	assert.Equal(t, "400", download(rdpReader, rdpRec).status())
 	// The request is allowed, and the recording has not been uploaded.
 	assert.Contains(t, download(rdpReader, rdpRec).body(), "has not been uploaded and verified")
+	// authorized_actions says who may download it.
+	rdpViewer := caller("global", "global", "ids=*;type=session-recording;actions=read,download-rdp")
+	for name, c := range map[string]struct {
+		ctx  context.Context
+		want []string
+	}{
+		"wildcard":     {admin, []string{"no-op", "read"}},
+		"ssh download": {sshOnly, []string{"read"}},
+		"download-rdp": {rdpViewer, []string{"read", "download-rdp"}},
+	} {
+		seen, err := get(c.ctx, rdpRec)
+		require.NoError(t, err, name)
+		assert.ElementsMatch(t, c.want, seen.GetItem().GetAuthorizedActions(), name)
+	}
 	// download-rdp is not the download of an ssh recording.
 	orgRdpReader := caller("global", org.GetPublicId(), "ids=*;type=session-recording;actions=download-rdp")
 	assert.Equal(t, "403", download(orgRdpReader, orgRec).status())

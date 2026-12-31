@@ -22,6 +22,8 @@ export default class SessionRecordingWholeComponent extends Component {
 
   // The asciicast of the recording being played, and the id of the recording.
   @tracked played;
+  // The controller converts an rdp recording, which takes a while.
+  @tracked isPreparing = false;
 
   get asciicast() {
     return this.played?.id === this.args.sessionRecording.id
@@ -51,12 +53,33 @@ export default class SessionRecordingWholeComponent extends Component {
   async download() {
     const { id } = this.args.sessionRecording;
     const asciicast = await this.fetchAsciicast(id);
-    const url = URL.createObjectURL(
+    this.save(
       new Blob([asciicast], { type: MIME_TYPE_ASCIICAST }),
+      `${id}.cast`,
     );
+  }
+
+  @action
+  @notifyError(({ message }) => message, { catch: true })
+  async downloadRdp() {
+    if (this.isPreparing) return;
+    const { id } = this.args.sessionRecording;
+    this.isPreparing = true;
+    try {
+      const archive = await this.store
+        .adapterFor('session-recording')
+        .getRdpArchive(id);
+      this.save(archive, `${id}.zip`);
+    } finally {
+      this.isPreparing = false;
+    }
+  }
+
+  save(blob, name) {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${id}.cast`;
+    link.download = name;
     link.click();
     URL.revokeObjectURL(url);
   }

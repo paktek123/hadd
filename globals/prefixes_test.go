@@ -22,6 +22,7 @@ func TestResourceInfoFromPrefix(t *testing.T) {
 		HttpTargetPrefix:             resource.Target,
 		PostgresTargetPrefix:         resource.Target,
 		MysqlTargetPrefix:            resource.Target,
+		RedisTargetPrefix:            resource.Target,
 	}
 
 	for prefix, typ := range vals {

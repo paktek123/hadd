@@ -1,7 +1,8 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package database serves the API of postgres and mysql targets. Importing it
+// Package database serves the API of postgres, mysql, mongodb and redis
+// targets. Importing it
 // lets the API create them.
 package database
 
@@ -14,10 +15,14 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	targetmongodb "github.com/paktek123/hadd/internal/target/mongodb"
+	mongodbStore "github.com/paktek123/hadd/internal/target/mongodb/store"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	mysqlStore "github.com/paktek123/hadd/internal/target/mysql/store"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
 	postgresStore "github.com/paktek123/hadd/internal/target/postgres/store"
+	targetredis "github.com/paktek123/hadd/internal/target/redis"
+	redisStore "github.com/paktek123/hadd/internal/target/redis/store"
 	"github.com/paktek123/hadd/internal/target/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -36,9 +41,11 @@ const (
 
 	defaultPostgresPort = 5432
 	defaultMysqlPort    = 3306
+	defaultMongodbPort  = 27017
+	defaultRedisPort    = 6379
 )
 
-// attributeValues is what the attribute messages of both types have.
+// attributeValues is what the attribute messages of these types have.
 type attributeValues interface {
 	proto.Message
 	GetDefaultPort() *wrapperspb.UInt32Value
@@ -110,7 +117,7 @@ func vetPort(badFields map[string]string, field string, port *wrapperspb.UInt32V
 }
 
 // vetTLSTrust checks each value on its own with the domain validation, which
-// is the same for both types.
+// is the same for every type.
 func (a *attribute) vetTLSTrust(badFields map[string]string) {
 	ctx := context.Background()
 	scratch := &targetpostgres.Target{Target: &postgresStore.Target{}}
@@ -138,7 +145,15 @@ func newMysqlAttribute(m any) targets.Attributes {
 	return &attribute{attributeValues: v, port: defaultMysqlPort}
 }
 
-// storedTrust is implemented by both target types.
+func newMongodbAttribute(m any) targets.Attributes {
+	v := &pb.MongodbTargetAttributes{}
+	if a, ok := m.(*pb.Target_MongodbTargetAttributes); ok && a.MongodbTargetAttributes != nil {
+		v = a.MongodbTargetAttributes
+	}
+	return &attribute{attributeValues: v, port: defaultMongodbPort}
+}
+
+// storedTrust is implemented by every database target type.
 type storedTrust interface {
 	GetCaCertificate() string
 	GetTlsServerName() string
@@ -183,6 +198,34 @@ func setMysqlAttributes(t target.Target, out *pb.Target) error {
 	return nil
 }
 
+func setMongodbAttributes(t target.Target, out *pb.Target) error {
+	if t == nil {
+		return nil
+	}
+	a := &pb.MongodbTargetAttributes{}
+	a.DefaultPort, a.DefaultClientPort, a.CaCertificate, a.TlsServerName = stored(t)
+	out.Attrs = &pb.Target_MongodbTargetAttributes{MongodbTargetAttributes: a}
+	return nil
+}
+
+func newRedisAttribute(m any) targets.Attributes {
+	v := &pb.RedisTargetAttributes{}
+	if a, ok := m.(*pb.Target_RedisTargetAttributes); ok && a.RedisTargetAttributes != nil {
+		v = a.RedisTargetAttributes
+	}
+	return &attribute{attributeValues: v, port: defaultRedisPort}
+}
+
+func setRedisAttributes(t target.Target, out *pb.Target) error {
+	if t == nil {
+		return nil
+	}
+	a := &pb.RedisTargetAttributes{}
+	a.DefaultPort, a.DefaultClientPort, a.CaCertificate, a.TlsServerName = stored(t)
+	out.Attrs = &pb.Target_RedisTargetAttributes{RedisTargetAttributes: a}
+	return nil
+}
+
 // noopSessionValidation: the settings of a database session are checked when a
 // connection is authorized, against the session's own snapshot.
 func noopSessionValidation(context.Context, *session.Session) error { return nil }
@@ -204,4 +247,8 @@ func init() {
 		newPostgresAttribute, setPostgresAttributes, noopSessionValidation)
 	targets.Register(targetmysql.Subtype, maskManager(&mysqlStore.Target{}, &pb.MysqlTargetAttributes{}),
 		newMysqlAttribute, setMysqlAttributes, noopSessionValidation)
+	targets.Register(targetmongodb.Subtype, maskManager(&mongodbStore.Target{}, &pb.MongodbTargetAttributes{}),
+		newMongodbAttribute, setMongodbAttributes, noopSessionValidation)
+	targets.Register(targetredis.Subtype, maskManager(&redisStore.Target{}, &pb.RedisTargetAttributes{}),
+		newRedisAttribute, setRedisAttributes, noopSessionValidation)
 }

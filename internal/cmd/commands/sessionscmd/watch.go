@@ -21,6 +21,7 @@ import (
 	"github.com/paktek123/hadd/internal/cmd/base"
 	"github.com/paktek123/hadd/internal/daemon/worker/observe"
 	"github.com/paktek123/hadd/internal/session/observation"
+	"github.com/paktek123/hadd/internal/termfilter"
 	"github.com/posener/complete"
 )
 
@@ -212,9 +213,9 @@ func Watch(ctx context.Context, ticket *sessions.ObservationTicket, out io.Write
 		return observation.ReasonNone, fmt.Errorf("could not send the token to the worker: %w", err)
 	}
 
-	filtered := &terminalFilter{w: out}
+	filtered := termfilter.New(out)
 	// However watching ends, what the session changed is put back.
-	defer func() { _ = filtered.restore() }()
+	defer func() { _ = filtered.Restore() }()
 	for {
 		_, p, err := conn.Read(ctx)
 		if err != nil {

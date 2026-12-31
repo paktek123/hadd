@@ -18,14 +18,14 @@ import (
 func TestRequireRuleSetSupport(t *testing.T) {
 	ctx := context.Background()
 	ws := &workerServiceServer{}
-	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false), "no holder")
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false, false), "no holder")
 
 	holder, err := rulesource.NewHolder(func(services.SessionRuleSet_Kind, []byte) ([]byte, string, error) {
 		return []byte("compiled"), "hash", nil
 	})
 	require.NoError(t, err)
 	ws.SetRuleSetSource(holder)
-	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false), "empty holder")
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false, false), "empty holder")
 
 	sel, err := rulesource.ParseRequiredFor([]string{"tssh_1"}, 1)
 	require.NoError(t, err)
@@ -33,16 +33,30 @@ func TestRequireRuleSetSupport(t *testing.T) {
 		map[services.SessionRuleSet_Kind][]byte{services.SessionRuleSet_KIND_MASKING: []byte("source")},
 		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_MASKING, sel),
 	))
-	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false))
-	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false))
-	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_2", false, false))
+	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, false, false))
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false, false))
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_2", false, false, false))
 
 	require.NoError(t, holder.Reload(
 		map[services.SessionRuleSet_Kind][]byte{services.SessionRuleSet_KIND_ANALYZER: []byte("source")},
 		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_ANALYZER, sel),
 		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_MASKING, rulesource.RequiredFor{}),
 	))
-	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false), "no analyzer model")
-	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, true))
-	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, true))
+	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false, false), "no analyzer model")
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, true, false))
+	assert.Error(t, ws.requireRuleSetSupport(ctx, "tssh_1", false, true, false))
+
+	// Database statements need a worker that says it inspects them.
+	sel, err = rulesource.ParseRequiredFor([]string{"tpg_1", "tmy_1", "tssh_1"}, 1)
+	require.NoError(t, err)
+	require.NoError(t, holder.Reload(
+		map[services.SessionRuleSet_Kind][]byte{services.SessionRuleSet_KIND_GUARDRAILS: []byte("source")},
+		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_GUARDRAILS, sel),
+		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_ANALYZER, rulesource.RequiredFor{}),
+	))
+	for _, id := range []string{"tpg_1", "tmy_1"} {
+		assert.Error(t, ws.requireRuleSetSupport(ctx, id, true, false, false), id)
+		assert.NoError(t, ws.requireRuleSetSupport(ctx, id, true, false, true), id)
+	}
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false, false))
 }

@@ -159,3 +159,54 @@ func TestServe_ObserversSeeTerminalsOnly(t *testing.T) {
 		})
 	}
 }
+
+// Observers get the output after the masking of the session, and the size of
+// its terminal.
+func TestServe_ObserversSeeMaskedOutputAndSize(t *testing.T) {
+	ft := newFakeTarget(t)
+	ft.acceptPrograms = true
+	b := observe.New()
+	sub, err := b.Subscribe()
+	require.NoError(t, err)
+	client, done := startServe(t, context.Background(), okAuth(), newMaskingUpstream(ft, goodPolicy()), withOutputTee(b))
+	sess, err := client.NewSession()
+	require.NoError(t, err)
+	stdin, err := sess.StdinPipe()
+	require.NoError(t, err)
+	stdout, err := sess.StdoutPipe()
+	require.NoError(t, err)
+	size := func(cols, rows uint32) {
+		t.Helper()
+		select {
+		case got := <-sub.Sizes():
+			assert.Equal(t, observe.Size{Cols: cols, Rows: rows}, got)
+		case <-time.After(5 * time.Second):
+			t.Fatal("no size")
+		}
+	}
+	require.NoError(t, sess.RequestPty("xterm", 24, 80, nil))
+	size(80, 24)
+	require.NoError(t, sess.Shell())
+	require.NoError(t, sess.WindowChange(40, 100))
+	size(100, 40)
+
+	_, err = stdin.Write([]byte("key=" + canaryKey + "\n"))
+	require.NoError(t, err)
+	require.NoError(t, stdin.Close())
+	echoed, err := io.ReadAll(stdout)
+	require.NoError(t, err)
+	require.NoError(t, client.Close())
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Serve did not return")
+	}
+	require.NoError(t, b.Close())
+	var seen bytes.Buffer
+	for p := range sub.C() {
+		seen.Write(p)
+	}
+	assert.NotContains(t, seen.String(), canaryKey)
+	assert.Contains(t, seen.String(), "[REDACTED:")
+	assert.Equal(t, string(echoed), seen.String())
+}

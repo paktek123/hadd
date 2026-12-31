@@ -42,6 +42,10 @@ hadd sessions moderate -id s_1234567890
 hadd sessions cancel -id s_1234567890
 ```
 
+In the web UI, the sessions page of a project offers **Watch** on a live `ssh`
+session of another user that you may watch or moderate. It shows the command to
+copy.
+
 Press Ctrl+C to stop watching. That does not end the session. A moderator cannot
 type into it.
 
