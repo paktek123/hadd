@@ -94,6 +94,7 @@ project {
     "internal/rdpbitmap/**",
     "scripts/rdp-decoder.sh",
     "internal/daemon/worker/proxy/dbinput/**",
+    "internal/daemon/worker/proxy/sessionguard/**",
     "internal/daemon/controller/handlers/targets/database/**",
     "internal/daemon/worker/proxy/database/**",
     "internal/daemon/worker/proxy/httpproxy/upstream/**",

@@ -55,6 +55,10 @@ type Config struct {
 	// Mask masks what the server sends. It is nil when the session has no
 	// masking rules.
 	Mask Masker
+	// Check decides whether the text of a statement may be sent to the server,
+	// and when not, what to tell the client. It is nil when the session has no
+	// guardrail rules.
+	Check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
 }
 
 func (c Config) validate() error {

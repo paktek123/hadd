@@ -1,7 +1,8 @@
 # Data masking and guardrails
 
 The controller configuration can set two kinds of rules. Masking works on `ssh`,
-`http`, `postgres` and `mysql` sessions, guardrails on `ssh` sessions only:
+`http`, `postgres` and `mysql` sessions, guardrails on `ssh`, `postgres` and
+`mysql` sessions:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -12,21 +13,21 @@ The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
 ## Which sessions the rules work on
 
 The rules are applied by the worker to `ssh` sessions that use an
-[injected credential](ssh-credential-injection.md), and masking rules also to
-[`http` sessions](connect-http.md) and
-[`postgres` and `mysql` sessions](database-targets.md). A target that requires a rule set gets no
+[injected credential](ssh-credential-injection.md) and to
+[`postgres` and `mysql` sessions](database-targets.md), and masking rules also to
+[`http` sessions](connect-http.md). A target that requires a rule set gets no
 other kind of session:
 
 - A `tcp`, `rdp` or `kubernetes` target is refused.
-- An `http`, `postgres` or `mysql` target that requires guardrails is refused.
+- An `http` target that requires guardrails is refused.
 - An `ssh` target without an injected credential is relayed as plain TCP
   otherwise, so its connections are refused.
 - A worker that does not support rule sets gets no connection to the target.
   Upgrade every worker that serves it.
 
 `required_for = "all-targets"` therefore stops every session that is not an
-`ssh` session with an injected credential or, for masking, an `http`, `postgres`
-or `mysql` session.
+`ssh` session with an injected credential, a `postgres` or `mysql` session or,
+for masking, an `http` session.
 
 ## Masking on `http` targets
 
@@ -84,6 +85,40 @@ A message of more than 16 MiB ends the connection.
 A value the database itself writes in another form is not matched. That includes
 `bytea` columns in PostgreSQL, which are sent as hexadecimal, and a value a query
 encodes, splits or converts to another character set.
+
+## Guardrails on database targets
+
+The worker checks the text of each statement before it is sent to a `postgres`
+or `mysql` server: a query, and the text of a prepared statement when it is
+prepared. It is a safety net against mistakes, **not** a limit on what a user can
+do. The same act can be written many ways (comments, quoting, a `DO` block, a
+function or procedure that already exists). The database's own permissions are
+that limit.
+
+- A blocked statement is not sent. The client gets the rule's message, or a
+  fixed one, and the connection is closed. After 5 blocked statements the
+  session is over.
+- Each block writes an audit record with outcome `refused` and the rule id, and
+  a worker system event, neither with the statement. A session with guardrails is refused while audit events are
+  disabled, whatever `allow_unaudited_database_sessions` says.
+- The whole message is matched, and each of its lines. Use `regexp` rules with
+  `(?i)` to ignore case: a `prefix` rule misses a statement behind a comment or
+  another statement on the same line.
+- A statement may be up to 64 KiB and may end its lines with CRLF. A longer one,
+  or one with other control or format characters, is refused.
+- Parameter values, the data of `COPY FROM STDIN` and what stored code does are
+  not inspected. An execution of a statement the worker did not see prepared is
+  refused.
+- There is no review of database statements yet. A `require_review` rule that
+  names a database target stops the controller from starting. One for
+  `all_targets` refuses the database statements it matches.
+- Rules stored through the API do not name database targets yet.
+- Upgrade every worker that serves these targets first. An older worker gets no
+  connection.
+
+**On upgrade:** a rule with `all_targets = true` that was written for `ssh`
+commands now applies to `postgres` and `mysql` statements too. Before, those
+targets got no session when guardrails were required.
 
 ## Configuration
 

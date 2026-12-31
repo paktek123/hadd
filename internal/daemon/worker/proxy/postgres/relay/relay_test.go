@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -441,4 +442,46 @@ func TestServe_Refused(t *testing.T) {
 	fe.Send(&pgproto3.FunctionCall{})
 	go func() { _ = fe.Flush() }()
 	assert.ErrorIs(t, <-done, ErrRefused)
+}
+
+// A blocked statement does not reach the server, and the client is told before
+// the connection ends.
+func TestServe_Guardrails(t *testing.T) {
+	t.Parallel()
+	check := func(c *Config) {
+		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+			return "Do not drop.", strings.Contains(string(statement), "drop")
+		}
+	}
+	for name, message := range map[string]pgproto3.FrontendMessage{
+		"query":               &pgproto3.Query{String: "drop table CANARY"},
+		"parse":               &pgproto3.Parse{Name: "s", Query: "drop table CANARY"},
+		"bind of unknown one": &pgproto3.Bind{PreparedStatement: "from-sql"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := &records{}
+			var mu sync.Mutex
+			var reached int
+			fe, client, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+				mu.Lock()
+				defer mu.Unlock()
+				reached++
+				return nil
+			}, check)
+			fe.Send(message)
+			require.NoError(t, fe.Flush())
+			m, err := fe.Receive()
+			require.NoError(t, err)
+			refused, ok := m.(*pgproto3.ErrorResponse)
+			require.True(t, ok, "%T", m)
+			assert.Equal(t, "42501", refused.Code)
+			assert.Equal(t, "FATAL", refused.Severity)
+			assert.NotContains(t, refused.Message, "CANARY")
+			assert.ErrorIs(t, <-done, ErrBlocked)
+			_ = client.Close()
+			mu.Lock()
+			defer mu.Unlock()
+			assert.Zero(t, reached)
+		})
+	}
 }

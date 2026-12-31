@@ -163,7 +163,7 @@ func TestHandler_AuditFailureEndsSession(t *testing.T) {
 		started, fail := make(chan struct{}), make(chan struct{})
 		var mu sync.Mutex
 		var n int
-		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ checkFunc, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 			defer client.Close()
 			mu.Lock()
 			n++

@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 )
@@ -73,9 +74,10 @@ type tracker struct {
 	pending    []op
 	statements map[string]queryaudit.Record
 	portals    map[string]queryaudit.Record
-	failure    string // SQLSTATE of the current cycle
-	skipping   bool   // the server discards messages up to the next Sync
-	copying    bool   // the server is reading copy data
+	checked    map[string]bool // statements whose text passed inspection
+	failure    string          // SQLSTATE of the current cycle
+	skipping   bool            // the server discards messages up to the next Sync
+	copying    bool            // the server is reading copy data
 	// syncDropped is set while a Sync sent ahead of copy data is assumed to be
 	// ignored by the server, and nothing has proved that it was.
 	syncDropped bool
@@ -307,6 +309,11 @@ func (t *tracker) store(m map[string]queryaudit.Record, name string, r queryaudi
 func (t *tracker) forget(tag string) {
 	switch {
 	case tag == "PREPARE", tag == "DO", tag == "CALL", strings.HasPrefix(tag, "DEALLOCATE"), strings.HasPrefix(tag, "DISCARD"):
+		// Only the names the server had confirmed: a later Parse may be on
+		// its way.
+		for name := range t.statements {
+			delete(t.checked, name)
+		}
 		clear(t.statements)
 		clear(t.portals)
 	case tag == "DECLARE CURSOR", strings.HasPrefix(tag, "CLOSE CURSOR"):
@@ -428,6 +435,9 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			if !ok || len(rest) != 0 {
 				return malformed
 			}
+			if err := t.inspect(ctx, text); err != nil {
+				return err
+			}
 			r, err := t.record(queryaudit.CommandQuery, string(text))
 			if err != nil {
 				return err
@@ -442,6 +452,13 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			if !ok {
 				return malformed
 			}
+			if err := t.inspect(ctx, text); err != nil {
+				return err
+			}
+			if len(t.checked) >= maxNames {
+				return fmt.Errorf("%w: too many prepared statements", ErrRefused)
+			}
+			t.inspected(stmt, true)
 			r, err := t.record(queryaudit.CommandPrepare, string(text))
 			if err != nil {
 				return err
@@ -455,6 +472,9 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			stmt, _, ok := name(rest)
 			if !ok {
 				return malformed
+			}
+			if t.cfg.Check != nil && !t.wasInspected(stmt) {
+				return blocked{"the prepared statement was not inspected"}
 			}
 			o = &op{kind: opBind, name: portal, from: stmt}
 		case 'E':
@@ -474,6 +494,9 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			target, _, ok := name(body[1:])
 			if !ok {
 				return malformed
+			}
+			if body[0] == 'S' {
+				t.inspected(target, false)
 			}
 			o = &op{kind: opClose, name: target, portal: body[0] == 'P'}
 		case 'S':
@@ -559,7 +582,7 @@ func fromServer(ctx context.Context, server io.Reader, client io.Writer, t *trac
 }
 
 func relay(ctx context.Context, client, server net.Conn, cfg Config) error {
-	t := &tracker{cfg: cfg, statements: map[string]queryaudit.Record{}, portals: map[string]queryaudit.Record{}}
+	t := &tracker{cfg: cfg, statements: map[string]queryaudit.Record{}, portals: map[string]queryaudit.Record{}, checked: map[string]bool{}}
 	type result struct {
 		client bool
 		err    error
@@ -568,7 +591,19 @@ func relay(ctx context.Context, client, server net.Conn, cfg Config) error {
 	go func() { done <- result{true, fromClient(ctx, client, server, t)} }()
 	go func() { done <- result{false, fromServer(ctx, server, client, t)} }()
 	first := <-done
-	if first.client && first.err == nil {
+	var stopped blocked
+	if first.client && errors.As(first.err, &stopped) {
+		// Nothing more is taken from the server, and then, with no other writer
+		// left, the client is told.
+		_ = server.Close()
+		_ = client.SetWriteDeadline(time.Now().Add(refusalTimeout))
+		if second := <-done; errors.Is(second.err, ErrAudit) {
+			first.err = second.err
+		}
+		_ = client.SetWriteDeadline(time.Now().Add(refusalTimeout))
+		refuse(client, stopped.refusal)
+		_ = client.Close()
+	} else if first.client && first.err == nil {
 		// Terminate was sent: let the answers to earlier messages arrive.
 		second := <-done
 		_ = client.Close()

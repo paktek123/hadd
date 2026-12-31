@@ -84,8 +84,7 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Command guardrails do not apply. A target that the controller configuration
-  requires guardrails for is refused. Masking does apply, see
+- Guardrail rules and masking apply, see [Guardrails](#guardrails) and
   [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
@@ -100,3 +99,24 @@ The controller configuration can require that the worker masks sensitive text in
 the results of a `postgres` or `mysql` target. A masked connection takes text
 results only. See
 [masking on database targets](masking-and-guardrails.md#masking-on-database-targets).
+
+## Guardrails
+
+A `deny` rule of the controller configuration can stop statements. It names the
+target as it names an `ssh` target:
+
+```hcl
+guardrail_rules {
+  required_for = ["tpg_1234567890"]
+
+  rule "no-drop" {
+    match   = "regexp"
+    pattern = "(?i)drop\\s+table"
+    action  = "deny"
+    message = "Dropping tables is not allowed."
+    applies_to { target_ids = ["tpg_1234567890"] }
+  }
+}
+```
+
+See [guardrails on database targets](masking-and-guardrails.md#guardrails-on-database-targets).

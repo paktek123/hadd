@@ -1,7 +1,8 @@
 # RFC: Guardrails for database sessions
 
-Status: approved for building. Nothing here is built. The owner accepted every
-recommendation; see [owner decisions](#owner-decisions).
+Status: approved for building. Delivery step 1 (`deny` on `postgres` and
+`mysql`) is built. The owner accepted every recommendation; see
+[owner decisions](#owner-decisions).
 Tracking: issue #1401, a follow-up to epic #88.
 
 ## Summary
