@@ -155,6 +155,8 @@ out
 
 # rdp e2e automation
 test_output*
+# Built by scripts/rdp-decoder.sh
+/internal/rdpbitmap/sandbox/module/decoder.wasm
 # Local "go build ./cmd/hadd" output in the repo root
 /boundary
 /hadd

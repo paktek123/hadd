@@ -20,26 +20,26 @@ begin;
   prepare require_review as
   insert into guardrail_rule (public_id, scope_id, match_kind, pattern, action, enabled)
   values ('grr_______2', 'p____bwidget', 'prefix', 'id', 'require_review', true);
-  select throws_ok('require_review', '23514', null, 'require_review succeeded');
+  select lives_ok('require_review');
 
   prepare allow_action as
   insert into guardrail_rule (public_id, scope_id, match_kind, pattern, action, enabled)
-  values ('grr_______2', 'p____bwidget', 'prefix', 'id', 'allow', true);
+  values ('grr_______3', 'p____bwidget', 'prefix', 'id', 'allow', true);
   select throws_ok('allow_action', '23514', null, 'allow succeeded');
 
   prepare bad_kind as
   insert into guardrail_rule (public_id, scope_id, match_kind, pattern, action, enabled)
-  values ('grr_______2', 'p____bwidget', 'glob', 'id', 'deny', true);
+  values ('grr_______4', 'p____bwidget', 'glob', 'id', 'deny', true);
   select throws_ok('bad_kind', '23514', null, 'unknown match kind succeeded');
 
   prepare empty_pattern as
   insert into guardrail_rule (public_id, scope_id, match_kind, pattern, action, enabled)
-  values ('grr_______2', 'p____bwidget', 'prefix', '', 'deny', true);
+  values ('grr_______4', 'p____bwidget', 'prefix', '', 'deny', true);
   select throws_ok('empty_pattern', '23514', null, 'empty pattern succeeded');
 
   prepare no_enabled as
   insert into guardrail_rule (public_id, scope_id, match_kind, pattern, action)
-  values ('grr_______2', 'p____bwidget', 'prefix', 'id', 'deny');
+  values ('grr_______4', 'p____bwidget', 'prefix', 'id', 'deny');
   select throws_ok('no_enabled', '23502', null, 'rule without enabled succeeded');
 
   prepare change_scope as

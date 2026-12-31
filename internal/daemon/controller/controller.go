@@ -54,6 +54,7 @@ import (
 	"github.com/paktek123/hadd/internal/iam"
 	"github.com/paktek123/hadd/internal/kms"
 	kmsjob "github.com/paktek123/hadd/internal/kms/job"
+	"github.com/paktek123/hadd/internal/notify"
 	"github.com/paktek123/hadd/internal/pagination/purge"
 	"github.com/paktek123/hadd/internal/plugin"
 	"github.com/paktek123/hadd/internal/plugin/loopback"
@@ -128,6 +129,10 @@ type Controller struct {
 	// chatCallbackHandlers are the configured chat approval callbacks by path,
 	// built once so each keeps one replay memory.
 	chatCallbackHandlers map[string]http.Handler
+
+	// reviewNotifier tells notifier destinations that a guardrail command
+	// review waits. It is nil when none asks to be told.
+	reviewNotifier *notify.ReviewDispatcher
 	// scimHandler serves SCIM provisioning, nil unless scim_public_url is set.
 	scimHandler http.Handler
 	// scimStore holds SCIM sources and tokens. scimURL is the address SCIM is

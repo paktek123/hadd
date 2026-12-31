@@ -20,6 +20,8 @@ export default class FormGuardrailRuleComponent extends Component {
   @tracked targetIds;
   @tracked message;
   @tracked enabled;
+  // Not `action`, which is the decorator below.
+  @tracked ruleAction;
 
   constructor() {
     super(...arguments);
@@ -31,6 +33,7 @@ export default class FormGuardrailRuleComponent extends Component {
     this.targetIds = (model.target_ids ?? []).join('\n');
     this.message = model.message ?? '';
     this.enabled = Boolean(model.enabled);
+    this.ruleAction = model.action ?? 'deny';
   }
 
   // =actions
@@ -57,6 +60,7 @@ export default class FormGuardrailRuleComponent extends Component {
         .filter(Boolean),
       message: this.message,
       enabled: this.enabled,
+      action: this.ruleAction,
     });
   }
 }

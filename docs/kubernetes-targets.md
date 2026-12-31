@@ -133,5 +133,7 @@ TLS verification. The target's CA certificate and server name always win.
 * hadd records that a session and its connections happened, not the API
   requests made in them. Use the cluster's audit log for that.
 * Sessions of this target type are not recorded.
+  [A design for request audit and recording](rfc/kubernetes-recording.md) is
+  proposed, not built.
 * Cancelling a session closes its connections but does not revoke a token that
   the client has copied.

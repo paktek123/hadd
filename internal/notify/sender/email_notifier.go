@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/netguard"
@@ -19,9 +18,9 @@ import (
 // emailSendTimeout bounds one connection attempt of the email dialer.
 const emailSendTimeout = 15 * time.Second
 
-// ErrEmailEventType is returned for an event that is not an access request
-// notification. Its text is fixed.
-var ErrEmailEventType = errors.New("sender: email destination only sends access request notifications")
+// ErrEmailEventType is returned for an event of a type that has no email
+// template. Its text is fixed.
+var ErrEmailEventType = errors.New("sender: email destination has no message for this event type")
 
 // emailNotifier renders the fixed template for an event and hands the bytes
 // to the (rate limited) sender. Nothing from the event except its kind and
@@ -34,15 +33,15 @@ type emailNotifier struct {
 
 // Notify implements notify.Notifier.
 func (n *emailNotifier) Notify(ctx context.Context, e notify.Event) error {
-	const prefix = "access_request."
-	if !strings.HasPrefix(e.Type, prefix) {
+	kind, ok := notify.KindOfType(e.Type)
+	if !ok {
 		return ErrEmailEventType
 	}
 	at := e.Timestamp
 	if at.IsZero() {
 		at = n.now()
 	}
-	msg, err := BuildEmailMessage(n.params, notify.Kind(strings.TrimPrefix(e.Type, prefix)), e.RequestID, at)
+	msg, err := BuildEmailMessage(n.params, kind, e.RequestID, at)
 	if err != nil {
 		return err
 	}

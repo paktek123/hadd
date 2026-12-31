@@ -63,10 +63,11 @@ func New(c Config) (*Service, error) {
 
 // Fixed messages. None holds request data or a command.
 var (
-	errForbidden = status.Error(codes.PermissionDenied, "forbidden")
-	errInternal  = status.Error(codes.Internal, "internal error")
-	errNoCommand = status.Error(codes.FailedPrecondition, "the command of this review cannot be shown, so it can only be denied")
-	errMasked    = status.Error(codes.FailedPrecondition, "part of the command is masked, so this review can only be denied")
+	errForbidden   = status.Error(codes.PermissionDenied, "forbidden")
+	errInternal    = status.Error(codes.Internal, "internal error")
+	errNoCommand   = status.Error(codes.FailedPrecondition, "the command of this review cannot be shown, so it can only be denied")
+	errNotAnalyzer = status.Error(codes.InvalidArgument, "run_even_if_blocked applies to reviews of analyzer rules only; nothing was approved")
+	errMasked      = status.Error(codes.FailedPrecondition, "part of the command is masked, so this review can only be denied")
 )
 
 func apiErr(err error) error {
@@ -77,6 +78,8 @@ func apiErr(err error) error {
 		return errNoCommand
 	case errors.Is(err, reviewaccess.ErrMasked):
 		return errMasked
+	case errors.Is(err, reviewaccess.ErrNotAnalyzer):
+		return errNotAnalyzer
 	}
 	return errInternal
 }
@@ -140,12 +143,17 @@ func (s *Service) ListGuardrailReviews(ctx context.Context, req *pbs.ListGuardra
 	return out, nil
 }
 
-func (s *Service) decide(ctx context.Context, id string, approve bool) error {
+func (s *Service) decide(ctx context.Context, id string, approve, evenIfBlocked bool) error {
 	a, userId, err := s.access(ctx)
 	if err != nil {
 		return err
 	}
-	if err := a.Decide(ctx, userId, id, approve); err != nil {
+	if evenIfBlocked {
+		err = a.ApproveEvenIfBlocked(ctx, userId, id)
+	} else {
+		err = a.Decide(ctx, userId, id, approve)
+	}
+	if err != nil {
 		return apiErr(err)
 	}
 	return nil
@@ -153,7 +161,7 @@ func (s *Service) decide(ctx context.Context, id string, approve bool) error {
 
 // ApproveGuardrailReview implements pbs.GuardrailReviewServiceServer.
 func (s *Service) ApproveGuardrailReview(ctx context.Context, req *pbs.ApproveGuardrailReviewRequest) (*pbs.ApproveGuardrailReviewResponse, error) {
-	if err := s.decide(ctx, req.GetId(), true); err != nil {
+	if err := s.decide(ctx, req.GetId(), true, req.GetRunEvenIfBlocked()); err != nil {
 		return nil, err
 	}
 	return &pbs.ApproveGuardrailReviewResponse{}, nil
@@ -161,7 +169,7 @@ func (s *Service) ApproveGuardrailReview(ctx context.Context, req *pbs.ApproveGu
 
 // DenyGuardrailReview implements pbs.GuardrailReviewServiceServer.
 func (s *Service) DenyGuardrailReview(ctx context.Context, req *pbs.DenyGuardrailReviewRequest) (*pbs.DenyGuardrailReviewResponse, error) {
-	if err := s.decide(ctx, req.GetId(), false); err != nil {
+	if err := s.decide(ctx, req.GetId(), false, false); err != nil {
 		return nil, err
 	}
 	return &pbs.DenyGuardrailReviewResponse{}, nil

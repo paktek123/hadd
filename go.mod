@@ -89,6 +89,7 @@ require (
 	github.com/ryanuber/go-glob v1.0.0
 	github.com/sevlyar/go-daemon v0.1.6
 	github.com/stretchr/testify v1.11.1
+	github.com/tetratelabs/wazero v1.12.0
 	github.com/zalando/go-keyring v0.2.6
 	go.uber.org/atomic v1.11.0
 	golang.org/x/crypto v0.60.0

@@ -1046,3 +1046,15 @@
     }
   }
 }
+
+// The command of a guardrail review: every character shown, long lines wrapped.
+.runbook-run dd,
+.runbook-run-parameter {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.guardrail-review-command {
+  white-space: pre-wrap;
+  word-break: break-all;
+}

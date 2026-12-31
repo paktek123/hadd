@@ -205,10 +205,14 @@ func (x *ListGuardrailReviewsResponse) GetItems() []*guardrailreviews.GuardrailR
 }
 
 type ApproveGuardrailReviewRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
+	// Run even though it's blocked: the approval also covers the command if the
+	// AI analyzer rates it block when it is run. Only for reviews of analyzer
+	// rules; it is refused for any other.
+	RunEvenIfBlocked bool `protobuf:"varint,2,opt,name=run_even_if_blocked,proto3" json:"run_even_if_blocked,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ApproveGuardrailReviewRequest) Reset() {
@@ -246,6 +250,13 @@ func (x *ApproveGuardrailReviewRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *ApproveGuardrailReviewRequest) GetRunEvenIfBlocked() bool {
+	if x != nil {
+		return x.RunEvenIfBlocked
+	}
+	return false
 }
 
 type ApproveGuardrailReviewResponse struct {
@@ -376,9 +387,10 @@ const file_controller_api_services_v1_guardrail_review_service_proto_rawDesc = "
 	"\x1bListGuardrailReviewsRequest\x12\x1a\n" +
 	"\bscope_id\x18\x01 \x01(\tR\bscope_id\"s\n" +
 	"\x1cListGuardrailReviewsResponse\x12S\n" +
-	"\x05items\x18\x01 \x03(\v2=.controller.api.resources.guardrailreviews.v1.GuardrailReviewR\x05items\"/\n" +
+	"\x05items\x18\x01 \x03(\v2=.controller.api.resources.guardrailreviews.v1.GuardrailReviewR\x05items\"a\n" +
 	"\x1dApproveGuardrailReviewRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\" \n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
+	"\x13run_even_if_blocked\x18\x02 \x01(\bR\x13run_even_if_blocked\" \n" +
 	"\x1eApproveGuardrailReviewResponse\",\n" +
 	"\x1aDenyGuardrailReviewRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x1d\n" +
@@ -402,18 +414,20 @@ func file_controller_api_services_v1_guardrail_review_service_proto_rawDescGZIP(
 	return file_controller_api_services_v1_guardrail_review_service_proto_rawDescData
 }
 
-var file_controller_api_services_v1_guardrail_review_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
-var file_controller_api_services_v1_guardrail_review_service_proto_goTypes = []any{
-	(*GetGuardrailReviewRequest)(nil),        // 0: controller.api.services.v1.GetGuardrailReviewRequest
-	(*GetGuardrailReviewResponse)(nil),       // 1: controller.api.services.v1.GetGuardrailReviewResponse
-	(*ListGuardrailReviewsRequest)(nil),      // 2: controller.api.services.v1.ListGuardrailReviewsRequest
-	(*ListGuardrailReviewsResponse)(nil),     // 3: controller.api.services.v1.ListGuardrailReviewsResponse
-	(*ApproveGuardrailReviewRequest)(nil),    // 4: controller.api.services.v1.ApproveGuardrailReviewRequest
-	(*ApproveGuardrailReviewResponse)(nil),   // 5: controller.api.services.v1.ApproveGuardrailReviewResponse
-	(*DenyGuardrailReviewRequest)(nil),       // 6: controller.api.services.v1.DenyGuardrailReviewRequest
-	(*DenyGuardrailReviewResponse)(nil),      // 7: controller.api.services.v1.DenyGuardrailReviewResponse
-	(*guardrailreviews.GuardrailReview)(nil), // 8: controller.api.resources.guardrailreviews.v1.GuardrailReview
-}
+var (
+	file_controller_api_services_v1_guardrail_review_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+	file_controller_api_services_v1_guardrail_review_service_proto_goTypes  = []any{
+		(*GetGuardrailReviewRequest)(nil),        // 0: controller.api.services.v1.GetGuardrailReviewRequest
+		(*GetGuardrailReviewResponse)(nil),       // 1: controller.api.services.v1.GetGuardrailReviewResponse
+		(*ListGuardrailReviewsRequest)(nil),      // 2: controller.api.services.v1.ListGuardrailReviewsRequest
+		(*ListGuardrailReviewsResponse)(nil),     // 3: controller.api.services.v1.ListGuardrailReviewsResponse
+		(*ApproveGuardrailReviewRequest)(nil),    // 4: controller.api.services.v1.ApproveGuardrailReviewRequest
+		(*ApproveGuardrailReviewResponse)(nil),   // 5: controller.api.services.v1.ApproveGuardrailReviewResponse
+		(*DenyGuardrailReviewRequest)(nil),       // 6: controller.api.services.v1.DenyGuardrailReviewRequest
+		(*DenyGuardrailReviewResponse)(nil),      // 7: controller.api.services.v1.DenyGuardrailReviewResponse
+		(*guardrailreviews.GuardrailReview)(nil), // 8: controller.api.resources.guardrailreviews.v1.GuardrailReview
+	}
+)
 var file_controller_api_services_v1_guardrail_review_service_proto_depIdxs = []int32{
 	8, // 0: controller.api.services.v1.GetGuardrailReviewResponse.item:type_name -> controller.api.resources.guardrailreviews.v1.GuardrailReview
 	8, // 1: controller.api.services.v1.ListGuardrailReviewsResponse.items:type_name -> controller.api.resources.guardrailreviews.v1.GuardrailReview
