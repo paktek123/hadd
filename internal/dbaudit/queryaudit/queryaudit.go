@@ -19,20 +19,18 @@ import (
 const (
 	Postgres = "postgres"
 	MySQL    = "mysql"
+	MSSQL    = "mssql"
 	Redis    = "redis"
 
 	CommandQuery   = "query"
 	CommandPrepare = "prepare"
 	CommandExecute = "execute"
-	CommandCommand = "command" // one Redis command
 
 	// OutcomeSent marks the record written before a statement is passed to the
 	// database. A second record with the result follows.
 	OutcomeSent  = "sent"
 	OutcomeOK    = "ok"
 	OutcomeError = "error"
-	// OutcomeRefused is a command that was never passed to the database.
-	OutcomeRefused = "refused"
 
 	verbOther = "other"
 )
@@ -56,6 +54,7 @@ var (
 	codeRe = map[string]*regexp.Regexp{
 		Postgres: regexp.MustCompile(`^[0-9A-Z]{5}$`),
 		MySQL:    regexp.MustCompile(`^[0-9]{1,5}$`),
+		MSSQL:    regexp.MustCompile(`^[0-9]{1,10}$`),
 	}
 	// The error prefixes of Redis that are recorded. A script or a module can
 	// make up others, which are recorded as "other".
@@ -80,10 +79,10 @@ type Record struct {
 	ErrorCode    string `json:"error_code,omitempty"`
 }
 
-// NewCommand builds the record of one Redis command. name is an audit name of
+// NewRedisCommand builds the record of one Redis command. name is an audit name of
 // rediscommand; arguments are never part of a record. errorCode is the prefix
 // of an error reply, or empty.
-func NewCommand(sessionId, connectionId, name string, bytes int, errorCode string) (Record, error) {
+func NewRedisCommand(sessionId, connectionId, name string, bytes int, errorCode string) (Record, error) {
 	if !idRe.MatchString(sessionId) || !idRe.MatchString(connectionId) || !rediscommand.Known(name) || bytes < 0 {
 		return Record{}, ErrInvalid
 	}
@@ -150,7 +149,11 @@ func verb(protocol, s string) string {
 			for n < len(s) && n <= 16 && (s[n]|0x20) >= 'a' && (s[n]|0x20) <= 'z' {
 				n++
 			}
-			if w := strings.ToLower(s[:n]); verbs[w] {
+			w := strings.ToLower(s[:n])
+			if protocol == MSSQL && w == "exec" {
+				w = "execute"
+			}
+			if verbs[w] {
 				return w
 			}
 			return verbOther
