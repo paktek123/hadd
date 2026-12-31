@@ -496,6 +496,13 @@ session:
   active_plural: Active Sessions
   description: A session is a connection to a target initiated through hadd.
   remaining: remaining
+  watch:
+    action: Watch
+    title: Watch this session
+    description: Run one of these commands to see the terminal output of this session. The user is told that someone is watching, and only a recorded session can be watched.
+    watch: Watch
+    moderate: Moderate
+    close: Close
   status:
     active: Active
     pending: Pending

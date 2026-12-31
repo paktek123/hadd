@@ -1,0 +1,42 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{#if this.commands.length}}
+  <Hds::Button
+    @color='secondary'
+    @text={{t 'resources.session.watch.action'}}
+    data-test-session-watch={{@session.id}}
+    {{on 'click' this.toggle}}
+  />
+
+  {{#if this.isOpen}}
+    <Hds::Modal @onClose={{this.toggle}} data-test-session-watch-modal as |M|>
+      <M.Header>{{t 'resources.session.watch.title'}}</M.Header>
+      <M.Body>
+        <Hds::Text::Body @tag='p'>
+          {{t 'resources.session.watch.description'}}
+        </Hds::Text::Body>
+        {{#each this.commands as |item|}}
+          <Hds::Text::Body @tag='p' @weight='semibold'>
+            {{t (concat 'resources.session.watch.' item.name)}}
+          </Hds::Text::Body>
+          <Hds::Copy::Snippet
+            @textToCopy={{item.command}}
+            @color='secondary'
+            data-test-session-watch-command={{item.name}}
+          />
+        {{/each}}
+      </M.Body>
+      <M.Footer as |F|>
+        <Hds::Button
+          @color='secondary'
+          @text={{t 'resources.session.watch.close'}}
+          data-test-session-watch-close
+          {{on 'click' F.close}}
+        />
+      </M.Footer>
+    </Hds::Modal>
+  {{/if}}
+{{/if}}
