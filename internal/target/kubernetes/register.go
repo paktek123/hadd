@@ -91,20 +91,36 @@ func (h targetHooks) VetForUpdate(ctx context.Context, t target.Target, paths []
 	return nil
 }
 
-// VetCredentialSources checks that all the provided credential sources have a CredentialPurpose
-// of BrokeredPurpose. Any other CredentialPurpose will result in an error.
+// VetCredentialSources allows brokered and injected application credentials,
+// but not both at once: a brokered cluster credential would let the user go
+// around the worker that injects.
 func (h targetHooks) VetCredentialSources(ctx context.Context, libs []*target.CredentialLibrary, creds []*target.StaticCredential) error {
 	const op = "kubernetes.VetCredentialSources"
 
-	for _, c := range libs {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("kubernetes.Target only supports credential purpose: %q", credential.BrokeredPurpose))
+	var brokered, injected bool
+	check := func(purpose string) bool {
+		switch purpose {
+		case string(credential.BrokeredPurpose):
+			brokered = true
+		case string(credential.InjectedApplicationPurpose):
+			injected = true
+		default:
+			return false
 		}
+		return true
+	}
+	ok := true
+	for _, c := range libs {
+		ok = check(c.GetCredentialPurpose()) && ok
 	}
 	for _, c := range creds {
-		if c.GetCredentialPurpose() != string(credential.BrokeredPurpose) {
-			return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("kubernetes.Target only supports credential purpose: %q", credential.BrokeredPurpose))
-		}
+		ok = check(c.GetCredentialPurpose()) && ok
+	}
+	switch {
+	case !ok:
+		return errors.New(ctx, errors.InvalidParameter, op, fmt.Sprintf("kubernetes.Target only supports credential purposes %q and %q", credential.BrokeredPurpose, credential.InjectedApplicationPurpose))
+	case brokered && injected:
+		return errors.New(ctx, errors.InvalidParameter, op, "kubernetes.Target cannot both broker and inject credentials")
 	}
 	return nil
 }

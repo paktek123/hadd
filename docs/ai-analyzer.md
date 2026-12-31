@@ -57,6 +57,35 @@ analyzer_model {
   restart the controller to turn the last rules off.
 - A worker reads `analyzer_model` when it starts.
 
+## Stored rules
+
+The controller also applies analyzer rules stored in its database
+([#252](https://github.com/paktek123/hadd/issues/252)). **There is no way to
+write one yet:** the API, SDK, CLI and web UI for them are not built.
+
+Stored rules apply only when the operator allows it, because a stored rule makes
+command text leave your network without a change to the configuration:
+
+```hcl
+controller {
+  analyzer_api_rules = true   # off unless set; read at startup
+}
+```
+
+- A stored rule names `ssh` targets, up to 100, of its own scope or below. It
+  has no `all_targets`.
+- A stored rule and a rule of the configuration that name the same target are
+  combined: the trigger words of all of them (every command, if one has
+  `all_statements`), and for each level the strictest action, in the order
+  `block`, `require_approval`, `warn`, `allow`. A stored rule can only tighten.
+  Approvals are recorded under the name of the configured rule if there is one.
+- A target that a stored rule names gets no session when
+  `analyzer_api_rules` is off, when its sessions do not use an injected
+  credential, when the rules together have more than 100 trigger words, or
+  through a worker without `analyzer_model`. No target gets a session while the
+  controller cannot read the stored rules.
+- Rules apply to sessions created after them.
+
 ## What happens to a command
 
 A command cannot be classified when the model fails or takes more than 30

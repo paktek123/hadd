@@ -319,6 +319,13 @@ target() { # type, name, port, server name, credential
   echo "$id"
 }
 
+# Stored guardrail rules need a grant that names their type.
+user=$("$HADD_BIN" users list -scope-id=global -format=json |
+  jq -re --arg login "$admin_login" '.items[] | select(.login_name == $login) | .id')
+role=$(hadd roles create -scope-id="$project" -name=guardrail-editors -format=json | id_of)
+hadd roles add-principals -id="$role" -principal="$user" >/dev/null
+hadd roles add-grants -id="$role" -grant='type=guardrail-rule;actions=create' >/dev/null
+
 # The clients run with no password, no password file and an empty HOME.
 psql_in_session() { # target id, statement
   hadd connect -target-id="$1" -exec="$PG_BIN/psql" -- -w -X -At -v ON_ERROR_STOP=1 \
@@ -355,6 +362,16 @@ check() { # type, client function, port, query naming the signed-in user, expect
   grep -q 'no-drop-table' "$work/audit/audit.log" || fail "$type: the block was not audited"
   if grep -q canary "$work/audit/audit.log" "$work/worker.log"; then fail "$type: statement text is in a log"; fi
   echo "PASS  $type: a guardrail rule blocks a statement"
+
+  # And so does one stored through the API, without a restart.
+  rule=$(hadd guardrail-rules create -scope-id="$project" -target-id="$id" -action=deny \
+    -match-kind=regexp -pattern='(?i)truncate' -message="Truncating is not allowed." -enabled=true -format=json | id_of)
+  if out=$($client "$id" "TRUNCATE TABLE canary_table"); then fail "$type: a statement a stored rule names ran: $out"; fi
+  grep -qF "Truncating is not allowed." <<<"$out" || fail "$type: the client was not told why: $out"
+  out=$($client "$id" "select v from canary_table") || fail "$type: the query failed: $out"
+  grep -qxF canary-row-value <<<"$out" || fail "$type: the table lost its row: $out"
+  grep -q "$rule" "$work/audit/audit.log" || fail "$type: the block of the stored rule was not audited"
+  echo "PASS  $type: a stored guardrail rule blocks a statement"
 
   bad=$(target "$type" "$type-wrong-password" "$port" db.test "$wrong")
   if out=$($client "$bad" "select 'reached'"); then fail "$type: a wrong password was accepted: $out"; fi

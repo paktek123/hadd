@@ -18,6 +18,7 @@ import {
   TYPE_TARGET_HTTP,
   TYPE_TARGET_POSTGRES,
   TYPE_TARGET_MYSQL,
+  TYPE_TARGET_MONGODB,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexController extends Controller {
@@ -125,6 +126,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     types.push(TYPE_TARGET_HTTP);
     types.push(TYPE_TARGET_POSTGRES);
     types.push(TYPE_TARGET_MYSQL);
+    types.push(TYPE_TARGET_MONGODB);
     return types;
   }
 

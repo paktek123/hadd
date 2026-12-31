@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	pb "github.com/hashicorp/boundary/sdk/pbs/controller/api/resources/guardrailrules"
+	"github.com/paktek123/hadd/globals"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/types/action"
@@ -44,6 +45,9 @@ type Target struct {
 	// InjectedSsh is true for an ssh target with an injected application
 	// credential, the only kind a session enforces guardrails on.
 	InjectedSsh bool
+	// Database is true for a postgres or mysql target, whose statements a
+	// session enforces deny rules on.
+	Database bool
 }
 
 // ErrNoTarget means the target does not exist.
@@ -154,7 +158,7 @@ func (s *Service) covered(ctx context.Context, c Caller, r guardrails.Rule) (boo
 // not enforce.
 func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	if in.GetAllTargets() || len(in.GetScopeIds())+len(in.GetRoleIds())+len(in.GetPrincipalIds()) > 0 {
-		return guardrails.Rule{}, invalidArg("all_targets, scope_ids, role_ids and principal_ids are not yet supported; name ssh targets in target_ids")
+		return guardrails.Rule{}, invalidArg("all_targets, scope_ids, role_ids and principal_ids are not yet supported; name targets in target_ids")
 	}
 	if !oneLine(in.GetName(), 256) || !oneLine(in.GetDescription(), 1024) {
 		return guardrails.Rule{}, invalidArg("name (at most 256 bytes) and description (at most 1024 bytes) must be one line of text")
@@ -162,8 +166,15 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	ids := slices.Clone(in.GetTargetIds())
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
-	if len(ids) == 0 || len(ids) > maxTargets || slices.ContainsFunc(ids, func(id string) bool { return !strings.HasPrefix(id, "tssh_") || !oneLine(id, 64) }) {
-		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh targets")
+	if len(ids) == 0 || len(ids) > maxTargets || slices.ContainsFunc(ids, func(id string) bool {
+		return (!strings.HasPrefix(id, "tssh_") && !isDatabaseId(id)) || !oneLine(id, 64)
+	}) {
+		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh, postgres or mysql targets")
+	}
+	// There is no approval for a database statement yet. A disabled rule is
+	// refused too, so that enabling one never needs a second look here.
+	if guardrails.Action(in.GetAction()) != guardrails.ActionDeny && slices.ContainsFunc(ids, isDatabaseId) {
+		return guardrails.Rule{}, invalidArg("a rule that names a postgres or mysql target can only deny; require_review is not yet supported for them")
 	}
 	return guardrails.Rule{
 		ScopeID: in.GetScopeId(), Name: in.GetName(), Description: in.GetDescription(),
@@ -176,6 +187,10 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 
 const maxTargets = 100
 
+func isDatabaseId(id string) bool {
+	return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_")
+}
+
 func oneLine(s string, limit int) bool {
 	return len(s) <= limit && !strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsPrint(r) })
 }
@@ -187,7 +202,7 @@ func (s *Service) enforceable(ctx context.Context, r guardrails.Rule) error {
 	if !r.Enabled {
 		return nil
 	}
-	refused := invalidArg("every target must be an ssh target with an injected application credential, in the scope of the rule")
+	refused := invalidArg("every target must be a postgres or mysql target, or an ssh target with an injected application credential, in the scope of the rule")
 	for _, id := range r.Selectors.TargetIDs {
 		t, err := s.c.Targets.Lookup(ctx, id)
 		switch {
@@ -195,7 +210,7 @@ func (s *Service) enforceable(ctx context.Context, r guardrails.Rule) error {
 			return refused
 		case err != nil:
 			return errInternal
-		case !t.InjectedSsh || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
+		case (!t.InjectedSsh && (!t.Database || r.Action != guardrails.ActionDeny)) || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
 			return refused
 		}
 		stored, _, err := s.c.Store.ListForProject(ctx, t.ProjectId)

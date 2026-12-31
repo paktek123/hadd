@@ -282,6 +282,11 @@ type Controller struct {
 	// API listener. SCIM is served only when it is set.
 	ScimPublicUrl string `hcl:"scim_public_url"`
 
+	// AnalyzerApiRules lets stored analyzer rules apply, which sends the
+	// commands they select to the model of the worker. Off by default: a
+	// target that a stored rule names then gets no session.
+	AnalyzerApiRules bool `hcl:"analyzer_api_rules"`
+
 	// AuthTokenTimeToLive is the total valid lifetime of a token denoted by time.Duration
 	AuthTokenTimeToLive         any           `hcl:"auth_token_time_to_live"`
 	AuthTokenTimeToLiveDuration time.Duration `hcl:"-"`

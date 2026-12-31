@@ -113,7 +113,8 @@ that limit.
 - There is no review of database statements yet. A `require_review` rule that
   names a database target stops the controller from starting. One for
   `all_targets` refuses the database statements it matches.
-- Rules stored through the API do not name database targets yet.
+- A rule [stored through the API](#guardrail-rules-stored-through-the-api) may
+  name these targets too, with `deny` only.
 - Upgrade every worker that serves these targets first. An older worker gets no
   connection.
 
@@ -238,8 +239,10 @@ A stored guardrail rule is narrower than a configured one:
   set with `-action`. A stored rule only adds restrictions: where a `deny` rule
   also matches, the command is denied.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
-  an injected credential, in the scope that owns the rule or below it. Selecting
-  all targets, a scope, a role or a user is refused.
+  an injected credential, or a `postgres` or `mysql` target, in the scope that
+  owns the rule or below it. A rule that names a `postgres` or `mysql` target
+  can only `deny`. Selecting all targets, a scope, a role or a user is refused.
+  See [guardrails on database targets](#guardrails-on-database-targets).
 - A target with a stored rule gets no session unless the worker can apply it.
 
 Nobody has access to these rules by default. A grant has to name the type:

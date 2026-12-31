@@ -128,7 +128,7 @@ func TestRequireStoredRuleSupport(t *testing.T) {
 	ctx := context.Background()
 	ws := &workerServiceServer{}
 	require := func(supported bool) error {
-		return ws.requireStoredRuleSupport(ctx, storedTarget, storedProject, storedUser, supported)
+		return ws.requireStoredRuleSupport(ctx, storedTarget, storedProject, storedUser, supported, false)
 	}
 	assert.NoError(t, require(false), "no store")
 	ws.SetStoredRuleSource(fakeStoredRules{})
@@ -136,4 +136,16 @@ func TestRequireStoredRuleSupport(t *testing.T) {
 	ws.SetStoredRuleSource(fakeStoredRules{rules: []guardrails.Rule{storedRule("gr_all", guardrails.Selectors{AllTargets: true})}})
 	assert.Error(t, require(false))
 	assert.NoError(t, require(true))
+}
+
+// A database target needs a worker that says it inspects statements.
+func TestRequireStoredRuleSupport_Database(t *testing.T) {
+	ctx := context.Background()
+	ws := &workerServiceServer{}
+	ws.SetStoredRuleSource(fakeStoredRules{rules: []guardrails.Rule{storedRule("gr_all", guardrails.Selectors{AllTargets: true})}})
+	for _, id := range []string{"tpg_1234567890", "tmy_1234567890"} {
+		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, false), id)
+		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, false, true), id)
+		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true), id)
+	}
 }

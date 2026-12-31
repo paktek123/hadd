@@ -209,7 +209,7 @@ func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential
 // AuthorizeConnection.
 func workerGetsNoPlainCredentials(targetId string) bool {
 	switch target.SubtypeFromId(targetId).String() {
-	case "ssh", "rdp", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmongodb.Subtype.String(), targetredis.Subtype.String(), targetmssql.Subtype.String():
+	case "ssh", "rdp", "kubernetes", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmongodb.Subtype.String(), targetredis.Subtype.String(), targetmssql.Subtype.String():
 		return true
 	}
 	return false

@@ -1425,8 +1425,12 @@ type SessionAuthorizationData struct {
 	// Output only. For ssh targets, the worker terminates the ssh connection and
 	// sends its host key in the proxy handshake, which the client must pin.
 	SshWorkerHostKey bool `protobuf:"varint,190,opt,name=ssh_worker_host_key,proto3" json:"ssh_worker_host_key,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Output only. For kubernetes targets with an injected credential, the worker
+	// ends the client's TLS. The client trusts the session certificate, with the
+	// session id as the server name, and presents it as its client certificate.
+	KubernetesWorkerTls bool `protobuf:"varint,200,opt,name=kubernetes_worker_tls,proto3" json:"kubernetes_worker_tls,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *SessionAuthorizationData) Reset() {
@@ -1574,6 +1578,13 @@ func (x *SessionAuthorizationData) GetTlsServerName() string {
 func (x *SessionAuthorizationData) GetSshWorkerHostKey() bool {
 	if x != nil {
 		return x.SshWorkerHostKey
+	}
+	return false
+}
+
+func (x *SessionAuthorizationData) GetKubernetesWorkerTls() bool {
+	if x != nil {
+		return x.KubernetesWorkerTls
 	}
 	return false
 }
@@ -2522,7 +2533,7 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\n" +
 	"WorkerInfo\x12\x18\n" +
 	"\aaddress\x18\n" +
-	" \x01(\tR\aaddress\"\x89\x06\n" +
+	" \x01(\tR\aaddress\"\xc0\x06\n" +
 	"\x18SessionAuthorizationData\x12\x1e\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -2545,7 +2556,8 @@ const file_controller_api_resources_targets_v1_target_proto_rawDesc = "" +
 	"\x13default_client_port\x18\xa0\x01 \x01(\rR\x13default_client_port\x12'\n" +
 	"\x0eca_certificate\x18\xaa\x01 \x01(\tR\x0eca_certificate\x12)\n" +
 	"\x0ftls_server_name\x18\xb4\x01 \x01(\tR\x0ftls_server_name\x121\n" +
-	"\x13ssh_worker_host_key\x18\xbe\x01 \x01(\bR\x13ssh_worker_host_key\"\xad\x05\n" +
+	"\x13ssh_worker_host_key\x18\xbe\x01 \x01(\bR\x13ssh_worker_host_key\x125\n" +
+	"\x15kubernetes_worker_tls\x18\xc8\x01 \x01(\bR\x15kubernetes_worker_tls\"\xad\x05\n" +
 	"\x14SessionAuthorization\x12\x1e\n" +
 	"\n" +
 	"session_id\x18\n" +
