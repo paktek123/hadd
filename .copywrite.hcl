@@ -57,7 +57,7 @@ project {
     "internal/db/schema/migrations/oss/postgres/116/**",
     "internal/db/schema/migrations/oss/postgres/154/**",
     "internal/db/schema/migrations/oss/postgres/165/**",
-    "internal/db/schema/migrations/oss/postgres/169/**",
+    "internal/db/schema/migrations/oss/postgres/172/**",
     "internal/proto/controller/servers/services/v1/runbook_result.proto",
     "internal/gen/controller/servers/services/runbook_result*.go",
     "internal/db/schema/migrations/oss/postgres/160/**",
