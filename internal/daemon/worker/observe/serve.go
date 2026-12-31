@@ -51,6 +51,13 @@ type ServeOption func(*serveOptions)
 type serveOptions struct {
 	receipt func(context.Context) error
 	lag     time.Duration
+	size    func(context.Context, Size) error
+}
+
+// WithSizes gives a way to tell the observer the size of the terminal. It is
+// held to the same checks and time limits as output.
+func WithSizes(size func(context.Context, Size) error) ServeOption {
+	return func(o *serveOptions) { o.size = size }
 }
 
 // WithReceipt gives a way to learn that the observer has received everything
@@ -224,6 +231,14 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 		}
 	}
 
+	var sizes <-chan Size
+	if opts.size != nil {
+		sizes = o.Sizes()
+	}
+	sendSize := func(s Size) observation.Reason {
+		return deliver(ctx, func(ctx context.Context, _ []byte) error { return opts.size(ctx, s) }, nil, recheck, auth.Expiry)
+	}
+
 	tick := time.NewTicker(recheck)
 	defer tick.Stop()
 	expired := time.NewTimer(time.Until(auth.Expiry))
@@ -241,6 +256,10 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 				return reason, true
 			}
 			expired.Reset(time.Until(auth.Expiry))
+		case s := <-sizes:
+			if reason := sendSize(s); reason != observation.ReasonNone {
+				return reason, true
+			}
 		case p, open := <-o.C():
 			if !open {
 				if o.Lagged() {
@@ -261,6 +280,15 @@ func Serve(ctx context.Context, r *Registry, confirm Confirmer, record Recorder,
 			}
 			if !auth.Expiry.After(time.Now()) {
 				return observation.ReasonExpired, true
+			}
+			// A size that is waiting goes first, so that the output after it is
+			// drawn on a screen of that size.
+			select {
+			case s := <-sizes:
+				if reason := sendSize(s); reason != observation.ReasonNone {
+					return reason, true
+				}
+			default:
 			}
 			if reason := deliver(ctx, send, p, recheck, auth.Expiry); reason != observation.ReasonNone {
 				return reason, true

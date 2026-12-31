@@ -1728,6 +1728,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 				Func:    "create",
 			}
 		}),
+		"targets create mongodb": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.MongodbCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "create",
+			}
+		}),
 		"targets create postgres": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &targetscmd.PostgresCommand{
 				Command: base.NewCommand(ui, opts...),
@@ -1766,6 +1772,12 @@ func initCommands(ui, serverCmdUi cli.Ui, runOpts *RunOptions) {
 		}),
 		"targets update mysql": wrapper.Wrap(func() wrapper.WrappableCommand {
 			return &targetscmd.MysqlCommand{
+				Command: base.NewCommand(ui, opts...),
+				Func:    "update",
+			}
+		}),
+		"targets update mongodb": wrapper.Wrap(func() wrapper.WrappableCommand {
+			return &targetscmd.MongodbCommand{
 				Command: base.NewCommand(ui, opts...),
 				Func:    "update",
 			}

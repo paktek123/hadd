@@ -40,6 +40,7 @@ func TestHandlerName(t *testing.T) {
 	plain := pack(t, &services.PlainRelaySessionInput{})
 	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
 	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
+	mongo := pack(t, &services.DatabaseSessionInput{Protocol: "mongodb"})
 	oracle := pack(t, &services.DatabaseSessionInput{Protocol: "oracle"})
 
 	tests := []struct {
@@ -65,6 +66,8 @@ func TestHandlerName(t *testing.T) {
 		{"rdp input with rules", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", rules, "", ErrUnenforced},
 		{"postgres input", pg, "postgres://h:5432", nil, proxy.PostgresHandlerName, nil},
 		{"mysql input", my, "mysql://h:3306", nil, proxy.MysqlHandlerName, nil},
+		{"mongodb input", mongo, "mongodb://h:27017", nil, proxy.MongodbHandlerName, nil},
+		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
 		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},
 		{"unknown database protocol", oracle, "postgres://h:5432", nil, "", ErrUnknownInput},
@@ -87,7 +90,9 @@ func TestHandlerName(t *testing.T) {
 		{"http input with guardrail rules", web, "http://h:443", guardRules, "", ErrUnenforced},
 		{"http input with an empty rule message", web, "http://h:443", rules, "", ErrUnenforced},
 		{"database input with masking rules", pg, "postgres://h:5432", maskRules, proxy.PostgresHandlerName, nil},
-		{"database input with guardrail rules", pg, "postgres://h:5432", guardRules, "", ErrUnenforced},
+		{"database input with guardrail rules", pg, "postgres://h:5432", guardRules, proxy.PostgresHandlerName, nil},
+		{"mysql input with guardrail rules", my, "mysql://h:3306", guardRules, proxy.MysqlHandlerName, nil},
+		{"database input with analyzer rules", pg, "postgres://h:5432", &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{set(services.SessionRuleSet_KIND_ANALYZER)}}, "", ErrUnenforced},
 		{"rules with tcp", plain, "tcp://h:1", rules, "", ErrUnenforced},
 		{"rules with kubernetes", kube, "kubernetes://h:6443", rules, "", ErrUnenforced},
 		{"plain relay tcp", plain, "tcp://h:1", nil, proxy.TcpHandlerName, nil},

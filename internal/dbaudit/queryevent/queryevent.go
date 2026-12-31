@@ -92,6 +92,7 @@ func Auditor(allowUnaudited bool) func(context.Context, queryaudit.Record) error
 					StatementBytes: int64(r.Bytes),
 					Outcome:        r.Outcome,
 					ErrorCode:      r.ErrorCode,
+					RuleId:         r.RuleId,
 				},
 			}),
 		); err != nil {

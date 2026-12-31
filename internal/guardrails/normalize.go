@@ -34,6 +34,11 @@ func Normalise(raw []byte, maxLen int) (string, error) {
 	if maxLen <= 0 || maxLen > MaxCommandLen {
 		maxLen = MaxCommandLen
 	}
+	return normalise(raw, maxLen)
+}
+
+// normalise is Normalise with a limit the caller has chosen.
+func normalise(raw []byte, maxLen int) (string, error) {
 	if len(raw) > maxLen || !utf8.Valid(raw) {
 		return "", ErrInvalidCommand
 	}

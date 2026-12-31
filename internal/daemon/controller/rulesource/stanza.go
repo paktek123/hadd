@@ -5,7 +5,10 @@ package rulesource
 
 import (
 	"errors"
+	"slices"
+	"strings"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/paktek123/hadd/internal/masking"
 )
@@ -118,6 +121,16 @@ func GuardrailSource(stanzas []GuardrailStanza, requiredFor any) ([]byte, Requir
 				PrincipalIDs: s.AppliesTo.PrincipalIds,
 			},
 		})
+	}
+	// There is no approval yet for a database statement, so a review rule that
+	// names a database target is not accepted. One for all targets refuses the
+	// database statements it matches.
+	for _, r := range rules {
+		if r.Action == guardrails.ActionRequireReview && slices.ContainsFunc(r.Selectors.TargetIDs, func(id string) bool {
+			return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_")
+		}) {
+			return nil, RequiredFor{}, ErrInvalidStanza
+		}
 	}
 	all := append([]guardrails.Rule(nil), rules...)
 	for i := range all {

@@ -14,8 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
-// MongoDB is the handler of mongodb sessions (docs/rfc/mongodb-targets.md). It
-// is not registered: there is no mongodb target type yet.
+// MongoDB is the handler of mongodb sessions (docs/rfc/mongodb-targets.md).
 //
 // The relay applies no guardrail or masking rule, so a session that has any
 // rule set is refused.
@@ -32,7 +31,7 @@ func (h *Handlers) MongoDB() proxy.Handler {
 	}
 }
 
-func serveMongoDB(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+func serveMongoDB(ctx context.Context, client net.Conn, in *dbinput.Input, _ inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 	return mongorelay.Serve(ctx, client, mongorelay.Config{
 		SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 		User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
