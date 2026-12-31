@@ -20,6 +20,7 @@ DEFAULT_TESTS = tests/setup/*.sql \
 		 tests/access_request/*.sql \
 		 tests/account/*/*.sql \
 		 tests/alias/*.sql \
+		 tests/analyzer/*.sql \
 		 tests/auth/*/*.sql \
 		 tests/census/*.sql \
 		 tests/controller/*.sql \

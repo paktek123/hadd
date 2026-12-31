@@ -34,6 +34,12 @@
 {{/if}}
 
 {{#if this.session.isAuthenticated}}
+  {{#if @model.isProject}}
+    {{#if (can 'navigate model' @model collection='targets')}}
+      <TargetSearchShortcut />
+    {{/if}}
+  {{/if}}
+
   <nav
     class='hadd-scope-nav'
     aria-label={{t 'titles.main-navigation'}}
