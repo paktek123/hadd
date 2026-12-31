@@ -98,7 +98,8 @@ module('Acceptance | session-recordings | list', function (hooks) {
     });
     instances.sessionRecording2 = this.server.create('session-recording', {
       scope: instances.scopes.global,
-      created_time: faker.date.past(),
+      // Older than any time filter, which a random past date may not be.
+      created_time: '2020-01-01T00:00:00.000Z',
       create_time_values: {
         target: {
           id: instances.target2.id,

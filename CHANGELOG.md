@@ -326,6 +326,7 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
 
 ## 0.23.0 (2026/12/29)
 
