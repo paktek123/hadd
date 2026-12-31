@@ -1,7 +1,7 @@
 # RFC: Guardrails for database sessions
 
-Status: proposed. Nothing here is built. The [open decisions](#open-decisions)
-are for the owner.
+Status: approved for building. Nothing here is built. The owner accepted every
+recommendation; see [owner decisions](#owner-decisions).
 Tracking: issue #1401, a follow-up to epic #88.
 
 ## Summary
@@ -30,9 +30,9 @@ In the worker's relay, before the statement is sent. It is checked before the
 | --- | --- | --- |
 | `postgres` | the text of `Query` and `Parse` | nothing more: the relay already refuses function calls and messages it does not know |
 | `mysql` | the text of `query` and `prepare` | any command whose statement text the relay does not have |
-| `mssql` | the text of a SQL batch, `sp_executesql`, `sp_prepare`, `sp_prepexec` (decision 1) | other RPCs, `sp_cursor*` among them; a parameter the relay cannot read |
-| `redis` | decision 2 | |
-| `mongodb` | decision 2 | |
+| `mssql` | the text of a SQL batch, `sp_executesql`, `sp_prepare`, `sp_prepexec`, only where a rule is written (decision 1) | other RPCs, `sp_cursor*` among them; a parameter the relay cannot read |
+| `redis` | the command name and its arguments (decision 2) | a command the relay cannot parse |
+| `mongodb` | nothing (decision 2) | a target that requires guardrails |
 
 A prepared statement is checked when it is prepared, and each later execution of
 it is allowed only if the worker saw that prepare on the same connection and it
@@ -97,65 +97,37 @@ Each step is usable and nothing is accepted before it is enforced.
    configuration.
 2. Stored rules, CLI and web UI for those targets.
 3. `require_review`.
-4. `mssql`, `redis` and `mongodb`, as decided, each with or after its target
-   type.
+4. `mssql` and `redis`, each with or after its target type. `mongodb` is not
+   part of this work.
 
 Each step is tested with the real client programs that CI already runs, and with
 tests that no statement text reaches a log, error or audit event.
 
-## Open decisions
+## Owner decisions
 
-1. **SQL Server.** You decided that the SQL Server relay relies on the server's
-   permissions and filters no SQL text. Do guardrails apply to `mssql` targets?
-   *Recommendation:* yes, when an administrator writes a rule for one. That
-   decision was about the relay refusing changes of the logged-in user on its
-   own; a rule is opt-in and documented as a safety net. It does not change that
-   decision: with no rule, nothing is filtered. If no, `mssql` targets stay
-   refused wherever guardrails are required.
-2. **Redis and MongoDB, which have no statement text.** *Recommendation:* Redis:
-   match the command line, the command name in lower case followed by its
-   arguments, each quoted, separated by a space; a command with a binary
-   argument is matched with that argument shown escaped. MongoDB: not in this
-   work. A BSON command has no single agreed text form, and its relay already
-   passes only listed commands. A `mongodb` target that requires guardrails
-   stays refused.
-3. **Parameters in review.** An approval of `delete from t where id = $1` would
-   cover any value. *Recommendation:* a statement with parameters that matches a
-   `require_review` rule is refused and cannot be approved. Binding parameters
-   can be designed later.
-4. **Long and multi-line statements.** `ssh` commands are limited to 8 KiB and a
-   carriage return is refused; SQL is often longer and Windows clients send
-   CRLF. *Recommendation:* for database statements allow CRLF, and inspect up to
-   64 KiB for `deny`; keep 8 KiB for a statement that needs review; refuse
-   anything longer. This raises a limit of the security decision on #88, for
-   database targets only.
-5. **The connection after a block.** *Recommendation:* close it, after the fixed
-   error. Keeping it open means reproducing each protocol's transaction state,
-   and a mistake there could run part of a transaction. Applications then have
-   to reconnect.
-6. **Existing `all_targets` rules.** *Recommendation:* apply them to database
-   sessions too, and say so in the upgrade notes. A target that requires
-   guardrails is refused today, so no working session gets stricter rules than
-   no session at all. A rule with `target_ids` is unaffected.
-7. **Audit events disabled.** An operator can let database sessions run without
-   statement audit. *Recommendation:* a session with guardrails is refused
-   while audit events are disabled, whatever that setting, because blocks and
-   reviews must be recorded.
+The owner accepted these on issue #1401's design (#1404).
 
-### Questions already open on the relays
-
-These came with the relay designs and are still unanswered. None blocks this
-design. The relays are built as described here today.
-
-8. **MongoDB user and role commands.** Refused today. *Recommendation:* keep
-   refusing them; an injected user with that privilege could set its own
-   password and then sign in directly.
-9. **Database and collection names in MongoDB audit records.** Not recorded
-   today. *Recommendation:* keep them out; names can hold personal data.
-10. **Other MongoDB commands**, such as `serverStatus` or `validate`. Not
-    allowed today. *Recommendation:* add none until someone needs one, then
-    review each.
-11. **Redis `FLUSHDB`, `FLUSHALL` and `RESTORE`.** Allowed today.
-    *Recommendation:* refuse `FLUSHDB` and `FLUSHALL` as administrative, in line
-    with the answer on #28 to always refuse administrative commands, and keep
-    `RESTORE`, which writes one key, as a data command.
+1. **SQL Server.** Guardrails apply to an `mssql` target only where an
+   administrator writes a rule for it. With no rule, no SQL text is filtered:
+   the relay still relies on the server's permissions.
+2. **Redis and MongoDB.** Redis rules match the command line: the command name
+   in lower case followed by its arguments, each quoted, separated by a space,
+   with a binary argument shown escaped. MongoDB is left out: a `mongodb` target
+   that requires guardrails is refused.
+3. **Parameters in review.** A statement with parameters that matches a
+   `require_review` rule is refused and cannot be approved.
+4. **Long and multi-line statements.** For database statements CRLF is allowed
+   and up to 64 KiB is inspected for `deny`; a statement that needs review is
+   limited to 8 KiB; anything longer is refused. This raises a limit of the
+   security decision on #88, for database targets only.
+5. **The connection after a block** is closed, after the fixed error.
+6. **Existing `all_targets` rules** apply to database sessions too. The upgrade
+   notes have to say so.
+7. **Audit events disabled.** A session with guardrails is refused, whatever
+   the setting for unaudited database sessions.
+8. **MongoDB user and role commands** stay refused.
+9. **Database and collection names** stay out of MongoDB audit records.
+10. **No other MongoDB commands** are added.
+11. **Redis** `FLUSHDB` and `FLUSHALL` are refused as administrative commands,
+    and `RESTORE` stays allowed. This is a change to the relay, separate from
+    guardrails.

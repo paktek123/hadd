@@ -300,7 +300,7 @@ fork, which is independent of HashiCorp.
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
-* docs: proposed design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
 
 ## 0.23.0 (2026/12/29)
 
