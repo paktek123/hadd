@@ -301,6 +301,9 @@ fork, which is independent of HashiCorp.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
 * controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
+* docs: an accepted design for watching a live session from the web UI
+  ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
+  Nothing is built yet. Refs #70.
 * ui: the sessions page offers **Watch** on a live `ssh` session, which shows the
   command that watches or moderates it.
   ([#1407](https://github.com/paktek123/hadd/issues/1407))
