@@ -297,6 +297,7 @@ fork, which is independent of HashiCorp.
 * The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
 * runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
 * ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
+* controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
 
 ## 0.23.0 (2026/12/29)
 

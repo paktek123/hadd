@@ -4,6 +4,7 @@
 package bsr
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hmac"
@@ -11,6 +12,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+
+	"github.com/paktek123/hadd/internal/storage"
 )
 
 // In a chunk file whose header says SealedEncryption, the data of every chunk
@@ -127,6 +130,32 @@ func (c *Connection) MessagesSealer(dir Direction) (*ChunkSealer, error) {
 		return nil, ErrSealKey
 	}
 	return newChunkSealer(c.keys.BsrKey.Key, c.session.Meta.Id, c.Meta.Id, connectionChannelId, fmt.Sprintf(messagesFileNameTemplate, dir.String()))
+}
+
+// OpenMessageScanner reads the sealed messages file that the connection itself
+// holds in direction dir. The file is checked against the signed checksum of
+// the connection, which is known to hold once the scanner reaches its end.
+func (c *Connection) OpenMessageScanner(ctx context.Context, dir Direction) (*ChunkScanner, error) {
+	const op = "bsr.(Connection).OpenMessageScanner"
+	sealer, err := c.MessagesSealer(dir)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	name := fmt.Sprintf(messagesFileNameTemplate, dir.String())
+	sum, err := c.container.shaSums.Sum(name)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	file, err := c.container.container.OpenFile(ctx, name, storage.WithFileAccessMode(storage.ReadOnly))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	scanner, err := NewChunkScanner(ctx, file, WithSha256Sum(sum), WithChunkSealer(sealer))
+	if err != nil {
+		_ = file.Close()
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return scanner, nil
 }
 
 func (c *Channel) chunkSealer(fileName string) (*ChunkSealer, error) {
