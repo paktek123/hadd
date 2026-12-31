@@ -98,13 +98,11 @@ The owner's answers for database targets (#28) apply: plain text on the
 client's loopback leg is acceptable, restricting databases is deferred, and a
 failed audit write ends the session.
 
-## Open questions
+The owner also decided:
 
-None of these block the relay; each is built the stricter way.
-
-1. **Should user and role management be allowed?** An injected user with that
-   privilege could set its own password and then sign in directly. Refused.
-2. **Should records name the database and collection?** Names can hold personal
-   data. Not recorded.
-3. **Should other commands be allowed**, such as `serverStatus` or `validate`?
-   Each one added needs a look at what it can do. Not allowed.
+1. **User and role management commands stay refused.** An injected user with
+   that privilege could set its own password and then sign in directly.
+2. **Records do not name the database or collection.** Names can hold personal
+   data.
+3. **No other commands are allowed**, such as `serverStatus` or `validate`.
+   Each one added would need a look at what it can do.
