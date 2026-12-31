@@ -38,8 +38,11 @@ In the worker's relay, before the statement is sent. It is checked before the
 A prepared statement is checked when it is prepared, and each later execution of
 it is allowed only if the worker saw that prepare on the same connection and it
 passed. An execution of a statement the worker did not see prepared is refused.
-Names that SQL can redefine (`PREPARE`, `DEALLOCATE` and similar) are forgotten,
-as the audit record already does, and then refused.
+A name
+that a `DEALLOCATE` or `DISCARD ALL` sent by the client discards is forgotten,
+and then refused until it is prepared again; where the worker cannot tell which
+name is meant, it forgets all of them. `PREPARE`, `DO` and `CALL` keep the
+others: what stored code discards and prepares at run time is not inspected.
 
 Not inspected, and documented as such: parameter values, the data of
 `COPY FROM STDIN`, and what a stored function, procedure or trigger does.
