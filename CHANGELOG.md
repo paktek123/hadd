@@ -304,6 +304,7 @@ fork, which is independent of HashiCorp.
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
   Nothing is built yet. Refs #70.
+* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
 * MongoDB targets (`mongodb`): the worker signs in with an injected user name and
   password and audits each command. Create them with `hadd targets create
   mongodb` and connect with `hadd connect mongo`. The relay also refuses
