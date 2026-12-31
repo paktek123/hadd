@@ -285,6 +285,7 @@ fork, which is independent of HashiCorp.
 * An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
 * Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule ([#1222](https://github.com/paktek123/hadd/issues/1222)).
 * ui: the guardrail rule screens of the web UI can create and edit `require_review` rules, and show the action of each rule. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
+* The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
 
 ## 0.23.0 (2026/12/29)
 

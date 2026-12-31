@@ -29,12 +29,33 @@
           </A.Description>
         </Hds::Alert>
       {{/if}}
+      {{#if this.shown.isAnalyzer}}
+        {{#unless this.shown.isOwn}}
+          {{#unless this.shown.isMasked}}
+            <Hds::Form::Checkbox::Field
+              checked={{this.runEvenIfBlocked}}
+              {{on 'change' this.toggleRunEvenIfBlocked}}
+              data-test-review-run-even-if-blocked
+              as |F|
+            >
+              <F.Label>
+                {{t
+                  'resources.guardrail-review.form.run_even_if_blocked.label'
+                }}
+              </F.Label>
+              <F.HelperText>
+                {{t 'resources.guardrail-review.form.run_even_if_blocked.help'}}
+              </F.HelperText>
+            </Hds::Form::Checkbox::Field>
+          {{/unless}}
+        {{/unless}}
+      {{/if}}
       <Hds::ButtonSet>
         {{#unless this.shown.isOwn}}
           {{#unless this.shown.isMasked}}
             <Hds::Button
               @text={{t 'resources.guardrail-review.actions.approve'}}
-              {{on 'click' (fn this.approve this.shown)}}
+              {{on 'click' (fn this.approve this.shown this.runEvenIfBlocked)}}
               data-test-review-approve
             />
           {{/unless}}

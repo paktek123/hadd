@@ -38,14 +38,16 @@ module('Acceptance | guardrail-reviews', function (hooks) {
     this.command = 'rm -r <b>build</b>\u202e';
     this.masked = false;
     this.decisions = [];
+    this.bodies = [];
     this.server.get('/guardrail-reviews', () => ({ items: this.items }));
     this.server.get('/guardrail-reviews/:id', () => ({
       ...this.review,
       command: this.command,
       command_masked: this.masked,
     }));
-    this.server.post('/guardrail-reviews/:idMethod', (_, { params }) => {
-      this.decisions.push(params.idMethod);
+    this.server.post('/guardrail-reviews/:idMethod', (_, request) => {
+      this.decisions.push(request.params.idMethod);
+      this.bodies.push(JSON.parse(request.requestBody));
       this.items = [];
       return {};
     });
@@ -65,6 +67,39 @@ module('Acceptance | guardrail-reviews', function (hooks) {
     assert.deepEqual(this.decisions, ['gr_1234567890:approve']);
     assert.dom('[data-test-no-reviews]').exists();
     assert.dom('[data-test-review-command]').doesNotExist();
+  });
+
+  test('an analyzer review can be approved to run even if blocked', async function (assert) {
+    this.review.rule_id = 'analyzer:hold';
+    await visit(this.url);
+    await click('[data-test-review-view]');
+    assert.dom('[data-test-review-run-even-if-blocked]').isNotChecked();
+
+    await click('[data-test-review-run-even-if-blocked]');
+    await click('[data-test-review-approve]');
+    assert.deepEqual(this.bodies, [{ run_even_if_blocked: true }]);
+  });
+
+  test('an analyzer approval does not cover a blocked command unless chosen', async function (assert) {
+    this.review.rule_id = 'analyzer:hold';
+    await visit(this.url);
+    await click('[data-test-review-view]');
+    await click('[data-test-review-run-even-if-blocked]');
+    // Opening the review again starts from off.
+    await click('[data-test-review-view]');
+    assert.dom('[data-test-review-run-even-if-blocked]').isNotChecked();
+
+    await click('[data-test-review-approve]');
+    assert.deepEqual(this.bodies, [{}]);
+  });
+
+  test('other reviews do not offer to run a blocked command', async function (assert) {
+    await visit(this.url);
+    await click('[data-test-review-view]');
+    assert.dom('[data-test-review-run-even-if-blocked]').doesNotExist();
+
+    await click('[data-test-review-approve]');
+    assert.deepEqual(this.bodies, [{}]);
   });
 
   test('a masked command can only be denied', async function (assert) {
