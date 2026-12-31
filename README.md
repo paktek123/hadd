@@ -23,7 +23,7 @@ Documentation: <https://paktek123.github.io/hadd/>
 - **Names.** The binary is `hadd` instead of `boundary`. Environment variables start with `HADD_` instead of `BOUNDARY_`, and the CLI warns when it sees an old one. The client cache directory is `~/.hadd`. Saved logins from `boundary` are not reused, so authenticate again.
 - **Database.** The schema version table is `hadd_schema_version`. A database initialized by Boundary CE is not recognized, so initialize a new one.
 - **Go module.** The main and `api` modules are under `github.com/paktek123/hadd`. The `sdk` module keeps `github.com/hashicorp/boundary/sdk`, because the external host and storage plugin libraries import it.
-- **Target types.** hadd has `ssh`, `rdp`, `kubernetes`, `http`, `postgres` and `mysql` targets next to `tcp`. `rdp` and `ssh` sessions are relayed as plain TCP unless the target injects a credential, in which case the worker logs in to the server itself. hadd can record `ssh` sessions that use an injected credential; it can record such `rdp` sessions too and download the screen as pictures (not yet tried with a Windows server), but cannot play those recordings as video. On an `http` target the worker reads each request, can add a username and password or a bearer token (stored in hadd or issued by Vault) the user never sees, and writes an audit event for each one. On a `postgres` or `mysql` target the worker logs in to the database with a user name and password the user never sees, and writes an audit event for each statement. A `kubernetes` target can inject a bearer token the user never sees; those requests are not audited yet. For `kubernetes`, `http`, `postgres` and `mysql` see the pages below.
+- **Target types.** hadd has `ssh`, `rdp`, `kubernetes`, `http`, `postgres` and `mysql` targets next to `tcp`. `rdp` and `ssh` sessions are relayed as plain TCP unless the target injects a credential, in which case the worker logs in to the server itself. hadd can record `ssh` sessions that use an injected credential; it can record such `rdp` sessions too and download the screen as pictures with a page that plays them (not yet tried with a Windows server). On an `http` target the worker reads each request, can add a username and password or a bearer token (stored in hadd or issued by Vault) the user never sees, and writes an audit event for each one. On a `postgres` or `mysql` target the worker logs in to the database with a user name and password the user never sees, and writes an audit event for each statement. A `kubernetes` target can inject a bearer token the user never sees; those requests are not audited yet. For `kubernetes`, `http`, `postgres` and `mysql` see the pages below.
 - **Added features.** Each page below says what is working and what is not built yet, so read it before relying on a feature.
 
   | Feature | Page |
@@ -41,7 +41,7 @@ Documentation: <https://paktek123.github.io/hadd/>
   | SSH credential injection: the worker logs in to the SSH server with a credential the user never sees | [docs/ssh-credential-injection.md](docs/ssh-credential-injection.md) |
   | SSH session recording to a storage bucket, with channel data and requests encrypted, and asciicast download (not yet tried against Amazon S3 or an S3-compatible server) | [docs/ssh-session-recording.md](docs/ssh-session-recording.md) |
   | RDP credential injection: the worker signs in to the RDP server with a credential the user never sees (not yet tried against Windows or `mstsc`) | [docs/rdp-credential-injection.md](docs/rdp-credential-injection.md) |
-  | RDP session recording to a storage bucket, encrypted; download as pictures of the screen, no video playback yet (not yet tried with a Windows server or a real bucket) | [docs/rdp-credential-injection.md](docs/rdp-credential-injection.md#session-recording) |
+  | RDP session recording to a storage bucket, encrypted; download as pictures of the screen with a player page, no video file (not yet tried with a Windows server or a real bucket) | [docs/rdp-credential-injection.md](docs/rdp-credential-injection.md#session-recording) |
   | Connect to ClickHouse | [docs/connect-clickhouse.md](docs/connect-clickhouse.md) |
   | Connect to SQL Server | [docs/connect-mssql.md](docs/connect-mssql.md) |
   | Notifications for access requests and guardrail command reviews (webhook, Slack, Teams, email), and approving or denying access requests from Slack and Teams | [docs/notifier.md](docs/notifier.md) |
@@ -62,7 +62,6 @@ Documentation: <https://paktek123.github.io/hadd/>
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- Video playback of RDP session recordings (they download as pictures)
 - Analyzer rules managed through the API
 
 ## HashiCorp Vault compatibility
