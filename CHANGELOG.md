@@ -313,6 +313,7 @@ fork, which is independent of HashiCorp.
 * web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
 * controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
 * live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)).
+* web UI: a project's navigation lists Targets, Sessions and Access Requests first and groups the other links under Admin (#670).
 * worker: the handler for watching a live session from a web browser. It is not
   served yet: no listener or setting turns it on.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
@@ -334,6 +335,7 @@ fork, which is independent of HashiCorp.
 * `hadd connect redis -- COMMAND` runs the command against the session: the
   address and port are now given to `redis-cli` before it, not after.
   ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
 
 ## 0.23.0 (2026/12/29)
 
