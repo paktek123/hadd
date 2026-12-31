@@ -167,7 +167,7 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
 	if len(ids) == 0 || len(ids) > maxTargets || slices.ContainsFunc(ids, func(id string) bool {
-		return !(strings.HasPrefix(id, "tssh_") || isDatabaseId(id)) || !oneLine(id, 64)
+		return (!strings.HasPrefix(id, "tssh_") && !isDatabaseId(id)) || !oneLine(id, 64)
 	}) {
 		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh, postgres or mysql targets")
 	}
@@ -210,7 +210,7 @@ func (s *Service) enforceable(ctx context.Context, r guardrails.Rule) error {
 			return refused
 		case err != nil:
 			return errInternal
-		case !(t.InjectedSsh || (t.Database && r.Action == guardrails.ActionDeny)) || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
+		case (!t.InjectedSsh && (!t.Database || r.Action != guardrails.ActionDeny)) || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
 			return refused
 		}
 		stored, _, err := s.c.Store.ListForProject(ctx, t.ProjectId)
