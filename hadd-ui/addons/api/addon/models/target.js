@@ -14,6 +14,7 @@ export const TYPE_TARGET_KUBERNETES = 'kubernetes';
 export const TYPE_TARGET_HTTP = 'http';
 export const TYPE_TARGET_POSTGRES = 'postgres';
 export const TYPE_TARGET_MYSQL = 'mysql';
+export const TYPE_TARGET_MONGODB = 'mongodb';
 
 export const TYPES_TARGET = Object.freeze([
   TYPE_TARGET_TCP,
@@ -443,12 +444,14 @@ export default class TargetModel extends GeneratedTargetModel {
   }
 
   /**
-   * True if the target type is postgres or mysql.
+   * True if the target type is postgres, mysql or mongodb.
    * @type {boolean}
    */
   get isDatabase() {
-    return (
-      this.type === TYPE_TARGET_POSTGRES || this.type === TYPE_TARGET_MYSQL
-    );
+    return [
+      TYPE_TARGET_POSTGRES,
+      TYPE_TARGET_MYSQL,
+      TYPE_TARGET_MONGODB,
+    ].includes(this.type);
   }
 }

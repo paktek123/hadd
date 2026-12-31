@@ -341,6 +341,7 @@ fork, which is independent of HashiCorp.
 * feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
 * web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
 - AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
+* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
 
 ## 0.23.0 (2026/12/29)
 

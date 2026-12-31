@@ -124,29 +124,33 @@ module(
       assert.false(controller.hasAvailableInjectedApplicationCredentialSources);
     });
 
-    test('a database target is offered one username and password source only', function (assert) {
-      const credentials = [
-        store.createRecord('credential', {
-          type: TYPE_CREDENTIAL_USERNAME_PASSWORD,
-        }),
-        store.createRecord('credential', { type: TYPE_CREDENTIAL_JSON }),
-      ];
-      const offered = (injected_application_credential_source_ids) => {
-        const target = store.createRecord('target', {
-          injected_application_credential_source_ids,
-          type: 'postgres',
-        });
-        controller.set('model', {
-          target,
-          credentialLibraries: [],
-          credentials,
-        });
-        return controller.filteredCredentialSources.length;
-      };
+    test.each(
+      'a database target is offered one username and password source only',
+      ['postgres', 'mysql', 'mongodb'],
+      function (assert, type) {
+        const credentials = [
+          store.createRecord('credential', {
+            type: TYPE_CREDENTIAL_USERNAME_PASSWORD,
+          }),
+          store.createRecord('credential', { type: TYPE_CREDENTIAL_JSON }),
+        ];
+        const offered = (injected_application_credential_source_ids) => {
+          const target = store.createRecord('target', {
+            injected_application_credential_source_ids,
+            type,
+          });
+          controller.set('model', {
+            target,
+            credentialLibraries: [],
+            credentials,
+          });
+          return controller.filteredCredentialSources.length;
+        };
 
-      assert.strictEqual(offered([]), 1);
-      assert.strictEqual(offered([{ value: 'credup_1' }]), 0);
-    });
+        assert.strictEqual(offered([]), 1);
+        assert.strictEqual(offered([{ value: 'credup_1' }]), 0);
+      },
+    );
 
     test('hasAvailableInjectedApplicationCredentialSources returns true when compatible sources exist for an RDP target', function (assert) {
       const target = store.createRecord('target', {
