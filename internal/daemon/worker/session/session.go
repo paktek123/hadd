@@ -371,9 +371,10 @@ func (s *sess) RequestAuthorizeConnection(ctx context.Context, workerId string, 
 		SessionId: s.GetId(),
 		WorkerId:  workerId,
 
-		SshCredentialInjectionSupported: true,
-		SessionRuleSetsSupported:        true,
-		SessionAnalyzerSupported:        s.analyzerSupported,
+		SshCredentialInjectionSupported:    true,
+		SessionRuleSetsSupported:           true,
+		SessionAnalyzerSupported:           s.analyzerSupported,
+		SessionDatabaseGuardrailsSupported: true,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("error authorizing connection: %w", err)
