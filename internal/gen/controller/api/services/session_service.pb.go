@@ -475,8 +475,11 @@ type ObserveSessionResponse struct {
 	Certificate     []byte                 `protobuf:"bytes,3,opt,name=certificate,proto3" json:"certificate,omitempty" class:"public"`                                // @gotags: `class:"public"`
 	WorkerAddresses []string               `protobuf:"bytes,4,rep,name=worker_addresses,json=workerAddresses,proto3" json:"worker_addresses,omitempty" class:"public"` // @gotags: `class:"public"`
 	ExpirationTime  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expiration_time,json=expirationTime,proto3" json:"expiration_time,omitempty" class:"public"`    // @gotags: `class:"public"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Hosts and ports at which a web browser can watch, for the workers that
+	// serve the session and have a listener for browsers. Often empty.
+	WebAddresses  []string `protobuf:"bytes,6,rep,name=web_addresses,json=webAddresses,proto3" json:"web_addresses,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ObserveSessionResponse) Reset() {
@@ -540,6 +543,13 @@ func (x *ObserveSessionResponse) GetWorkerAddresses() []string {
 func (x *ObserveSessionResponse) GetExpirationTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpirationTime
+	}
+	return nil
+}
+
+func (x *ObserveSessionResponse) GetWebAddresses() []string {
+	if x != nil {
+		return x.WebAddresses
 	}
 	return nil
 }
@@ -701,14 +711,15 @@ const file_controller_api_services_v1_session_service_proto_rawDesc = "" +
 	"\x15CancelSessionResponse\x12A\n" +
 	"\x04item\x18\x01 \x01(\v2-.controller.api.resources.sessions.v1.SessionR\x04item\"'\n" +
 	"\x15ObserveSessionRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xf6\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x9b\x02\n" +
 	"\x16ObserveSessionResponse\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12+\n" +
 	"\x11observation_token\x18\x02 \x01(\tR\x10observationToken\x12 \n" +
 	"\vcertificate\x18\x03 \x01(\fR\vcertificate\x12)\n" +
 	"\x10worker_addresses\x18\x04 \x03(\tR\x0fworkerAddresses\x12C\n" +
-	"\x0fexpiration_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime\"(\n" +
+	"\x0fexpiration_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0eexpirationTime\x12#\n" +
+	"\rweb_addresses\x18\x06 \x03(\tR\fwebAddresses\"(\n" +
 	"\x16ModerateSessionRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\xf7\x01\n" +
 	"\x17ModerateSessionResponse\x12\x1d\n" +

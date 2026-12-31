@@ -172,6 +172,8 @@ type Worker struct {
 	// observeConfirmer is how observers are confirmed: by asking the
 	// controller, outside tests.
 	observeConfirmer atomic.Pointer[observe.Confirmer]
+	// browserListener is nil unless it is configured.
+	browserListener *observe.WebListener
 
 	everAuthenticated      *ua.Uint32
 	lastSessionInfoSuccess *atomic.Value
@@ -571,6 +573,9 @@ func New(ctx context.Context, conf *Config) (*Worker, error) {
 
 	confirm := observe.Confirmer(w.askController)
 	w.observeConfirmer.Store(&confirm)
+	if err := w.newBrowserListener(); err != nil {
+		return nil, err
+	}
 
 	return w, nil
 }

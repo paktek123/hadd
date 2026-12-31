@@ -471,10 +471,24 @@ type Worker struct {
 	// supported to throw an error if used telling people they need to upgrade.
 	UseDeprecatedKmsAuthMethod bool `hcl:"use_deprecated_kms_auth_method"`
 
+	// BrowserObserver is the listener on which web browsers watch live
+	// sessions. It is off unless set.
+	BrowserObserver *BrowserObserver `hcl:"browser_observer"`
+
 	// TestWorkerRPCInterval represents the base period of time that
 	// the worker will wait between invoking the controller RPCs.
 	// This is not exposed to users and only used in tests.
 	TestWorkerRPCInterval time.Duration `hcl:"-"`
+}
+
+// BrowserObserver configures the listener of a worker for browsers that watch
+// live sessions. Every field is required.
+type BrowserObserver struct {
+	ListenAddress  string   `hcl:"listen_address"`
+	PublicAddress  string   `hcl:"public_address"`
+	TlsCertFile    string   `hcl:"tls_cert_file"`
+	TlsKeyFile     string   `hcl:"tls_key_file"`
+	AllowedOrigins []string `hcl:"allowed_origins"`
 }
 
 type Database struct {

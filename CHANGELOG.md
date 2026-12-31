@@ -342,6 +342,10 @@ fork, which is independent of HashiCorp.
 * web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
 - AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
 * web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
+* worker: an opt-in `browser_observer` listener on which web browsers can watch
+  a live session, and `web_addresses` in the response of `:observe`. The web UI
+  page that uses it is not built yet. Run the database migration.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
 

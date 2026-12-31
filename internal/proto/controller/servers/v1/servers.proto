@@ -54,4 +54,8 @@ message ServerWorkerStatus {
   // StorageBucketCredentialStates is a map where the key is a storage bucket id
   // and the value contains the current state of the storage bucket.
   map<string, plugin.v1.StorageBucketCredentialState> storage_bucket_credential_states = 90; // @gotags: `class:"public" eventstream:"observation"`
+
+  // The host and port that web browsers use to watch live sessions of this
+  // worker. Empty unless the worker has a listener for browsers.
+  string observe_web_address = 100 [json_name = "observe_web_address"]; // @gotags: `class:"public"`
 }

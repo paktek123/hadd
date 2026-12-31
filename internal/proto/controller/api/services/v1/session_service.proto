@@ -161,6 +161,9 @@ message ObserveSessionResponse {
   bytes certificate = 3; // @gotags: `class:"public"`
   repeated string worker_addresses = 4; // @gotags: `class:"public"`
   google.protobuf.Timestamp expiration_time = 5; // @gotags: `class:"public"`
+  // Hosts and ports at which a web browser can watch, for the workers that
+  // serve the session and have a listener for browsers. Often empty.
+  repeated string web_addresses = 6; // @gotags: `class:"public"`
 }
 
 message ModerateSessionRequest {

@@ -169,6 +169,7 @@ func (w *Worker) sendWorkerRoutingInfo(cancelCtx context.Context) {
 			OperationalState:              w.operationalState.Load().(server.OperationalState).String(),
 			LocalStorageState:             w.localStorageState.Load().(server.LocalStorageState).String(),
 			StorageBucketCredentialStates: storageBucketCredentialStates,
+			ObserveWebAddress:             w.browserListener.PublicAddress(),
 		},
 		ConnectedUnmappedWorkerKeyIdentifiers: connectionState.UnmappedKeyIds(),
 		ConnectedWorkerPublicIds:              connectionState.WorkerIds(),

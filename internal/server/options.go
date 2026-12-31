@@ -27,6 +27,14 @@ func GetOpts(opt ...Option) options {
 type Option func(*options)
 
 // StorageBucketCredentialInfo defines the parameters to pass into the
+// WithObserveWebAddress provides the address that web browsers use to watch
+// live sessions of a worker, as the worker reports it.
+func WithObserveWebAddress(address string) Option {
+	return func(o *options) {
+		o.withObserveWebAddress = address
+	}
+}
+
 // WithFilterWorkersByStorageBucketCredentialState option.
 type StorageBucketCredentialInfo struct {
 	CredentialId string
@@ -60,6 +68,7 @@ type options struct {
 	withReleaseVersion                              string
 	withOperationalState                            string
 	withLocalStorageState                           string
+	withObserveWebAddress                           string
 	withActiveWorkers                               bool
 	withFeature                                     version.Feature
 	withDirectlyConnected                           bool

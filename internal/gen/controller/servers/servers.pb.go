@@ -109,8 +109,11 @@ type ServerWorkerStatus struct {
 	// StorageBucketCredentialStates is a map where the key is a storage bucket id
 	// and the value contains the current state of the storage bucket.
 	StorageBucketCredentialStates map[string]*plugin.StorageBucketCredentialState `protobuf:"bytes,90,rep,name=storage_bucket_credential_states,json=storageBucketCredentialStates,proto3" json:"storage_bucket_credential_states,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
-	unknownFields                 protoimpl.UnknownFields
-	sizeCache                     protoimpl.SizeCache
+	// The host and port that web browsers use to watch live sessions of this
+	// worker. Empty unless the worker has a listener for browsers.
+	ObserveWebAddress string `protobuf:"bytes,100,opt,name=observe_web_address,proto3" json:"observe_web_address,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ServerWorkerStatus) Reset() {
@@ -213,6 +216,13 @@ func (x *ServerWorkerStatus) GetStorageBucketCredentialStates() map[string]*plug
 	return nil
 }
 
+func (x *ServerWorkerStatus) GetObserveWebAddress() string {
+	if x != nil {
+		return x.ObserveWebAddress
+	}
+	return ""
+}
+
 var File_controller_servers_v1_servers_proto protoreflect.FileDescriptor
 
 const file_controller_servers_v1_servers_proto_rawDesc = "" +
@@ -220,7 +230,7 @@ const file_controller_servers_v1_servers_proto_rawDesc = "" +
 	"#controller/servers/v1/servers.proto\x12\x15controller.servers.v1\x1a&plugin/v1/storage_plugin_service.proto\"1\n" +
 	"\aTagPair\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\"\xe9\x04\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\x9b\x05\n" +
 	"\x12ServerWorkerStatus\x12\x1b\n" +
 	"\tpublic_id\x18\n" +
 	" \x01(\tR\bpublicId\x12\x12\n" +
@@ -232,7 +242,8 @@ const file_controller_servers_v1_servers_proto_rawDesc = "" +
 	"\x0frelease_version\x18< \x01(\tR\x0frelease_version\x12,\n" +
 	"\x11operational_state\x18F \x01(\tR\x11operational_state\x120\n" +
 	"\x13local_storage_state\x18P \x01(\tR\x13local_storage_state\x12\x95\x01\n" +
-	" storage_bucket_credential_states\x18Z \x03(\v2L.controller.servers.v1.ServerWorkerStatus.StorageBucketCredentialStatesEntryR\x1dstorageBucketCredentialStates\x1ay\n" +
+	" storage_bucket_credential_states\x18Z \x03(\v2L.controller.servers.v1.ServerWorkerStatus.StorageBucketCredentialStatesEntryR\x1dstorageBucketCredentialStates\x120\n" +
+	"\x13observe_web_address\x18d \x01(\tR\x13observe_web_address\x1ay\n" +
 	"\"StorageBucketCredentialStatesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12=\n" +
 	"\x05value\x18\x02 \x01(\v2'.plugin.v1.StorageBucketCredentialStateR\x05value:\x028\x01BCZAgithub.com/paktek123/hadd/internal/gen/controller/servers;serversb\x06proto3"

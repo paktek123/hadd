@@ -614,7 +614,10 @@ func (ws *workerServiceServer) RoutingInfo(ctx context.Context, req *pbs.Routing
 		server.WithOperationalState(wStat.OperationalState),
 		server.WithLocalStorageState(wStat.LocalStorageState),
 	)
-	opts := []server.Option{server.WithUpdateTags(req.GetUpdateTags())}
+	opts := []server.Option{
+		server.WithUpdateTags(req.GetUpdateTags()),
+		server.WithObserveWebAddress(wStat.GetObserveWebAddress()),
+	}
 	if wStat.GetPublicId() != "" {
 		opts = append(opts, server.WithPublicId(wStat.GetPublicId()))
 	}

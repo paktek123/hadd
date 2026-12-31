@@ -431,6 +431,7 @@ func (s Service) ObserveSession(ctx context.Context, req *pbs.ObserveSessionRequ
 		Certificate:      grant.Certificate,
 		WorkerAddresses:  grant.Addresses,
 		ExpirationTime:   timestamppb.New(grant.Expiry),
+		WebAddresses:     grant.WebAddresses,
 	}, nil
 }
 
