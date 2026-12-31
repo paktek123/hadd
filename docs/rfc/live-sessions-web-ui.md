@@ -56,6 +56,7 @@ the first websocket message and is never in a URL. The token check, the repeated
 confirmation, the limits on refused attempts and the audit events are those of
 the existing endpoint. In particular, and tests of this listener must show each:
 
+- a token with the moderator role is refused;
 - connections that are not attached yet are limited, per client address and in
   total;
 - observers are refused when audit events are disabled;
