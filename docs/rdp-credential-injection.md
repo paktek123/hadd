@@ -36,8 +36,8 @@ session, which includes what the user types, passwords among them. It is
 encrypted the same way as an
 [SSH session recording](ssh-session-recording.md).
 
-hadd can not play a recording back as a video. It can be downloaded as pictures
-of the screen, described below.
+A recording can be downloaded as pictures of the screen with a page that plays
+them, described below. hadd does not make a video file of it.
 
 The storage bucket and the workers are set up as for
 [SSH session recording](ssh-session-recording.md#what-you-need)
@@ -75,7 +75,7 @@ open afterwards are not recorded.
 - It is tested against test doubles of the server and the storage plugin, not
   yet with a real RDP client, server and bucket together.
 
-### Downloading the pictures
+### Downloading and playing a recording
 
 ```bash
 hadd session-recordings download -id <session recording id> \
@@ -84,6 +84,8 @@ hadd session-recordings download -id <session recording id> \
 
 The zip holds PNG pictures of the screen in time order, each named after its
 time from the start of the recording, for example `frame-00002-000012.500s.png`.
+Unpack it and open `player.html` in a web browser to play them at the recorded
+speed, or faster. The page works without a network connection.
 
 - Downloading an `rdp` recording has its own action, `download-rdp`, for example
   `ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
@@ -115,5 +117,5 @@ time from the start of the recording, for example `frame-00002-000012.500s.png`.
   loopback listener.
 - Targets and accounts that forbid NTLM cannot use injection.
 - Clipboard, drive, printer and other redirection is removed.
-- A recorded session can not be played back as a video (#39). It downloads as
-  pictures, see [Session recording](#session-recording).
+- A recorded session does not download as a video file. It downloads as
+  pictures with a player page, see [Session recording](#session-recording).

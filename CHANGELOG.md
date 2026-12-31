@@ -301,6 +301,7 @@ fork, which is independent of HashiCorp.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
 * controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
+* controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
 
 ## 0.23.0 (2026/12/29)
 
