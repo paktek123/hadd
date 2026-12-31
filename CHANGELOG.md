@@ -326,6 +326,7 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* docs: the design for moderating a live session from the web UI is accepted; nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
 
 ## 0.23.0 (2026/12/29)
 
