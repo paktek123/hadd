@@ -301,7 +301,7 @@ fork, which is independent of HashiCorp.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
 * controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
-- AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 169.
+- AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 171.
 
 ## 0.23.0 (2026/12/29)
 

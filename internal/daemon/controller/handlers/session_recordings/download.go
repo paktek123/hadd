@@ -1,7 +1,8 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Download of an uploaded session recording as an asciicast.
+// Download of an uploaded session recording: an ssh one as an asciicast, an
+// rdp one as pictures of the screen.
 
 package session_recordings
 
@@ -24,6 +25,7 @@ import (
 	"github.com/paktek123/hadd/internal/event"
 	pb "github.com/paktek123/hadd/internal/gen/controller/api"
 	pbs "github.com/paktek123/hadd/internal/gen/controller/api/services"
+	"github.com/paktek123/hadd/internal/rdpbitmap/sandbox"
 	"github.com/paktek123/hadd/internal/recording/playback"
 	"github.com/paktek123/hadd/internal/types/action"
 	"github.com/paktek123/hadd/internal/types/resource"
@@ -34,8 +36,13 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
+// rdpExports bounds the rdp recordings converted at once. Each conversion has
+// a sandbox with a large memory limit.
+var rdpExports = make(chan struct{}, 2)
+
 const (
 	asciicastMimeType = "application/x-asciicast"
+	imagesMimeType    = "application/zip"
 	stateAvailable    = "available"
 	downloadChunkSize = 64 << 10
 )
@@ -48,9 +55,10 @@ type Storage struct {
 	Plugins map[string]plgpb.StoragePluginServiceClient
 }
 
-// Download sends the terminal output of a recording as an asciicast. The id is
-// that of a recording or of its session. The whole recording is read and
-// verified before anything is sent.
+// Download sends the terminal output of an ssh recording as an asciicast, or
+// the screen of an rdp recording as a zip of pictures. The id is that of a
+// recording or of its session. The whole recording is read and verified before
+// anything is sent.
 func (s Service) Download(req *pbs.DownloadRequest, stream pbs.SessionRecordingService_DownloadServer) error {
 	if err := s.download(req, stream); err != nil {
 		return sendError(stream, err)
@@ -92,8 +100,9 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 	if !handlers.ValidId(id, globals.SessionRecordingPrefix) && !handlers.ValidId(id, globals.SessionPrefix) {
 		return handlers.InvalidArgumentErrorf("Improperly formatted identifier.", map[string]string{globals.IdField: "Must be a session recording id or a session id."})
 	}
-	if m := req.GetMimeType(); m != "" && m != asciicastMimeType {
-		return handlers.InvalidArgumentErrorf("Unsupported format.", map[string]string{"mime_type": "Only application/x-asciicast is supported."})
+	mimeType := req.GetMimeType()
+	if mimeType != "" && mimeType != asciicastMimeType && mimeType != imagesMimeType {
+		return handlers.InvalidArgumentErrorf("Unsupported format.", map[string]string{"mime_type": "Only application/x-asciicast, for ssh recordings, and application/zip, for rdp recordings, are supported."})
 	}
 	repo, err := s.repoFn()
 	if err != nil {
@@ -121,8 +130,11 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 	if authResults.Error != nil {
 		return authResults.Error
 	}
-	if !isSsh {
-		return handlers.ConflictErrorf("Recordings of rdp targets can not be downloaded yet.")
+	switch {
+	case isSsh && mimeType == imagesMimeType:
+		return handlers.InvalidArgumentErrorf("Unsupported format.", map[string]string{"mime_type": "The recording of an ssh target downloads as application/x-asciicast."})
+	case !isSsh && mimeType == asciicastMimeType:
+		return handlers.InvalidArgumentErrorf("Unsupported format.", map[string]string{"mime_type": "The recording of an rdp target downloads as application/zip."})
 	}
 	if rec.State != stateAvailable {
 		return handlers.ConflictErrorf("The recording has not been uploaded and verified, so it cannot be downloaded.")
@@ -139,13 +151,32 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 		return handlers.ConflictErrorf(`The controller has no kms with the purpose "bsr", which is needed to read recordings.`)
 	}
 
+	// The bitmaps of an rdp recording are only decoded in the sandbox.
+	var decoder *sandbox.Decoder
+	if !isSsh {
+		select {
+		case rdpExports <- struct{}{}:
+			defer func() { <-rdpExports }()
+		default:
+			return handlers.ConflictErrorf("The controller is converting other rdp recordings. Try again later.")
+		}
+		decoder, err = sandbox.New(ctx)
+		switch {
+		case errors.Is(err, sandbox.ErrNotBuilt):
+			return handlers.ConflictErrorf("This controller was built without the rdp recording decoder, so rdp recordings can not be downloaded.")
+		case err != nil:
+			return err
+		}
+		defer func() { _ = decoder.Close(context.WithoutCancel(ctx)) }()
+	}
+
 	fetch, err := s.fetcher(ctx, rec.StorageBucketId)
 	if err != nil {
 		event.WriteError(ctx, op, errors.New("the storage bucket of the recording is not usable"), event.WithInfo("session_recording_id", rec.PublicId))
 		return handlers.ConflictErrorf("The storage bucket of the recording cannot be read.")
 	}
 
-	// The asciicast goes to an unlinked file first, so that a recording that
+	// The download goes to an unlinked file first, so that a recording that
 	// fails verification sends nothing.
 	out, err := os.CreateTemp("", "hadd-download-*")
 	if err != nil {
@@ -156,8 +187,23 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 		return err
 	}
 	buffered := bufio.NewWriter(out)
-	err = playback.Asciicast(ctx, playback.NewFS(sessionId, fetch), sessionId, playback.Unwrapper(ctx, bsrWrapper, sessionId), buffered)
+	contentType := asciicastMimeType
+	stored, unwrap := playback.NewFS(sessionId, fetch), playback.Unwrapper(ctx, bsrWrapper, sessionId)
+	if isSsh {
+		err = playback.Asciicast(ctx, stored, sessionId, unwrap, buffered)
+	} else {
+		contentType = imagesMimeType
+		err = playback.Images(ctx, stored, sessionId, unwrap, decoder, buffered)
+	}
 	switch {
+	case errors.Is(err, playback.ErrNoImages):
+		return handlers.ConflictErrorf("The recording has no screen updates.")
+	case errors.Is(err, playback.ErrUnsupportedGraphics):
+		return handlers.ConflictErrorf("The recording has graphics that can not be converted.")
+	case errors.Is(err, playback.ErrImagesTooLarge):
+		return handlers.ConflictErrorf("The pictures of the recording are too large to download.")
+	case !isSsh && ctx.Err() != nil:
+		return handlers.ConflictErrorf("The recording could not be converted within the time of the request.")
 	case errors.Is(err, playback.ErrNoTerminal):
 		return handlers.ConflictErrorf("The recording has no terminal output: the session ran no shell or command.")
 	case err != nil:
@@ -176,7 +222,7 @@ func (s Service) download(req *pbs.DownloadRequest, stream pbs.SessionRecordingS
 	for {
 		n, err := out.Read(buf)
 		if n > 0 {
-			if serr := stream.Send(&httpbody.HttpBody{ContentType: asciicastMimeType, Data: buf[:n]}); serr != nil {
+			if serr := stream.Send(&httpbody.HttpBody{ContentType: contentType, Data: buf[:n]}); serr != nil {
 				return sendFailed{serr}
 			}
 		}
