@@ -1,4 +1,6 @@
-# PostgreSQL, MySQL and MongoDB targets
+# PostgreSQL, MySQL, MongoDB and Redis targets
+
+Redis works differently in places: see [Redis](#redis) at the end.
 
 On a `postgres`, `mysql` or `mongodb` target the worker logs in to the database itself,
 with a user name and password the user never sees, and writes an audit event
@@ -156,3 +158,42 @@ guardrail_rules {
 ```
 
 See [guardrails on database targets](masking-and-guardrails.md#guardrails-on-database-targets).
+
+## Redis
+
+On a `redis` target the worker signs in to the server with `AUTH` over verified
+TLS, using a user name and password the user never sees, and writes an audit
+event for each command. The design and the rules are in
+[rfc/redis-targets.md](rfc/redis-targets.md). The requirements for the worker
+and audit events above apply. The server must listen with TLS, and a server
+protected by `requirepass` needs the user name `default`.
+
+```bash
+hadd targets create redis -scope-id p_1234567890 -name cache \
+  -address cache.internal.example.com \
+  -upstream-ca-certificate file://ca.pem \
+  -upstream-tls-server-name cache.internal.example.com
+
+hadd targets add-credential-sources -id trds_1234567890 \
+  -injected-application-credential-source credup_1234567890
+
+hadd connect redis -target-id trds_1234567890
+```
+
+The port defaults to 6379. `hadd connect redis` starts `redis-cli` with no user
+and no password. Another client must be set up the same way: without TLS to the
+local listener, and without `AUTH`.
+
+- Only listed commands reach the server: the data commands, transactions,
+  `PUBLISH` and a few read-only connection commands. Scripts and functions,
+  administrative commands (`FLUSHALL` and `FLUSHDB` among them; `ACL WHOAMI`
+  and `ACL CAT` are allowed), `AUTH`, `RESET`, subscribing, monitoring and
+  module commands are refused, and there is no setting that allows them.
+- A command refused inside `MULTI` ends the connection.
+- The audit event names the command, never a key, an argument, a result or the
+  text of a server error.
+- Masking and guardrail rules do not apply. A session that is given any such
+  rules is refused, so a `deny` rule with `all_targets = true`, or one that the
+  configuration requires for a `redis` target, closes the target.
+- Give the user of the credential only the commands and keys it needs with the
+  server's own ACL.

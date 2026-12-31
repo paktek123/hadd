@@ -2,8 +2,8 @@
 # Copyright hadd contributors 2026
 # SPDX-License-Identifier: MIT
 #
-# Connects the real psql and mysql clients to real PostgreSQL and MySQL servers
-# through sessions of postgres and mysql targets, as docs/database-targets.md
+# Connects the real psql, mysql and redis-cli clients to real servers
+# through sessions of postgres, mysql and redis targets, as docs/database-targets.md
 # shows. The worker signs in with an injected password the client never has.
 #
 # The database servers run in Docker containers with a throwaway CA. The hadd
@@ -26,7 +26,8 @@ local_pg=${E2E_LOCAL_POSTGRES:-}
 base=${PORT_BASE:-55800}
 pg_port=$base api_port=$((base + 1)) cluster_port=$((base + 2)) proxy_port=$((base + 3))
 ops_port=$((base + 4)) target_pg_port=$((base + 5)) target_mysql_port=$((base + 6))
-worker_ops_port=$((base + 7))
+worker_ops_port=$((base + 7)) target_redis_port=$((base + 9))
+REDIS_IMAGE=${REDIS_IMAGE:-redis:7.4}
 
 # Nothing of the caller's hadd, Boundary or database client setup is read.
 for name in $(compgen -e); do
@@ -397,6 +398,60 @@ for password in "$db_password" "$wrong_password"; do
     fail "a database password is in a log"
   fi
 done
+# Redis: the session is driven by redis-cli of the server's image, which the
+# runner does not have. It is told no password and sends no AUTH.
+if [ -z "$local_pg" ]; then
+  redis_password=$(new_secret)
+  printf 'user default off\nuser app on >%s ~* &* +@all\n' "$redis_password" > "$certs/users.acl"
+  chmod 644 "$certs/users.acl"
+  containers+=("hadd-e2e-redis-target-$$")
+  docker run -d --name "hadd-e2e-redis-target-$$" -p "127.0.0.1:$target_redis_port:6379" -v "$certs:/certs:ro" \
+    "$REDIS_IMAGE" redis-server --port 0 --tls-port 6379 --tls-auth-clients no --aclfile /certs/users.acl \
+    --tls-cert-file /certs/server.pem --tls-key-file /certs/server.key --tls-ca-cert-file /certs/ca.pem >/dev/null
+  wait_for Redis docker exec -e REDISCLI_AUTH="$redis_password" "hadd-e2e-redis-target-$$" \
+    redis-cli -e --tls --cacert /certs/ca.pem --user app ping
+
+  mkdir "$work/bin"
+  printf '#!/bin/sh\nexec docker run --rm --network host %s redis-cli "$@"\n' "$REDIS_IMAGE" > "$work/bin/redis-cli"
+  chmod 755 "$work/bin/redis-cli"
+  redis_credential=$(credential redis "$redis_password")
+  redis_target=$(target redis redis-db "$target_redis_port" db.test "$redis_credential")
+  redis_in_session() { PATH="$work/bin:$PATH" hadd connect redis -target-id="$redis_target" -- "$@" 2>&1; }
+
+  # The redis relay applies no rule, so the guardrail rule above, which is for
+  # all targets, must close the target rather than be skipped.
+  out=$(redis_in_session ACL WHOAMI) || true
+  if grep -qxF app <<<"$out"; then fail "redis: a session with a guardrail rule reached the server: $out"; fi
+  echo "PASS  redis: a target that a guardrail rule applies to is refused"
+
+  # The other checks need a controller without the rule.
+  sed '/^guardrail_rules {/,/^}/d' "$work/server.hcl" > "$work/server-without-rules.hcl"
+  kill "$server_pid"
+  wait "$server_pid" 2>/dev/null || true
+  "$HADD_BIN" server -config="$work/server-without-rules.hcl" >> "$work/server.log" 2>&1 &
+  server_pid=$!
+  for i in $(seq 1 90); do
+    kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
+    out=$(redis_in_session ACL WHOAMI) && grep -qxF app <<<"$out" && break
+    [ "$i" -lt 90 ] || fail "redis: the session command failed: $out"
+    sleep 1
+  done
+  grep -qxF app <<<"$out" || fail "redis: expected the injected user, got: $out"
+  echo "PASS  redis: signed in with the injected credential over TLS"
+  out=$(redis_in_session SET canary-key canary-row-value) || fail "redis: SET failed: $out"
+  out=$(redis_in_session GET canary-key) || fail "redis: GET failed: $out"
+  grep -qxF canary-row-value <<<"$out" || fail "redis: no value came back: $out"
+  grep -q '"redis"' "$work/audit/audit.log" || fail "redis: no audit event names the protocol"
+  if grep -q canary "$work/audit/audit.log"; then fail "redis: a key or value is in the audit log"; fi
+  echo "PASS  redis: commands run and are audited without their arguments"
+  out=$(redis_in_session CONFIG GET requirepass) || true
+  grep -q "hadd does not allow this command" <<<"$out" || fail "redis: CONFIG was not refused: $out"
+  echo "PASS  redis: an administrative command is refused"
+  if grep -qF -- "$redis_password" "$work/audit/audit.log" "$work/server.log" "$work/worker.log"; then
+    fail "the Redis password is in a log"
+  fi
+fi
+
 echo "PASS  no database password is in the audit log or the hadd output"
 if [ -z "$local_pg" ]; then
   # With the caller's HOME, so that go uses its own module cache.

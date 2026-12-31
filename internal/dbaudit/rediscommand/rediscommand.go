@@ -18,7 +18,7 @@ var allowed = set(`
 	setbit getbit bitcount bitpos bitop bitfield bitfield_ro
 	del unlink exists expire pexpire expireat pexpireat ttl pttl persist
 	expiretime pexpiretime type rename renamenx copy move touch keys scan
-	randomkey dump restore sort sort_ro dbsize flushdb flushall
+	randomkey dump restore sort sort_ro dbsize
 	hget hset hsetnx hmset hmget hgetall hdel hexists hkeys hvals hlen hstrlen
 	hincrby hincrbyfloat hscan hrandfield hexpire hpexpire hexpireat hpexpireat
 	httl hpttl hexpiretime hpexpiretime hpersist hgetdel hgetex hsetex
