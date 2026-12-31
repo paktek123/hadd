@@ -297,6 +297,10 @@ fork, which is independent of HashiCorp.
 * The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
 * runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
 * ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
+* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
+  password and audits each command. Create them with `hadd targets create
+  mongodb` and connect with `hadd connect mongo`. The relay also refuses
+  transaction fields and NUL bytes in database and collection names (#1377).
 
 ## 0.23.0 (2026/12/29)
 

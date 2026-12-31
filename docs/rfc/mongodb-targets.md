@@ -1,7 +1,7 @@
 # RFC: MongoDB targets (`mongodb`)
 
-Status: design and worker relay. There is no `mongodb` target type yet, so
-nothing uses the relay.
+Status: built. See [database targets](../database-targets.md) for how to use a
+`mongodb` target.
 Tracking: epic #28, issues #1376 and #1377.
 
 ## Summary
@@ -54,7 +54,8 @@ The server keeps its own data, users and roles among it, in the `admin`,
   `connectionStatus`, `endSessions`, `listDatabases`, `ping` and
   `renameCollection` are.
 * A command that names a `system.` collection is refused, as is one that names a
-  collection in any way but by its name.
+  collection in any way but by its name, and a database or collection name with a
+  NUL byte.
 * Both names of a rename are checked, and so is the command inside `explain`.
 * In a pipeline, only known stages are passed on. Every database and collection
   that `$lookup`, `$graphLookup`, `$unionWith`, `$out` or `$merge` names is
@@ -62,8 +63,8 @@ The server keeps its own data, users and roles among it, in the `admin`,
 
 Any other command, among them every command that logs in or out or changes a
 user or a role, is answered with error 13 (`Unauthorized`) and not passed on.
-So is a command with a field given twice, with a `$audit`, `$tenant` or
-`$impersonat...` field, or with a document sequence other than the documents of
+So is a command with a field given twice, with a `$audit`, `$tenant`,
+`$impersonat...`, `startTransaction` or `autocommit` field, or with a document sequence other than the documents of
 an `insert`, `update` or `delete`. The connection goes on, as tools send such
 commands on their own when they start.
 
@@ -87,8 +88,7 @@ applies in the same way.
 
 ## Delivery order
 
-1. The relay, its handler (not registered) and a test against a real server
-   (#1376).
+1. The relay, its handler and a test against a real server (#1376).
 2. The `mongodb` target type, controller session input, API and CLI, in the same
    change that registers the handler (#1377).
 
