@@ -298,6 +298,8 @@ fork, which is independent of HashiCorp.
 * runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
 * ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
+* Fix a build failure: the Redis and MongoDB query audit records declared the
+  same names.
 * MongoDB targets (`mongodb`): the worker signs in with an injected user name and
   password and audits each command. Create them with `hadd targets create
   mongodb` and connect with `hadd connect mongo`. The relay also refuses
