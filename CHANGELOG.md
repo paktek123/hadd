@@ -300,6 +300,7 @@ fork, which is independent of HashiCorp.
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
+* controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 169). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
 
 ## 0.23.0 (2026/12/29)

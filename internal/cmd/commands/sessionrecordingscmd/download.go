@@ -25,6 +25,7 @@ var (
 const (
 	castExt = ".cast" // default download file extension for Asciicast files (overridden when an output file is specified)
 	webmExt = ".webm" // default download file extension for Webm files (overridden when an output file is specified)
+	zipExt  = ".zip"  // default download file extension for the pictures of an rdp recording
 )
 
 type DownloadCommand struct {
@@ -44,6 +45,10 @@ func (c *DownloadCommand) Help() string {
 		"",
 		`    $ hadd session-recordings download -id sr_u6e9wJ8B8H`,
 		"",
+		"  The recording of an rdp target downloads as pictures of the screen:",
+		"",
+		`    $ hadd session-recordings download -id sr_u6e9wJ8B8H -mime-type application/zip`,
+		"",
 		"",
 	}) + c.Flags().Help()
 }
@@ -60,7 +65,7 @@ func (c *DownloadCommand) Flags() *base.FlagSets {
 	f.StringVar(&base.StringVar{
 		Name:    "output",
 		Target:  &c.FlagOutputFile,
-		Usage:   "An optional output file for the download. If not provided the recording id will be used with a \".cast\" or \".webm\" extension. Use \"-\" for stdout.",
+		Usage:   "An optional output file for the download. If not provided the recording id will be used with a \".cast\", \".webm\" or \".zip\" extension. Use \"-\" for stdout.",
 		Aliases: []string{"o"},
 	})
 	f.BoolVar(&base.BoolVar{
@@ -106,6 +111,7 @@ func (c *DownloadCommand) Run(args []string) int {
 	switch c.flagMimeType {
 	case api.AsciiCastMimeType:
 	case api.VideoMimeType:
+	case api.ImagesMimeType:
 	default:
 		c.PrintCliError(fmt.Errorf("Unknown mime-type %q", c.flagMimeType))
 		return base.CommandUserError
