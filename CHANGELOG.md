@@ -270,6 +270,33 @@ fork, which is independent of HashiCorp.
 * runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218).
 * Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
 * Add the sandbox that the rdp bitmap decoders run in (WebAssembly, with `wazero`, a new dependency). `scripts/build.sh` now builds the decoder into the binary first, and `make rdp-decoder` builds it alone. Nothing uses it yet (#39).
+* A worker relay for Redis sessions: it signs in over verified TLS with an
+  injected password, passes only listed commands, refuses scripts and
+  administrative commands and audits each command without its arguments. No
+  target type accepts Redis yet.
+  ([#1374](https://github.com/paktek123/hadd/issues/1374))
+* release: a release now also publishes a container image, `ghcr.io/paktek123/hadd:<version>`, for `linux/amd64` and `linux/arm64`, built from the release's signed binaries. It ships no configuration file. See [docs/release-process.md](docs/release-process.md). Refs #1256.
+* ui: guardrail command reviews can be listed, read, approved and denied in the web UI, under **Command Reviews** in a project. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
+* docs: a proposed design for Kubernetes request audit and session recording, in [docs/rfc/kubernetes-recording.md](docs/rfc/kubernetes-recording.md). Nothing is built yet. Refs #1379, #1350.
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. The CLI and web UI have no run support yet, and a run's exit status is not recorded (Refs #1218).
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule. The web UI creates `deny` rules only ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* database targets: add the design and worker relay for MongoDB (`docs/rfc/mongodb-targets.md`): it signs in with an injected SCRAM-SHA-256 credential over verified TLS, passes on an allow-list of commands and writes an audit record for each. There is no `mongodb` target type yet, so nothing uses it ([#1376](https://github.com/paktek123/hadd/issues/1376)).
+* ui: the page of a session recording shows which masking rule sets its session
+  was given, or that this is unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263))
+* cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
+* Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53).
+* Approvers can be told that a command waits for review: a `notifier`
+  destination whose `events` name `review_requested` gets the review and project
+  ids when a guardrail or analyzer rule holds a new command. The command is never
+  sent, and there are no chat buttons for reviews
+  ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the guardrail rule screens of the web UI can create and edit `require_review` rules, and show the action of each rule. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
+* The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
+* ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
 
 ## 0.23.0 (2026/12/29)
 

@@ -3,8 +3,8 @@
 Status: Approved for building (owner decision, 2026-12-27)  
 Tracking: epic #89, issue #192  
 Implemented by: definitions (API, CLI, web UI) and verification against
-allow-listed repositories (`docs/runbooks.md`). Running is not yet supported
-(see Rollout slicing).
+allow-listed repositories (`docs/runbooks.md`), and running over an `ssh`
+session with approval, through the HTTP API. The finished event is not built.
 
 ## Summary
 
@@ -163,8 +163,9 @@ controller gives it that run, encrypted to the worker, or refuses the
 connection: before approval, a second time, and when the target has neither a
 host key policy nor an injected credential, since the worker would only relay
 such a session. Each start and refusal is audited, and no run starts while audit
-events are off. Still missing before a run can be requested: the API and its
-grants, and the finished event.
+events are off. The API asks for the `execute` action to request a run and
+`approve` to decide one; neither comes with `actions=*`. Still missing: the
+finished event, and the CLI and web UI.
 
 ## Audit
 

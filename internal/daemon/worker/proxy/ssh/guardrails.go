@@ -84,8 +84,9 @@ func WithGuardrails(compiled *guardrails.Compiled, emitter guardrails.Emitter, o
 type ReviewChecker interface {
 	CheckReview(ctx context.Context, sessionId, ruleId string, command []byte) (approved bool, err error)
 	// UseApproval is CheckReview without asking for a review: with no approval
-	// for the command, none is recorded.
-	UseApproval(ctx context.Context, sessionId, ruleId string, command []byte) (approved bool, err error)
+	// for the command, none is recorded. With ratedBlocked, only an approval
+	// that covers a blocked command is used.
+	UseApproval(ctx context.Context, sessionId, ruleId string, command []byte, ratedBlocked bool) (approved bool, err error)
 }
 
 // reviewCheckTimeout bounds how long a command waits for the review check.

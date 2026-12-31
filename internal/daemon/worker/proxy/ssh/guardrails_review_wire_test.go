@@ -18,7 +18,7 @@ func (neverApproves) CheckReview(context.Context, string, string, []byte) (bool,
 	return false, nil
 }
 
-func (neverApproves) UseApproval(context.Context, string, string, []byte) (bool, error) {
+func (neverApproves) UseApproval(context.Context, string, string, []byte, bool) (bool, error) {
 	return false, nil
 }
 

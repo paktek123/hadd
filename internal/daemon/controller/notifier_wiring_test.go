@@ -129,6 +129,21 @@ func TestBuildAccessRequestNotifier(t *testing.T) {
 	})
 }
 
+func TestBuildReviewNotifier(t *testing.T) {
+	ctx := context.Background()
+	okResolver := func(string) ([]byte, error) { return []byte("canary-secret-value-0123456789"), nil }
+	d := sender.Destination{Name: "ops", Type: sender.TypeWebhook, URL: "https://hooks.example.com/x", SecretRef: "env://NOTIFY_SECRET"}
+
+	// A destination is told about reviews only when it asks to be.
+	assert.Nil(t, buildReviewNotifier(ctx, nil, sender.Deps{}, okResolver))
+	assert.Nil(t, buildReviewNotifier(ctx, []sender.Destination{d}, sender.Deps{}, okResolver))
+	d.Kinds = []string{"requested"}
+	assert.Nil(t, buildReviewNotifier(ctx, []sender.Destination{d}, sender.Deps{}, okResolver))
+	d.Kinds = []string{"review_requested"}
+	assert.NotNil(t, buildReviewNotifier(ctx, []sender.Destination{d}, sender.Deps{}, okResolver))
+	assert.Nil(t, buildReviewNotifier(ctx, []sender.Destination{d}, sender.Deps{}, func(string) ([]byte, error) { return nil, sender.ErrSecretUnavailable }))
+}
+
 type loopbackResolver struct{}
 
 func (loopbackResolver) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {

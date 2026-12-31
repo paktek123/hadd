@@ -46,7 +46,7 @@ type Destination struct {
 	URL       string
 	SecretRef string
 	// Kinds is an optional allow-list of notification kinds. Empty means all
-	// kinds.
+	// access request kinds. notify.KindReviewRequested must be listed.
 	Kinds []string
 	// Email holds the settings of a TypeEmail destination. It must be nil for
 	// every other type and non-nil for TypeEmail; URL and SecretRef must be

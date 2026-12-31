@@ -1,0 +1,110 @@
+# Copyright hadd contributors 2026
+# SPDX-License-Identifier: MIT
+#
+# Publishes the container image of a hadd release to
+# ghcr.io/paktek123/hadd:<version>, for linux/amd64 and linux/arm64.
+#
+# It does not build hadd. It downloads the release's Linux archives, checks that
+# SHA256SUMS is signed by a key in release-keys/ and that the archives match it,
+# and puts those binaries in the Dockerfile's "hadd" target. The release
+# workflow calls it after publishing a release. It can also be run by hand, from
+# main, for an existing release. It never runs for a pull request.
+
+name: publish-image
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag, such as v1.2.3"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an existing release, such as v1.2.3"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/paktek123/hadd
+  BUILDKIT_IMAGE: moby/buildkit:v0.26.2@sha256:de10faf919fc71ba4eb1dd7bd6449566d012b0c9436b1c61bfee21d621b009aa
+  BINFMT_IMAGE: tonistiigi/binfmt:qemu-v10.0.4@sha256:8f58e6214f4cc9dc83ce8f5acad1ece508eb6b20e696a8c1e9f274481982c541
+
+jobs:
+  image:
+    name: publish the container image
+    if: github.repository == 'paktek123/hadd' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Download the release and check its signature
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must be vMAJOR.MINOR.PATCH, got: '$TAG'" >&2
+            exit 1
+          fi
+          version="${TAG#v}"
+          state="$(gh release view "$TAG" --repo "$REPO" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')"
+          if [ "$state" != "false false" ]; then
+            echo "$TAG is a draft or a prerelease; not publishing it." >&2
+            exit 1
+          fi
+          work="$RUNNER_TEMP/release"
+          mkdir -p "$work"
+          gh release download "$TAG" --repo "$REPO" --dir "$work" \
+            --pattern "hadd_${version}_linux_amd64.zip" --pattern "hadd_${version}_linux_arm64.zip" \
+            --pattern SHA256SUMS --pattern SHA256SUMS.sig
+          signed=""
+          for pub in release-keys/hadd-release-current.pub release-keys/hadd-release-spare.pub; do
+            if openssl pkeyutl -verify -rawin -pubin -inkey "$pub" \
+              -in "$work/SHA256SUMS" -sigfile "$work/SHA256SUMS.sig" > /dev/null 2>&1; then
+              signed="$pub"
+            fi
+          done
+          if [ -z "$signed" ]; then
+            echo "SHA256SUMS of $TAG is not signed by a key in release-keys; not publishing it." >&2
+            exit 1
+          fi
+          for arch in amd64 arm64; do
+            name="hadd_${version}_linux_${arch}.zip"
+            line="$(awk -v n="$name" '$2 == n' "$work/SHA256SUMS")"
+            [ -n "$line" ] || { echo "$name is not listed in SHA256SUMS" >&2; exit 1; }
+            (cd "$work" && printf '%s\n' "$line" | sha256sum --check --strict)
+            mkdir -p "dist/linux/$arch"
+            unzip -q "$work/$name" hadd LICENSE.txt -d "dist/linux/$arch"
+          done
+          revision="$(gh api "repos/$REPO/commits/$TAG" --jq .sha)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+      - name: Build and push
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # arm64 is emulated: the image's packages are installed by running it.
+          docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
+          docker buildx create --use --driver docker-container --driver-opt "image=$BUILDKIT_IMAGE"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --target hadd \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$REVISION" \
+            --tag "$IMAGE:$VERSION" --push .
+          docker logout ghcr.io

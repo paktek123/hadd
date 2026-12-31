@@ -18,7 +18,8 @@ message GuardrailRule {
   // "prefix" or "regexp".
   string match_kind = 50 [json_name = "match_kind"]; // @gotags: `class:"public"`
   string pattern = 60; // @gotags: `class:"secret"`
-  // "deny". "require_review" is not yet supported.
+  // "deny", or "require_review" to hold the command until a second user
+  // approves it.
   string action = 70; // @gotags: `class:"public"`
   // The ssh targets, with injected credentials, that the rule applies to.
   repeated string target_ids = 80 [json_name = "target_ids"]; // @gotags: `class:"public"`

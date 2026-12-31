@@ -94,6 +94,8 @@ Router.map(function () {
         this.route('access-request', { path: ':access_request_id' });
       });
 
+      this.route('runbook-runs');
+
       this.route('runbooks', function () {
         this.route('new');
         this.route('runbook', { path: ':runbook_id' }, function () {
@@ -107,6 +109,8 @@ Router.map(function () {
           this.route('edit');
         });
       });
+
+      this.route('guardrail-reviews');
 
       this.route('guardrail-rules', function () {
         this.route('new');

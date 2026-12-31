@@ -30,6 +30,8 @@ type GRPCService struct {
 	services.UnimplementedRunbookServiceServer
 	svc     *Service
 	callers CallerResolver
+	// runs is nil until WithRuns.
+	runs Runs
 }
 
 var _ services.RunbookServiceServer = (*GRPCService)(nil)
