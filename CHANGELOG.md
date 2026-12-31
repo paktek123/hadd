@@ -302,9 +302,8 @@ fork, which is independent of HashiCorp.
   same names.
 * A `redis` target type, in the API, SDK and CLI: the worker signs in to the
   server with an injected password, audits each command without its arguments
-  and refuses scripts, administrative commands and, for now, `FLUSHALL`,
-  `FLUSHDB` and `RESTORE`. A session given masking or guardrail rules is
-  refused. See [database targets](docs/database-targets.md#redis).
+  and refuses scripts and administrative commands, now including `FLUSHALL`
+  and `FLUSHDB`. A session given masking or guardrail rules is refused. See [database targets](docs/database-targets.md#redis).
   ([#1375](https://github.com/paktek123/hadd/issues/1375))
 
 ## 0.23.0 (2026/12/29)

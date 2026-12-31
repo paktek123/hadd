@@ -130,10 +130,9 @@ local listener, and without `AUTH`.
 
 - Only listed commands reach the server: the data commands, transactions,
   `PUBLISH` and a few read-only connection commands. Scripts and functions,
-  administrative commands (`ACL WHOAMI` and `ACL CAT` excepted), `AUTH`,
-  `RESET`, subscribing, monitoring and module commands are refused, and there is
-  no setting that allows them. `FLUSHALL`, `FLUSHDB` and `RESTORE` are refused
-  too.
+  administrative commands (`FLUSHALL` and `FLUSHDB` among them; `ACL WHOAMI`
+  and `ACL CAT` are allowed), `AUTH`, `RESET`, subscribing, monitoring and
+  module commands are refused, and there is no setting that allows them.
 - A command refused inside `MULTI` ends the connection.
 - The audit event names the command, never a key, an argument, a result or the
   text of a server error.
