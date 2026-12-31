@@ -19,6 +19,17 @@ type toldWriter interface {
 	WriteTold(told uint64, p []byte) (joins uint64, ok bool)
 }
 
+// sizeWriter is told the size of the terminal that is observed.
+type sizeWriter interface {
+	SetSize(cols, rows uint32)
+}
+
+func (g *terminalGate) setSize(cols, rows uint32) {
+	if s, ok := g.tee.(sizeWriter); ok {
+		s.SetSize(cols, rows)
+	}
+}
+
 // lockedWriter lets the notice share the error stream of a channel with the
 // output of the target.
 type lockedWriter struct {
@@ -83,6 +94,14 @@ func (g *terminalGate) forward(r *ssh.Request, out requester) {
 		ok, err = out.SendRequest(r.Type, true, r.Payload)
 		if ok && err == nil {
 			g.pty = true
+			var req struct {
+				Term                      string
+				Cols, Rows, Width, Height uint32
+				Modes                     string
+			}
+			if ssh.Unmarshal(r.Payload, &req) == nil {
+				g.setSize(req.Cols, req.Rows)
+			}
 		}
 	case "shell", "exec", "subsystem":
 		// A channel runs one program (RFC 4254, section 6.5). A second one is
@@ -104,6 +123,12 @@ func (g *terminalGate) forward(r *ssh.Request, out requester) {
 		}
 	default:
 		ok, err = out.SendRequest(r.Type, r.WantReply, r.Payload)
+		if r.Type == "window-change" && g.pty && err == nil {
+			var req struct{ Cols, Rows, Width, Height uint32 }
+			if ssh.Unmarshal(r.Payload, &req) == nil {
+				g.setSize(req.Cols, req.Rows)
+			}
+		}
 	}
 	if r.WantReply {
 		_ = r.Reply(ok && err == nil, nil)

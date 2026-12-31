@@ -163,7 +163,7 @@ func TestHandler_AuditFailureEndsSession(t *testing.T) {
 		started, fail := make(chan struct{}), make(chan struct{})
 		var mu sync.Mutex
 		var n int
-		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ inspection, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 			defer client.Close()
 			mu.Lock()
 			n++
@@ -233,16 +233,24 @@ func TestHandler_Relay(t *testing.T) {
 	}
 }
 
-// The redis handler applies no rule sets, so it refuses a session with any.
+// The redis handler applies no rule sets, so it refuses a session with any,
+// a guardrail deny rule included.
 func TestHandler_RedisRefusesRuleSets(t *testing.T) {
-	ctx, _ := testContext(t, true)
-	pd, dials := testDialer(t)
-	client, worker := net.Pipe()
-	sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: services.SessionRuleSet_KIND_MASKING}}}
-	_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil, proxy.WithSessionRuleSets(sets))
-	assert.ErrorIs(t, err, errRefused)
-	assert.True(t, closed(t, client))
-	assert.Zero(t, *dials)
+	for name, kind := range map[string]services.SessionRuleSet_Kind{
+		"masking":    services.SessionRuleSet_KIND_MASKING,
+		"guardrails": services.SessionRuleSet_KIND_GUARDRAILS,
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, _ := testContext(t, true)
+			pd, dials := testDialer(t)
+			client, worker := net.Pipe()
+			sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
+			_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil, proxy.WithSessionRuleSets(sets))
+			assert.ErrorIs(t, err, errRefused)
+			assert.True(t, closed(t, client))
+			assert.Zero(t, *dials)
+		})
+	}
 }
 
 // The registered handlers refuse unaudited sessions until the operator allows

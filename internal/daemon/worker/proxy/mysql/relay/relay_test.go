@@ -155,3 +155,40 @@ func TestRun_FailsClosed(t *testing.T) {
 
 	assert.ErrorIs(t, Serve(context.Background(), nil, Config{}), ErrRefused)
 }
+
+// A blocked statement is answered with an error, is not sent and ends the
+// connection.
+func TestRun_Guardrails(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct{ command, inspected string }{
+		"query":                {string(cmd(0x03, "drop table CANARY")), "drop table CANARY"},
+		"prepare":              {string(cmd(0x16, "drop table CANARY")), "drop table CANARY"},
+		"execute not prepared": {string(cmd(0x17, "\x07\x00\x00\x00\x00")), ""},
+	} {
+		var inspected string
+		var records, uninspected int
+		client := &side{Reader: bytes.NewReader([]byte(tc.command))}
+		server := &side{Reader: bytes.NewReader(nil)}
+		s := &session{
+			cfg: Config{
+				SessionId: "s_1", ConnectionId: "sc_1",
+				Audit: func(context.Context, queryaudit.Record) error { records++; return nil },
+				Check: func(_ context.Context, statement []byte) (string, bool) {
+					inspected = string(statement)
+					return "Do not drop.", true
+				},
+				Uninspected: func(context.Context) { uninspected++ },
+			},
+			client: client, server: server, statements: map[uint32]queryaudit.Record{},
+		}
+		assert.ErrorIs(t, s.run(context.Background()), ErrBlocked, name)
+		assert.Equal(t, tc.inspected, inspected, name)
+		assert.Equal(t, tc.inspected == "", uninspected == 1, name)
+		assert.Empty(t, server.out.Bytes(), "the server received the %s", name)
+		assert.Zero(t, records, "%s is not recorded as sent", name)
+		reply := client.out.String()
+		require.Greater(t, len(reply), 13, name)
+		assert.Equal(t, "\x01\xff\xcb\x04#42000", reply[3:13], name)
+		assert.NotContains(t, reply, "CANARY")
+	}
+}

@@ -42,7 +42,7 @@ export default class SessionRecordingAdapter extends ApplicationAdapter {
    * @param mimeType {string}
    * @returns {Promise<string>}
    */
-  async getRecordingDownload({ id, mimeType }) {
+  async getRecordingDownload({ id, mimeType, as = 'text' }) {
     const options = { adapterOptions: { method: 'download' } };
     const url = this.buildURL('session-recording', id, options, 'findRecord', {
       mime_type: mimeType,
@@ -50,7 +50,7 @@ export default class SessionRecordingAdapter extends ApplicationAdapter {
 
     const response = await fetch(url, { headers: this.headers });
     if (response?.ok) {
-      return response.text();
+      return response[as]();
     } else {
       const body = await response.text();
       const error = this.handleResponse(
@@ -66,6 +66,19 @@ export default class SessionRecordingAdapter extends ApplicationAdapter {
       }
       throw error;
     }
+  }
+
+  /**
+   * Returns the recording of an rdp target, a zip of its pictures and a player.
+   * @param id {string}
+   * @returns {Promise<Blob>}
+   */
+  getRdpArchive(id) {
+    return this.getRecordingDownload({
+      id,
+      mimeType: 'application/zip',
+      as: 'blob',
+    });
   }
 
   /**

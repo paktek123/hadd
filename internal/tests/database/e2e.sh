@@ -204,6 +204,18 @@ listener "tcp" {
   tls_disable = true
 }
 EOF
+  cat <<EOF
+guardrail_rules {
+  required_for = "all-targets"
+  rule "no-drop-table" {
+    match   = "regexp"
+    pattern = "(?i)drop[[:space:]]+table"
+    action  = "deny"
+    message = "Dropping tables is not allowed."
+    applies_to { all_targets = true }
+  }
+}
+EOF
   kms_block root
   kms_block worker-auth
   kms_block recovery
@@ -335,6 +347,15 @@ check() { # type, client function, port, query naming the signed-in user, expect
   if grep -q canary "$work/audit/audit.log"; then fail "$type: statement text is in the audit log"; fi
   echo "PASS  $type: statements run and are audited without their text"
 
+  # A guardrail rule stops the statement before the server.
+  if out=$($client "$id" "DROP TABLE canary_table"); then fail "$type: a blocked statement ran: $out"; fi
+  grep -qF "Dropping tables is not allowed." <<<"$out" || fail "$type: the client was not told why: $out"
+  out=$($client "$id" "select v from canary_table") || fail "$type: the table is gone: $out"
+  grep -qxF canary-row-value <<<"$out" || fail "$type: the table lost its row: $out"
+  grep -q 'no-drop-table' "$work/audit/audit.log" || fail "$type: the block was not audited"
+  if grep -q canary "$work/audit/audit.log" "$work/worker.log"; then fail "$type: statement text is in a log"; fi
+  echo "PASS  $type: a guardrail rule blocks a statement"
+
   bad=$(target "$type" "$type-wrong-password" "$port" db.test "$wrong")
   if out=$($client "$bad" "select 'reached'"); then fail "$type: a wrong password was accepted: $out"; fi
   if grep -qx reached <<<"$out"; then fail "$type: the statement ran with a wrong password"; fi
@@ -380,7 +401,24 @@ if [ -z "$local_pg" ]; then
   redis_target=$(target redis redis-db "$target_redis_port" db.test "$redis_credential")
   redis_in_session() { PATH="$work/bin:$PATH" hadd connect redis -target-id="$redis_target" -- "$@" 2>&1; }
 
-  out=$(redis_in_session ACL WHOAMI) || fail "redis: the session command failed: $out"
+  # The redis relay applies no rule, so the guardrail rule above, which is for
+  # all targets, must close the target rather than be skipped.
+  out=$(redis_in_session ACL WHOAMI) || true
+  if grep -qxF app <<<"$out"; then fail "redis: a session with a guardrail rule reached the server: $out"; fi
+  echo "PASS  redis: a target that a guardrail rule applies to is refused"
+
+  # The other checks need a controller without the rule.
+  sed '/^guardrail_rules {/,/^}/d' "$work/server.hcl" > "$work/server-without-rules.hcl"
+  kill "$server_pid"
+  wait "$server_pid" 2>/dev/null || true
+  "$HADD_BIN" server -config="$work/server-without-rules.hcl" >> "$work/server.log" 2>&1 &
+  server_pid=$!
+  for i in $(seq 1 90); do
+    kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
+    out=$(redis_in_session ACL WHOAMI) && grep -qxF app <<<"$out" && break
+    [ "$i" -lt 90 ] || fail "redis: the session command failed: $out"
+    sleep 1
+  done
   grep -qxF app <<<"$out" || fail "redis: expected the injected user, got: $out"
   echo "PASS  redis: signed in with the injected credential over TLS"
   out=$(redis_in_session SET canary-key canary-row-value) || fail "redis: SET failed: $out"
