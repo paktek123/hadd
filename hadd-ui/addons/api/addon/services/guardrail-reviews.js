@@ -24,8 +24,14 @@ export default class GuardrailReviewsService extends Service {
     return this.#call(this.#url(id), 'GET');
   }
 
-  approve(id) {
-    return this.#call(`${this.#url(id)}:approve`, 'POST', {});
+  // runEvenIfBlocked also covers the command if the AI analyzer rates it block
+  // when it is run again. Only reviews of analyzer rules take it.
+  approve(id, { runEvenIfBlocked = false } = {}) {
+    return this.#call(
+      `${this.#url(id)}:approve`,
+      'POST',
+      runEvenIfBlocked ? { run_even_if_blocked: true } : {},
+    );
   }
 
   deny(id) {
