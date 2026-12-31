@@ -46,6 +46,7 @@ export const HREF = (url) => `[href="${url}"]`;
 export const SIDEBAR_NAV_LINK = (url) =>
   `.hadd-scope-nav a[href="${url}"]`;
 export const SIDEBAR_NAV_CONTENT = '.hadd-scope-nav';
+export const SCOPE_NAV_ADMIN_TOGGLE = '[data-test-scope-nav-admin]';
 export const SIDEBAR_USER_DROPDOWN =
   '[data-test-side-nav-user-dropdown] button';
 export const SIDEBAR_SCOPE_DROPDOWN =

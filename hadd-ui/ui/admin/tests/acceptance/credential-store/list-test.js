@@ -83,6 +83,7 @@ module('Acceptance | credential-stores | list', function (hooks) {
         'credential-stores'
       ].includes('list'),
     );
+    await click(commonSelectors.SCOPE_NAV_ADMIN_TOGGLE);
     assert.dom(commonSelectors.HREF(urls.credentialStores)).isVisible();
   });
 
@@ -133,6 +134,7 @@ module('Acceptance | credential-stores | list', function (hooks) {
 
     await click(commonSelectors.HREF(urls.projectScope));
 
+    await click(commonSelectors.SCOPE_NAV_ADMIN_TOGGLE);
     assert.dom(commonSelectors.HREF(urls.credentialStores)).isVisible();
   });
 
