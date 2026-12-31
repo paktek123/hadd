@@ -85,6 +85,9 @@ module('Acceptance | targets | connect', function (hooks) {
       `/scopes/${project.id}/access-requests/new?target=${target.id}`,
     );
     assert.dom(`input[type="checkbox"][value="${target.id}"]`).isChecked();
+
+    // Leaving discards the unsaved request while the store still exists
+    await visit(url);
   });
 
   test('preselects nothing for a target that cannot be asked for here', async function (assert) {
@@ -93,5 +96,7 @@ module('Acceptance | targets | connect', function (hooks) {
     await visit(`/scopes/${project.id}/access-requests/new?target=t_unknown`);
 
     assert.dom('input[type="checkbox"]:checked').doesNotExist();
+
+    await visit(url);
   });
 });
