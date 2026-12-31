@@ -106,6 +106,7 @@ module('Acceptance | host-catalogs | list', function (hooks) {
         'host-catalogs'
       ].includes('create'),
     );
+    await click(commonSelectors.SCOPE_NAV_ADMIN_TOGGLE);
     assert.dom(commonSelectors.HREF(urls.hostCatalogs)).isVisible();
   });
 
@@ -166,6 +167,7 @@ module('Acceptance | host-catalogs | list', function (hooks) {
         'host-catalogs'
       ].includes('create'),
     );
+    await click(commonSelectors.SCOPE_NAV_ADMIN_TOGGLE);
     assert.dom(commonSelectors.HREF(urls.hostCatalogs)).isVisible();
 
     await click(commonSelectors.HREF(urls.hostCatalogs));
@@ -204,6 +206,7 @@ module('Acceptance | host-catalogs | list', function (hooks) {
         'host-catalogs'
       ].includes('list'),
     );
+    await click(commonSelectors.SCOPE_NAV_ADMIN_TOGGLE);
     assert.dom(commonSelectors.HREF(urls.hostCatalogs)).isVisible();
 
     await click(commonSelectors.HREF(urls.hostCatalogs));
