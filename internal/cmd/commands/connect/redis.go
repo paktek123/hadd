@@ -66,6 +66,10 @@ func (r *redisFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Crede
 		password = retCreds.Password[0].Password
 	}
 
+	// The worker signs a session of a redis target in itself, and refuses AUTH.
+	// The client is told no user and no password, and must not ask for one.
+	injected := c.sessInfo.Type == "redis" && username == "" && password == ""
+
 	switch r.flagRedisStyle {
 	case "redis-cli":
 		args = append(args, "-h", ip)
@@ -74,12 +78,16 @@ func (r *redisFlags) buildArgs(c *Command, port, ip, _ string, creds proxy.Crede
 		}
 
 		switch {
+		case injected:
 		case username != "":
 			args = append(args, "--user", username)
 		case c.flagUsername != "":
 			args = append(args, "--user", c.flagUsername)
 		}
 
+		if injected {
+			break
+		}
 		if password != "" {
 			envs = append(envs, fmt.Sprintf("REDISCLI_AUTH=%s", password))
 		} else {

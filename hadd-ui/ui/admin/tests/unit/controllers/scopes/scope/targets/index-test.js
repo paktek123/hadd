@@ -18,6 +18,7 @@ import {
   TYPE_TARGET_HTTP,
   TYPE_TARGET_POSTGRES,
   TYPE_TARGET_MYSQL,
+  TYPE_TARGET_MONGODB,
 } from 'api/models/target';
 
 module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
@@ -123,6 +124,7 @@ module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
       { id: TYPE_TARGET_HTTP, name: 'HTTP' },
       { id: TYPE_TARGET_POSTGRES, name: 'PostgreSQL' },
       { id: TYPE_TARGET_MYSQL, name: 'MySQL' },
+      { id: TYPE_TARGET_MONGODB, name: 'MongoDB' },
     ]);
   });
 

@@ -5,7 +5,11 @@
 
 <Form::Target::Details
   @model={{@model}}
-  @defaultPort={{if (eq @model.type 'mysql') '3306' '5432'}}
+  @defaultPort={{if
+    (eq @model.type 'mysql')
+    '3306'
+    (if (eq @model.type 'mongodb') '27017' '5432')
+  }}
   @submit={{@submit}}
   @cancel={{@cancel}}
   @changeType={{@changeType}}

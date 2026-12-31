@@ -120,14 +120,15 @@ func (ws *workerServiceServer) addStoredRules(ctx context.Context, sets *service
 }
 
 // requireStoredRuleSupport refuses a connection that stored rules apply to from
-// a worker that does not say it enforces rule sets.
-func (ws *workerServiceServer) requireStoredRuleSupport(ctx context.Context, targetId, projectId, userId string, ruleSets bool) error {
+// a worker that does not say it enforces rule sets, or, for a database target,
+// that it applies guardrails to database statements.
+func (ws *workerServiceServer) requireStoredRuleSupport(ctx context.Context, targetId, projectId, userId string, ruleSets, databaseGuardrails bool) error {
 	const op = "handlers.(workerServiceServer).requireStoredRuleSupport"
 	stored, err := ws.applicableStoredRules(ctx, targetId, projectId, userId)
 	if err != nil {
 		return err
 	}
-	if len(stored) > 0 && !ruleSets {
+	if len(stored) > 0 && (!ruleSets || (isDatabaseTarget(targetId) && !databaseGuardrails)) {
 		return errors.New(ctx, errors.InvalidParameter, op, "the worker does not support the rule sets this target requires")
 	}
 	return nil

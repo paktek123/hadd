@@ -27,6 +27,7 @@ func TestHandlerName(t *testing.T) {
 	book := pack(t, &services.SshRunbookSessionInput{})
 	kube := pack(t, &services.KubernetesSessionInput{})
 	web := pack(t, &services.HttpSessionInput{})
+	injected := pack(t, &services.KubernetesInjectedSessionInput{})
 	other := pack(t, &emptypb.Empty{})
 	garbled := &anypb.Any{TypeUrl: ssh.TypeUrl, Value: []byte{0xff}}
 	rules := &services.SessionRuleSets{}
@@ -41,6 +42,7 @@ func TestHandlerName(t *testing.T) {
 	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
 	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
 	mongo := pack(t, &services.DatabaseSessionInput{Protocol: "mongodb"})
+	redis := pack(t, &services.DatabaseSessionInput{Protocol: "redis"})
 	oracle := pack(t, &services.DatabaseSessionInput{Protocol: "oracle"})
 
 	tests := []struct {
@@ -53,6 +55,9 @@ func TestHandlerName(t *testing.T) {
 	}{
 		{"no input tcp", nil, "tcp://h:1", nil, "", ErrNoInput},
 		{"ssh input", ssh, "ssh://h:22", nil, proxy.SshHandlerName, nil},
+		{"kubernetes injected input", injected, "kubernetes://h:443", nil, proxy.KubernetesInjectedHandlerName, nil},
+		{"kubernetes injected input tcp endpoint", injected, "tcp://h:443", nil, "", ErrMismatch},
+		{"kubernetes injected input with rules", injected, "kubernetes://h:443", maskRules, "", ErrUnenforced},
 		{"runbook input", book, "ssh://h:22", nil, proxy.SshHandlerName, nil},
 		{"runbook input tcp endpoint", book, "tcp://h:22", nil, "", ErrMismatch},
 		{"ssh input with rules", ssh, "ssh://h:22", rules, proxy.SshHandlerName, nil},
@@ -70,6 +75,9 @@ func TestHandlerName(t *testing.T) {
 		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
 		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},
+		{"redis input", redis, "redis://h:6379", nil, proxy.RedisHandlerName, nil},
+		{"redis input with rules", redis, "redis://h:6379", rules, "", ErrUnenforced},
+		{"redis input tcp endpoint", redis, "tcp://h:6379", nil, "", ErrMismatch},
 		{"unknown database protocol", oracle, "postgres://h:5432", nil, "", ErrUnknownInput},
 		{"database input with rules", pg, "postgres://h:5432", rules, "", ErrUnenforced},
 		{"postgres without input", nil, "postgres://h:5432", nil, "", ErrNoInput},

@@ -62,7 +62,8 @@ func onlyKinds(sets *services.SessionRuleSets, kinds ...services.SessionRuleSet_
 // session. The ssh handler enforces rule sets, host key policy and
 // recording; the last two travel inside the ssh session input. The http handler
 // enforces masking rule sets and no other kind, and the postgres and mysql
-// handlers masking and guardrail rule sets.
+// handlers masking and guardrail rule sets. The mongodb and redis handlers
+// enforce none, so their sessions with rule sets are refused.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Host == "" {
@@ -104,6 +105,11 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.KubernetesHandlerName, "kubernetes"
+	case pc.MessageIs(&services.KubernetesInjectedSessionInput{}):
+		if pc.UnmarshalTo(&services.KubernetesInjectedSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.KubernetesInjectedHandlerName, "kubernetes"
 	case pc.MessageIs(&services.HttpSessionInput{}):
 		if pc.UnmarshalTo(&services.HttpSessionInput{}) != nil {
 			return "", ErrUnknownInput
@@ -131,6 +137,8 @@ func HandlerName(in Input) (string, error) {
 			name, scheme = proxy.MysqlHandlerName, "mysql"
 		case proxy.MongodbHandlerName:
 			name, scheme = proxy.MongodbHandlerName, "mongodb"
+		case proxy.RedisHandlerName:
+			name, scheme = proxy.RedisHandlerName, "redis"
 		default:
 			return "", ErrUnknownInput
 		}

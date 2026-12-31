@@ -218,14 +218,38 @@ func TestRepository_AddTargetCredentialSources(t *testing.T) {
 				targetVersion: 1,
 				ids:           target.CredentialSources{InjectedApplicationCredentialIds: []string{lib1.PublicId}},
 			},
-			wantErr:     true,
-			wantErrCode: errors.InvalidParameter,
+			wantCredSources: map[string]target.CredentialSource{
+				lib1.PublicId + "_" + string(credential.InjectedApplicationPurpose): &target.TargetCredentialSource{
+					CredentialSource: &store.CredentialSource{
+						CredentialSourceId: lib1.PublicId,
+						CredentialPurpose:  string(credential.InjectedApplicationPurpose),
+					},
+				},
+			},
 		},
 		{
 			name: "injected-app-credential-purpose-static",
 			args: args{
 				targetVersion: 1,
 				ids:           target.CredentialSources{InjectedApplicationCredentialIds: []string{cred1.PublicId}},
+			},
+			wantCredSources: map[string]target.CredentialSource{
+				cred1.PublicId + "_" + string(credential.InjectedApplicationPurpose): &target.TargetCredentialSource{
+					CredentialSource: &store.CredentialSource{
+						CredentialSourceId: cred1.PublicId,
+						CredentialPurpose:  string(credential.InjectedApplicationPurpose),
+					},
+				},
+			},
+		},
+		{
+			name: "brokered-and-injected",
+			args: args{
+				targetVersion: 1,
+				ids: target.CredentialSources{
+					BrokeredCredentialIds:            []string{cred1.PublicId},
+					InjectedApplicationCredentialIds: []string{cred2.PublicId},
+				},
 			},
 			wantErr:     true,
 			wantErrCode: errors.InvalidParameter,

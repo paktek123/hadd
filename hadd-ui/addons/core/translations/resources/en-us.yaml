@@ -940,6 +940,7 @@ target:
     http: HTTP
     postgres: PostgreSQL
     mysql: MySQL
+    mongodb: MongoDB
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
@@ -948,6 +949,7 @@ target:
     http: A web application, reached with hadd connect http.
     postgres: A PostgreSQL server. hadd logs in with an injected username and password the user never sees.
     mysql: A MySQL server. hadd logs in with an injected username and password the user never sees.
+    mongodb: A MongoDB server. hadd logs in with an injected username and password the user never sees.
   filter:
     active-sessions:
       yes: Has active sessions
@@ -1499,7 +1501,7 @@ guardrail-review:
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules
-  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them.
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them. It can also deny matching statements on PostgreSQL and MySQL sessions.
   titles:
     new: New Guardrail Rule
   actions:
@@ -1518,15 +1520,15 @@ guardrail-rule:
       label: Match
     pattern:
       label: Pattern
-      help: Only commands sent with ssh exec are checked. Sessions on the targets refuse shells and file transfer.
+      help: On SSH targets only commands sent with ssh exec are checked, and sessions refuse shells and file transfer. On PostgreSQL and MySQL targets the text of each statement is checked.
     target_ids:
       label: Target IDs
-      help: One SSH target with an injected credential per line.
+      help: One target ID per line. An SSH target with an injected credential, or a PostgreSQL or MySQL target, which only a Deny rule can name.
     targets:
       label: Targets
     message:
       label: Message
-      help: Shown to a user whose command is blocked.
+      help: Shown to a user whose command or statement is blocked.
     enabled:
       label: Enabled
     action:

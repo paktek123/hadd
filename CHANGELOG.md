@@ -326,6 +326,22 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* docs: the design for moderating a live session from the web UI is accepted; nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
+* A `redis` target type, in the API, SDK and CLI: the worker signs in to the
+  server with an injected password, audits each command without its arguments
+  and refuses scripts and administrative commands, now including `FLUSHALL`
+  and `FLUSHDB`. A session given masking or guardrail rules is refused. See
+  [database targets](docs/database-targets.md#redis).
+  ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* `hadd connect redis -- COMMAND` runs the command against the session: the
+  address and port are now given to `redis-cli` before it, not after.
+  ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
+* Guardrails: stored rules (API, `hadd guardrail-rules` and the web UI) can name `postgres` and `mysql` targets, to `deny` statements ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
+* web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
+- AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
+* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
 * worker: an opt-in `browser_observer` listener on which web browsers can watch
   a live session, and `web_addresses` in the response of `:observe`. The web UI
   page that uses it is not built yet. Run the database migration.

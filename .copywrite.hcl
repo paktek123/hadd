@@ -76,6 +76,7 @@ project {
     "internal/dbaudit/**",
     "internal/daemon/worker/proxy/mysql/**",
     "internal/daemon/worker/proxy/mongodb/**",
+    "internal/daemon/worker/proxy/redis/**",
     "internal/daemon/worker/proxy/httpproxy/requestaudit/**",
     "internal/daemon/worker/proxy/httpproxy/handler/**",
     "internal/policyhook/**",

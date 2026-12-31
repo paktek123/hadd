@@ -46,6 +46,7 @@ module('Acceptance | targets | connect', function (hooks) {
     ['http', 'hadd connect http -target-id='],
     ['postgres', 'hadd connect postgres -target-id='],
     ['mysql', 'hadd connect mysql -target-id='],
+    ['mongodb', 'hadd connect mongo -target-id='],
   ].forEach(([type, command]) => {
     test(`shows the command that connects to a ${type} target`, async function (assert) {
       const target = this.server.create('target', {
