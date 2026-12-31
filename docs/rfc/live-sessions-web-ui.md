@@ -1,6 +1,7 @@
 # RFC: watch a live session from the web UI
 
-Status: Proposed. Design only, nothing here is built.  
+Status: Accepted. The owner approved this design, with the answers under
+"Decided on approval". Nothing here is built yet.  
 Tracking: epic #70  
 Builds on: [live sessions](live-sessions.md)
 
@@ -27,7 +28,7 @@ The web UI adds no grant and no way around a check. The controller issues the
 same token and confirms it in the same way, and the worker writes the same audit
 events and the same notice to the user.
 
-## Proposed
+## Design
 
 ### Step 1: show the command
 
@@ -76,7 +77,8 @@ The watched user writes the output. The command line client removes every
 terminal sequence that is not text, color, cursor movement or screen editing. The
 worker applies that same filter before it sends to a browser, so there is one
 implementation of it. The page draws the result with a terminal emulator and
-never puts it into the page as HTML.
+never puts it into the page as HTML. That is the emulator of the recording
+player if it can draw a live stream, and otherwise `xterm.js`.
 
 #### The page
 
@@ -97,7 +99,7 @@ reach keeps to the command line.
 
 ## Moderating from the browser
 
-Not proposed here. A moderator counts only while output reaches them. The worker
+Not in the first version. A moderator counts only while output reaches them. The worker
 learns that from a websocket ping, and a browser answers a ping by itself, also
 when the tab is hidden and nobody sees the terminal. Counting a browser as a
 moderator needs the page to confirm what it has drawn, and to stop confirming
@@ -124,12 +126,12 @@ Ending a session stays the existing cancel action in the web UI.
 3. The worker listener, with the size messages, and `web_addresses`.
 4. The page in the web UI and the documentation.
 
-## Open questions
+## Decided on approval
 
-| Question | Recommendation |
-| --- | --- |
-| Is a second worker listener with its own certificate acceptable, or should the controller relay after all? | The listener. It keeps session output off the controller, and costs only operators who want browser watching. |
-| Ship step 1 on its own first? | Yes. It is small and useful without the rest. |
-| Should the browser moderate in the first version? | No. Watch only, as above. |
-| Which terminal emulator? The web UI has a recording player, and whether it can draw a live stream has not been checked. | Check the player first. If it can not, add `xterm.js` (MIT), a new dependency for the owner to accept. |
-| Who adds worker addresses to the content security policy? | The operator. |
+- Browsers connect to a second listener on the worker. The controller does not
+  relay.
+- The **Watch** action that shows the command ships first.
+- The first version in the browser watches only. It does not moderate.
+- The page uses the terminal emulator of the recording player if it fits.
+  Otherwise `xterm.js` is accepted as a new dependency.
+- The operator adds worker addresses to the content security policy.
