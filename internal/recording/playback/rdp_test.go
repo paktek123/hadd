@@ -141,7 +141,15 @@ func images(t *testing.T, dir string, wrapper wrapping.Wrapper) ([]image.Image, 
 	z, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
 	require.NoError(t, err)
 	var all []image.Image
-	for _, file := range z.File {
+	require.NotEmpty(t, z.File)
+	last := z.File[len(z.File)-1]
+	require.Equal(t, "player.html", last.Name)
+	page, err := fs.ReadFile(z, last.Name)
+	require.NoError(t, err)
+	assert.NotContains(t, string(page), "= FRAMES;")
+	assert.NotContains(t, string(page), "typed-input")
+	for _, file := range z.File[:len(z.File)-1] {
+		assert.Contains(t, string(page), `"`+file.Name+`"]`)
 		assert.Regexp(t, `^frame-\d{5}-\d{6}\.\d{3}s\.png$`, file.Name)
 		r, err := file.Open()
 		require.NoError(t, err)
