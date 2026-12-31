@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: MIT
 
 import { module, test } from 'qunit';
-import { click, visit } from '@ember/test-helpers';
+import {
+  click,
+  currentURL,
+  triggerKeyEvent,
+  visit,
+  waitUntil,
+} from '@ember/test-helpers';
 import { setupApplicationTest } from 'admin/tests/helpers';
 import { setupSqlite } from 'api/test-support/helpers/sqlite';
 
@@ -82,5 +88,31 @@ module('Acceptance | top navigation', function (hooks) {
 
     assert.dom('[data-test-scope-nav-admin]').doesNotExist();
     assert.dom('.hadd-scope-nav a[href="/scopes/global/users"]').isVisible();
+  });
+
+  test('Cmd or Ctrl K opens the target search from another page', async function (assert) {
+    this.server.create('target', { scope: projectScope });
+    const search = '[data-target-search]';
+
+    await visit(`/scopes/${projectScope.id}/sessions`);
+    await triggerKeyEvent(document.body, 'keydown', 'K', { ctrlKey: true });
+    await waitUntil(() => document.activeElement?.matches(search));
+
+    assert.strictEqual(currentURL(), `/scopes/${projectScope.id}/targets`);
+    assert.dom(search).isFocused();
+  });
+
+  test('Ctrl K in a text field does not leave the page', async function (assert) {
+    const url = `/scopes/${projectScope.id}/access-requests/new`;
+
+    await visit(url);
+    await triggerKeyEvent('[name="justification"]', 'keydown', 'K', {
+      ctrlKey: true,
+    });
+
+    assert.strictEqual(currentURL(), url);
+
+    // Leaving discards the unsaved request while the store still exists
+    await visit(`/scopes/${projectScope.id}/targets`);
   });
 });
