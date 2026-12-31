@@ -118,3 +118,36 @@ func TestNewRefuses(t *testing.T) {
 	_, err := New("", invocation())
 	require.ErrorIs(t, err, ErrInvocation)
 }
+
+func TestOutcome(t *testing.T) {
+	status := func(n uint32) []byte { return ssh.Marshal(struct{ Status uint32 }{n}) }
+
+	g := open(t)
+	require.Equal(t, runbook.OutcomeNotRun, g.Outcome(), "never asked for")
+
+	for name, c := range map[string]struct {
+		refuse, request string
+		payload         []byte
+		want            runbook.Outcome
+	}{
+		"exit 0":            {request: "exit-status", payload: status(0), want: runbook.OutcomeSuccess},
+		"exit 3":            {request: "exit-status", payload: status(3), want: runbook.OutcomeFailure},
+		"signal":            {request: "exit-signal", want: runbook.OutcomeFailure},
+		"no status":         {want: runbook.OutcomeUnknown},
+		"unreadable status": {request: "exit-status", payload: []byte{1}, want: runbook.OutcomeUnknown},
+		"parameter refused": {refuse: "env", want: runbook.OutcomeNotRun},
+		"script refused":    {refuse: "exec", want: runbook.OutcomeNotRun},
+	} {
+		g := open(t)
+		_ = g.Run("exec", exec(Command), &target{refuse: c.refuse})
+		g.TargetRequest(c.request, c.payload)
+		require.Equal(t, c.want, g.Outcome(), name)
+	}
+
+	// The first status stands.
+	g = open(t)
+	require.NoError(t, g.Run("exec", exec(Command), &target{}))
+	g.TargetRequest("exit-status", status(1))
+	g.TargetRequest("exit-status", status(0))
+	require.Equal(t, runbook.OutcomeFailure, g.Outcome())
+}

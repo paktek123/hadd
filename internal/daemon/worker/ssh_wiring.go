@@ -91,6 +91,10 @@ func installSSHAuditEmitters(write sysEventWriter) {
 // rule is refused.
 func installSSHReviewChecker(c sshproxy.ReviewChecker) { sshproxy.InstallReviewChecker(c) }
 
+// installSSHRunbookReporter installs what the registered ssh handler reports
+// finished runbook runs with.
+func installSSHRunbookReporter(r sshproxy.RunbookReporter) { sshproxy.InstallRunbookReporter(r) }
+
 // newSSHScratch builds the ssh recording scratch store under the configured
 // recording storage path. It returns nil, nil when no path is configured.
 func newSSHScratch(recordingStoragePath string) (*scratch.Store, error) {

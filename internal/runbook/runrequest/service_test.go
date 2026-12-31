@@ -163,7 +163,7 @@ func TestService(t *testing.T) {
 		require.NoError(t, rows.Close())
 		assert.Regexp(t, "^v1:[^:]+:[0-9a-f]{64}$", print)
 
-		_, _, err = s.Start(ctx, sess, "sc_1")
+		_, _, err = s.Start(ctx, sess, "sc_1", "w_1")
 		assert.ErrorIs(t, err, ErrNotUsable, "not approved yet")
 		_, err = s.Show(ctx, outsider, id)
 		assert.ErrorIs(t, err, ErrForbidden)
@@ -178,13 +178,13 @@ func TestService(t *testing.T) {
 		assert.Equal(t, []Parameter{{Name: "SERVICE", Value: value, Default: "api", HasDefault: true}}, v.Parameters)
 		require.NoError(t, s.Decide(ctx, approver, id, true))
 
-		got, req, err := s.Start(ctx, sess, "sc_1")
+		got, req, err := s.Start(ctx, sess, "sc_1", "w_1")
 		require.NoError(t, err)
 		assert.Equal(t, id, got)
 		// What Start returns is what the dispatcher accepts.
 		_, err = run.Prepare(ctx, fetcher, req)
 		require.NoError(t, err)
-		_, _, err = s.Start(ctx, sess, "sc_2")
+		_, _, err = s.Start(ctx, sess, "sc_2", "w_1")
 		assert.ErrorIs(t, err, ErrNotUsable, "used twice")
 
 		require.Len(t, audit.run, 2)
@@ -197,7 +197,7 @@ func TestService(t *testing.T) {
 	})
 
 	t.Run("a session without a run", func(t *testing.T) {
-		_, _, err := s.Start(ctx, newSession(), "sc_1")
+		_, _, err := s.Start(ctx, newSession(), "sc_1", "w_1")
 		assert.ErrorIs(t, err, ErrNoRun)
 	})
 
@@ -220,7 +220,7 @@ func TestService(t *testing.T) {
 		assert.ErrorIs(t, err, ErrChanged)
 		assert.ErrorIs(t, s.Decide(ctx, approver, waiting, true), ErrChanged)
 		require.NoError(t, s.Decide(ctx, approver, waiting, false), "it can still be denied")
-		_, _, err = s.Start(ctx, after, "sc_1")
+		_, _, err = s.Start(ctx, after, "sc_1", "w_1")
 		assert.ErrorIs(t, err, ErrChanged)
 	})
 
@@ -240,14 +240,14 @@ func TestService(t *testing.T) {
 		require.NoError(t, err)
 		approve(t, id)
 		c := session.TestConnection(t, conn, sess, "127.0.0.1", 1111, "127.0.0.1", 22, "127.0.0.1")
-		_, _, err = s.Start(ctx, sess, "sc_1")
+		_, _, err = s.Start(ctx, sess, "sc_1", "w_1")
 		assert.ErrorIs(t, err, ErrNotUsable, "a second connection")
 
 		audit.err = errors.New("down")
-		_, _, err = s.Start(ctx, sess, c.PublicId)
+		_, _, err = s.Start(ctx, sess, c.PublicId, "w_1")
 		assert.ErrorIs(t, err, ErrAudit)
 		audit.err = nil
-		_, _, err = s.Start(ctx, sess, c.PublicId)
+		_, _, err = s.Start(ctx, sess, c.PublicId, "w_1")
 		require.NoError(t, err, "a failed audit event uses nothing up")
 	})
 }

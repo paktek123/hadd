@@ -229,6 +229,8 @@ func toMsgType(ctx context.Context, m proto.Message) (pbs.MsgType, error) {
 		return pbs.MsgType_MSG_TYPE_COMPLETE_SESSION_RECORDING, nil
 	case *pbs.CheckGuardrailReviewRequest, *pbs.CheckGuardrailReviewResponse:
 		return pbs.MsgType_MSG_TYPE_CHECK_GUARDRAIL_REVIEW, nil
+	case *pbs.ReportRunbookResultRequest, *pbs.ReportRunbookResultResponse:
+		return pbs.MsgType_MSG_TYPE_REPORT_RUNBOOK_RESULT, nil
 	default:
 		if entMsgTypeResolver != nil {
 			return entMsgTypeResolver(ctx, m)
