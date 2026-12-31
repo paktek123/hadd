@@ -372,6 +372,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           authorized_actions: [],
           name: 'Target 1',
           host_sources: [
@@ -409,6 +410,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           brokered_credential_source_ids: [],
           injected_application_credential_source_ids: [],
           authorized_actions: [],
@@ -442,6 +444,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           authorized_actions: [],
           name: 'Target 1',
           scope: { id: 'o_123', scope_id: 'o_123' },
@@ -475,6 +478,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           authorized_actions: [],
           name: 'Target 1',
           host_sources: [],
@@ -508,6 +512,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           authorized_actions: [],
           name: 'Target 1',
           host_sources: [],
@@ -542,6 +547,7 @@ module('Unit | Serializer | target', function (hooks) {
         type: 'target',
         attributes: {
           aliases: [],
+          mfa_max_age_seconds: null,
           authorized_actions: [],
           name: 'Target 1',
           host_sources: [],
@@ -653,6 +659,46 @@ module('Unit | Serializer | target', function (hooks) {
 
       assert.strictEqual(attributes.ca_certificate, 'certificate');
       assert.strictEqual(attributes.tls_server_name, 'db.example.com');
+    });
+  });
+
+  const allTypes = [
+    'tcp',
+    'ssh',
+    'rdp',
+    'kubernetes',
+    'http',
+    'postgres',
+    'mysql',
+  ];
+
+  allTypes.forEach((type) => {
+    test(`it serializes mfa_max_age_seconds of ${type} targets`, function (assert) {
+      const store = this.owner.lookup('service:store');
+      const serializer = store.serializerFor('target');
+      const serialize = (record) =>
+        serializer.serialize(record._createSnapshot());
+      const create = (mfa_max_age_seconds) =>
+        serialize(
+          store.createRecord('target', { type, mfa_max_age_seconds }),
+        );
+
+      assert.strictEqual(create('900').mfa_max_age_seconds, 900);
+      assert.strictEqual(create('15m').mfa_max_age_seconds, '15m');
+      assert.notOk('mfa_max_age_seconds' in create(''));
+      assert.notOk('mfa_max_age_seconds' in create(undefined));
+
+      store.push({
+        data: {
+          id: `t_${type}`,
+          type: 'target',
+          attributes: { type, mfa_max_age_seconds: 900 },
+        },
+      });
+      const existing = store.peekRecord('target', `t_${type}`);
+      assert.strictEqual(serialize(existing).mfa_max_age_seconds, 900);
+      existing.mfa_max_age_seconds = '';
+      assert.strictEqual(serialize(existing).mfa_max_age_seconds, null);
     });
   });
 });

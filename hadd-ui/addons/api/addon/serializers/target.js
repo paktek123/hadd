@@ -96,7 +96,29 @@ export default class TargetSerializer extends ApplicationSerializer {
     }
     this.serializeHostKeyPolicy(snapshot, serialized);
     this.serializeRequireModerator(snapshot, serialized);
+    this.serializeMfaMaxAge(snapshot, serialized);
     return serialized;
+  }
+
+  /**
+   * Every target type takes `mfa_max_age_seconds`. `null` is sent only when
+   * the user removed the requirement. A value that is not a whole number is
+   * sent as typed, so that the API refuses it.
+   * @param {Snapshot} snapshot
+   * @param {object} serialized
+   */
+  serializeMfaMaxAge(snapshot, serialized) {
+    const key = 'mfa_max_age_seconds';
+    if (!serialized || !(key in serialized)) return;
+    const value = String(serialized[key] ?? '').trim();
+    if (value === '' || Number(value) === 0) {
+      const removed =
+        !snapshot.record.isNew && snapshot.changedAttributes()[key];
+      if (removed) serialized[key] = null;
+      else delete serialized[key];
+    } else if (/^\d+$/.test(value)) {
+      serialized[key] = Number(value);
+    }
   }
 
   /**
@@ -208,6 +230,8 @@ export default class TargetSerializer extends ApplicationSerializer {
     if (!normalized.data.attributes.aliases) {
       normalized.data.attributes.aliases = [];
     }
+    // And to a second factor requirement the user removed
+    normalized.data.attributes.mfa_max_age_seconds ??= null;
     // The same applies to a host key policy the user cleared
     if (normalized.data.attributes.type === TYPE_TARGET_SSH) {
       normalized.data.attributes.host_key_policy_keys ??= [];
