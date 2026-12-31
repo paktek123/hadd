@@ -316,6 +316,7 @@ fork, which is independent of HashiCorp.
   password and audits each command. Create them with `hadd targets create
   mongodb` and connect with `hadd connect mongo`. The relay also refuses
   transaction fields and NUL bytes in database and collection names (#1377).
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
 
 ## 0.23.0 (2026/12/29)
 
