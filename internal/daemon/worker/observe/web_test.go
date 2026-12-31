@@ -58,6 +58,10 @@ func dialWeb(t *testing.T, s *httptest.Server, path, origin string) (*websocket.
 	status := 0
 	if resp != nil {
 		status = resp.StatusCode
+		// A refused handshake has a body. An accepted one has none.
+		if resp.Body != nil {
+			_ = resp.Body.Close()
+		}
 	}
 	if conn != nil {
 		t.Cleanup(func() { _ = conn.CloseNow() })
