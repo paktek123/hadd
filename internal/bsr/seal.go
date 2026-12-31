@@ -142,7 +142,7 @@ func (c *Connection) OpenMessageScanner(ctx context.Context, dir Direction) (*Ch
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	name := fmt.Sprintf(messagesFileNameTemplate, dir.String())
-	sum, err := c.container.shaSums.Sum(name)
+	sum, err := c.shaSums.Sum(name)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
