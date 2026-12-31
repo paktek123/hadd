@@ -307,6 +307,9 @@ fork, which is independent of HashiCorp.
   and `FLUSHDB`. A session given masking or guardrail rules is refused. See
   [database targets](docs/database-targets.md#redis).
   ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* `hadd connect redis -- COMMAND` runs the command against the session: the
+  address and port are now given to `redis-cli` before it, not after.
+  ([#1375](https://github.com/paktek123/hadd/issues/1375))
 
 ## 0.23.0 (2026/12/29)
 

@@ -35,3 +35,10 @@ func TestRedisBuildArgs_password(t *testing.T) {
 		assert.Empty(t, envs)
 	})
 }
+
+func TestClientArgs_redisCommandFollowsOptions(t *testing.T) {
+	built := []string{"-h", "127.0.0.1", "-p", "1234"}
+	command := []string{"GET", "k"}
+	assert.Equal(t, []string{"-h", "127.0.0.1", "-p", "1234", "GET", "k"}, clientArgs("redis", command, built))
+	assert.Equal(t, []string{"GET", "k", "-h", "127.0.0.1", "-p", "1234"}, clientArgs("postgres", command, built))
+}
