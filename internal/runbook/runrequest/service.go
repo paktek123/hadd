@@ -84,6 +84,23 @@ select session_id, runbook_id from runbook_run where approval_id = @approval`
 	sessionRunQuery = `
 select approval_id from runbook_run where session_id = @session`
 
+	insertStartQuery = `
+insert into runbook_run_start (approval_id, worker_id, commit_sha, script_sha256, param_names)
+values (@approval, @worker, @commit, @script, @names)`
+
+	finishedRunQuery = `
+select st.approval_id, r.runbook_id, st.commit_sha, st.script_sha256, st.param_names, a.requester_id, s.target_id
+  from runbook_run r
+  join runbook_run_start st on st.approval_id = r.approval_id
+  join runbook_approval a on a.public_id = r.approval_id
+  join session s on s.public_id = r.session_id
+ where r.session_id = @session and st.worker_id = @worker and s.target_id is not null`
+
+	insertFinishQuery = `
+insert into runbook_run_finish (approval_id, outcome)
+values (@approval, @outcome)
+on conflict (approval_id) do nothing`
+
 	refusedQuery = `
 select r.runbook_id, a.requester_id, s.target_id
   from runbook_run r
@@ -449,8 +466,8 @@ func NewStarter(d Deps) (*Starter, error) {
 }
 
 // Start is Service.Start.
-func (st *Starter) Start(ctx context.Context, sessionID, connectionID string) (string, run.Request, error) {
-	return st.s.Start(ctx, sessionID, connectionID)
+func (st *Starter) Start(ctx context.Context, sessionID, connectionID, workerID string) (string, run.Request, error) {
+	return st.s.Start(ctx, sessionID, connectionID, workerID)
 }
 
 // HasRun reports whether the session was asked to run a runbook. Such a session
@@ -573,12 +590,13 @@ func (s *Service) Decide(ctx context.Context, userID, approvalID string, approve
 
 // Start uses up the approval of the run of a session and returns what to send
 // to the worker. connectionID is the connection the run goes over, and the only
-// one the session may have. ErrNoRun means the session was not asked to run
+// one the session may have. workerID names the worker the run is sent to, the
+// only one that may report how it finished. ErrNoRun means the session was not asked to run
 // anything; after any other error the connection must be refused.
-func (s *Service) Start(ctx context.Context, sessionID, connectionID string) (string, run.Request, error) {
+func (s *Service) Start(ctx context.Context, sessionID, connectionID, workerID string) (string, run.Request, error) {
 	var approvalID string
 	fail := func(err error) (string, run.Request, error) { return "", run.Request{}, err }
-	if sessionID == "" || connectionID == "" {
+	if sessionID == "" || connectionID == "" || workerID == "" {
 		return fail(ErrForbidden)
 	}
 	found, err := s.row(ctx, sessionRunQuery, []any{sql.Named("session", sessionID)}, &approvalID)
@@ -611,6 +629,15 @@ func (s *Service) Start(ctx context.Context, sessionID, connectionID string) (st
 		return fail(ErrStore)
 	case err != nil:
 		return fail(ErrNotUsable)
+	}
+	// Without it the run could not be reported as finished, so it is not sent.
+	n, err := s.Writer.Exec(ctx, insertStartQuery, []any{
+		sql.Named("approval", approvalID), sql.Named("worker", workerID),
+		sql.Named("commit", p.binding.CommitSHA), sql.Named("script", p.binding.ScriptHash),
+		sql.Named("names", strings.Join(p.params.Names(), " ")),
+	})
+	if err != nil || n != 1 {
+		return fail(ErrStore)
 	}
 	return approvalID, run.Request{
 		Def: p.full, RepoURL: p.def.Repository, Path: p.def.ScriptPath, SHA: p.binding.CommitSHA,

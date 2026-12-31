@@ -5,13 +5,18 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	wrapping "github.com/hashicorp/go-kms-wrapping/v2"
 	"github.com/hashicorp/nodeenrollment"
+	"github.com/hashicorp/nodeenrollment/registration"
+	"github.com/hashicorp/nodeenrollment/rotation"
+	nodeefile "github.com/hashicorp/nodeenrollment/storage/file"
 	"github.com/hashicorp/nodeenrollment/types"
 	sshworker "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/db"
@@ -24,21 +29,65 @@ import (
 	"github.com/paktek123/hadd/internal/runbook/runrequest"
 	"github.com/paktek123/hadd/internal/runbook/sessiongate"
 	"github.com/paktek123/hadd/internal/runbook/source"
+	"github.com/paktek123/hadd/internal/server"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	targetssh "github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/ssh"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
-type runbookTestEvents struct{ types []runbook.EventType }
+type runbookTestEvents struct {
+	types  []runbook.EventType
+	events []runbook.Event
+	err    error
+}
 
 func (e *runbookTestEvents) Emit(_ context.Context, ev runbook.Event) error {
+	if e.err != nil {
+		return e.err
+	}
 	e.types = append(e.types, ev.Type)
+	e.events = append(e.events, ev)
 	return nil
+}
+
+type reporterFunc func(context.Context, string, runbook.Outcome) error
+
+func (f reporterFunc) ReportRunbookResult(ctx context.Context, sessionId string, outcome runbook.Outcome) error {
+	return f(ctx, sessionId, outcome)
+}
+
+// enrolledWorker returns a worker and the id of its node key.
+func enrolledWorker(t *testing.T, ctx context.Context, conn *db.DB, wrapper wrapping.Wrapper, kmsCache *kms.Kms) (string, string) {
+	t.Helper()
+	rw := db.New(conn)
+	authStorage, err := server.NewRepositoryStorage(ctx, rw, rw, kmsCache)
+	require.NoError(t, err)
+	if _, err := types.LoadRootCertificates(ctx, authStorage); err != nil {
+		_, err = rotation.RotateRootCertificates(ctx, authStorage)
+		require.NoError(t, err)
+	}
+	workerId := server.TestPkiWorker(t, conn, wrapper).GetPublicId()
+	nodeStorage, err := nodeefile.New(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, nodeStorage.Cleanup(ctx)) })
+	creds, err := types.NewNodeCredentials(ctx, nodeStorage)
+	require.NoError(t, err)
+	fetch, err := creds.CreateFetchNodeCredentialsRequest(ctx)
+	require.NoError(t, err)
+	state, err := server.AttachWorkerIdToState(ctx, workerId)
+	require.NoError(t, err)
+	_, err = registration.AuthorizeNode(ctx, authStorage, fetch, nodeenrollment.WithState(state))
+	require.NoError(t, err)
+	keyId, err := nodeenrollment.KeyIdFromPkix(creds.CertificatePublicKeyPkix)
+	require.NoError(t, err)
+	return workerId, keyId
 }
 
 type runbookAccessEvents struct{}
@@ -159,6 +208,23 @@ func TestRunbookRunEndToEnd(t *testing.T) {
 	require.NoError(t, err)
 
 	storage, creds, keyId := e2eWorker(t, ctx)
+	// The worker that is given the run and reports it, and another one.
+	workerId, reportKeyId := enrolledWorker(t, ctx, conn, wrapper, kmsCache)
+	_, otherKeyId := enrolledWorker(t, ctx, conn, wrapper, kmsCache)
+	finisher, err := runrequest.NewFinisher(rw, rw, events)
+	require.NoError(t, err)
+	serversRepo, err := server.NewRepository(ctx, rw, rw, kmsCache)
+	require.NoError(t, err)
+	results, err := NewRunbookResultHandler(ctx, finisher, func() (*server.Repository, error) { return serversRepo, nil })
+	require.NoError(t, err)
+	report := func(keyId, sessionId string, outcome runbook.Outcome) error {
+		_, err := results.Handler(withAuthenticatedWorkerKeyId(ctx, keyId), &pbs.ReportRunbookResultRequest{SessionId: sessionId, Outcome: string(outcome)})
+		return err
+	}
+	sshworker.InstallRunbookReporter(reporterFunc(func(_ context.Context, sessionId string, outcome runbook.Outcome) error {
+		return report(reportKeyId, sessionId, outcome)
+	}))
+	t.Cleanup(func() { sshworker.InstallRunbookReporter(nil) })
 	encrypt := func(ctx context.Context, _ string, m proto.Message) ([]byte, error) {
 		info, err := types.LoadNodeInformation(ctx, storage, keyId)
 		if err != nil {
@@ -188,7 +254,7 @@ func TestRunbookRunEndToEnd(t *testing.T) {
 		},
 	})
 	hook := newRunbookProtocolContext(sess, base, starter, fetcher, encrypt)
-	req := &pbs.AuthorizeConnectionRequest{SessionId: sid, WorkerId: "w_1", SshCredentialInjectionSupported: true}
+	req := &pbs.AuthorizeConnectionRequest{SessionId: sid, WorkerId: workerId, SshCredentialInjectionSupported: true}
 	authorize := func(h SshProtocolContextFunc) (*anypb.Any, error) {
 		return h(ctx, nil, nil, nil, req, nil, "sc_1234567890", nil)
 	}
@@ -256,6 +322,40 @@ func TestRunbookRunEndToEnd(t *testing.T) {
 		t.Fatal("the session did not end")
 	}
 	assert.Equal(t, []string{"env RB_SERVICE=canaryvalue", "exec " + string(script)}, requests())
+
+	// How the run ended is recorded once, and only for the worker it was sent
+	// to.
+	finished := func() (out []runbook.Event) {
+		for _, ev := range events.events {
+			if ev.Type == runbook.EventRunFinished {
+				out = append(out, ev)
+			}
+		}
+		return out
+	}
+	require.Len(t, finished(), 1)
+	got := finished()[0]
+	assert.Equal(t, runbook.OutcomeSuccess, got.Outcome)
+	assert.Equal(t, sid, got.SessionId)
+	assert.Equal(t, sha, got.CommitSHA)
+	assert.Equal(t, composed.UserId, got.PrincipalId)
+	assert.Equal(t, []string{"SERVICE"}, got.ParamNames)
+	require.NoError(t, report(reportKeyId, sid, runbook.OutcomeFailure), "a repeated report is accepted")
+	assert.Len(t, finished(), 1, "and records nothing")
+	assert.Equal(t, codes.PermissionDenied, status.Code(report(otherKeyId, sid, runbook.OutcomeSuccess)), "another worker")
+	assert.Equal(t, codes.PermissionDenied, status.Code(report("", sid, runbook.OutcomeSuccess)), "no worker")
+	assert.Equal(t, codes.PermissionDenied, status.Code(report(reportKeyId, "s_missing", runbook.OutcomeSuccess)), "no run")
+	assert.Equal(t, codes.PermissionDenied, status.Code(report(reportKeyId, sid, "done")), "unknown outcome")
+
+	// An event that can not be written leaves the run to be reported again.
+	_, err = rw.Exec(ctx, "delete from runbook_run_finish", nil)
+	require.NoError(t, err)
+	events.err = fmt.Errorf("down")
+	assert.Equal(t, codes.Internal, status.Code(report(reportKeyId, sid, runbook.OutcomeUnknown)))
+	events.err = nil
+	require.NoError(t, report(reportKeyId, sid, runbook.OutcomeUnknown))
+	require.Len(t, finished(), 2)
+	assert.Equal(t, runbook.OutcomeUnknown, finished()[1].Outcome)
 
 	pc, err = authorize(hook)
 	require.Error(t, err, "a run happens once")
