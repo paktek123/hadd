@@ -190,7 +190,10 @@ func TestInjectorRequiresTheSessionCertificate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			cfg := clientTls(t, der, key)
 			change(cfg)
-			_, err := clientFor(startInjector(t, api, der, key, nil), cfg).Get("https://127.0.0.1:1/api")
+			res, err := clientFor(startInjector(t, api, der, key, nil), cfg).Get("https://127.0.0.1:1/api")
+			if res != nil {
+				res.Body.Close()
+			}
 			require.Error(t, err)
 		})
 	}
@@ -330,6 +333,7 @@ func TestInjectorForwardsBodiesAndUpgrades(t *testing.T) {
 	br := bufio.NewReader(conn)
 	up, err := http.ReadResponse(br, nil)
 	require.NoError(t, err)
+	defer up.Body.Close()
 	require.Equal(t, http.StatusSwitchingProtocols, up.StatusCode)
 	_, err = io.WriteString(conn, "hello\n")
 	require.NoError(t, err)
