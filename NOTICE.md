@@ -79,6 +79,7 @@ files in:
 - `internal/daemon/worker/proxy/rulesets` (session rule set verifier)
 - `internal/daemon/worker/proxy/selection` (proxy handler selection)
 - `internal/bsr/playback`, `internal/bsr/rdp` and `internal/bsr/ssh/recorder`
+- `internal/recording/playback`
 - in `internal/cmd/commands/connect`: `kube_credentials*.go`, `kubeconfig*.go`,
   `ssh_known_hosts*.go`, `ssh_pinned*.go` and the `kubecreds` package
 
