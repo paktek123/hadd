@@ -96,7 +96,9 @@ module('Acceptance | top navigation', function (hooks) {
 
     await visit(`/scopes/${projectScope.id}/sessions`);
     await triggerKeyEvent(document.body, 'keydown', 'K', { ctrlKey: true });
-    await waitUntil(() => document.activeElement?.matches(search));
+    await waitUntil(() => document.activeElement?.matches(search), {
+      timeout: 5000,
+    });
 
     assert.strictEqual(currentURL(), `/scopes/${projectScope.id}/targets`);
     assert.dom(search).isFocused();

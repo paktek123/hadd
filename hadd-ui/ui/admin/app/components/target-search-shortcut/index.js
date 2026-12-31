@@ -4,12 +4,12 @@
  */
 
 import Component from '@glimmer/component';
-import { registerDestructor } from '@ember/destroyable';
-import { schedule } from '@ember/runloop';
+import { isDestroying, registerDestructor } from '@ember/destroyable';
 import { service } from '@ember/service';
 
 // The target list has its own handler for the shortcut
 const TARGET_LIST_ROUTE = 'scopes.scope.targets.index';
+const FOCUS_DEADLINE_MS = 5000;
 
 /**
  * Opens the target search of a project with Cmd+K or Ctrl+K from its other
@@ -42,11 +42,26 @@ export default class TargetSearchShortcutComponent extends Component {
     try {
       await this.router.transitionTo('scopes.scope.targets');
     } catch {
-      // The page being left refused, for example to keep unsaved changes
-      return;
+      // The promise is also rejected when another transition replaces this
+      // one on the way to the list, so look at where the user ends up. A page
+      // that refused to be left has no search to focus.
     }
-    schedule('afterRender', () =>
-      document.querySelector('[data-target-search]')?.focus(),
-    );
+    this.focusSearch(Date.now() + FOCUS_DEADLINE_MS);
   };
+
+  /**
+   * Focuses the search once the list is current and has rendered it. This also
+   * runs after the focus move that follows a page change.
+   * @param {number} deadline
+   */
+  focusSearch(deadline) {
+    requestAnimationFrame(() => {
+      if (isDestroying(this) || Date.now() > deadline) return;
+      const search =
+        this.router.currentRouteName === TARGET_LIST_ROUTE &&
+        document.querySelector('[data-target-search]');
+      if (search) search.focus();
+      else this.focusSearch(deadline);
+    });
+  }
 }
