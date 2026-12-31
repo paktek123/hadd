@@ -269,6 +269,7 @@ fork, which is independent of HashiCorp.
 * feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50.
 * runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218).
 * Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
+* Add the sandbox that the rdp bitmap decoders run in (WebAssembly, with `wazero`, a new dependency). `scripts/build.sh` now builds the decoder into the binary first, and `make rdp-decoder` builds it alone. Nothing uses it yet (#39).
 * A worker relay for Redis sessions: it signs in over verified TLS with an
   injected password, passes only listed commands, refuses scripts and
   administrative commands and audits each command without its arguments. No

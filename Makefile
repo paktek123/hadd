@@ -117,6 +117,10 @@ update-ui-version:
 build-ui:
 	./scripts/build-ui.sh
 
+.PHONY: rdp-decoder
+rdp-decoder:
+	@bash $(CURDIR)/scripts/rdp-decoder.sh
+
 .PHONY: build-plugins
 build-plugins:
 	@CGO_ENABLED=$(CGO_ENABLED) BUILD_TAGS='$(BUILD_TAGS)' sh -c "'$(CURDIR)/scripts/plugins.sh'"

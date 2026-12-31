@@ -46,7 +46,7 @@ files in:
 - `internal/notify` (including `slack` and `teams`), and `chat_callback*.go` in `internal/cmd/config` and `internal/daemon/controller`
 - `internal/netguard`
 - `internal/daemon/worker/proxy/rdp`, and `rdp_recording*.go` in `internal/daemon/worker`
-- `internal/rdpbitmap`
+- `internal/rdpbitmap` and `scripts/rdp-decoder.sh`
 - `internal/daemon/worker/proxy/httpproxy/upstream`
 - `internal/aianalyzer`
 - `internal/daemon/worker/observe`
