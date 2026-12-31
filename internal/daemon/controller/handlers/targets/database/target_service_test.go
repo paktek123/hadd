@@ -160,7 +160,8 @@ func TestDatabaseTargetService(t *testing.T) {
 				out.Attrs = &targets.Target_MysqlTargetAttributes{MysqlTargetAttributes: a}
 			},
 			read: func(t *targets.Target) attributeValues { return t.GetMysqlTargetAttributes() },
-		},		{
+		},
+		{
 			subtype: "redis", prefix: globals.RedisTargetPrefix, port: 6379,
 			attrs: func(out *targets.Target, port uint32, ca, name string) {
 				a := &targets.RedisTargetAttributes{CaCertificate: optional(ca), TlsServerName: optional(name)}
