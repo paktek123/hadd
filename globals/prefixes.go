@@ -136,6 +136,8 @@ const (
 	PostgresTargetPrefix = "tpg"
 	// MysqlTargetPrefix is the prefix for MySQL targets
 	MysqlTargetPrefix = "tmy"
+	// MssqlTargetPrefix is the prefix for SQL Server targets
+	MssqlTargetPrefix = "tms"
 
 	// WorkerPrefix is the prefix for workers
 	WorkerPrefix = "w"
@@ -377,6 +379,10 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	MysqlTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	MssqlTargetPrefix: {
 		Type:    resource.Target,
 		Subtype: UnknownSubtype,
 	},

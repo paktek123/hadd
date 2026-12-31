@@ -126,6 +126,8 @@ func HandlerName(in Input) (string, error) {
 			name, scheme = proxy.PostgresHandlerName, "postgres"
 		case proxy.MysqlHandlerName:
 			name, scheme = proxy.MysqlHandlerName, "mysql"
+		case proxy.MssqlHandlerName:
+			name, scheme = proxy.MssqlHandlerName, "mssql"
 		default:
 			return "", ErrUnknownInput
 		}

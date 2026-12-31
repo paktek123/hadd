@@ -29,6 +29,9 @@ files in:
 - the guardrail review API, SDK and CLI: `api/guardrailreviews`, `internal/cmd/commands/guardrailreviewscmd`, `internal/daemon/controller/handlers/guardrailreviews`, its protos (`internal/proto/controller/api/resources/guardrailreviews`, `internal/proto/controller/api/services/v1/guardrail_review_service.proto`) and their generated code (`sdk/pbs/controller/api/resources/guardrailreviews`, `internal/gen/controller/api/services/guardrail_review_service*.go`), and `internal/tests/api/guardrailreviews`
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
+- `internal/daemon/worker/proxy/mssql` and its migration
+  `internal/db/schema/migrations/oss/postgres/169`, and its sqltest
+  `internal/db/sqltest/tests/target/target_mssql.sql`
 - `internal/daemon/worker/proxy/mongodb`
 - `internal/daemon/worker/proxy/redis`
 - `internal/daemon/worker/proxy/dbinput`

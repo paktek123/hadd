@@ -18,6 +18,7 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -104,6 +105,8 @@ type fakeServer struct {
 	mu       sync.Mutex
 	login    []byte
 	messages []*tds.Message
+	// largest is the largest packet of a command.
+	largest int
 }
 
 func (f *fakeServer) got() []*tds.Message {
@@ -136,7 +139,7 @@ func (f *fakeServer) serve(conn net.Conn, cert tls.Certificate) {
 	f.mu.Unlock()
 	_ = tds.WriteMessage(tc, tds.TypeResponse, 0, f.loginResponse, 4096)
 	for {
-		m, err := tds.ReadMessage(tc, 1<<20)
+		m, err := tds.ReadMessage(&sizes{Reader: tc, f: f}, 1<<20)
 		if err != nil {
 			return
 		}
@@ -158,6 +161,22 @@ func (f *fakeServer) serve(conn net.Conn, cert tls.Certificate) {
 		_ = tds.WriteMessage(tc, tds.TypeResponse, 0, nil, 512)
 		return
 	}
+}
+
+// sizes notes the length of each packet read from its header.
+type sizes struct {
+	io.Reader
+	f *fakeServer
+}
+
+func (s *sizes) Read(p []byte) (int, error) {
+	n, err := s.Reader.Read(p)
+	if len(p) == tds.HeaderLen && n == tds.HeaderLen {
+		s.f.mu.Lock()
+		s.f.largest = max(s.f.largest, int(binary.BigEndian.Uint16(p[2:4])))
+		s.f.mu.Unlock()
+	}
+	return n, err
 }
 
 type harness struct {
@@ -349,6 +368,59 @@ func TestServe_LoginRefused(t *testing.T) {
 			require.ErrorIs(t, err, ErrRefused)
 			assert.NotContains(t, err.Error(), "CANARY")
 			assert.NotContains(t, err.Error(), injectedPassword)
+		})
+	}
+}
+
+// Commands go to the server in packets of the size it chose.
+func TestServe_PacketSize(t *testing.T) {
+	size := tds.UCS2("512")
+	change := append(append([]byte{4, 3}, size...), 0)
+	response := append(token(0xad, []byte{1}), token(0xe3, change)...)
+	server := &fakeServer{encryption: tds.EncryptOn, loginResponse: append(response, done(0)...)}
+	h := start(t, server, nil, "none")
+	h.clientLogin(t)
+	sql := "select '" + strings.Repeat("a", 2000) + "'"
+	h.send(t, tds.TypeSQLBatch, batch(sql))
+	h.read(t)
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	require.Len(t, server.messages, 1)
+	assert.Equal(t, batch(sql), server.messages[0].Payload)
+	assert.Equal(t, 512, server.largest)
+}
+
+// A client that does not log in, or a server that does not answer, is not
+// waited for.
+func TestServe_LoginTimeout(t *testing.T) {
+	_, ca := testCert(t)
+	for name, login := range map[string]bool{"silent client": false, "silent server": true} {
+		t.Run(name, func(t *testing.T) {
+			client, proxied := net.Pipe()
+			upstream, silent := net.Pipe()
+			defer silent.Close()
+			defer client.Close()
+			go func() { _, _ = io.Copy(io.Discard, silent) }()
+			result := make(chan error, 1)
+			go func() {
+				result <- Serve(context.Background(), proxied, Config{
+					SessionId: "s_1", ConnectionId: "sc_1", User: injectedUser, Password: injectedPassword,
+					CAPEM: ca, ServerName: "db.test", loginTimeout: 200 * time.Millisecond,
+					Dial:  func(context.Context) (net.Conn, error) { return upstream, nil },
+					Audit: func(context.Context, queryaudit.Record) error { return nil },
+				})
+			}()
+			if login {
+				require.NoError(t, client.SetDeadline(time.Now().Add(5*time.Second)))
+				h := &harness{client: client}
+				assert.Equal(t, tds.LoginFailed(), h.clientLogin(t))
+			}
+			select {
+			case err := <-result:
+				assert.ErrorIs(t, err, ErrRefused)
+			case <-time.After(5 * time.Second):
+				t.Fatal("the login was waited for")
+			}
 		})
 	}
 }

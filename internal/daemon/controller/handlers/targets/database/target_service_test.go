@@ -161,6 +161,17 @@ func TestDatabaseTargetService(t *testing.T) {
 			},
 			read: func(t *targets.Target) attributeValues { return t.GetMysqlTargetAttributes() },
 		},
+		{
+			subtype: "mssql", prefix: globals.MssqlTargetPrefix, port: 1433,
+			attrs: func(out *targets.Target, port uint32, ca, name string) {
+				a := &targets.MssqlTargetAttributes{CaCertificate: optional(ca), TlsServerName: optional(name)}
+				if port != 0 {
+					a.DefaultPort = wrapperspb.UInt32(port)
+				}
+				out.Attrs = &targets.Target_MssqlTargetAttributes{MssqlTargetAttributes: a}
+			},
+			read: func(t *targets.Target) attributeValues { return t.GetMssqlTargetAttributes() },
+		},
 	}
 	sessionRepo, err := session.NewRepository(ctx, rw, rw, testKms)
 	require.NoError(t, err)

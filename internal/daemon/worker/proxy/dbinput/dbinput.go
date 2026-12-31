@@ -39,8 +39,8 @@ type Input struct {
 }
 
 // Decode reads and checks pb for the handler of protocol, which is
-// queryaudit.Postgres or queryaudit.MySQL. connectionId is the connection
-// being proxied. Anything missing or invalid is an error, so the handler
+// queryaudit.Postgres, queryaudit.MySQL or queryaudit.MSSQL. connectionId is
+// the connection being proxied. Anything missing or invalid is an error, so the handler
 // refuses the session before any byte is relayed. No error holds the
 // credential.
 func Decode(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any, protocol, connectionId string) (*Input, error) {
@@ -49,7 +49,7 @@ func Decode(ctx context.Context, df proxy.DecryptFn, pb *anypb.Any, protocol, co
 		return nil, errors.New(ctx, errors.InvalidParameter, op, msg)
 	}
 	switch {
-	case protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.MongoDB:
+	case protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.MSSQL && protocol != queryaudit.MongoDB:
 		return refuse("unknown protocol")
 	case pb == nil:
 		return refuse("missing session input")

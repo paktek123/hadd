@@ -43,7 +43,7 @@ func cancelOnHangup(cancel func()) (stop func()) {
 // knows it has a credential.
 func writesCredentialFile(subcommand string) bool {
 	switch subcommand {
-	case "ssh", "postgres", "mysql", "cassandra":
+	case "ssh", "postgres", "mysql", "mssql", "cassandra":
 		return true
 	}
 	return false

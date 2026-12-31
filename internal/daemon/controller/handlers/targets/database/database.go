@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-// Package database serves the API of postgres and mysql targets. Importing it
+// Package database serves the API of postgres, mysql and mssql targets. Importing it
 // lets the API create them.
 package database
 
@@ -14,6 +14,8 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers/targets"
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
+	targetmssql "github.com/paktek123/hadd/internal/target/mssql"
+	mssqlStore "github.com/paktek123/hadd/internal/target/mssql/store"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	mysqlStore "github.com/paktek123/hadd/internal/target/mysql/store"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
@@ -36,9 +38,10 @@ const (
 
 	defaultPostgresPort = 5432
 	defaultMysqlPort    = 3306
+	defaultMssqlPort    = 1433
 )
 
-// attributeValues is what the attribute messages of both types have.
+// attributeValues is what the attribute messages of the types have.
 type attributeValues interface {
 	proto.Message
 	GetDefaultPort() *wrapperspb.UInt32Value
@@ -110,7 +113,7 @@ func vetPort(badFields map[string]string, field string, port *wrapperspb.UInt32V
 }
 
 // vetTLSTrust checks each value on its own with the domain validation, which
-// is the same for both types.
+// is the same for every type.
 func (a *attribute) vetTLSTrust(badFields map[string]string) {
 	ctx := context.Background()
 	scratch := &targetpostgres.Target{Target: &postgresStore.Target{}}
@@ -138,7 +141,15 @@ func newMysqlAttribute(m any) targets.Attributes {
 	return &attribute{attributeValues: v, port: defaultMysqlPort}
 }
 
-// storedTrust is implemented by both target types.
+func newMssqlAttribute(m any) targets.Attributes {
+	v := &pb.MssqlTargetAttributes{}
+	if a, ok := m.(*pb.Target_MssqlTargetAttributes); ok && a.MssqlTargetAttributes != nil {
+		v = a.MssqlTargetAttributes
+	}
+	return &attribute{attributeValues: v, port: defaultMssqlPort}
+}
+
+// storedTrust is implemented by the target types.
 type storedTrust interface {
 	GetCaCertificate() string
 	GetTlsServerName() string
@@ -183,6 +194,16 @@ func setMysqlAttributes(t target.Target, out *pb.Target) error {
 	return nil
 }
 
+func setMssqlAttributes(t target.Target, out *pb.Target) error {
+	if t == nil {
+		return nil
+	}
+	a := &pb.MssqlTargetAttributes{}
+	a.DefaultPort, a.DefaultClientPort, a.CaCertificate, a.TlsServerName = stored(t)
+	out.Attrs = &pb.Target_MssqlTargetAttributes{MssqlTargetAttributes: a}
+	return nil
+}
+
 // noopSessionValidation: the settings of a database session are checked when a
 // connection is authorized, against the session's own snapshot.
 func noopSessionValidation(context.Context, *session.Session) error { return nil }
@@ -204,4 +225,6 @@ func init() {
 		newPostgresAttribute, setPostgresAttributes, noopSessionValidation)
 	targets.Register(targetmysql.Subtype, maskManager(&mysqlStore.Target{}, &pb.MysqlTargetAttributes{}),
 		newMysqlAttribute, setMysqlAttributes, noopSessionValidation)
+	targets.Register(targetmssql.Subtype, maskManager(&mssqlStore.Target{}, &pb.MssqlTargetAttributes{}),
+		newMssqlAttribute, setMssqlAttributes, noopSessionValidation)
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	targethttp "github.com/paktek123/hadd/internal/target/http"
+	targetmssql "github.com/paktek123/hadd/internal/target/mssql"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
 	"github.com/paktek123/hadd/internal/target/tlstrust"
@@ -206,7 +207,7 @@ func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential
 // AuthorizeConnection.
 func workerGetsNoPlainCredentials(targetId string) bool {
 	switch target.SubtypeFromId(targetId).String() {
-	case "ssh", "rdp", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String():
+	case "ssh", "rdp", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmssql.Subtype.String():
 		return true
 	}
 	return false
