@@ -527,4 +527,93 @@ module('Acceptance | targets | update', function (hooks) {
         `${staticMaxConnectionsHelperText} Note: The Windows Remote Desktop Connection client requires a connection limit of 2 or higher`,
       );
   });
+
+  [
+    'tcp',
+    'ssh',
+    'rdp',
+    'kubernetes',
+    'http',
+    'postgres',
+    'mysql',
+  ].forEach((type) => {
+    test(`can set and remove the second factor requirement of a ${type} target`, async function (assert) {
+      setRunOptions({
+        rules: {
+          'color-contrast': {
+            // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
+            enabled: false,
+          },
+        },
+      });
+      const target = this.server.create('target', {
+        type,
+        scope: instances.scopes.project,
+        injected_application_credential_source_ids: [],
+        mfa_max_age_seconds: 600,
+      });
+      const bodies = [];
+      this.server.patch('/targets/:id', ({ targets }, request) => {
+        bodies.push(JSON.parse(request.requestBody));
+        return targets.find(request.params.id);
+      });
+      const field = '[name="mfa_max_age_seconds"]';
+
+      await visit(`${urls.targets}/${target.id}`);
+      assert.dom(field).hasValue('600');
+
+      await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+      await fillIn(field, '900');
+      await click(commonSelectors.SAVE_BTN);
+
+      assert.strictEqual(bodies[0].mfa_max_age_seconds, 900);
+
+      await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+      await fillIn(field, '');
+      await click(commonSelectors.SAVE_BTN);
+
+      assert.strictEqual(bodies[1].mfa_max_age_seconds, null);
+    });
+  });
+
+  test('a refused second factor requirement is shown on its field', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
+          enabled: false,
+        },
+      },
+    });
+    this.server.patch(
+      '/targets/:id',
+      () =>
+        new Response(
+          400,
+          {},
+          {
+            status: 400,
+            code: 'invalid_argument',
+            message: 'The request was invalid.',
+            details: {
+              request_fields: [
+                {
+                  name: 'mfa_max_age_seconds',
+                  description: 'This must be at most 43200 seconds.',
+                },
+              ],
+            },
+          },
+        ),
+    );
+
+    await visit(urls.target);
+    await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+    await fillIn('[name="mfa_max_age_seconds"]', '50000');
+    await click(commonSelectors.SAVE_BTN);
+
+    assert
+      .dom('[data-test-error-message-mfa-max-age]')
+      .hasText('This must be at most 43200 seconds.');
+  });
 });

@@ -131,6 +131,9 @@ type takes it, at create or with an update. `null` removes the requirement. In
 the API the field is `mfa_max_age_seconds`. Changing it needs the `update`
 action on the target.
 
+In the web UI the setting is **Second factor maximum age** on the target form,
+in seconds. Leave it empty to require none.
+
 ### What is checked
 
 `authorize-session`, which `hadd connect` uses, is refused unless all of these
