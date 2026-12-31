@@ -15,6 +15,7 @@ on:
       - ".github/workflows/deploy-e2e.yml"
       - "internal/tests/deploy/**"
       - "deploy/**"
+      - ".github/workflows/publish-image.yml"
       - "Dockerfile"
       - ".dockerignore"
       - ".release/docker/**"
@@ -28,6 +29,7 @@ on:
       - ".github/workflows/deploy-e2e.yml"
       - "internal/tests/deploy/**"
       - "deploy/**"
+      - ".github/workflows/publish-image.yml"
       - "Dockerfile"
       - ".dockerignore"
       - ".release/docker/**"
@@ -100,3 +102,42 @@ jobs:
           kind load docker-image localhost/hadd:local --name hadd-e2e
       - name: Test
         run: HADD_BIN="$PWD/bin/hadd" internal/tests/deploy/e2e.sh "${{ matrix.mode }}"
+
+  # The image publish-image.yml pushes, built for both architectures and run
+  # once. Nothing is pushed.
+  release-image:
+    name: release image (not pushed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version-file: .go-version
+          cache: true
+      - name: Build and run
+        shell: bash
+        env:
+          BINFMT_IMAGE: tonistiigi/binfmt:qemu-v10.0.4@sha256:8f58e6214f4cc9dc83ce8f5acad1ece508eb6b20e696a8c1e9f274481982c541
+        run: |
+          set -euo pipefail
+          docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH=$arch make build-no-ui
+            mkdir -p "dist/linux/$arch"
+            cp bin/hadd bin/LICENSE.txt "dist/linux/$arch/"
+          done
+          for arch in amd64 arm64; do
+            image="hadd-release:$arch"
+            docker build --platform "linux/$arch" --target hadd -t "$image" .
+            run=(timeout 120 docker run --rm --platform "linux/$arch" --cap-add IPC_LOCK)
+            "${run[@]}" --entrypoint hadd "$image" version
+            "${run[@]}" --entrypoint sh "$image" -c 'test ! -e /boundary/config.hcl'
+            if "${run[@]}" "$image"; then
+              echo "the image started without a configuration" >&2
+              exit 1
+            fi
+          done

@@ -175,4 +175,48 @@ module('Acceptance | session-recordings | read', function (hooks) {
     assert.notEqual(currentURL(), incorrectUrl);
     assert.strictEqual(currentURL(), urls.sessionRecording);
   });
+
+  [
+    {
+      name: 'no value is shown as unknown',
+      hashes: undefined,
+      expected: ['unknown'],
+    },
+    {
+      name: 'an empty value is shown as none',
+      hashes: [''],
+      expected: ['none (no rule set was given'],
+    },
+    {
+      name: 'a rule set is shown by its hash',
+      hashes: ['a'.repeat(64)],
+      expected: ['a'.repeat(64)],
+    },
+    {
+      name: 'several rule sets are all shown as differing',
+      hashes: ['', 'b'.repeat(64)],
+      expected: ['none (no rule set was given', 'b'.repeat(64), 'differed'],
+    },
+  ].forEach(({ name, hashes, expected }) => {
+    test(`masking rule sets: ${name}`, async function (assert) {
+      setRunOptions({
+        rules: {
+          'color-contrast': {
+            enabled: false,
+          },
+        },
+      });
+      featuresService.enable('ssh-session-recording');
+      instances.sessionRecording.update({ masking_rule_set_hashes: hashes });
+
+      await visit(urls.sessionRecording);
+
+      expected.forEach((text) =>
+        assert.dom(selectors.MASKING_RULE_SETS).includesText(text),
+      );
+      if (!hashes) {
+        assert.dom(selectors.MASKING_RULE_SETS).doesNotIncludeText('none');
+      }
+    });
+  });
 });

@@ -43,6 +43,11 @@ message CheckGuardrailReviewRequest {
   // approved_only asks only to use up an approval: with none, no review is
   // recorded. A controller that does not know the field refuses the request.
   bool approved_only = 47; // @gotags: `class:"public"`
+
+  // rated_blocked says the analyzer rated the command block, so that only an
+  // approval given with run_even_if_blocked covers it. It goes with
+  // approved_only.
+  bool rated_blocked = 48; // @gotags: `class:"public"`
 }
 
 message CheckGuardrailReviewResponse {

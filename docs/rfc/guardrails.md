@@ -248,8 +248,10 @@ ids=*;type=guardrail-review;actions=read,approve,deny
 Reading a command needs `read` and `approve`. Views and decisions are audited
 with ids only. No one decides their own review, and a review is approved only
 when its command is stored with nothing masked; a masked command can only be
-denied. `hadd guardrail-reviews` is the CLI; there is no UI and no
-notification yet.
+denied. `hadd guardrail-reviews` is the CLI, and the web UI lists and decides
+reviews. A new review is announced to notifier destinations whose `events` name
+`review_requested`, with the review and project ids only; it cannot be decided
+from chat.
 
 ## Appendix A: required safeguards
 

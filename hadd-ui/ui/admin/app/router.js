@@ -94,6 +94,8 @@ Router.map(function () {
         this.route('access-request', { path: ':access_request_id' });
       });
 
+      this.route('runbook-runs');
+
       this.route('runbooks', function () {
         this.route('new');
         this.route('runbook', { path: ':runbook_id' }, function () {

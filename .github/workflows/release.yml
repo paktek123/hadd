@@ -14,6 +14,7 @@ name: release
 # release (and its tag) with the notes taken from the CHANGELOG. Only the publish
 # job has write access and the signing key. It runs in the "release" environment,
 # which must be limited to main and require the owner's approval.
+# After a release is published, publish-image.yml publishes its container image.
 # See docs/release-process.md.
 
 on:
@@ -311,3 +312,13 @@ jobs:
             --target "$SHA" \
             --title "Hadd $TAG" \
             --notes-file release/release-notes.md
+
+  image:
+    name: container image
+    needs: [prepare, publish]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}

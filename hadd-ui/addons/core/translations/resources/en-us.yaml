@@ -571,6 +571,11 @@ session-recording:
   up: '{bytes} up'
   down: '{bytes} down'
   duration: '{time} duration'
+  masking:
+    label: Masking rule sets
+    none: none (no rule set was given; the built-in detectors still apply)
+    differed: the rules differed during the session
+    unknown: unknown
   questions:
     delete: Are you sure you want to delete this recording?
   filters:
@@ -1294,7 +1299,7 @@ credential:
 runbook:
   title: Runbook
   title_plural: Runbooks
-  description: A runbook is a parameterised script pinned to a Git commit. Running a runbook is not yet supported.
+  description: A runbook is a parameterised script pinned to a Git commit. A run is asked for with the CLI and approved by another user.
   titles:
     new: New Runbook
   actions:
@@ -1354,6 +1359,39 @@ runbook:
     forbidden:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
+
+runbook-run:
+  title: Runbook run
+  title_plural: Runbook Runs
+  description: A runbook run waits until another user reads and approves it. Ask for one with the hadd runbooks run command.
+  actions:
+    approve: Approve
+    deny: Deny
+    close: Close
+  form:
+    status:
+      label: Status
+    requester:
+      label: Requester
+    target:
+      label: Target
+    session:
+      label: Session
+    expires:
+      label: Expires
+  questions:
+    read: The values of this run are shown to you only once. Approve or deny the run before you leave this page. Show them now?
+    approve: Approve this run? The script runs with the values shown.
+    deny: Deny this run?
+  messages:
+    no-parameters: No parameters.
+    refused: You may not do this, or the run is no longer pending.
+    none:
+      title: No Runbook Runs
+      description: There are no runbook runs in this project.
+    forbidden:
+      title: You cannot list runbook runs
+      description: Ask an administrator for a grant on runbooks in this project.
 
 masking-rule:
   title: Masking rule
@@ -1423,6 +1461,9 @@ guardrail-review:
       label: Rule
     expires:
       label: Expires
+    run_even_if_blocked:
+      label: Run even though it's blocked
+      help: The command also runs if the AI analyzer rates it block when it is run again.
   messages:
     masked: Part of the command is masked, so this review can only be denied.
     refused: Not permitted, or the review is no longer pending.
@@ -1439,7 +1480,7 @@ guardrail-review:
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules
-  description: A guardrail rule denies matching commands on SSH sessions with injected credentials.
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them.
   titles:
     new: New Guardrail Rule
   actions:
@@ -1447,6 +1488,9 @@ guardrail-rule:
   states:
     enabled: Enabled
     disabled: Disabled
+  rule_actions:
+    deny: Deny
+    require_review: Require review
   match_kinds:
     prefix: Command starts with
     regexp: Regular expression
@@ -1466,6 +1510,9 @@ guardrail-rule:
       help: Shown to a user whose command is blocked.
     enabled:
       label: Enabled
+    action:
+      label: Action
+      review_help: The command is held until another user approves it under Command Reviews. Nobody may approve without a grant on guardrail reviews, and workers have to be upgraded first.
     state:
       label: State
   messages:

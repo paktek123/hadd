@@ -104,22 +104,36 @@ func (c *Client) Read(ctx context.Context, id string) (*Result, error) {
 	return &Result{Item: item, Response: resp}, nil
 }
 
+// ApproveOption changes what an approval covers.
+type ApproveOption func(map[string]any)
+
+// WithRunEvenIfBlocked approves the command to run even though it's blocked:
+// also when the AI analyzer rates it block at the time it is run. It is refused
+// for a review that is not of an analyzer rule.
+func WithRunEvenIfBlocked() ApproveOption {
+	return func(body map[string]any) { body["run_even_if_blocked"] = true }
+}
+
 // Approve approves a pending review, so that the requester may run the command
 // once.
-func (c *Client) Approve(ctx context.Context, id string) (*Result, error) {
-	return c.decide(ctx, id, "approve")
+func (c *Client) Approve(ctx context.Context, id string, opt ...ApproveOption) (*Result, error) {
+	body := map[string]any{}
+	for _, o := range opt {
+		o(body)
+	}
+	return c.decide(ctx, id, "approve", body)
 }
 
 // Deny denies a pending review.
 func (c *Client) Deny(ctx context.Context, id string) (*Result, error) {
-	return c.decide(ctx, id, "deny")
+	return c.decide(ctx, id, "deny", map[string]any{})
 }
 
-func (c *Client) decide(ctx context.Context, id, decision string) (*Result, error) {
+func (c *Client) decide(ctx context.Context, id, decision string, body map[string]any) (*Result, error) {
 	if id == "" {
 		return nil, fmt.Errorf("empty id value passed into %s request", decision)
 	}
-	resp, err := c.send(ctx, "POST", reviewPath(id)+":"+decision, map[string]any{}, nil, &struct{}{})
+	resp, err := c.send(ctx, "POST", reviewPath(id)+":"+decision, body, nil, &struct{}{})
 	if err != nil {
 		return nil, err
 	}

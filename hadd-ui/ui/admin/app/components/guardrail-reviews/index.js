@@ -29,6 +29,8 @@ export default class GuardrailReviewsComponent extends Component {
   @tracked isForbidden = false;
   // The review whose command is shown.
   @tracked shown;
+  // "Run even though it's blocked", for the review that is shown.
+  @tracked runEvenIfBlocked = false;
 
   constructor() {
     super(...arguments);
@@ -45,6 +47,8 @@ export default class GuardrailReviewsComponent extends Component {
     return this.reviews?.map((review) => ({
       ...review,
       expireDate: new Date(review.expire_time),
+      // Only the AI analyzer can rate a command block after it is approved.
+      isAnalyzer: Boolean(review.rule_id?.startsWith('analyzer:')),
       // Nobody decides their own review.
       isOwn: review.requester_id === userID,
     }));
@@ -80,9 +84,9 @@ export default class GuardrailReviewsComponent extends Component {
     });
   }
 
-  async decide(review, verb) {
+  async decide(review, verb, options) {
     try {
-      await this.guardrailReviews[verb](review.id);
+      await this.guardrailReviews[verb](review.id, options);
       this.flashMessages.success(
         this.intl.t('notifications.save-success'),
         {
@@ -104,6 +108,7 @@ export default class GuardrailReviewsComponent extends Component {
   @loading
   async view(review) {
     this.shown = undefined;
+    this.runEvenIfBlocked = false;
     try {
       const item = await this.guardrailReviews.read(review.id);
       this.shown = {
@@ -117,6 +122,11 @@ export default class GuardrailReviewsComponent extends Component {
   }
 
   @action
+  toggleRunEvenIfBlocked({ target }) {
+    this.runEvenIfBlocked = target.checked;
+  }
+
+  @action
   close() {
     this.shown = undefined;
   }
@@ -124,8 +134,10 @@ export default class GuardrailReviewsComponent extends Component {
   @action
   @confirm('resources.guardrail-review.questions.approve')
   @loading
-  async approve(review) {
-    await this.decide(review, 'approve');
+  async approve(review, runEvenIfBlocked) {
+    await this.decide(review, 'approve', {
+      runEvenIfBlocked: review.isAnalyzer && runEvenIfBlocked,
+    });
   }
 
   @action
