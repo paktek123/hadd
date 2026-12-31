@@ -281,7 +281,8 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
 ## Running a runbook
 
 A verified runbook runs over one of your own `ssh` sessions, after another user
-approves it. The CLI, the SDK and the HTTP API do this; the web UI does not yet.
+approves it. The CLI, the SDK and the HTTP API do this; the web UI lists, reads
+and decides runs.
 
 Both actions have to be named in a grant. `actions=*` and `type=*` do not
 include them.
@@ -347,6 +348,15 @@ target have changed since. Also:
   recorded from `controller.runbookRunAudit`, with ids and parameter names and
   no values. There is no event for how a run finished.
 
+### In the web UI
+
+A project's **Runbook Runs** page lists its runs. For a pending run that is not
+your own, **View** shows the script's commit, path and hash and each value
+beside its default, and offers **Approve** and **Deny**. Values are shown as
+quoted strings, with characters outside printable ASCII written as `\u{…}`.
+The server shows them once to each user, so decide before you leave the page.
+A run is asked for and started outside the web UI.
+
 ## Refusals
 
 | Situation | What you see |
@@ -400,7 +410,7 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- The web UI cannot show or decide runs, and the exit status of a run is not
+- The web UI cannot ask for or start a run, and the exit status of a run is not
   recorded.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
