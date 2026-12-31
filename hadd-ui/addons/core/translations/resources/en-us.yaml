@@ -610,7 +610,8 @@ session-recording:
       available-no-connections:
         title: Recording uploaded
         description: Play the terminal output here, or download it as an asciicast file.
-        no-download: This recording cannot be played or downloaded. Only recordings of ssh targets can be, with permission to download them.
+        no-download: This recording cannot be played or downloaded. Recordings of ssh and rdp targets can be, with permission to download them.
+        rdp: Download the recording as a zip file, unpack it and open player.html in a web browser. It shows the screen of the remote desktop, so treat the file as sensitive.
         download: Download
       unknown-no-connections:
         title: Session Recording Failure

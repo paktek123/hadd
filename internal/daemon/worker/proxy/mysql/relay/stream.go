@@ -61,6 +61,9 @@ func (s *session) run(ctx context.Context) error {
 			if len(payload) > maxStatement {
 				return fmt.Errorf("%w: statement is too large to audit", ErrRefused)
 			}
+			if err := s.inspect(ctx, payload[1:]); err != nil {
+				return err
+			}
 			command := queryaudit.CommandQuery
 			if name == "prepare" {
 				command = queryaudit.CommandPrepare
@@ -75,6 +78,9 @@ func (s *session) run(ctx context.Context) error {
 				return fmt.Errorf("%w: malformed command", ErrRefused)
 			}
 			r, ok := s.statements[binary.LittleEndian.Uint32(payload[1:])]
+			if !ok && s.cfg.Check != nil {
+				return s.refuseUninspected(ctx)
+			}
 			if !ok {
 				if r, err = s.record(queryaudit.CommandExecute, ""); err != nil {
 					return err

@@ -203,6 +203,18 @@ listener "tcp" {
   tls_disable = true
 }
 EOF
+  cat <<EOF
+guardrail_rules {
+  required_for = "all-targets"
+  rule "no-drop-table" {
+    match   = "regexp"
+    pattern = "(?i)drop[[:space:]]+table"
+    action  = "deny"
+    message = "Dropping tables is not allowed."
+    applies_to { all_targets = true }
+  }
+}
+EOF
   kms_block root
   kms_block worker-auth
   kms_block recovery
@@ -333,6 +345,15 @@ check() { # type, client function, port, query naming the signed-in user, expect
   grep -q "\"$type\"" "$work/audit/audit.log" || fail "$type: no audit event names the protocol"
   if grep -q canary "$work/audit/audit.log"; then fail "$type: statement text is in the audit log"; fi
   echo "PASS  $type: statements run and are audited without their text"
+
+  # A guardrail rule stops the statement before the server.
+  if out=$($client "$id" "DROP TABLE canary_table"); then fail "$type: a blocked statement ran: $out"; fi
+  grep -qF "Dropping tables is not allowed." <<<"$out" || fail "$type: the client was not told why: $out"
+  out=$($client "$id" "select v from canary_table") || fail "$type: the table is gone: $out"
+  grep -qxF canary-row-value <<<"$out" || fail "$type: the table lost its row: $out"
+  grep -q 'no-drop-table' "$work/audit/audit.log" || fail "$type: the block was not audited"
+  if grep -q canary "$work/audit/audit.log" "$work/worker.log"; then fail "$type: statement text is in a log"; fi
+  echo "PASS  $type: a guardrail rule blocks a statement"
 
   bad=$(target "$type" "$type-wrong-password" "$port" db.test "$wrong")
   if out=$($client "$bad" "select 'reached'"); then fail "$type: a wrong password was accepted: $out"; fi

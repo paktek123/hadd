@@ -9,9 +9,12 @@ import (
 	"encoding/pem"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -441,4 +444,88 @@ func TestServe_Refused(t *testing.T) {
 	fe.Send(&pgproto3.FunctionCall{})
 	go func() { _ = fe.Flush() }()
 	assert.ErrorIs(t, <-done, ErrRefused)
+}
+
+// A blocked statement does not reach the server, and the client is told before
+// the connection ends.
+func TestServe_Guardrails(t *testing.T) {
+	t.Parallel()
+	check := func(c *Config) {
+		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+			return "Do not drop.", strings.Contains(string(statement), "drop")
+		}
+	}
+	for name, message := range map[string]pgproto3.FrontendMessage{
+		"query":               &pgproto3.Query{String: "drop table CANARY"},
+		"parse":               &pgproto3.Parse{Name: "s", Query: "drop table CANARY"},
+		"bind of unknown one": &pgproto3.Bind{PreparedStatement: "from-sql"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := &records{}
+			var mu sync.Mutex
+			var reached int
+			fe, client, done := start(t, rec, func(m pgproto3.FrontendMessage) []pgproto3.BackendMessage {
+				mu.Lock()
+				defer mu.Unlock()
+				reached++
+				return nil
+			}, check)
+			fe.Send(message)
+			require.NoError(t, fe.Flush())
+			m, err := fe.Receive()
+			require.NoError(t, err)
+			refused, ok := m.(*pgproto3.ErrorResponse)
+			require.True(t, ok, "%T", m)
+			assert.Equal(t, "42501", refused.Code)
+			assert.Equal(t, "FATAL", refused.Severity)
+			assert.NotContains(t, refused.Message, "CANARY")
+			assert.ErrorIs(t, <-done, ErrBlocked)
+			_ = client.Close()
+			mu.Lock()
+			defer mu.Unlock()
+			assert.Zero(t, reached)
+		})
+	}
+}
+
+// Only what the server discards has to be inspected again.
+func TestTracker_Discarded(t *testing.T) {
+	t.Parallel()
+	all := []string{"a", "b", "Mixed"}
+	for statement, want := range map[string][]string{
+		"select 1":                   all,
+		"prepare c as select 1":      all,
+		"call p()":                   all,
+		"do $$ begin end $$":         all,
+		"discard plans":              all,
+		"select 'deallocate'":        all,
+		"deallocate a":               {"b", "Mixed"},
+		"DEALLOCATE PREPARE A;":      {"b", "Mixed"},
+		`deallocate "Mixed"`:         {"a", "b"},
+		"deallocate Mixed":           all,
+		"deallocate a; deallocate b": {"Mixed"},
+		"deallocate all":             nil,
+		"discard  all":               nil,
+		"deallocate /* x */ a":       nil,
+	} {
+		tr := &tracker{
+			cfg:     Config{Check: func(context.Context, []byte) (string, bool) { return "", false }},
+			checked: map[string]bool{"a": true, "b": true, "Mixed": true},
+		}
+		require.NoError(t, tr.inspect(context.Background(), []byte(statement)), statement)
+		assert.ElementsMatch(t, want, slices.Collect(maps.Keys(tr.checked)), statement)
+	}
+	// The completion of a statement that keeps others on the server keeps them.
+	for _, tag := range []string{"PREPARE", "DO", "CALL", "DEALLOCATE", "DISCARD PLANS"} {
+		tr := &tracker{
+			statements: map[string]queryaudit.Record{"a": {}},
+			portals:    map[string]queryaudit.Record{},
+			checked:    map[string]bool{"a": true},
+		}
+		tr.forget(tag)
+		assert.True(t, tr.checked["a"], tag)
+	}
+	tr := &tracker{statements: map[string]queryaudit.Record{"a": {}}, checked: map[string]bool{"a": true}}
+	tr.forget("DISCARD ALL")
+	assert.Empty(t, tr.checked)
 }
