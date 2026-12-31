@@ -47,8 +47,11 @@ func createOutputFile(path string, noClobber bool) (f *os.File, created bool, er
 // never overwrites an existing file.
 func createNextFile(baseName, mimeType string) (*os.File, error) {
 	ext := castExt // Allow for backwards compatibility
-	if mimeType == api.VideoMimeType {
+	switch mimeType {
+	case api.VideoMimeType:
 		ext = webmExt
+	case api.ImagesMimeType:
+		ext = zipExt
 	}
 	name := baseName + ext
 	for i := 1; i <= maxDownloadNameSuffix; i++ {
