@@ -29,11 +29,12 @@ var (
 // sessionQuery returns who the session belongs to and where it goes, when the
 // session is live and has a connection authorized on the worker.
 const sessionQuery = `
-select s.user_id, s.target_id
+select s.user_id, s.target_id, s.project_id
   from session s
  where s.public_id = @session_id
    and s.user_id is not null
    and s.target_id is not null
+   and s.project_id is not null
    and s.expiration_time > now()
    and exists (select 1 from session_connection c
                 where c.session_id = s.public_id and c.worker_id = @worker_id)
@@ -76,6 +77,8 @@ type Request struct {
 	CommandSum []byte
 	// ApprovedOnly records no review when no approval covers the command.
 	ApprovedOnly bool
+	// RatedBlocked uses only an approval that covers a blocked command.
+	RatedBlocked bool
 }
 
 // Result is the answer. ReviewId is the review whose approval was used when
@@ -84,6 +87,10 @@ type Result struct {
 	Approved              bool
 	ReviewId              string
 	RequesterId, TargetId string
+	// ProjectId is the project of the session.
+	ProjectId string
+	// Created is true when this check recorded the review.
+	Created bool
 }
 
 // Check uses up the approval that covers the command and reports Approved. With
@@ -91,7 +98,8 @@ type Result struct {
 // unless req.ApprovedOnly is set.
 // Anything else is an error, and the command must then not run.
 func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, error) {
-	if r == nil || w == nil || req.SessionId == "" || req.WorkerId == "" || req.RuleId == "" {
+	if r == nil || w == nil || req.SessionId == "" || req.WorkerId == "" || req.RuleId == "" ||
+		(req.RatedBlocked && !req.ApprovedOnly) {
 		return Result{}, ErrRefused
 	}
 	repo, err := reviewdb.New(r, w)
@@ -106,7 +114,11 @@ func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, 
 	if err != nil {
 		return Result{}, ErrRefused
 	}
-	id, err := repo.Consume(ctx, b)
+	consume := repo.Consume
+	if req.RatedBlocked {
+		consume = repo.ConsumeBlocked
+	}
+	id, err := consume(ctx, b)
 	switch {
 	case err == nil:
 		res.Approved, res.ReviewId = true, id
@@ -129,7 +141,7 @@ func Check(ctx context.Context, r db.Reader, w db.Writer, req Request) (Result, 
 	case err != nil:
 		return Result{}, ErrFailed
 	}
-	res.ReviewId = id
+	res.ReviewId, res.Created = id, id == newId
 	return res, nil
 }
 
@@ -146,7 +158,7 @@ func lookupSession(ctx context.Context, r db.Reader, req Request) (Result, error
 		}
 		return Result{}, ErrRefused
 	}
-	if err := rows.Scan(&res.RequesterId, &res.TargetId); err != nil {
+	if err := rows.Scan(&res.RequesterId, &res.TargetId, &res.ProjectId); err != nil {
 		return Result{}, ErrFailed
 	}
 	return res, nil

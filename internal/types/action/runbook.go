@@ -7,9 +7,9 @@ import "github.com/paktek123/hadd/internal/types/resource"
 
 var (
 	// RunbookIdActions are the actions that can be granted on an individual
-	// runbook. Execute is defined, but the ACL never authorizes it until the
-	// runbook executor exists (see internal/perms).
-	RunbookIdActions = NewActionSet(Read, Update, Delete, Execute)
+	// runbook. Execute asks for a run and Approve decides another user's run;
+	// both have to be named in a grant (see internal/perms).
+	RunbookIdActions = NewActionSet(Read, Update, Delete, Execute, Approve)
 
 	// RunbookCollectionActions are the actions that can be granted on the
 	// runbook collection.

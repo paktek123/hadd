@@ -63,6 +63,7 @@ import (
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
 	authpb "github.com/paktek123/hadd/internal/gen/controller/auth"
 	opsservices "github.com/paktek123/hadd/internal/gen/ops/services"
+	"github.com/paktek123/hadd/internal/notify/sender"
 	"github.com/paktek123/hadd/internal/policyhook"
 	"github.com/paktek123/hadd/internal/recording/records"
 
@@ -293,6 +294,7 @@ func (c *Controller) registerGrpcServices(s *grpc.Server) error {
 			c.chatCallbackHandlers = chat.handlers
 			services.RegisterAccessRequestServiceServer(s, as)
 			accessRequestAPI = true
+			c.reviewNotifier = buildReviewNotifier(c.baseContext, c.conf.RawConfig.Notifiers, sender.Deps{}, sender.DefaultSecretResolver)
 			c.tickerWg.Add(1)
 			go func() {
 				defer c.tickerWg.Done()

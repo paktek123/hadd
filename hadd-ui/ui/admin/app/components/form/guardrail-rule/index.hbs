@@ -49,6 +49,29 @@
       {{t 'resources.guardrail-rule.form.pattern.help'}}
     </F.HelperText>
   </Hds::Form::TextInput::Field>
+  <Hds::Form::Select::Field
+    name='action'
+    {{on 'change' (fn this.setValue 'ruleAction')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.guardrail-rule.form.action.label'}}</F.Label>
+    {{#if (eq this.ruleAction 'require_review')}}
+      <F.HelperText>
+        {{t 'resources.guardrail-rule.form.action.review_help'}}
+      </F.HelperText>
+    {{/if}}
+    <F.Options>
+      <option value='deny' selected={{eq this.ruleAction 'deny'}}>
+        {{t 'resources.guardrail-rule.rule_actions.deny'}}
+      </option>
+      <option
+        value='require_review'
+        selected={{eq this.ruleAction 'require_review'}}
+      >
+        {{t 'resources.guardrail-rule.rule_actions.require_review'}}
+      </option>
+    </F.Options>
+  </Hds::Form::Select::Field>
   <Hds::Form::Textarea::Field
     @isRequired={{true}}
     @value={{this.targetIds}}

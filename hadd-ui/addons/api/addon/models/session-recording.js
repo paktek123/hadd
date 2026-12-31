@@ -4,7 +4,7 @@
  */
 
 import GeneratedSessionRecordingModel from '../generated/models/session-recording';
-import { hasMany } from '@ember-data/model';
+import { attr, hasMany } from '@ember-data/model';
 import { service } from '@ember/service';
 
 export const TYPE_SESSION_RECORDING_SSH = 'ssh';
@@ -24,6 +24,13 @@ export default class SessionRecordingModel extends GeneratedSessionRecordingMode
   connection_recordings;
 
   @service store;
+
+  /**
+   * The masking rule sets given to the session's workers. An empty string means
+   * no rule set was given, several values mean the rules differed, and no value
+   * means unknown.
+   */
+  @attr({ readOnly: true }) masking_rule_set_hashes;
 
   /**
    * True if the session recording type is `ssh`.

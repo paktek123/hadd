@@ -278,7 +278,84 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
 - An update without a repository (`-repository ""`) leaves the definition
   unverified.
 
-A verified definition still cannot be run: running is not yet supported.
+## Running a runbook
+
+A verified runbook runs over one of your own `ssh` sessions, after another user
+approves it. The CLI, the SDK and the HTTP API do this; the web UI lists, reads
+and decides runs.
+
+Both actions have to be named in a grant. `actions=*` and `type=*` do not
+include them.
+
+| Who | Grant string |
+|---|---|
+| asks for a run | `ids=*;type=runbook;actions=execute` |
+| approves or refuses it | `ids=*;type=runbook;actions=approve` |
+
+The requester also needs `authorize-session` on the target.
+
+1. Authorize a session and keep its `session_id` and authorization token. Do
+   not connect yet.
+
+   ```
+   hadd targets authorize-session -id tssh_1234567890
+   ```
+
+2. Ask for the run, with one `-param` for each parameter. `-ttl` is how long
+   the request lasts, waiting and approved together: one hour by default, seven
+   days at most.
+
+   ```
+   hadd runbooks run -id rb_1234567890 -session-id s_1234567890 -param SERVICE=api
+   ```
+
+   The answer holds the run id. The values are on the command line, so your
+   shell history keeps them, and approvers see them. Do not pass secrets.
+
+3. The approver finds the run, reads it and approves it. `read-run` shows the
+   commit, the script path and hash, the target and each value beside its
+   default, once for each user. Approving needs that read. `deny-run` refuses
+   the run.
+
+   ```
+   hadd runbooks list-runs -scope-id p_1234567890
+   hadd runbooks read-run -id rbap_1234567890
+   hadd runbooks approve-run -id rbap_1234567890
+   ```
+
+4. The requester connects with the session's token and sends the command
+   `hadd-runbook-run`, without a terminal:
+
+   ```
+   hadd connect ssh -authz-token <authorization-token> -remote-command hadd-runbook-run
+   ```
+
+Over HTTP the same calls are `POST /v1/runbooks/{id}:execute` with
+`{"session_id":…,"parameters":{…},"ttl_seconds":…}`,
+`GET /v1/runbooks/runs?scope_id=…`, `POST /v1/runbooks/runs/{id}:read` with
+`{}` and `POST /v1/runbooks/runs/{id}:approve` with `{"approve":true}` or
+`{"approve":false}`. In the Go SDK they are `RequestRun`, `ListRuns`,
+`ReadRun` and `DecideRun` of `api/runbooks`.
+
+A session with a run gets that run or nothing: a connection is refused before
+approval, after the run has happened, and when the definition, script, values or
+target have changed since. Also:
+
+- The target needs a host key policy or an injected credential.
+- The target's `sshd` must accept the parameters (`AcceptEnv RB_*`).
+- A target that requires a moderator cannot run runbooks.
+- Audit events must be on. Requests, reads, decisions, starts and refusals are
+  recorded from `controller.runbookRunAudit`, with ids and parameter names and
+  no values. There is no event for how a run finished.
+
+### In the web UI
+
+A project's **Runbook Runs** page lists its runs. For a pending run that is not
+your own, **View** shows the script's commit, path and hash and each value
+beside its default, and offers **Approve** and **Deny**. Values are shown as
+quoted strings, with characters outside printable ASCII written as `\u{…}`.
+The server shows them once to each user, so decide before you leave the page.
+A run is asked for and started outside the web UI.
 
 ## Refusals
 
@@ -333,8 +410,8 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- Runbooks cannot be run: there is no run command, and `execute` is never
-  authorized by a grant.
+- The web UI cannot ask for or start a run, and the exit status of a run is not
+  recorded.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
   the SDK or the API.

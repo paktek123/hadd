@@ -9,6 +9,7 @@ import "controller/api/resources/runbooks/v1/runbook.proto";
 import "controller/custom_options/v1/options.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/api/services;services";
@@ -19,7 +20,7 @@ service RunbookService {
     name: "Runbook service"
     description:
       "A runbook is a parameterised script pinned to a full commit. "
-      "The runbook service manages runbook definitions; running a runbook is not yet supported."
+      "The runbook service manages runbook definitions; a run is requested on an ssh session, approved by another user and happens once."
   };
 
   // GetRunbook returns a stored runbook definition. The script body is never returned.
@@ -61,6 +62,43 @@ service RunbookService {
   rpc DeleteRunbook(DeleteRunbookRequest) returns (DeleteRunbookResponse) {
     option (google.api.http) = {delete: "/v1/runbooks/{id}"};
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Deletes a Runbook"};
+  }
+
+  // RequestRunbookRun asks to run a runbook over one of the caller's ssh
+  // sessions. The run waits for another user's approval.
+  rpc RequestRunbookRun(RequestRunbookRunRequest) returns (RequestRunbookRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/runbooks/{id}:execute"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Requests a run of a Runbook"};
+  }
+
+  // ListRunbookRuns returns the runs of a scope the caller asked for or may
+  // approve. It returns no parameter values.
+  rpc ListRunbookRuns(ListRunbookRunsRequest) returns (ListRunbookRunsResponse) {
+    option (google.api.http) = {get: "/v1/runbooks/runs"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Gets a list of Runbook runs"};
+  }
+
+  // ShowRunbookRun returns a waiting run with its parameter values, once for
+  // each user.
+  rpc ShowRunbookRun(ShowRunbookRunRequest) returns (ShowRunbookRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/runbooks/runs/{id}:read"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Shows a Runbook run and its parameter values"};
+  }
+
+  // DecideRunbookRun approves another user's waiting run, or with approve
+  // false refuses it.
+  rpc DecideRunbookRun(DecideRunbookRunRequest) returns (DecideRunbookRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/runbooks/runs/{id}:approve"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {summary: "Approves or denies a Runbook run"};
   }
 }
 
@@ -114,3 +152,70 @@ message DeleteRunbookRequest {
 }
 
 message DeleteRunbookResponse {}
+
+message RequestRunbookRunRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  string session_id = 2 [json_name = "session_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  // The parameter values. They are never written to an event.
+  map<string, string> parameters = 3; // @gotags: `class:"secret"`
+  // How long the request lasts, waiting and approved together. 0 means one
+  // hour. It may not be more than 7 days.
+  uint32 ttl_seconds = 4 [json_name = "ttl_seconds"]; // @gotags: `class:"public"`
+}
+
+message RequestRunbookRunResponse {
+  string run_id = 1 [json_name = "run_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message RunbookRunSummary {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  string runbook_id = 2 [json_name = "runbook_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string requester_id = 3 [json_name = "requester_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string session_id = 4 [json_name = "session_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string target_id = 5 [json_name = "target_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  // pending, approved, denied, used or expired.
+  string status = 6; // @gotags: `class:"public" eventstream:"observation"`
+  google.protobuf.Timestamp created_time = 7 [json_name = "created_time"]; // @gotags: `class:"public"`
+  google.protobuf.Timestamp expiration_time = 8 [json_name = "expiration_time"]; // @gotags: `class:"public"`
+}
+
+message ListRunbookRunsRequest {
+  string scope_id = 1 [json_name = "scope_id"]; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message ListRunbookRunsResponse {
+  repeated RunbookRunSummary items = 1;
+}
+
+message ShowRunbookRunRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message RunbookRunParameter {
+  string name = 1; // @gotags: `class:"public"`
+  string value = 2; // @gotags: `class:"secret"`
+  // The definition's default, set when has_default is true.
+  string default_value = 3 [json_name = "default_value"]; // @gotags: `class:"secret"`
+  bool has_default = 4 [json_name = "has_default"]; // @gotags: `class:"public"`
+}
+
+message ShowRunbookRunResponse {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  string runbook_id = 2 [json_name = "runbook_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string name = 3; // @gotags: `class:"public"`
+  string requester_id = 4 [json_name = "requester_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string session_id = 5 [json_name = "session_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string target_id = 6 [json_name = "target_id"]; // @gotags: `class:"public" eventstream:"observation"`
+  string repository = 7; // @gotags: `class:"public"`
+  string commit_sha = 8 [json_name = "commit_sha"]; // @gotags: `class:"public"`
+  string script_path = 9 [json_name = "script_path"]; // @gotags: `class:"public"`
+  string script_sha256 = 10 [json_name = "script_sha256"]; // @gotags: `class:"public"`
+  repeated RunbookRunParameter parameters = 11;
+}
+
+message DecideRunbookRunRequest {
+  string id = 1; // @gotags: `class:"public" eventstream:"observation"`
+  bool approve = 2; // @gotags: `class:"public" eventstream:"observation"`
+}
+
+message DecideRunbookRunResponse {}
