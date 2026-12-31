@@ -637,6 +637,11 @@ message SessionAuthorizationData {
   // Output only. For ssh targets, the worker terminates the ssh connection and
   // sends its host key in the proxy handshake, which the client must pin.
   bool ssh_worker_host_key = 190 [json_name = "ssh_worker_host_key"]; // @gotags: `class:"public"`
+
+  // Output only. For kubernetes targets with an injected credential, the worker
+  // ends the client's TLS. The client trusts the session certificate, with the
+  // session id as the server name, and presents it as its client certificate.
+  bool kubernetes_worker_tls = 200 [json_name = "kubernetes_worker_tls"]; // @gotags: `class:"public"`
 }
 
 // SessionAuthorization contains all fields related to authorization for a Session. It's in the Targets package because it's returned by a Target's authorize action.
