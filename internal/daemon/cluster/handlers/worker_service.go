@@ -987,7 +987,7 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		return nil, status.Errorf(codes.Internal, "Invalid session info in lookup session response")
 	}
 
-	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported()); err != nil {
+	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported(), req.GetSessionDatabaseGuardrailsSupported()); err != nil {
 		return nil, err
 	}
 	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
@@ -1026,6 +1026,9 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ProtocolContext = pc
 	}
 	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
+		if sessInfo.KubernetesInjects {
+			hook = KubernetesProtocolContextFunc(newKubernetesInjectedContext(sessInfo, hook, ws.kubeInjectionContextFor(sessInfo)))
+		}
 		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
 		if err != nil {
 			return nil, err

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Copyright hadd contributors 2026 -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RDP session recording</title>
+<style>
+body { margin: 0; padding: 12px; background: #222; color: #eee; font: 14px sans-serif; }
+#controls { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+#position { flex: 1; }
+#screen { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<div id="controls">
+<button id="play" type="button">Play</button>
+<input id="position" type="range" min="0" value="0" aria-label="Picture">
+<span id="time"></span>
+<label>Speed <select id="speed"><option>1</option><option>2</option><option>4</option><option>8</option></select></label>
+</div>
+<img id="screen" alt="Screen of the recorded session">
+<script>
+"use strict";
+// Each picture, as its time in seconds from the start and its file name.
+const frames = FRAMES;
+const element = (id) => document.getElementById(id);
+const play = element("play"), position = element("position");
+let at = 0, timer = null;
+
+function show(index) {
+  at = index;
+  position.value = index;
+  element("screen").src = frames[index][1];
+  element("time").textContent =
+    new Date(frames[index][0] * 1000).toISOString().slice(11, 19) +
+    " (" + (index + 1) + "/" + frames.length + ")";
+}
+
+function stop() {
+  clearTimeout(timer);
+  timer = null;
+  play.textContent = "Play";
+}
+
+function next() {
+  if (at + 1 >= frames.length) {
+    stop();
+    return;
+  }
+  const wait = (frames[at + 1][0] - frames[at][0]) / element("speed").value;
+  timer = setTimeout(() => { show(at + 1); next(); }, wait * 1000);
+}
+
+play.addEventListener("click", () => {
+  if (timer !== null) {
+    stop();
+    return;
+  }
+  if (at + 1 >= frames.length) {
+    show(0);
+  }
+  play.textContent = "Pause";
+  next();
+});
+position.max = frames.length - 1;
+position.addEventListener("input", () => { stop(); show(Number(position.value)); });
+show(0);
+</script>
+</body>
+</html>

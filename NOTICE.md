@@ -32,6 +32,7 @@ files in:
 - `internal/daemon/worker/proxy/mongodb`
 - `internal/daemon/worker/proxy/redis`
 - `internal/daemon/worker/proxy/dbinput`
+- `internal/daemon/worker/proxy/sessionguard`
 - `internal/daemon/controller/handlers/targets/database`
 - `internal/daemon/worker/proxy/database`
 - `internal/daemon/worker/proxy/httpproxy/requestaudit`
@@ -51,7 +52,7 @@ files in:
 - `internal/aianalyzer`, its migration `internal/db/schema/migrations/oss/postgres/173` and its sqltests `internal/db/sqltest/tests/analyzer`
 - `internal/daemon/worker/observe`
 - `internal/daemon/controller/observing`
-- `api/sessions/observe.go`, and `watch*.go` and `terminal*.go` in `internal/cmd/commands/sessionscmd`
+- `api/sessions/observe.go`, `watch*.go` in `internal/cmd/commands/sessionscmd`, and `internal/termfilter`
 - `internal/daemon/worker/proxy/httpproxy/rewrite`
 - `internal/auth/mfa`
 - `internal/scim`

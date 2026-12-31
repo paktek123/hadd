@@ -47,12 +47,15 @@ func TestTarget_Hooks(t *testing.T) {
 	assert.NotEqual(t, tt.GetName(), cl.GetName())
 }
 
-func TestVetCredentialSources_BrokeredOnly(t *testing.T) {
+func TestVetCredentialSources(t *testing.T) {
 	ctx := context.Background()
 	h := targetHooks{}
 	lib := func(p credential.Purpose) *target.CredentialLibrary {
 		return &target.CredentialLibrary{CredentialLibrary: &store.CredentialLibrary{CredentialPurpose: string(p)}}
 	}
-	assert.NoError(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{lib(credential.BrokeredPurpose)}, nil))
-	assert.Error(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{lib(credential.InjectedApplicationPurpose)}, nil))
+	brokered, injected := lib(credential.BrokeredPurpose), lib(credential.InjectedApplicationPurpose)
+	assert.NoError(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{brokered}, nil))
+	assert.NoError(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{injected}, nil))
+	assert.Error(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{brokered, injected}, nil))
+	assert.Error(t, h.VetCredentialSources(ctx, []*target.CredentialLibrary{lib("egress")}, nil))
 }

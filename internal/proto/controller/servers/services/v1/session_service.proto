@@ -164,6 +164,10 @@ message AuthorizeConnectionRequest {
   // controller refuses a connection to a target that requires the analyzer
   // without it.
   bool session_analyzer_supported = 50; // @gotags: `class:"public"`
+  // Set by a worker that applies guardrail rules to the statements of postgres
+  // and mysql sessions. The controller refuses a connection to such a target
+  // that requires guardrails without it.
+  bool session_database_guardrails_supported = 60; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

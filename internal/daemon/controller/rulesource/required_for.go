@@ -28,6 +28,8 @@ var requiredForTargetPrefixes = []string{
 	globals.HttpTargetPrefix,
 	globals.PostgresTargetPrefix,
 	globals.MysqlTargetPrefix,
+	globals.MongodbTargetPrefix,
+	globals.RedisTargetPrefix,
 }
 
 // RequiredFor selects the targets for which a rule set is required. The zero

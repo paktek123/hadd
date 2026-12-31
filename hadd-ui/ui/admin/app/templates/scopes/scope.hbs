@@ -175,153 +175,157 @@
         </LinkTo>
       {{/if}}
 
-      {{#if (can 'navigate model' @model collection='host-catalogs')}}
-        <LinkTo @route='scopes.scope.host-catalogs'>
-          <Hds::Icon @name='collections' />
-          {{t 'resources.host-catalog.title_plural'}}
-        </LinkTo>
-      {{/if}}
-
-      {{#if (can 'navigate model' @model collection='credential-stores')}}
-        <LinkTo @route='scopes.scope.credential-stores'>
-          <Hds::Icon @name='key' />
-          {{t 'resources.credential-store.title_plural'}}
-        </LinkTo>
-      {{/if}}
-
       {{! The server does not report this collection, so it is always listed }}
       <LinkTo @route='scopes.scope.access-requests'>
         <Hds::Icon @name='user-check' />
         {{t 'resources.access-request.title_plural'}}
       </LinkTo>
-
-      <span class='hadd-scope-nav-title'>{{t
-          'titles.scope-iam'
-          scope=(t 'resources.project.title')
-        }}</span>
     {{/if}}
 
-    {{! Auth tokens are available only for org/global scopes }}
-    {{#unless @model.isProject}}
-      {{#if (can 'navigate model' @model collection='auth-tokens')}}
-        <LinkTo @route='scopes.scope.auth-tokens'>
-          <Hds::Icon @name='token' />
-          {{t 'resources.auth-token.title_plural'}}
-        </LinkTo>
+    <ScopeNavAdmin @isCollapsible={{@model.isProject}}>
+      {{#if @model.isProject}}
+        {{#if (can 'navigate model' @model collection='host-catalogs')}}
+          <LinkTo @route='scopes.scope.host-catalogs'>
+            <Hds::Icon @name='collections' />
+            {{t 'resources.host-catalog.title_plural'}}
+          </LinkTo>
+        {{/if}}
+
+        {{#if (can 'navigate model' @model collection='credential-stores')}}
+          <LinkTo @route='scopes.scope.credential-stores'>
+            <Hds::Icon @name='key' />
+            {{t 'resources.credential-store.title_plural'}}
+          </LinkTo>
+        {{/if}}
+
+        <span class='hadd-scope-nav-title'>{{t
+            'titles.scope-iam'
+            scope=(t 'resources.project.title')
+          }}</span>
       {{/if}}
-    {{/unless}}
 
-    {{! Users are available only for org/global scopes }}
-    {{#unless @model.isProject}}
-      {{#if (can 'navigate model' @model collection='users')}}
-        <LinkTo @route='scopes.scope.users'>
-          <Hds::Icon @name='users' />
-          {{t 'resources.user.title_plural'}}
-        </LinkTo>
-      {{/if}}
-    {{/unless}}
+      {{! Auth tokens are available only for org/global scopes }}
+      {{#unless @model.isProject}}
+        {{#if (can 'navigate model' @model collection='auth-tokens')}}
+          <LinkTo @route='scopes.scope.auth-tokens'>
+            <Hds::Icon @name='token' />
+            {{t 'resources.auth-token.title_plural'}}
+          </LinkTo>
+        {{/if}}
+      {{/unless}}
 
-    {{! The server does not report this collection, so it is always listed }}
-    <LinkTo @route='scopes.scope.runbooks'>
-      <Hds::Icon @name='file-text' />
-      {{t 'resources.runbook.title_plural'}}
-    </LinkTo>
+      {{! Users are available only for org/global scopes }}
+      {{#unless @model.isProject}}
+        {{#if (can 'navigate model' @model collection='users')}}
+          <LinkTo @route='scopes.scope.users'>
+            <Hds::Icon @name='users' />
+            {{t 'resources.user.title_plural'}}
+          </LinkTo>
+        {{/if}}
+      {{/unless}}
 
-    {{#if @model.isProject}}
       {{! The server does not report this collection, so it is always listed }}
-      <LinkTo @route='scopes.scope.runbook-runs'>
-        <Hds::Icon @name='play' />
-        {{t 'resources.runbook-run.title_plural'}}
+      <LinkTo @route='scopes.scope.runbooks'>
+        <Hds::Icon @name='file-text' />
+        {{t 'resources.runbook.title_plural'}}
       </LinkTo>
-    {{/if}}
 
-    {{! The server does not report this collection, so it is always listed }}
-    <LinkTo @route='scopes.scope.masking-rules'>
-      <Hds::Icon @name='eye-off' />
-      {{t 'resources.masking-rule.title_plural'}}
-    </LinkTo>
-
-    {{#if @model.isProject}}
-      {{! The server does not report this collection, so it is always listed }}
-      <LinkTo @route='scopes.scope.guardrail-reviews'>
-        <Hds::Icon @name='shield-check' />
-        {{t 'resources.guardrail-review.title_plural'}}
-      </LinkTo>
-    {{/if}}
-
-    {{! The server does not report this collection, so it is always listed }}
-    <LinkTo @route='scopes.scope.guardrail-rules'>
-      <Hds::Icon @name='shield' />
-      {{t 'resources.guardrail-rule.title_plural'}}
-    </LinkTo>
-
-    {{! Groups and roles are available for all scopes }}
-    {{#if (can 'navigate model' @model collection='groups')}}
-      <LinkTo @route='scopes.scope.groups'>
-        <Hds::Icon @name='folder-users' />
-        {{t 'resources.group.title_plural'}}
-      </LinkTo>
-    {{/if}}
-    {{#if (can 'navigate model' @model collection='roles')}}
-      <LinkTo @route='scopes.scope.roles'>
-        <Hds::Icon @name='identity-user' />
-        {{t 'resources.role.title_plural'}}
-      </LinkTo>
-    {{/if}}
-
-    {{! Auth methods are available only for org/global scopes }}
-    {{#unless @model.isProject}}
-      {{#if (can 'navigate model' @model collection='auth-methods')}}
-        <LinkTo @route='scopes.scope.auth-methods'>
-          <Hds::Icon @name='lock' />
-          {{t 'resources.auth-method.title_plural'}}
+      {{#if @model.isProject}}
+        {{! The server does not report this collection, so it is always listed }}
+        <LinkTo @route='scopes.scope.runbook-runs'>
+          <Hds::Icon @name='play' />
+          {{t 'resources.runbook-run.title_plural'}}
         </LinkTo>
       {{/if}}
-    {{/unless}}
 
-    {{#if
-      (and
-        @model.isGlobal
-        (feature-flag 'ssh-session-recording')
-        (feature-flag 'storage-policy')
-      )
-    }}
-      {{#if this.session.data.authenticated.isGlobal}}
+      {{! The server does not report this collection, so it is always listed }}
+      <LinkTo @route='scopes.scope.masking-rules'>
+        <Hds::Icon @name='eye-off' />
+        {{t 'resources.masking-rule.title_plural'}}
+      </LinkTo>
+
+      {{#if @model.isProject}}
+        {{! The server does not report this collection, so it is always listed }}
+        <LinkTo @route='scopes.scope.guardrail-reviews'>
+          <Hds::Icon @name='shield-check' />
+          {{t 'resources.guardrail-review.title_plural'}}
+        </LinkTo>
+      {{/if}}
+
+      {{! The server does not report this collection, so it is always listed }}
+      <LinkTo @route='scopes.scope.guardrail-rules'>
+        <Hds::Icon @name='shield' />
+        {{t 'resources.guardrail-rule.title_plural'}}
+      </LinkTo>
+
+      {{! Groups and roles are available for all scopes }}
+      {{#if (can 'navigate model' @model collection='groups')}}
+        <LinkTo @route='scopes.scope.groups'>
+          <Hds::Icon @name='folder-users' />
+          {{t 'resources.group.title_plural'}}
+        </LinkTo>
+      {{/if}}
+      {{#if (can 'navigate model' @model collection='roles')}}
+        <LinkTo @route='scopes.scope.roles'>
+          <Hds::Icon @name='identity-user' />
+          {{t 'resources.role.title_plural'}}
+        </LinkTo>
+      {{/if}}
+
+      {{! Auth methods are available only for org/global scopes }}
+      {{#unless @model.isProject}}
+        {{#if (can 'navigate model' @model collection='auth-methods')}}
+          <LinkTo @route='scopes.scope.auth-methods'>
+            <Hds::Icon @name='lock' />
+            {{t 'resources.auth-method.title_plural'}}
+          </LinkTo>
+        {{/if}}
+      {{/unless}}
+
+      {{#if
+        (and
+          @model.isGlobal
+          (feature-flag 'ssh-session-recording')
+          (feature-flag 'storage-policy')
+        )
+      }}
+        {{#if this.session.data.authenticated.isGlobal}}
+          <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
+
+          <LinkTo @route='scopes.scope.edit'>
+            <Hds::Icon @name='settings' />
+            {{t 'resources.global.messages.settings.title'}}
+          </LinkTo>
+        {{/if}}
+      {{/if}}
+
+      {{#if @model.isOrg}}
+        {{#if this.session.data.authenticated.isGlobal}}
+          <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
+
+          <LinkTo @route='scopes.scope.edit'>
+            <Hds::Icon @name='settings' />
+            {{t 'resources.org.messages.settings.title'}}
+          </LinkTo>
+        {{/if}}
+      {{/if}}
+
+      {{#if @model.isProject}}
         <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
 
         <LinkTo @route='scopes.scope.edit'>
           <Hds::Icon @name='settings' />
-          {{t 'resources.global.messages.settings.title'}}
+          {{t 'resources.project.messages.settings.title'}}
         </LinkTo>
       {{/if}}
-    {{/if}}
 
-    {{#if @model.isOrg}}
-      {{#if this.session.data.authenticated.isGlobal}}
-        <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
-
-        <LinkTo @route='scopes.scope.edit'>
-          <Hds::Icon @name='settings' />
-          {{t 'resources.org.messages.settings.title'}}
+      {{#if (includes 'list-keys' @model.authorized_actions)}}
+        <LinkTo @route='scopes.scope.keys'>
+          <Hds::Icon @name='key' />
+          {{t 'resources.scope-key.title_plural'}}
         </LinkTo>
       {{/if}}
-    {{/if}}
-
-    {{#if @model.isProject}}
-      <span class='hadd-scope-nav-title'>{{t 'titles.settings'}}</span>
-
-      <LinkTo @route='scopes.scope.edit'>
-        <Hds::Icon @name='settings' />
-        {{t 'resources.project.messages.settings.title'}}
-      </LinkTo>
-    {{/if}}
-
-    {{#if (includes 'list-keys' @model.authorized_actions)}}
-      <LinkTo @route='scopes.scope.keys'>
-        <Hds::Icon @name='key' />
-        {{t 'resources.scope-key.title_plural'}}
-      </LinkTo>
-    {{/if}}
+    </ScopeNavAdmin>
   </nav>
 {{/if}}
 

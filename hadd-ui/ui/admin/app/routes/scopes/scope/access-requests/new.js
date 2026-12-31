@@ -32,10 +32,23 @@ export default class ScopesScopeAccessRequestsNewRoute extends Route {
 
   /**
    * @param {Controller} controller
+   * @param {object} model
    */
-  setupController(controller) {
+  setupController(controller, model) {
     super.setupController(...arguments);
     controller.reset();
+    // Only a target that can be asked for here is preselected
+    if (Array.from(model.targets).some(({ id }) => id === controller.target)) {
+      controller.targetIds = [controller.target];
+    }
+  }
+
+  /**
+   * @param {Controller} controller
+   * @param {boolean} isExiting
+   */
+  resetController(controller, isExiting) {
+    if (isExiting) controller.target = null;
   }
 
   /**

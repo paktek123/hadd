@@ -344,6 +344,32 @@
     {{/if}}
   </Hds::Form::TextInput::Field>
 
+  <Hds::Form::TextInput::Field
+    @isOptional={{true}}
+    @value={{@model.mfa_max_age_seconds}}
+    @isInvalid={{@model.errors.mfa_max_age_seconds}}
+    @type='text'
+    name='mfa_max_age_seconds'
+    inputmode='numeric'
+    disabled={{form.disabled}}
+    {{on 'input' (set-from-event @model 'mfa_max_age_seconds')}}
+    as |F|
+  >
+    <F.Label>{{t 'resources.target.form.mfa_max_age_seconds.label'}}</F.Label>
+    <F.HelperText>{{t
+        'resources.target.form.mfa_max_age_seconds.help'
+      }}</F.HelperText>
+    {{#if @model.errors.mfa_max_age_seconds}}
+      <F.Error as |E|>
+        {{#each @model.errors.mfa_max_age_seconds as |error|}}
+          <E.Message
+            data-test-error-message-mfa-max-age
+          >{{error.message}}</E.Message>
+        {{/each}}
+      </F.Error>
+    {{/if}}
+  </Hds::Form::TextInput::Field>
+
   {{#if
     (and @model.isNew (can 'create model' @globalScope collection='aliases'))
   }}

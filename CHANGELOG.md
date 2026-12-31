@@ -304,6 +304,40 @@ fork, which is independent of HashiCorp.
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
   Nothing is built yet. Refs #70.
+* docs: proposed design for moderating a live session from the web UI ([docs/rfc/live-sessions-web-moderation.md](docs/rfc/live-sessions-web-moderation.md)); nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
+* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
+* ui: the sessions page offers **Watch** on a live `ssh` session, which shows the
+  command that watches or moderates it.
+  ([#1407](https://github.com/paktek123/hadd/issues/1407))
+* docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
+* controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
+* live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)).
+* web UI: a project's navigation lists Targets, Sessions and Access Requests first and groups the other links under Admin (#670).
+* worker: the handler for watching a live session from a web browser. It is not
+  served yet: no listener or setting turns it on.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409))
+* Guardrails: `deny` rules of the controller configuration now apply to the statements of `postgres` and `mysql` sessions. Upgrade the workers that serve those targets first. A rule with `all_targets = true` written for `ssh` commands applies to database statements too ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
+  password and audits each command. Create them with `hadd targets create
+  mongodb` and connect with `hadd connect mongo`. The relay also refuses
+  transaction fields and NUL bytes in database and collection names (#1377).
+* ui: the page of an `rdp` session recording downloads it, for a user with
+  `download-rdp`. `authorized_actions` of an `rdp` recording now lists
+  `download-rdp` when the caller has it.
+  ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* docs: the design for moderating a live session from the web UI is accepted; nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
+* A `redis` target type, in the API, SDK and CLI: the worker signs in to the
+  server with an injected password, audits each command without its arguments
+  and refuses scripts and administrative commands, now including `FLUSHALL`
+  and `FLUSHDB`. A session given masking or guardrail rules is refused. See
+  [database targets](docs/database-targets.md#redis).
+  ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* `hadd connect redis -- COMMAND` runs the command against the session: the
+  address and port are now given to `redis-cli` before it, not after.
+  ([#1375](https://github.com/paktek123/hadd/issues/1375))
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
+* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
 - AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
 
 ## 0.23.0 (2026/12/29)

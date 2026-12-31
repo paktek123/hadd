@@ -1,7 +1,9 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-package sessionscmd
+// Package termfilter removes from terminal output everything that does more
+// than draw, for output that one user writes and another one sees.
+package termfilter
 
 import (
 	"io"
@@ -11,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// terminalFilter stands between the output of a watched session, which the
+// Filter stands between the output of a watched session, which the
 // watched user writes, and the watcher's terminal. Only what is named here gets
 // through: characters, a few control characters and the sequences that draw.
 // Everything else is dropped, so that nothing can set the title or the
@@ -20,7 +22,7 @@ import (
 //
 // Only whole characters and whole, allowed sequences are written, so the
 // terminal reads them as the filter did.
-type terminalFilter struct {
+type Filter struct {
 	w     io.Writer
 	state filterState
 	// pending holds a character or sequence until it is complete.
@@ -32,6 +34,9 @@ type terminalFilter struct {
 	styled, shifted, margins, hidden, noWrap bool
 	altScreen                                string
 }
+
+// New returns a filter that writes what it lets through to w.
+func New(w io.Writer) *Filter { return &Filter{w: w} }
 
 type filterState int
 
@@ -58,7 +63,7 @@ const (
 	maxSequence = 64
 )
 
-func (f *terminalFilter) Write(p []byte) (int, error) {
+func (f *Filter) Write(p []byte) (int, error) {
 	out := make([]byte, 0, len(p)+maxSequence)
 	for _, b := range p {
 		out = f.next(out, b)
@@ -69,8 +74,8 @@ func (f *terminalFilter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// restore undoes what the allowed sequences left changed.
-func (f *terminalFilter) restore() error {
+// Restore undoes what the allowed sequences left changed.
+func (f *Filter) Restore() error {
 	var out strings.Builder
 	if f.altScreen != "" {
 		out.WriteString("\x1b[?" + f.altScreen + "l")
@@ -98,7 +103,7 @@ func (f *terminalFilter) restore() error {
 	return err
 }
 
-func (f *terminalFilter) next(out []byte, b byte) []byte {
+func (f *Filter) next(out []byte, b byte) []byte {
 	switch f.state {
 	case inCharacter:
 		if b&0xc0 != 0x80 {
@@ -221,7 +226,7 @@ var displayModes = []int{7, 12, 25, 47, 1047, 1048, 1049}
 
 // control appends the control sequence with these parameters and final byte, if
 // it is one that draws.
-func (f *terminalFilter) control(out []byte, params string, final byte) []byte {
+func (f *Filter) control(out []byte, params string, final byte) []byte {
 	rest, private := strings.CutPrefix(params, "?")
 	var values []int
 	if rest != "" {

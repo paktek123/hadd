@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-package sessionscmd
+package termfilter
 
 import (
 	"bytes"
@@ -23,13 +23,13 @@ var allowedOutput = regexp.MustCompile("^(?:" +
 	"\\x1b\\[[su]" +
 	")*$")
 
-func FuzzTerminalFilter(f *testing.F) {
+func FuzzFilter(f *testing.F) {
 	for _, seed := range []string{"\x1b]0;t\x07", "\x1b[?1003h", "\x1b%@\x9d0;t\x07", "\x1b[1$p", "\x1b[1;38:5:1mx", "é\xc2\x9b6n"} {
 		f.Add([]byte(seed), 3)
 	}
 	f.Fuzz(func(t *testing.T, in []byte, split int) {
 		var whole, pieces bytes.Buffer
-		a, b := &terminalFilter{w: &whole}, &terminalFilter{w: &pieces}
+		a, b := New(&whole), New(&pieces)
 		_, err := a.Write(in)
 		require.NoError(t, err)
 		n := max(0, min(split, len(in)))

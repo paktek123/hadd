@@ -335,6 +335,7 @@ module('Unit | Serializer | application', function (hooks) {
         attributes: {
           authorized_actions: [],
           aliases: [],
+          mfa_max_age_seconds: null,
           name: 'Target 1',
           scope: { id: 'o_123', scope_id: 'o_123' },
           host_sources: [],
