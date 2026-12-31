@@ -54,7 +54,13 @@ It serves only `/v1/observe/<session id>` and proxies nothing. The session ID is
 in the path because a web page can not choose the TLS server name. The token is
 the first websocket message and is never in a URL. The token check, the repeated
 confirmation, the limits on refused attempts and the audit events are those of
-the existing endpoint.
+the existing endpoint. In particular, and tests of this listener must show each:
+
+- connections that are not attached yet are limited, per client address and in
+  total;
+- observers are refused when audit events are disabled;
+- the session's masking applies to what a browser is sent, and where that can not
+  be guaranteed the observation is refused.
 
 The worker reports the public address to the controller, and `:observe` returns
 it in a new field, `web_addresses`. With no such address the web UI offers only
