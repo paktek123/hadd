@@ -84,7 +84,7 @@
     },
     {
       "name": "Guardrail rule service",
-      "description": "Stored guardrail rules deny matching commands on ssh sessions with injected credentials."
+      "description": "Stored guardrail rules deny matching commands on ssh sessions with injected credentials, and matching statements on postgres and mysql sessions."
     },
     {
       "name": "Host catalog service",
@@ -8266,14 +8266,14 @@
         },
         "action": {
           "type": "string",
-          "description": "\"deny\", or \"require_review\" to hold the command until a second user\napproves it."
+          "description": "\"deny\", or \"require_review\" to hold the command until a second user\napproves it. A rule that names a postgres or mysql target can only deny."
         },
         "target_ids": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The ssh targets, with injected credentials, that the rule applies to."
+          "description": "The targets that the rule applies to: ssh targets with injected\ncredentials, and postgres and mysql targets."
         },
         "all_targets": {
           "type": "boolean",
@@ -8314,7 +8314,7 @@
           "title": ""
         }
       },
-      "description": "GuardrailRule is a stored rule that denies matching commands on ssh sessions\nwith injected credentials."
+      "description": "GuardrailRule is a stored rule that denies matching commands on ssh sessions\nwith injected credentials, and matching statements on postgres and mysql\nsessions."
     },
     "controller.api.resources.hostcatalogs.v1.HostCatalog": {
       "type": "object",

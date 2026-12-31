@@ -337,9 +337,11 @@ fork, which is independent of HashiCorp.
   address and port are now given to `redis-cli` before it, not after.
   ([#1375](https://github.com/paktek123/hadd/issues/1375))
 * ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
+* Guardrails: stored rules (API, `hadd guardrail-rules` and the web UI) can name `postgres` and `mysql` targets, to `deny` statements ([#1401](https://github.com/paktek123/hadd/issues/1401)).
 * feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
 * web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
 - AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
+* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 
 ## 0.23.0 (2026/12/29)

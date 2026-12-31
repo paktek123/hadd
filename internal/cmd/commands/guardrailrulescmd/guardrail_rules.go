@@ -64,6 +64,7 @@ func (c *Command) Help() string {
 			"Usage: hadd guardrail-rules [sub command] [options] [args]",
 			"",
 			"  Stored guardrail rules deny matching commands on ssh sessions with injected credentials, or hold them for review.",
+			"  They also deny matching statements on postgres and mysql sessions.",
 			"",
 			"    $ " + createExample,
 			"",
@@ -106,7 +107,7 @@ func (c *Command) Flags() *base.FlagSets {
 		str("pattern", "The command prefix or regular expression to match.", &c.flagPattern)
 		str("action", `What happens to a matching command: "deny" (the default on create) or "require_review", which holds it until a second user approves it.`, &c.flagAction)
 		str("message", "The message shown to a user whose command is blocked.", &c.flagMessage)
-		f.StringSliceVar(&base.StringSliceVar{Name: "target-id", Target: &c.flagTargetIds, Usage: "An ssh target with an injected credential that the rule applies to. May be given several times."})
+		f.StringSliceVar(&base.StringSliceVar{Name: "target-id", Target: &c.flagTargetIds, Usage: "A target that the rule applies to: an ssh target with an injected credential, or a postgres or mysql target (deny only). May be given several times."})
 		f.BoolVar(&base.BoolVar{Name: "enabled", Target: &c.flagEnabled, Default: true, Usage: "Whether sessions enforce the rule."})
 	}
 	return set
