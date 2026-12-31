@@ -312,6 +312,9 @@ fork, which is independent of HashiCorp.
 * web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
 * controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
 * live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)).
+* worker: the handler for watching a live session from a web browser. It is not
+  served yet: no listener or setting turns it on.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * Guardrails: `deny` rules of the controller configuration now apply to the statements of `postgres` and `mysql` sessions. Upgrade the workers that serve those targets first. A rule with `all_targets = true` written for `ssh` commands applies to database statements too ([#1401](https://github.com/paktek123/hadd/issues/1401)).
 * MongoDB targets (`mongodb`): the worker signs in with an injected user name and
   password and audits each command. Create them with `hadd targets create
