@@ -30,7 +30,7 @@ files in:
 - `internal/dbaudit`
 - `internal/daemon/worker/proxy/mysql`
 - `internal/daemon/worker/proxy/mssql` and its migration
-  `internal/db/schema/migrations/oss/postgres/169`, and its sqltest
+  `internal/db/schema/migrations/oss/postgres/175`, and its sqltest
   `internal/db/sqltest/tests/target/target_mssql.sql`
 - `internal/daemon/worker/proxy/mongodb`
 - `internal/daemon/worker/proxy/redis`

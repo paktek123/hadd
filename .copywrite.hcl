@@ -76,7 +76,7 @@ project {
     "internal/dbaudit/**",
     "internal/daemon/worker/proxy/mysql/**",
     "internal/daemon/worker/proxy/mssql/**",
-    "internal/db/schema/migrations/oss/postgres/169/**",
+    "internal/db/schema/migrations/oss/postgres/175/**",
     "internal/db/sqltest/tests/target/target_mssql.sql",
     "internal/daemon/worker/proxy/mongodb/**",
     "internal/daemon/worker/proxy/httpproxy/requestaudit/**",
