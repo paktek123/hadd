@@ -1,9 +1,10 @@
-# PostgreSQL and MySQL targets
+# PostgreSQL, MySQL and MongoDB targets
 
-On a `postgres` or `mysql` target the worker logs in to the database itself,
+On a `postgres`, `mysql` or `mongodb` target the worker logs in to the database itself,
 with a user name and password the user never sees, and writes an audit event
 for each statement. The design is in
-[rfc/database-targets.md](rfc/database-targets.md).
+[rfc/database-targets.md](rfc/database-targets.md) and, for MongoDB,
+[rfc/mongodb-targets.md](rfc/mongodb-targets.md).
 
 ## Before you start
 
@@ -13,6 +14,8 @@ for each statement. The design is in
 - PostgreSQL must authenticate the user with `scram-sha-256`. MD5, clear text
   and trust authentication are refused.
   MySQL may use `caching_sha2_password` or `mysql_native_password`.
+  MongoDB must be 4.4 or later, with the user defined in the `admin` database
+  and `SCRAM-SHA-256`.
 - The worker must be registered with worker credentials (worker-led or
   controller-led). A worker registered with a KMS cannot read the injected
   credential and refuses the session.
@@ -35,7 +38,18 @@ hadd targets add-credential-sources -id tpg_1234567890 \
   -injected-application-credential-source credup_1234567890
 ```
 
-Use `hadd targets create mysql` for MySQL. The port defaults to 5432 or 3306.
+Use `hadd targets create mysql` for MySQL and `hadd targets create mongodb` for
+MongoDB. The port defaults to 5432, 3306 or 27017:
+
+```bash
+hadd targets create mongodb -scope-id p_1234567890 -name catalog \
+  -address mongo.internal.example.com \
+  -upstream-ca-certificate file://ca.pem \
+  -upstream-tls-server-name mongo.internal.example.com
+
+hadd targets add-credential-sources -id tmg_1234567890 \
+  -injected-application-credential-source credup_1234567890
+```
 
 The only credential a database target accepts is one injected user name and
 password, either stored in hadd or from a Vault generic credential library of
@@ -54,6 +68,16 @@ hadd connect -target-id tmy_1234567890
 mysql -h 127.0.0.1 -P PORT --ssl-mode=DISABLED -D orders
 ```
 
+For MongoDB, `hadd connect mongo` starts `mongosh` through the session:
+
+```bash
+hadd connect mongo -target-id tmg_1234567890 -dbname catalog
+```
+
+With another client, connect to one server without TLS and without a user name
+or password:
+`mongodb://127.0.0.1:PORT/catalog?directConnection=true`.
+
 `PORT` is the one `hadd connect` prints. The user name your client sends is
 replaced, and no password is asked for by the worker. Name the database:
 `psql` otherwise uses your own user name.
@@ -62,7 +86,8 @@ replaced, and no password is asked for by the worker. Name the database:
 
 One event per statement or protocol command, with the session, the connection,
 the command, the first keyword, the length and the outcome. Statement text,
-parameters, rows and database error messages are not recorded.
+parameters, rows and database error messages are not recorded. For MongoDB the
+record holds the command name, not the database, collection or documents.
 
 A statement is not sent to the database before its audit record has been
 written. If a write fails, the worker ends the session.
@@ -85,9 +110,19 @@ failed write when audit events are enabled: that still ends the session.
 
 - Sessions are not recorded.
 - Guardrail rules and masking apply, see [Guardrails](#guardrails) and
+- Command guardrails do not apply. A target that the controller configuration
+  requires guardrails for is refused. Masking does apply to PostgreSQL and MySQL, see
   [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
+- MongoDB sessions pass on a fixed list of commands. User and role management,
+  transactions, the `config` and `local` databases and `system.` collections are
+  refused, and `admin` takes only a few commands. See
+  [what is passed on](rfc/mongodb-targets.md#what-is-passed-on).
+- Command guardrails and masking do not apply to MongoDB. A session of a
+  `mongodb` target with either kind of rule set is refused.
+- CI runs `mongosh` against MongoDB 8.0 through the worker's MongoDB relay
+  alone, not through a whole session.
 - CI runs the `psql` and `mysql` clients through a session against PostgreSQL
   17 and MySQL 8.4 containers (`internal/tests/database/`). Other versions,
   other clients, masking, `mysql_native_password`, Vault-issued credentials

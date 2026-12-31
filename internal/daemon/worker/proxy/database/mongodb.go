@@ -14,8 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
-// MongoDB is the handler of mongodb sessions (docs/rfc/mongodb-targets.md). It
-// is not registered: there is no mongodb target type yet.
+// MongoDB is the handler of mongodb sessions (docs/rfc/mongodb-targets.md).
 //
 // The relay applies no guardrail or masking rule, so a session that has any
 // rule set is refused.

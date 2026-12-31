@@ -28,10 +28,11 @@ var (
 	// under.
 	HttpHandlerName = "http"
 
-	// PostgresHandlerName and MysqlHandlerName are the names the database
+	// PostgresHandlerName, MysqlHandlerName and MongodbHandlerName are the names the database
 	// proxy handlers register under.
 	PostgresHandlerName = "postgres"
 	MysqlHandlerName    = "mysql"
+	MongodbHandlerName  = "mongodb"
 
 	// RdpHandlerName is the name the handler of rdp sessions with an injected
 	// credential registers under. An rdp session without one is relayed by the
