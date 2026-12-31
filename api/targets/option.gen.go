@@ -221,6 +221,30 @@ func DefaultKubernetesTargetCaCertificate() Option {
 	}
 }
 
+func WithMongodbTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMongodbTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithMssqlTargetCaCertificate(inCaCertificate string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -317,6 +341,30 @@ func DefaultRdpTargetCaCertificate() Option {
 	}
 }
 
+func WithRedisTargetCaCertificate(inCaCertificate string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = inCaCertificate
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultRedisTargetCaCertificate() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["ca_certificate"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithHttpTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -354,6 +402,30 @@ func WithKubernetesTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 }
 
 func DefaultKubernetesTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithMongodbTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMongodbTargetDefaultClientPort() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {
@@ -461,6 +533,30 @@ func DefaultRdpTargetDefaultClientPort() Option {
 	}
 }
 
+func WithRedisTargetDefaultClientPort(inDefaultClientPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = inDefaultClientPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultRedisTargetDefaultClientPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_client_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithSshTargetDefaultClientPort(inDefaultClientPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -557,6 +653,30 @@ func DefaultKubernetesTargetDefaultPort() Option {
 	}
 }
 
+func WithMongodbTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMongodbTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithMssqlTargetDefaultPort(inDefaultPort uint32) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -642,6 +762,30 @@ func WithRdpTargetDefaultPort(inDefaultPort uint32) Option {
 }
 
 func DefaultRdpTargetDefaultPort() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithRedisTargetDefaultPort(inDefaultPort uint32) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["default_port"] = inDefaultPort
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultRedisTargetDefaultPort() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {
@@ -1055,6 +1199,30 @@ func DefaultKubernetesTargetTlsServerName() Option {
 	}
 }
 
+func WithMongodbTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultMongodbTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
 func WithMssqlTargetTlsServerName(inTlsServerName string) Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
@@ -1140,6 +1308,30 @@ func WithRdpTargetTlsServerName(inTlsServerName string) Option {
 }
 
 func DefaultRdpTargetTlsServerName() Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = nil
+		o.postMap["attributes"] = val
+	}
+}
+
+func WithRedisTargetTlsServerName(inTlsServerName string) Option {
+	return func(o *options) {
+		raw, ok := o.postMap["attributes"]
+		if !ok {
+			raw = any(map[string]any{})
+		}
+		val := raw.(map[string]any)
+		val["tls_server_name"] = inTlsServerName
+		o.postMap["attributes"] = val
+	}
+}
+
+func DefaultRedisTargetTlsServerName() Option {
 	return func(o *options) {
 		raw, ok := o.postMap["attributes"]
 		if !ok {

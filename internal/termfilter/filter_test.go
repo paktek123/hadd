@@ -1,7 +1,7 @@
 // Copyright hadd contributors 2026
 // SPDX-License-Identifier: MIT
 
-package sessionscmd
+package termfilter
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestTerminalFilter(t *testing.T) {
+func TestFilter(t *testing.T) {
 	for name, tc := range map[string]struct{ in, want string }{
 		"text":                {"ls -l\r\n\ttotal 0\b", "ls -l\r\n\ttotal 0\b"},
 		"non ascii":           {"é © 漢 \u00a0 😀 �", "é © 漢 \u00a0 😀 �"},
@@ -54,7 +54,7 @@ func TestTerminalFilter(t *testing.T) {
 			// Sequences arrive split anywhere.
 			for _, size := range []int{1, 3, len(tc.in)} {
 				var out bytes.Buffer
-				f := &terminalFilter{w: &out}
+				f := New(&out)
 				for rest := []byte(tc.in); len(rest) > 0; {
 					n := min(size, len(rest))
 					written, err := f.Write(rest[:n])
@@ -69,7 +69,7 @@ func TestTerminalFilter(t *testing.T) {
 }
 
 // Watching leaves the terminal as it found it.
-func TestTerminalFilter_Restore(t *testing.T) {
+func TestFilter_Restore(t *testing.T) {
 	for in, want := range map[string]string{
 		"plain":                   "",
 		"\x1b[31m":                "\x1b[m",
@@ -79,11 +79,11 @@ func TestTerminalFilter_Restore(t *testing.T) {
 		"\x1b[?25l\x1b[?25h":      "",
 	} {
 		var out bytes.Buffer
-		f := &terminalFilter{w: &out}
+		f := New(&out)
 		_, err := f.Write([]byte(in))
 		require.NoError(t, err)
 		out.Reset()
-		require.NoError(t, f.restore())
+		require.NoError(t, f.Restore())
 		assert.Equal(t, want, out.String(), "%q", in)
 	}
 }

@@ -1,10 +1,13 @@
-# PostgreSQL, MySQL and SQL Server targets
+# PostgreSQL, MySQL, SQL Server, MongoDB and Redis targets
 
-On a `postgres`, `mysql` or `mssql` target the worker logs in to the database itself,
+Redis works differently in places: see [Redis](#redis) at the end.
+
+On a `postgres`, `mysql`, `mssql` or `mongodb` target the worker logs in to the database itself,
 with a user name and password the user never sees, and writes an audit event
 for each statement. The design is in
-[rfc/database-targets.md](rfc/database-targets.md), and for SQL Server in
-[rfc/mssql-targets.md](rfc/mssql-targets.md).
+[rfc/database-targets.md](rfc/database-targets.md), for SQL Server in
+[rfc/mssql-targets.md](rfc/mssql-targets.md) and for MongoDB in
+[rfc/mongodb-targets.md](rfc/mongodb-targets.md).
 
 ## Before you start
 
@@ -16,6 +19,8 @@ for each statement. The design is in
   MySQL may use `caching_sha2_password` or `mysql_native_password`.
   SQL Server must authenticate the user with SQL Server authentication (a user
   name and password). Windows and Entra ID authentication are not supported.
+  MongoDB must be 4.4 or later, with the user defined in the `admin` database
+  and `SCRAM-SHA-256`.
 - The worker must be registered with worker credentials (worker-led or
   controller-led). A worker registered with a KMS cannot read the injected
   credential and refuses the session.
@@ -38,8 +43,19 @@ hadd targets add-credential-sources -id tpg_1234567890 \
   -injected-application-credential-source credup_1234567890
 ```
 
-Use `hadd targets create mysql` for MySQL and `hadd targets create mssql` for
-SQL Server. The port defaults to 5432, 3306 or 1433.
+Use `hadd targets create mysql` for MySQL, `hadd targets create mssql` for
+SQL Server and `hadd targets create mongodb` for MongoDB. The port defaults to
+5432, 3306, 1433 or 27017:
+
+```bash
+hadd targets create mongodb -scope-id p_1234567890 -name catalog \
+  -address mongo.internal.example.com \
+  -upstream-ca-certificate file://ca.pem \
+  -upstream-tls-server-name mongo.internal.example.com
+
+hadd targets add-credential-sources -id tmg_1234567890 \
+  -injected-application-credential-source credup_1234567890
+```
 
 The only credential a database target accepts is one injected user name and
 password, either stored in hadd or from a Vault generic credential library of
@@ -61,6 +77,16 @@ hadd connect -target-id tms_1234567890
 sqlcmd -S tcp:127.0.0.1,PORT -No -U any -P any -d orders
 ```
 
+For MongoDB, `hadd connect mongo` starts `mongosh` through the session:
+
+```bash
+hadd connect mongo -target-id tmg_1234567890 -dbname catalog
+```
+
+With another client, connect to one server without TLS and without a user name
+or password:
+`mongodb://127.0.0.1:PORT/catalog?directConnection=true`.
+
 `PORT` is the one `hadd connect` prints. The user name your client sends is
 replaced, and no password is asked for by the worker. Name the database:
 `psql` otherwise uses your own user name. The ODBC `sqlcmd` asks for a user
@@ -78,7 +104,8 @@ the injected login. Give it only what the session needs: not `sysadmin`, no
 
 One event per statement or protocol command, with the session, the connection,
 the command, the first keyword, the length and the outcome. Statement text,
-parameters, rows and database error messages are not recorded.
+parameters, rows and database error messages are not recorded. For MongoDB the
+record holds the command name, not the database, collection or documents.
 
 A statement is not sent to the database before its audit record has been
 written. If a write fails, the worker ends the session.
@@ -100,18 +127,27 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- SQL Server results cannot be masked, so a `mssql` target that the controller
-  configuration requires masking for is refused too.
+- Guardrail `deny` rules and masking apply to PostgreSQL and MySQL, see
+  [Guardrails](#guardrails) and [Masking](#masking).
+- PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
+  `COM_CHANGE_USER` are refused.
+- MongoDB sessions pass on a fixed list of commands. User and role management,
+  transactions, the `config` and `local` databases and `system.` collections are
+  refused, and `admin` takes only a few commands. See
+  [what is passed on](rfc/mongodb-targets.md#what-is-passed-on).
+- Command guardrails and masking do not apply to SQL Server. A session of a
+  `mssql` target that is given either kind of rule set is refused, so a `deny`
+  rule with `all_targets = true`, or one that the configuration requires for
+  the target, closes it.
 - For SQL Server, MARS, TDS 8.0 strict encryption, bulk load, distributed
   transactions and redirects to another server (Azure SQL) are refused or not
   offered. One audit record covers one batch or RPC message, and no error
   number is recorded.
 - A `mssql` target has not been tried against a real SQL Server.
-- Command guardrails do not apply. A target that the controller configuration
-  requires guardrails for is refused. Masking does apply, see
-  [Masking](#masking).
-- PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
-  `COM_CHANGE_USER` are refused.
+- Command guardrails and masking do not apply to MongoDB. A session of a
+  `mongodb` target with either kind of rule set is refused.
+- CI runs `mongosh` against MongoDB 8.0 through the worker's MongoDB relay
+  alone, not through a whole session.
 - CI runs the `psql` and `mysql` clients through a session against PostgreSQL
   17 and MySQL 8.4 containers (`internal/tests/database/`). Other versions,
   other clients, masking, `mysql_native_password`, Vault-issued credentials
@@ -123,3 +159,63 @@ The controller configuration can require that the worker masks sensitive text in
 the results of a `postgres` or `mysql` target. A masked connection takes text
 results only. See
 [masking on database targets](masking-and-guardrails.md#masking-on-database-targets).
+
+## Guardrails
+
+A `deny` rule of the controller configuration can stop statements. It names the
+target as it names an `ssh` target:
+
+```hcl
+guardrail_rules {
+  required_for = ["tpg_1234567890"]
+
+  rule "no-drop" {
+    match   = "regexp"
+    pattern = "(?i)drop\\s+table"
+    action  = "deny"
+    message = "Dropping tables is not allowed."
+    applies_to { target_ids = ["tpg_1234567890"] }
+  }
+}
+```
+
+See [guardrails on database targets](masking-and-guardrails.md#guardrails-on-database-targets).
+
+## Redis
+
+On a `redis` target the worker signs in to the server with `AUTH` over verified
+TLS, using a user name and password the user never sees, and writes an audit
+event for each command. The design and the rules are in
+[rfc/redis-targets.md](rfc/redis-targets.md). The requirements for the worker
+and audit events above apply. The server must listen with TLS, and a server
+protected by `requirepass` needs the user name `default`.
+
+```bash
+hadd targets create redis -scope-id p_1234567890 -name cache \
+  -address cache.internal.example.com \
+  -upstream-ca-certificate file://ca.pem \
+  -upstream-tls-server-name cache.internal.example.com
+
+hadd targets add-credential-sources -id trds_1234567890 \
+  -injected-application-credential-source credup_1234567890
+
+hadd connect redis -target-id trds_1234567890
+```
+
+The port defaults to 6379. `hadd connect redis` starts `redis-cli` with no user
+and no password. Another client must be set up the same way: without TLS to the
+local listener, and without `AUTH`.
+
+- Only listed commands reach the server: the data commands, transactions,
+  `PUBLISH` and a few read-only connection commands. Scripts and functions,
+  administrative commands (`FLUSHALL` and `FLUSHDB` among them; `ACL WHOAMI`
+  and `ACL CAT` are allowed), `AUTH`, `RESET`, subscribing, monitoring and
+  module commands are refused, and there is no setting that allows them.
+- A command refused inside `MULTI` ends the connection.
+- The audit event names the command, never a key, an argument, a result or the
+  text of a server error.
+- Masking and guardrail rules do not apply. A session that is given any such
+  rules is refused, so a `deny` rule with `all_targets = true`, or one that the
+  configuration requires for a `redis` target, closes the target.
+- Give the user of the credential only the commands and keys it needs with the
+  server's own ACL.

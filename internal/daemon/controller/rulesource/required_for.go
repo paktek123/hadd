@@ -28,6 +28,8 @@ var requiredForTargetPrefixes = []string{
 	globals.HttpTargetPrefix,
 	globals.PostgresTargetPrefix,
 	globals.MysqlTargetPrefix,
+	globals.MongodbTargetPrefix,
+	globals.RedisTargetPrefix,
 	globals.MssqlTargetPrefix,
 }
 

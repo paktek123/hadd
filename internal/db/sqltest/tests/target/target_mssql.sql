@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(16);
+  select plan(23);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth', 'hosts', 'targets');
 
@@ -46,8 +46,15 @@ begin;
   select is(count(*), 1::bigint) from target_mssql_deleted where public_id = 'tms_______ws';
   select is(count(*), 1::bigint) from target_all_subtypes_deleted_view where public_id = 'tms_______ws';
 
-  -- the earlier subtypes are still in the deleted view
+  -- the earlier subtypes are still in the views and the snapshot function
   select matches(pg_get_viewdef('target_all_subtypes_deleted_view'), 'target_mysql_deleted', 'mysql left the deleted view');
+  select matches(pg_get_viewdef('target_all_subtypes_deleted_view'), 'target_mongodb_deleted', 'mongodb left the deleted view');
+  select matches(pg_get_viewdef('target_all_subtypes_deleted_view'), 'target_redis_deleted', 'redis left the deleted view');
+  select matches(pg_get_viewdef('target_all_subtypes'), 'target_mongodb', 'mongodb left the subtypes view');
+  select matches(pg_get_viewdef('target_all_subtypes'), 'target_redis', 'redis left the subtypes view');
+  select matches(pg_get_viewdef('whx_credential_dimension_source'), 'redis target', 'redis left the warehouse view');
+  select matches(prosrc, 'target_mongodb', 'mongodb left the snapshot') from pg_proc where proname = 'insert_session_database_upstream';
+  select matches(prosrc, 'target_redis', 'redis left the snapshot') from pg_proc where proname = 'insert_session_database_upstream';
 
   -- a session keeps the trust settings of the time it was created
   insert into session

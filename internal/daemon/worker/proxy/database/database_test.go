@@ -163,7 +163,7 @@ func TestHandler_AuditFailureEndsSession(t *testing.T) {
 		started, fail := make(chan struct{}), make(chan struct{})
 		var mu sync.Mutex
 		var n int
-		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ inspection, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 			defer client.Close()
 			mu.Lock()
 			n++
@@ -233,12 +233,32 @@ func TestHandler_Relay(t *testing.T) {
 	}
 }
 
+// The redis handler applies no rule sets, so it refuses a session with any,
+// a guardrail deny rule included.
+func TestHandler_RedisRefusesRuleSets(t *testing.T) {
+	for name, kind := range map[string]services.SessionRuleSet_Kind{
+		"masking":    services.SessionRuleSet_KIND_MASKING,
+		"guardrails": services.SessionRuleSet_KIND_GUARDRAILS,
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, _ := testContext(t, true)
+			pd, dials := testDialer(t)
+			client, worker := net.Pipe()
+			sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
+			_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil, proxy.WithSessionRuleSets(sets))
+			assert.ErrorIs(t, err, errRefused)
+			assert.True(t, closed(t, client))
+			assert.Zero(t, *dials)
+		})
+	}
+}
+
 // The registered handlers refuse unaudited sessions until the operator allows
 // them.
 func TestConfigure(t *testing.T) {
 	t.Cleanup(func() { Configure(Config{}) })
 	ctx, _ := testContext(t, false)
-	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MssqlHandlerName} {
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MongodbHandlerName, proxy.RedisHandlerName, proxy.MssqlHandlerName} {
 		handler, err := proxy.LookupHandler(name)
 		require.NoError(t, err)
 		protocol := name
@@ -259,11 +279,13 @@ func TestConfigure(t *testing.T) {
 func TestHandler_MssqlRuleSets(t *testing.T) {
 	ctx, _ := testContext(t, true)
 	pd, dials := testDialer(t)
-	client, worker := net.Pipe()
-	sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: services.SessionRuleSet_KIND_MASKING}}}
-	_, err := New(Config{}).MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
-		proxy.WithSessionRuleSets(sets))
-	assert.ErrorIs(t, err, errRefused)
-	assert.True(t, closed(t, client))
+	for _, kind := range []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS} {
+		client, worker := net.Pipe()
+		sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
+		_, err := New(Config{}).MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
+			proxy.WithSessionRuleSets(sets))
+		assert.ErrorIs(t, err, errRefused)
+		assert.True(t, closed(t, client))
+	}
 	assert.Zero(t, *dials)
 }

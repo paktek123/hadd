@@ -2281,6 +2281,7 @@ func injectableCredentialPrefixes(targetId string) []string {
 		}
 	}
 	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") ||
+		strings.HasPrefix(targetId, globals.MongodbTargetPrefix+"_") || strings.HasPrefix(targetId, globals.RedisTargetPrefix+"_") ||
 		strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_") {
 		return []string{
 			globals.VaultCredentialLibraryPrefix,

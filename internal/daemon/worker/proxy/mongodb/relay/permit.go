@@ -78,6 +78,9 @@ const maxDepth = 32
 // refusedFields are fields that ask the server to act as someone else.
 var refusedFields = []string{"$audit", "$tenant", "$impersonat"}
 
+// transactionFields put a command in a transaction, which is not supported.
+var transactionFields = []string{"startTransaction", "autocommit"}
+
 // permit reports whether the command made of the body fields els and the
 // document sequences seqs may be passed on.
 func permit(els []wire.Element, seqs []string) bool {
@@ -102,11 +105,12 @@ func permit(els []wire.Element, seqs []string) bool {
 }
 
 // fieldsAllowed refuses a name given twice, as it is not known which one the
-// server reads, and fields that change who the command runs as.
+// server reads, fields that change who the command runs as and transaction
+// fields.
 func fieldsAllowed(els []wire.Element) bool {
 	names := map[string]bool{}
 	for _, e := range els {
-		if names[e.Name] || slices.ContainsFunc(refusedFields, func(f string) bool { return strings.HasPrefix(e.Name, f) }) {
+		if names[e.Name] || slices.Contains(transactionFields, e.Name) || slices.ContainsFunc(refusedFields, func(f string) bool { return strings.HasPrefix(e.Name, f) }) {
 			return false
 		}
 		names[e.Name] = true
@@ -125,7 +129,7 @@ func field(els []wire.Element, name string) (wire.Element, bool) {
 
 // databaseAllowed refuses the databases that hold the server's own data.
 func databaseAllowed(name string) bool {
-	if name == "" || strings.HasPrefix(name, "$") || strings.Contains(name, ".") {
+	if name == "" || strings.HasPrefix(name, "$") || strings.ContainsAny(name, ".\x00") {
 		return false
 	}
 	for _, own := range []string{"admin", "config", "local"} {
@@ -138,7 +142,7 @@ func databaseAllowed(name string) bool {
 
 // collectionAllowed refuses the collections that hold the server's own data.
 func collectionAllowed(name string) bool {
-	return name != "" && !strings.HasPrefix(name, "$") && !strings.HasPrefix(strings.ToLower(name), "system.")
+	return name != "" && !strings.HasPrefix(name, "$") && !strings.ContainsRune(name, 0) && !strings.HasPrefix(strings.ToLower(name), "system.")
 }
 
 // collectionValue reports whether e is the name of an allowed collection. A

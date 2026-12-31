@@ -42,7 +42,9 @@ type DatabaseQueryAudit struct {
 	StatementBytes int64  `protobuf:"varint,60,opt,name=statement_bytes,json=statementBytes,proto3" json:"statement_bytes,omitempty" class:"public"` // @gotags: `class:"public"`
 	Outcome        string `protobuf:"bytes,70,opt,name=outcome,proto3" json:"outcome,omitempty" class:"public"`                                      // @gotags: `class:"public"`
 	// error_code is the database error code of a failed statement.
-	ErrorCode     string `protobuf:"bytes,80,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty" class:"public"` // @gotags: `class:"public"`
+	ErrorCode string `protobuf:"bytes,80,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty" class:"public"` // @gotags: `class:"public"`
+	// rule_id is the guardrail rule that refused a statement.
+	RuleId        string `protobuf:"bytes,90,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -133,11 +135,18 @@ func (x *DatabaseQueryAudit) GetErrorCode() string {
 	return ""
 }
 
+func (x *DatabaseQueryAudit) GetRuleId() string {
+	if x != nil {
+		return x.RuleId
+	}
+	return ""
+}
+
 var File_controller_servers_services_v1_database_query_audit_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_database_query_audit_proto_rawDesc = "" +
 	"\n" +
-	"9controller/servers/services/v1/database_query_audit.proto\x12\x1econtroller.servers.services.v1\"\x97\x02\n" +
+	"9controller/servers/services/v1/database_query_audit.proto\x12\x1econtroller.servers.services.v1\"\xb0\x02\n" +
 	"\x12DatabaseQueryAudit\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -149,7 +158,8 @@ const file_controller_servers_services_v1_database_query_audit_proto_rawDesc = "
 	"\x0fstatement_bytes\x18< \x01(\x03R\x0estatementBytes\x12\x18\n" +
 	"\aoutcome\x18F \x01(\tR\aoutcome\x12\x1d\n" +
 	"\n" +
-	"error_code\x18P \x01(\tR\terrorCodeBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"error_code\x18P \x01(\tR\terrorCode\x12\x17\n" +
+	"\arule_id\x18Z \x01(\tR\x06ruleIdBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_database_query_audit_proto_rawDescOnce sync.Once

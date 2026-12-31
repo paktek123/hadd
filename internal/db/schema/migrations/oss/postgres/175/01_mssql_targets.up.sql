@@ -1,5 +1,5 @@
--- Copyright hadd contributors 2026
--- SPDX-License-Identifier: MIT
+-- Copyright IBM Corp. 2020, 2026
+-- SPDX-License-Identifier: BUSL-1.1
 
 begin;
   -- The mssql target type (docs/rfc/mssql-targets.md).
@@ -127,12 +127,34 @@ begin;
   create trigger insert_deleted_id after delete on target_mssql
     for each row execute function insert_deleted_id('target_mssql_deleted');
 
-  drop view target_all_subtypes_deleted_view;
-  drop view whx_host_dimension_source;
-  drop view whx_credential_dimension_source;
-  drop view target_all_subtypes;
+  -- replaces insert_session_database_upstream defined in
+  -- 171/01_redis_targets.up.sql. A mssql session takes the same snapshot as
+  -- the other database sessions.
+  create or replace function insert_session_database_upstream() returns trigger
+  as $$
+  begin
+    insert into session_database_upstream
+      (session_id, ca_certificate, tls_server_name)
+    select new.public_id, t.ca_certificate, t.tls_server_name
+      from (select public_id, ca_certificate, tls_server_name from target_postgres
+             union all
+            select public_id, ca_certificate, tls_server_name from target_mysql
+             union all
+            select public_id, ca_certificate, tls_server_name from target_mongodb
+             union all
+            select public_id, ca_certificate, tls_server_name from target_redis
+             union all
+            select public_id, ca_certificate, tls_server_name from target_mssql) t
+     where t.public_id = new.target_id;
+    return new;
+  end;
+  $$ language plpgsql;
 
-  -- replaces target_all_subtypes_deleted_view defined in 134/01_database_targets.up.sql
+  comment on table session_database_upstream is
+    'session_database_upstream is the TLS trust snapshot of a postgres, mysql, mongodb, redis or mssql session.';
+
+  -- replaces target_all_subtypes_deleted_view defined in 171/01_redis_targets.up.sql
+  drop view target_all_subtypes_deleted_view;
   create view target_all_subtypes_deleted_view
   as
     select public_id, delete_time from target_tcp_deleted
@@ -149,12 +171,21 @@ begin;
     union
     select public_id, delete_time from target_mysql_deleted
     union
+    select public_id, delete_time from target_mongodb_deleted
+    union
+    select public_id, delete_time from target_redis_deleted
+    union
     select public_id, delete_time from target_mssql_deleted;
-
   comment on view target_all_subtypes_deleted_view is
     'target_all_subtypes_deleted_view holds the ID and delete_time of every deleted target.';
 
-  -- replaces target_all_subtypes defined in 150/01_rdp_target_tls_trust.up.sql
+  -- The whx_* views here depend on target_all_subtypes, so we need to drop
+  -- these first.
+  drop view whx_host_dimension_source;
+  drop view whx_credential_dimension_source;
+  drop view target_all_subtypes;
+
+  -- replaces target_all_subtypes defined in 171/01_redis_targets.up.sql
   create view target_all_subtypes as
   select
     public_id,
@@ -359,11 +390,63 @@ begin;
     coalesce(ca_certificate, '') as ca_certificate,
     coalesce(tls_server_name, '') as tls_server_name,
     '' as upstream_scheme,
+    'mongodb' as type
+  from
+    target_mongodb
+  union
+  select
+    public_id,
+    project_id,
+    name,
+    description,
+    default_port,
+    session_max_seconds,
+    session_connection_limit,
+    version,
+    create_time,
+    update_time,
+    worker_filter,
+    egress_worker_filter,
+    ingress_worker_filter,
+    default_client_port,
+    null as storage_bucket_id,
+    false as enable_session_recording,
+    '' as host_key_policy_keys,
+    '' as host_key_policy_cas,
+    coalesce(ca_certificate, '') as ca_certificate,
+    coalesce(tls_server_name, '') as tls_server_name,
+    '' as upstream_scheme,
+    'redis' as type
+  from
+    target_redis
+  union
+  select
+    public_id,
+    project_id,
+    name,
+    description,
+    default_port,
+    session_max_seconds,
+    session_connection_limit,
+    version,
+    create_time,
+    update_time,
+    worker_filter,
+    egress_worker_filter,
+    ingress_worker_filter,
+    default_client_port,
+    null as storage_bucket_id,
+    false as enable_session_recording,
+    '' as host_key_policy_keys,
+    '' as host_key_policy_cas,
+    coalesce(ca_certificate, '') as ca_certificate,
+    coalesce(tls_server_name, '') as tls_server_name,
+    '' as upstream_scheme,
     'mssql' as type
   from
     target_mssql;
 
-  -- replaces whx_host_dimension_source defined in 150/01_rdp_target_tls_trust.up.sql
+  -- replaces whx_host_dimension_source defined in 171/01_redis_targets.up.sql
   create view whx_host_dimension_source as
   with
   host_sources (
@@ -433,6 +516,8 @@ begin;
         when t.type = 'http' then 'http target'
         when t.type = 'postgres' then 'postgres target'
         when t.type = 'mysql' then 'mysql target'
+        when t.type = 'mongodb' then 'mongodb target'
+        when t.type = 'redis' then 'redis target'
         when t.type = 'mssql' then 'mssql target'
         else 'Unknown'
       end                             as target_type,
@@ -493,6 +578,8 @@ begin;
         when t.type = 'http' then 'http target'
         when t.type = 'postgres' then 'postgres target'
         when t.type = 'mysql' then 'mysql target'
+        when t.type = 'mongodb' then 'mongodb target'
+        when t.type = 'redis' then 'redis target'
         when t.type = 'mssql' then 'mssql target'
         else 'Unknown'
       end                             as target_type,
@@ -516,7 +603,6 @@ begin;
   union
   select * from host_target_address;
 
-  -- replaces whx_credential_dimension_source defined in 150/01_rdp_target_tls_trust.up.sql
   create view whx_credential_dimension_source as
     with vault_generic_library as (
       select vcl.public_id                                        as public_id,
@@ -590,6 +676,8 @@ begin;
                    when tt.type = 'http' then 'http target'
                    when tt.type = 'postgres' then 'postgres target'
                    when tt.type = 'mysql' then 'mysql target'
+                   when tt.type = 'mongodb' then 'mongodb target'
+                   when tt.type = 'redis' then 'redis target'
                    when tt.type = 'mssql' then 'mssql target'
                    else 'Unknown'
                  end                                                                                 as target_type,
@@ -648,23 +736,4 @@ begin;
            organization_name,
            organization_description
       from final;
-
-  -- replaces insert_session_database_upstream defined in 140/01_session_database_upstream.up.sql
-  create or replace function insert_session_database_upstream() returns trigger
-  as $$
-  begin
-    insert into session_database_upstream
-      (session_id, ca_certificate, tls_server_name)
-    select new.public_id, t.ca_certificate, t.tls_server_name
-      from (select public_id, ca_certificate, tls_server_name from target_postgres
-             union all
-            select public_id, ca_certificate, tls_server_name from target_mysql
-             union all
-            select public_id, ca_certificate, tls_server_name from target_mssql) t
-     where t.public_id = new.target_id;
-    return new;
-  end;
-  $$ language plpgsql;
-  comment on table session_database_upstream is
-    'session_database_upstream is the TLS trust snapshot of a postgres, mysql or mssql session.';
 commit;
