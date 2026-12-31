@@ -1238,6 +1238,15 @@ var inputStructs = []*structInfo{
 		},
 	},
 	{
+		inProto:        &targets.RedisTargetAttributes{},
+		outFile:        "targets/redis_target_attributes.gen.go",
+		subtypeName:    "RedisTarget",
+		parentTypeName: "Target",
+		templates: []*template.Template{
+			mapstructureConversionTemplate,
+		},
+	},
+	{
 		inProto:        &targets.HttpTargetAttributes{},
 		outFile:        "targets/http_target_attributes.gen.go",
 		subtypeName:    "HttpTarget",

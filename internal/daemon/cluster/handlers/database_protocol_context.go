@@ -19,6 +19,7 @@ import (
 	"github.com/paktek123/hadd/internal/target"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
+	targetredis "github.com/paktek123/hadd/internal/target/redis"
 	"github.com/paktek123/hadd/internal/target/tlstrust"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -26,7 +27,7 @@ import (
 )
 
 // databaseContext is what AuthorizeConnection reads and uses to build the
-// session input of one postgres or mysql session.
+// session input of one postgres, mysql or redis session.
 type databaseContext struct {
 	// credentials returns the worker credentials stored for the session when
 	// it was authorized. Only injected application credentials are stored.
@@ -57,7 +58,7 @@ func (ws *workerServiceServer) databaseContextFor(sess *session.Session) databas
 }
 
 // newDatabaseProtocolContext returns the getProtocolContext hook of one
-// postgres or mysql session. The server's address and TLS trust come from the
+// postgres, mysql or redis session. The server's address and TLS trust come from the
 // stored session, as they were when it was authorized, and the credential from
 // the session too, encrypted to the requesting worker. Every database session
 // needs the CA certificate, the server name and one username and password
@@ -87,7 +88,7 @@ func newDatabaseProtocolContext(sess *session.Session, src databaseContext) Prot
 			return refuse("the request does not match a session with a target")
 		}
 		protocol := target.SubtypeFromId(sess.TargetId)
-		if protocol != targetpostgres.Subtype && protocol != targetmysql.Subtype {
+		if protocol != targetpostgres.Subtype && protocol != targetmysql.Subtype && protocol != targetredis.Subtype {
 			return refuse("the session is not a database session")
 		}
 		u, err := url.Parse(sess.Endpoint)

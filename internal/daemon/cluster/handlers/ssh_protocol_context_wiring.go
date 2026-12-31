@@ -15,6 +15,7 @@ import (
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
 	"github.com/paktek123/hadd/internal/target/rdp"
+	targetredis "github.com/paktek123/hadd/internal/target/redis"
 	"github.com/paktek123/hadd/internal/target/ssh"
 	"github.com/paktek123/hadd/internal/target/tcp"
 )
@@ -41,7 +42,7 @@ func (ws *workerServiceServer) protocolContextFor(sess *session.Session) SshProt
 	case ssh.Subtype:
 	case targethttp.Subtype:
 		return newHttpProtocolContext(sess, ws.httpContextFor(sess))
-	case targetpostgres.Subtype, targetmysql.Subtype:
+	case targetpostgres.Subtype, targetmysql.Subtype, targetredis.Subtype:
 		return newDatabaseProtocolContext(sess, ws.databaseContextFor(sess))
 	case rdp.Subtype:
 		return newRdpProtocolContext(sess, ws.rdpContextFor(sess), plainRelayFallback(getProtocolContext))

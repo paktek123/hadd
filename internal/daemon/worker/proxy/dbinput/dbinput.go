@@ -39,7 +39,8 @@ type Input struct {
 }
 
 // Decode reads and checks pb for the handler of protocol, which is
-// queryaudit.Postgres or queryaudit.MySQL. connectionId is the connection
+// queryaudit.Postgres, queryaudit.MySQL or
+// queryaudit.Redis. connectionId is the connection
 // being proxied. Anything missing or invalid is an error, so the handler
 // refuses the session before any byte is relayed. No error holds the
 // credential.

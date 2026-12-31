@@ -59,7 +59,8 @@ func maskingOnly(sets *services.SessionRuleSets) bool {
 // HandlerName returns the name of the registered handler that must run the
 // session. The ssh handler enforces rule sets, host key policy and
 // recording; the last two travel inside the ssh session input. The http,
-// postgres and mysql handlers enforce masking rule sets and no other kind.
+// postgres and mysql handlers enforce masking rule sets and no other kind. The
+// redis handler enforces none, so a redis session with rule sets is refused.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Host == "" {
@@ -126,6 +127,8 @@ func HandlerName(in Input) (string, error) {
 			name, scheme = proxy.PostgresHandlerName, "postgres"
 		case proxy.MysqlHandlerName:
 			name, scheme = proxy.MysqlHandlerName, "mysql"
+		case proxy.RedisHandlerName:
+			name, scheme = proxy.RedisHandlerName, "redis"
 		default:
 			return "", ErrUnknownInput
 		}
