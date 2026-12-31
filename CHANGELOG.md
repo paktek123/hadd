@@ -337,6 +337,7 @@ fork, which is independent of HashiCorp.
   address and port are now given to `redis-cli` before it, not after.
   ([#1375](https://github.com/paktek123/hadd/issues/1375))
 * ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
+* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
 
 ## 0.23.0 (2026/12/29)
 

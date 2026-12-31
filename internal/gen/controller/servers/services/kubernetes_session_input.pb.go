@@ -12,6 +12,7 @@ package services
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -121,11 +122,127 @@ func (x *KubernetesSessionInput) GetUpstreamServerName() string {
 	return ""
 }
 
+// KubernetesInjectedSessionInput is the kubernetes worker handler argument of a
+// session with an injected credential: the worker ends the client's TLS and
+// opens its own connection to the API server
+// (docs/rfc/kubernetes-recording.md). It is a message of its own so that a
+// worker that does not know it refuses the session and never relays it.
+type KubernetesInjectedSessionInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// session holds the ids and the API server, as for a relayed session.
+	Session *KubernetesSessionInput `protobuf:"bytes,10,opt,name=session,proto3" json:"session,omitempty"`
+	// expiration is when the session authorization ends.
+	Expiration *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=expiration,proto3" json:"expiration,omitempty"`
+	// injected_credential is a KubernetesInjectedCredential encrypted to the
+	// assigned worker. It is required.
+	InjectedCredential []byte `protobuf:"bytes,30,opt,name=injected_credential,json=injectedCredential,proto3" json:"injected_credential,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *KubernetesInjectedSessionInput) Reset() {
+	*x = KubernetesInjectedSessionInput{}
+	mi := &file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KubernetesInjectedSessionInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KubernetesInjectedSessionInput) ProtoMessage() {}
+
+func (x *KubernetesInjectedSessionInput) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KubernetesInjectedSessionInput.ProtoReflect.Descriptor instead.
+func (*KubernetesInjectedSessionInput) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *KubernetesInjectedSessionInput) GetSession() *KubernetesSessionInput {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *KubernetesInjectedSessionInput) GetExpiration() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Expiration
+	}
+	return nil
+}
+
+func (x *KubernetesInjectedSessionInput) GetInjectedCredential() []byte {
+	if x != nil {
+		return x.InjectedCredential
+	}
+	return nil
+}
+
+// KubernetesInjectedCredential is the plaintext of
+// KubernetesInjectedSessionInput.injected_credential. It is only decrypted
+// inside the worker and must never be logged.
+type KubernetesInjectedCredential struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,10,opt,name=token,proto3" json:"token,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KubernetesInjectedCredential) Reset() {
+	*x = KubernetesInjectedCredential{}
+	mi := &file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KubernetesInjectedCredential) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KubernetesInjectedCredential) ProtoMessage() {}
+
+func (x *KubernetesInjectedCredential) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KubernetesInjectedCredential.ProtoReflect.Descriptor instead.
+func (*KubernetesInjectedCredential) Descriptor() ([]byte, []int) {
+	return file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *KubernetesInjectedCredential) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
 var File_controller_servers_services_v1_kubernetes_session_input_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc = "" +
 	"\n" +
-	"=controller/servers/services/v1/kubernetes_session_input.proto\x12\x1econtroller.servers.services.v1\"\xfe\x01\n" +
+	"=controller/servers/services/v1/kubernetes_session_input.proto\x12\x1econtroller.servers.services.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfe\x01\n" +
 	"\x16KubernetesSessionInput\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -134,7 +251,17 @@ const file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc
 	"\ttarget_id\x18\x1e \x01(\tR\btargetId\x12)\n" +
 	"\x10upstream_address\x18( \x01(\tR\x0fupstreamAddress\x12&\n" +
 	"\x0fupstream_ca_pem\x182 \x01(\tR\rupstreamCaPem\x120\n" +
-	"\x14upstream_server_name\x18< \x01(\tR\x12upstreamServerNameBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	"\x14upstream_server_name\x18< \x01(\tR\x12upstreamServerName\"\xdf\x01\n" +
+	"\x1eKubernetesInjectedSessionInput\x12P\n" +
+	"\asession\x18\n" +
+	" \x01(\v26.controller.servers.services.v1.KubernetesSessionInputR\asession\x12:\n" +
+	"\n" +
+	"expiration\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"expiration\x12/\n" +
+	"\x13injected_credential\x18\x1e \x01(\fR\x12injectedCredential\"4\n" +
+	"\x1cKubernetesInjectedCredential\x12\x14\n" +
+	"\x05token\x18\n" +
+	" \x01(\tR\x05tokenBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescOnce sync.Once
@@ -148,16 +275,21 @@ func file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescG
 	return file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescData
 }
 
-var file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_controller_servers_services_v1_kubernetes_session_input_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_controller_servers_services_v1_kubernetes_session_input_proto_goTypes = []any{
-	(*KubernetesSessionInput)(nil), // 0: controller.servers.services.v1.KubernetesSessionInput
+	(*KubernetesSessionInput)(nil),         // 0: controller.servers.services.v1.KubernetesSessionInput
+	(*KubernetesInjectedSessionInput)(nil), // 1: controller.servers.services.v1.KubernetesInjectedSessionInput
+	(*KubernetesInjectedCredential)(nil),   // 2: controller.servers.services.v1.KubernetesInjectedCredential
+	(*timestamppb.Timestamp)(nil),          // 3: google.protobuf.Timestamp
 }
 var file_controller_servers_services_v1_kubernetes_session_input_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: controller.servers.services.v1.KubernetesInjectedSessionInput.session:type_name -> controller.servers.services.v1.KubernetesSessionInput
+	3, // 1: controller.servers.services.v1.KubernetesInjectedSessionInput.expiration:type_name -> google.protobuf.Timestamp
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_controller_servers_services_v1_kubernetes_session_input_proto_init() }
@@ -171,7 +303,7 @@ func file_controller_servers_services_v1_kubernetes_session_input_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc), len(file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
