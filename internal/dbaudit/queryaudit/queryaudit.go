@@ -11,22 +11,28 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+
+	"github.com/paktek123/hadd/internal/dbaudit/rediscommand"
 )
 
 // Protocols, commands and outcomes of a record.
 const (
 	Postgres = "postgres"
 	MySQL    = "mysql"
+	Redis    = "redis"
 
 	CommandQuery   = "query"
 	CommandPrepare = "prepare"
 	CommandExecute = "execute"
+	CommandCommand = "command" // one Redis command
 
 	// OutcomeSent marks the record written before a statement is passed to the
 	// database. A second record with the result follows.
 	OutcomeSent  = "sent"
 	OutcomeOK    = "ok"
 	OutcomeError = "error"
+	// OutcomeRefused is a command that was never passed to the database.
+	OutcomeRefused = "refused"
 
 	verbOther = "other"
 )
@@ -51,6 +57,15 @@ var (
 		Postgres: regexp.MustCompile(`^[0-9A-Z]{5}$`),
 		MySQL:    regexp.MustCompile(`^[0-9]{1,5}$`),
 	}
+	// The error prefixes of Redis that are recorded. A script or a module can
+	// make up others, which are recorded as "other".
+	redisCodes = map[string]bool{
+		"ERR": true, "WRONGTYPE": true, "NOPERM": true, "NOAUTH": true, "OOM": true,
+		"BUSY": true, "BUSYKEY": true, "BUSYGROUP": true, "NOGROUP": true,
+		"READONLY": true, "EXECABORT": true, "MASTERDOWN": true, "MOVED": true,
+		"ASK": true, "CROSSSLOT": true, "LOADING": true, "MISCONF": true,
+		"NOREPLICAS": true, "NOPROTO": true,
+	}
 )
 
 // Record is the audit record of one statement or protocol command.
@@ -63,6 +78,26 @@ type Record struct {
 	Bytes        int    `json:"statement_bytes"`
 	Outcome      string `json:"outcome"`
 	ErrorCode    string `json:"error_code,omitempty"`
+}
+
+// NewCommand builds the record of one Redis command. name is an audit name of
+// rediscommand; arguments are never part of a record. errorCode is the prefix
+// of an error reply, or empty.
+func NewCommand(sessionId, connectionId, name string, bytes int, errorCode string) (Record, error) {
+	if !idRe.MatchString(sessionId) || !idRe.MatchString(connectionId) || !rediscommand.Known(name) || bytes < 0 {
+		return Record{}, ErrInvalid
+	}
+	r := Record{
+		SessionId: sessionId, ConnectionId: connectionId, Protocol: Redis, Command: CommandCommand,
+		Verb: name, Bytes: bytes, Outcome: OutcomeOK,
+	}
+	if errorCode != "" {
+		if !redisCodes[errorCode] {
+			errorCode = verbOther
+		}
+		r.Outcome, r.ErrorCode = OutcomeError, errorCode
+	}
+	return r, nil
 }
 
 // New builds a record. statement is read for its verb and length and is not
