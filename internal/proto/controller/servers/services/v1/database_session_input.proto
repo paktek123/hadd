@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
 
-// DatabaseSessionInput is the argument of the postgres and mysql worker
+// DatabaseSessionInput is the argument of the postgres, mysql and mongodb worker
 // handlers, carried in the protocol_context of the session authorization
 // (docs/rfc/database-targets.md). Every field is non-secret except
 // injected_credential.
@@ -21,7 +21,7 @@ message DatabaseSessionInput {
   string connection_id = 20;
   // target_id is the id of the target.
   string target_id = 30;
-  // protocol is "postgres" or "mysql". A handler refuses the other one.
+  // protocol is "postgres", "mysql" or "mongodb". A handler refuses the others.
   string protocol = 40;
   // upstream_address is the resolved host:port of the database server.
   string upstream_address = 50;

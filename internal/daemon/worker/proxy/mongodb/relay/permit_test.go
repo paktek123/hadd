@@ -133,6 +133,15 @@ func TestPermit(t *testing.T) {
 		"view of system":              on("app", f("create", "v"), f("viewOn", "system.views")),
 		"view reaching system":        on("app", f("collMod", "v"), f("pipeline", array{stage("$unionWith", "system.views")})),
 		"database given twice":        {f("find", "items"), f("$db", "app"), f("$db", "admin")},
+		"start of a transaction":      on("app", f("insert", "items"), f("startTransaction", true)),
+		"in a transaction":            on("app", f("find", "items"), f("autocommit", false)),
+		"explain in a transaction":    on("app", f("explain", d{f("find", "items"), f("autocommit", false)})),
+		"NUL in the database":         on("app\x00x", f("find", "items")),
+		"NUL in the collection":       on("app", f("find", "items\x00x")),
+		"NUL in a cursor collection":  on("app", f("getMore", int64(5)), f("collection", "items\x00")),
+		"NUL in a rename":             on("admin", f("renameCollection", "app.a"), f("to", "app.b\x00")),
+		"NUL in a looked up database": aggregate(stage("$lookup", d{f("from", namespace("app\x00", "a"))})),
+		"NUL in an output":            aggregate(stage("$out", "copy\x00")),
 	} {
 		assert.False(t, permitted(t, cmd), name)
 	}

@@ -315,6 +315,11 @@ fork, which is independent of HashiCorp.
 * worker: the handler for watching a live session from a web browser. It is not
   served yet: no listener or setting turns it on.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
+* Guardrails: `deny` rules of the controller configuration now apply to the statements of `postgres` and `mysql` sessions. Upgrade the workers that serve those targets first. A rule with `all_targets = true` written for `ssh` commands applies to database statements too ([#1401](https://github.com/paktek123/hadd/issues/1401)).
+* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
+  password and audits each command. Create them with `hadd targets create
+  mongodb` and connect with `hadd connect mongo`. The relay also refuses
+  transaction fields and NUL bytes in database and collection names (#1377).
 
 ## 0.23.0 (2026/12/29)
 

@@ -93,7 +93,11 @@ func (c *Compiled) block(rule string) Decision {
 // regexp anchored with ^, matches at the start of any line. The allow list
 // judges the whole command only. Guardrails are a policy
 // tripwire, not a sandbox (docs/rfc/guardrails.md).
-func (c *Compiled) Evaluate(raw []byte) (d Decision) {
+func (c *Compiled) Evaluate(raw []byte) Decision {
+	return c.evaluate(raw, MaxCommandLen)
+}
+
+func (c *Compiled) evaluate(raw []byte, maxLen int) (d Decision) {
 	if c == nil {
 		return Decision{Verdict: VerdictBlock}
 	}
@@ -102,7 +106,7 @@ func (c *Compiled) Evaluate(raw []byte) (d Decision) {
 			d = c.block("")
 		}
 	}()
-	norm, err := Normalise(raw, MaxCommandLen)
+	norm, err := normalise(raw, maxLen)
 	if err != nil {
 		return c.block("")
 	}

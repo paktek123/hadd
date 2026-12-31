@@ -23,16 +23,19 @@ import (
 	myrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/mysql/relay"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/cancel"
 	pgrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/relay"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionguard"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 	"github.com/paktek123/hadd/internal/dbaudit/queryevent"
 	"github.com/paktek123/hadd/internal/event"
+	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"github.com/paktek123/hadd/internal/guardrails"
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
 var (
 	errRefused     = errors.New("database session refused")
-	errSessionOver = errors.New("database session ended after a failed query audit write")
+	errSessionOver = errors.New("database session ended after a failed query audit write or too many blocked statements")
 	errConnection  = errors.New("database connection ended with an error")
 )
 
@@ -44,13 +47,25 @@ type Config struct {
 }
 
 // serveFunc serves one client connection with the relay of a protocol.
-type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error
+type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error
+
+// inspection is what a relay asks about statements. It is empty for a session
+// without guardrail rules.
+type inspection struct {
+	// check decides whether a statement may be sent.
+	check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	// uninspected records the refusal to run a statement that was not checked.
+	uninspected func(ctx context.Context)
+}
 
 // session is what the connections of one session share.
 type session struct {
 	ctx     context.Context
 	end     context.CancelCauseFunc
 	expires time.Time
+	// blocks counts the statements the guardrails of the session blocked.
+	blocks     *guardrails.BlockCounter
+	terminated sync.Once
 }
 
 // Handlers are the handlers of one worker.
@@ -68,22 +83,24 @@ type Handlers struct {
 func New(cfg Config) *Handlers {
 	h := &Handlers{sessions: map[string]*session{}}
 	h.allowUnaudited.Store(cfg.AllowUnaudited)
-	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		cfg := pgrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit, Cancels: &h.cancels,
+			Check: inspect.check, Uninspected: inspect.uninspected,
 		}
 		if in.Mask != nil {
 			cfg.Mask = in.Mask
 		}
 		return pgrelay.Serve(ctx, client, cfg)
 	}
-	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		cfg := myrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit,
+			Check: inspect.check, Uninspected: inspect.uninspected,
 		}
 		if in.Mask != nil {
 			cfg.Mask = in.Mask
@@ -113,6 +130,8 @@ func (h *Handlers) session(id string, expires time.Time) *session {
 	s := h.sessions[id]
 	if s == nil {
 		s = &session{}
+		// The limit is a constant in range.
+		s.blocks, _ = guardrails.NewBlockCounter(guardrails.DefaultBlocksBeforeTerminate)
 		s.ctx, s.end = context.WithCancelCause(context.Background())
 		h.sessions[id] = s
 	}
@@ -143,8 +162,29 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		if err := queryevent.Check(controlCtx, allowUnaudited); err != nil {
 			return refuse(err)
 		}
-		if opts := proxy.GetOpts(popts...); len(opts.WithSessionRuleSets.GetRuleSets()) > 0 {
-			m, err := sessionmask.FromRuleSets(controlCtx, opts.WithSessionRuleSets, in.TargetId, opts.WithSessionPrincipalId)
+		opts := proxy.GetOpts(popts...)
+		var guard *sessionguard.Guard
+		masking := &services.SessionRuleSets{}
+		for _, set := range opts.WithSessionRuleSets.GetRuleSets() {
+			// Guardrails are enforced by the postgres and mysql relays only.
+			// Every other set goes to masking, which refuses what it is not.
+			if set.GetKind() != services.SessionRuleSet_KIND_GUARDRAILS || guard != nil ||
+				(protocol != queryaudit.Postgres && protocol != queryaudit.MySQL) {
+				masking.RuleSets = append(masking.RuleSets, set)
+				continue
+			}
+			// Blocked statements must be on record, whatever the operator
+			// allows for other sessions.
+			allowUnaudited = false
+			if err := queryevent.Check(controlCtx, false); err != nil {
+				return refuse(err)
+			}
+			if guard, err = sessionguard.FromRuleSet(controlCtx, set, in.TargetId, opts.WithSessionPrincipalId); err != nil {
+				return refuse(err)
+			}
+		}
+		if len(masking.RuleSets) > 0 {
+			m, err := sessionmask.FromRuleSets(controlCtx, masking, in.TargetId, opts.WithSessionPrincipalId)
 			if err != nil {
 				return refuse(err)
 			}
@@ -184,6 +224,37 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		}
 		// In case the returned function is never called.
 		unused := context.AfterFunc(dataCtx, closeUnused)
+		var inspect inspection
+		if guard != nil {
+			// refused puts a refused statement on record. It stays refused if
+			// this cannot be written, and audit ends the session.
+			refused := func(ctx context.Context, ruleId string) {
+				if r, err := queryaudit.NewBlocked(in.SessionId, in.ConnectionId, protocol, ruleId); err != nil {
+					s.end(errSessionOver)
+				} else {
+					_ = audit(context.WithoutCancel(ctx), r)
+				}
+			}
+			inspect.check = func(ctx context.Context, statement []byte) (string, bool) {
+				// Another connection may have used up the limit.
+				if s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
+					refused(ctx, "")
+					return "the session has too many blocked statements", true
+				}
+				refusal, ruleId, blocked := guard.Check(ctx, in.SessionId, statement)
+				if !blocked {
+					return "", false
+				}
+				s.blocks.Record()
+				refused(ctx, ruleId)
+				return refusal, true
+			}
+			inspect.uninspected = func(ctx context.Context) {
+				s.blocks.Record()
+				guard.Uninspected(ctx, in.SessionId)
+				refused(ctx, "")
+			}
+		}
 		return func() {
 			defer unused()
 			ctx, stop := context.WithDeadline(dataCtx, in.Expiration)
@@ -196,12 +267,23 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 				_ = conn.Close()
 				return
 			}
-			err := serve(ctx, conn, in, dial, audit)
+			err := serve(ctx, conn, in, inspect, dial, audit)
 			if in.Mask != nil {
 				_ = in.Mask.Flush()
 			}
 			if errors.Is(err, pgrelay.ErrAudit) || errors.Is(err, myrelay.ErrAudit) {
 				s.end(errSessionOver)
+			}
+			// The session ends once the client has been told of the last block.
+			if guard != nil && s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
+				s.terminated.Do(func() {
+					guard.Terminated(dataCtx, in.SessionId, s.blocks.Count())
+					s.end(errSessionOver)
+				})
+			}
+			// A blocked statement has its own event.
+			if errors.Is(err, pgrelay.ErrBlocked) || errors.Is(err, myrelay.ErrBlocked) {
+				return
 			}
 			if err != nil && ctx.Err() == nil {
 				// The error of a relay is not logged, as it may quote the server.
