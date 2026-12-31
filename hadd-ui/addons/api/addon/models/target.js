@@ -56,6 +56,14 @@ export default class TargetModel extends GeneratedTargetModel {
   scheme;
 
   /**
+   * Authorizing a session needs a sign-in with a second factor no older than
+   * this many seconds. No transform: a value that is not a number must reach
+   * the API and be refused, not turn into null and remove the requirement.
+   */
+  @attr()
+  mfa_max_age_seconds;
+
+  /**
    * Host keys an ssh target's server may present, one per entry.
    */
   @attr('string-array', {

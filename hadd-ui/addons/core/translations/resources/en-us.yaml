@@ -954,6 +954,9 @@ target:
     default_port:
       label: Default Port
       help: The default port on which to connect.
+    mfa_max_age_seconds:
+      label: Second factor maximum age
+      help: In seconds, at most 43200 (12 hours). Connecting then needs a sign-in with a second factor no older than this. Leave empty or enter 0 to require none. Only password accounts have a second factor.
     ca_certificate:
       label: CA Certificate
       help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.
