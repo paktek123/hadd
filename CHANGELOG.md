@@ -325,6 +325,7 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
 
 ## 0.23.0 (2026/12/29)
 

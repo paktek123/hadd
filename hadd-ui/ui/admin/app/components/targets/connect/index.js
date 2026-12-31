@@ -16,6 +16,7 @@ const SUBCOMMANDS = {
   kubernetes: 'kube',
   postgres: 'postgres',
   mysql: 'mysql',
+  mongodb: 'mongo',
 };
 
 /**

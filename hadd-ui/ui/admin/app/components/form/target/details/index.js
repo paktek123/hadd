@@ -12,6 +12,7 @@ import {
   TYPE_TARGET_HTTP,
   TYPE_TARGET_POSTGRES,
   TYPE_TARGET_MYSQL,
+  TYPE_TARGET_MONGODB,
 } from 'api/models/target';
 import { service } from '@ember/service';
 import { action } from '@ember/object';
@@ -24,6 +25,7 @@ const icons = {
   http: 'globe',
   postgres: 'database',
   mysql: 'database',
+  mongodb: 'database',
 };
 
 export default class FormTargetComponent extends Component {
@@ -43,6 +45,7 @@ export default class FormTargetComponent extends Component {
     types.push(TYPE_TARGET_HTTP);
     types.push(TYPE_TARGET_POSTGRES);
     types.push(TYPE_TARGET_MYSQL);
+    types.push(TYPE_TARGET_MONGODB);
 
     return types.map((type) => ({
       type,
