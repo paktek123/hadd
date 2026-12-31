@@ -5,6 +5,8 @@ syntax = "proto3";
 
 package controller.servers.services.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
 
 // KubernetesSessionInput is the kubernetes worker handler argument, carried in
@@ -27,4 +29,26 @@ message KubernetesSessionInput {
   string upstream_ca_pem = 50;
   // upstream_server_name is the name the API server certificate must be valid for.
   string upstream_server_name = 60;
+}
+
+// KubernetesInjectedSessionInput is the kubernetes worker handler argument of a
+// session with an injected credential: the worker ends the client's TLS and
+// opens its own connection to the API server
+// (docs/rfc/kubernetes-recording.md). It is a message of its own so that a
+// worker that does not know it refuses the session and never relays it.
+message KubernetesInjectedSessionInput {
+  // session holds the ids and the API server, as for a relayed session.
+  KubernetesSessionInput session = 10;
+  // expiration is when the session authorization ends.
+  google.protobuf.Timestamp expiration = 20;
+  // injected_credential is a KubernetesInjectedCredential encrypted to the
+  // assigned worker. It is required.
+  bytes injected_credential = 30; // @gotags: `class:"secret"`
+}
+
+// KubernetesInjectedCredential is the plaintext of
+// KubernetesInjectedSessionInput.injected_credential. It is only decrypted
+// inside the worker and must never be logged.
+message KubernetesInjectedCredential {
+  string token = 10; // @gotags: `class:"secret"`
 }

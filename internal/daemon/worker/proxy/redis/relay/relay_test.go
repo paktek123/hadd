@@ -225,6 +225,8 @@ func TestServe_refused(t *testing.T) {
 		{"hello", "3", "AUTH", "default", "x"},
 		{"HELLO", "3", "SETNAME", "a", "AUTH", "default", "x"},
 		{"RESET"},
+		{"FLUSHALL"},
+		{"FLUSHDB"},
 		{"ACL", "SETUSER", "app", "nopass"},
 		{"ACL", "GETUSER", "app"},
 		{"CONFIG", "SET", "requirepass", "x"},

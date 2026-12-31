@@ -1,6 +1,6 @@
 # RFC: Redis targets (`redis`)
 
-Status: design for #1374 and #1375, under the database targets epic #28.
+Status: built (#1374, #1375), under the database targets epic #28.
 It extends [database protocol targets](database-targets.md), which covers the
 pieces a protocol adds, the connection flow, TLS trust, injected credentials,
 the query audit and the owner's security decisions. Only what differs for Redis
@@ -30,6 +30,8 @@ passed on until the server has accepted the sign-in.
   in user; the administrative commands, including `CONFIG` and `ACL` (except
   `ACL WHOAMI` and `ACL CAT`), which can reveal or change passwords; `MONITOR`,
   replication and `MIGRATE`; and module commands.
+* `FLUSHALL` and `FLUSHDB` are refused as administrative commands. `RESTORE`
+  is a data command and is allowed.
 * Commands that turn off the one reply per command rule are not listed:
   subscribing, `CLIENT REPLY` and `CLIENT TRACKING`.
 * A command refused inside `MULTI` also ends the connection, so that the rest
@@ -69,6 +71,8 @@ administrative commands. No operator setting allows either.
    tools that need scripts do not work through a `redis` target.
 2. **Administrative commands** are refused for every session. `ACL WHOAMI` and
    `ACL CAT` stay allowed. Use a `tcp` target for server administration.
+3. **`FLUSHALL` and `FLUSHDB`** are refused as administrative commands, and
+   **`RESTORE`** stays allowed (owner, 2026-12-31).
 
 The relay limits what a session sends through it. It does not replace the
 server's own ACL: give the injected user only the commands and keys it needs.

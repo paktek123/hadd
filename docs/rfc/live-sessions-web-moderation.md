@@ -1,7 +1,8 @@
 # RFC: moderate a live session from the web UI
 
-Status: proposed. Nothing here is built. The [open decisions](#open-decisions)
-are for the owner.
+Status: design accepted, building not started. Nothing here is built. The owner
+accepted every recommendation; see [owner decisions](#owner-decisions). Building
+waits until watching in the browser has been used (decision 6).
 Tracking: epic #70, issue #1411.
 Builds on: [watch a live session from the web UI](live-sessions-web-ui.md) and
 [live sessions](live-sessions.md).
@@ -88,24 +89,24 @@ so that the web UI offers **Moderate** only where it works.
 2. Confirmations in the worker, with the capability.
 3. The moderator view in the web UI, and documentation.
 
-## Open decisions
+## Owner decisions
 
-1. **A hidden tab.** Looking at another tab for more than 5 seconds would end
-   the user's connections. *Recommendation:* keep that: the same 5 seconds as a
-   slow moderator, and the page warns before moderating starts. A longer grace
-   period would let the session run unwatched.
-2. **Someone who walks away** with the page visible. *Recommendation:* no
-   activity check in the first version; the command line has none either, and
-   one can be added to both later.
-3. **A window too small for the terminal.** *Recommendation:* scale the terminal
-   down and keep counting. Refusing to count below some size depends on screen
-   and eyesight, and no fixed limit is right.
-4. **Why a browser moderator was dropped.** *Recommendation:* reuse the reason
-   `lagged`, and word it in the page as "this page stopped showing the session".
-   A new reason would change what the command line and audit readers know.
-5. **Turning it off.** *Recommendation:* a setting of the browser listener,
-   `allow_moderators`, off by default, so an operator who wants moderators to
-   use the command line keeps that. It is rejected as "not yet supported" until
-   step 2.
-6. **Order.** *Recommendation:* build this only after watching in the browser has
-   been used, as it reuses its page and listener.
+The owner accepted these on issue #1411's design (#1421).
+
+1. **A hidden tab.** A browser moderator has the same 5 seconds as a slow one,
+   so looking at another tab for longer ends the user's connections. The page
+   warns before moderating starts. A longer grace period would let the session
+   run unwatched.
+2. **Someone who walks away** with the page visible. No activity check in the
+   first version; the command line has none either, and one can be added to
+   both later.
+3. **A window too small for the terminal.** The terminal is scaled down and the
+   browser keeps counting. A fixed lower limit would depend on screen and
+   eyesight.
+4. **Why a browser moderator was dropped.** The reason `lagged` is reused, and
+   the page words it as "this page stopped showing the session". A new reason
+   would change what the command line and audit readers know.
+5. **Turning it off.** The browser listener gets a setting, `allow_moderators`,
+   off by default. It is rejected as "not yet supported" until step 2.
+6. **Order.** It is built only after watching in the browser has been used, as
+   it reuses its page and listener.

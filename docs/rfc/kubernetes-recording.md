@@ -1,8 +1,8 @@
 # RFC: Kubernetes session recording and request audit
 
-Status: Proposed. The owner approves it before any code, and answers the
-[open questions](#open-questions).  
-Tracking: epic #1350, issue #1379
+Status: Approved for building (owner decision, 2026-12-31): the recommendation
+of each of the [decisions](#decisions), and recording is optional.
+Tracking: epic #1350; issues #1394 to #1399
 
 ## What exists today
 
@@ -25,6 +25,19 @@ target can also require that the terminal streams of `kubectl exec` and
 `attach` are recorded.
 
 A target without an injected credential keeps today's relay, unchanged.
+
+## Recording is optional
+
+Recording is off unless `enable_session_recording` is set on the target. It can
+always be turned off, and a target with it off needs no storage bucket, scratch
+directory or `bsr` key. Request audit of injected sessions is separate and has
+no setting (decision 1).
+
+## Implementation status
+
+Step 1, credential injection, is built for bearer tokens. Client certificates
+cannot be injected yet. Injected sessions are not audited or recorded yet, and
+`enable_session_recording` is still refused on `kubernetes` targets.
 
 ## Ending TLS at the worker
 
@@ -95,7 +108,7 @@ or a recording of requests. Secret values therefore never reach either.
 The command of `exec` is not in audit events, since a command line can hold a
 password or token. It is in the recording, when the target records.
 
-If bodies are wanted later (question 9), they need redaction first: `data` and
+If bodies are wanted later (decision 9), they need redaction first: `data` and
 `stringData` of Secrets, the annotation that keeps the last applied object,
 whole patch documents sent to Secrets, the tokens in `TokenRequest` and
 `TokenReview`, and any body in an encoding the worker cannot parse.
@@ -111,7 +124,7 @@ It is turned on with the existing `enable_session_recording` and
   `Sec-WebSocket-Extensions`, so that frames are not compressed. A frame it
   cannot read ends the session.
 - `kubectl` uses WebSockets for `exec` and `attach` by default from 1.31. SPDY
-  and every other upgrade are refused on a recording target (question 4).
+  and every other upgrade are refused on a recording target (decision 4).
 - Storage is the BSR format, scratch directory, upload, `bsr` key and storage
   bucket of [SSH recording](ssh-session-recording.md), with a new protocol
   identifier. Channel data is encrypted as `ssh` recordings are. The command
@@ -122,7 +135,7 @@ It is turned on with the existing `enable_session_recording` and
 - A download turns the output and resize streams of a terminal into an
   asciicast, and checks signatures first.
 - What the user types is recorded without masking. Masking of output is
-  question 11.
+  decision 11.
 
 ## Other streams
 
@@ -142,7 +155,7 @@ upgrades are relayed, and audited with their byte counts.
 
 On every injected target, creating a `serviceaccounts/token` or a
 `certificatesigningrequests` object is refused: each can hand the user a
-cluster credential of their own (question 8). So is creating a Secret of type
+cluster credential of their own (decision 8). So is creating a Secret of type
 `kubernetes.io/service-account-token`, which the cluster fills with a
 long-lived token for the service account named on it, for the user to read
 afterwards. To tell, the worker reads the body of every request that can create
@@ -199,7 +212,9 @@ Each is one pull request. No setting is accepted before the worker enforces it.
 5. **Playback and download** in the API and CLI.
 6. **Web UI and documentation.**
 
-## Open questions
+## Decisions
+
+The owner accepted every recommendation below on 2026-12-31.
 
 1. **Are injection and audit one switch?** Recommendation: yes. A target with
    an injected source is terminated and audited; one without keeps the relay.
