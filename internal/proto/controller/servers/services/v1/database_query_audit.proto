@@ -25,4 +25,6 @@ message DatabaseQueryAudit {
   string outcome = 70; // @gotags: `class:"public"`
   // error_code is the database error code of a failed statement.
   string error_code = 80; // @gotags: `class:"public"`
+  // rule_id is the guardrail rule that refused a statement.
+  string rule_id = 90; // @gotags: `class:"public"`
 }

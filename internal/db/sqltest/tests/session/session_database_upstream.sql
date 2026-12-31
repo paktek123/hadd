@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(8);
+  select plan(9);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth', 'hosts', 'targets');
 
@@ -14,12 +14,17 @@ begin;
     (project_id, public_id, name)
   values
     ('p____bwidget', 'tmy_______sn', 'Snapshot MySQL Target');
+  insert into target_mongodb
+    (project_id, public_id, name, ca_certificate, tls_server_name)
+  values
+    ('p____bwidget', 'tmg_______sn', 'Snapshot MongoDB Target', 'ca mongo', 'mongo.example.com');
 
   insert into session
     (project_id,     target_id,      public_id,      user_id,        auth_token_id, certificate,  endpoint)
   values
     ('p____bwidget', 'tpg_______sn', 's1_____pg___', 'u_____walter', 'tok___walter', 'abc'::bytea, 'ep1'),
     ('p____bwidget', 'tmy_______sn', 's1_____my___', 'u_____walter', 'tok___walter', 'abc'::bytea, 'ep1'),
+    ('p____bwidget', 'tmg_______sn', 's1_____mg___', 'u_____walter', 'tok___walter', 'abc'::bytea, 'ep1'),
     ('p____bwidget', 't_________wb', 's1_____tcp__', 'u_____walter', 'tok___walter', 'abc'::bytea, 'ep1');
 
   -- a session keeps the settings of the time it was created
@@ -32,6 +37,9 @@ begin;
   -- a target without trust settings has none in its sessions
   select is(count(*), 1::bigint) from session_database_upstream
    where session_id = 's1_____my___' and ca_certificate is null and tls_server_name is null;
+
+  select is(count(*), 1::bigint) from session_database_upstream
+   where session_id = 's1_____mg___' and ca_certificate = 'ca mongo' and tls_server_name = 'mongo.example.com';
 
   -- sessions of other target types have no snapshot
   select is(count(*), 0::bigint) from session_database_upstream where session_id = 's1_____tcp__';

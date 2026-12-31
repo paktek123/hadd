@@ -163,7 +163,7 @@ func TestHandler_AuditFailureEndsSession(t *testing.T) {
 		started, fail := make(chan struct{}), make(chan struct{})
 		var mu sync.Mutex
 		var n int
-		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+		h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, _ inspection, _ func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 			defer client.Close()
 			mu.Lock()
 			n++
@@ -238,7 +238,7 @@ func TestHandler_Relay(t *testing.T) {
 func TestConfigure(t *testing.T) {
 	t.Cleanup(func() { Configure(Config{}) })
 	ctx, _ := testContext(t, false)
-	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName} {
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MongodbHandlerName} {
 		handler, err := proxy.LookupHandler(name)
 		require.NoError(t, err)
 		protocol := name

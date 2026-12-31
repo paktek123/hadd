@@ -40,6 +40,7 @@ func TestHandler_MongoDB(t *testing.T) {
 	_, _, err = call(t, disabled, handler, pd, "s_1234567890", "mongodb")
 	assert.ErrorIs(t, err, queryevent.ErrAuditDisabled)
 
-	_, err = proxy.LookupHandler("mongodb")
-	assert.Error(t, err, "nothing reaches the handler before there is a target type")
+	registered, err := proxy.LookupHandler(proxy.MongodbHandlerName)
+	require.NoError(t, err)
+	assert.NotNil(t, registered)
 }

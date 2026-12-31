@@ -5,7 +5,9 @@ package handlers
 
 import (
 	"context"
+	"strings"
 
+	"github.com/paktek123/hadd/globals"
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/errors"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -39,18 +41,26 @@ func (ws *workerServiceServer) sessionRuleSets(ctx context.Context, targetId str
 // requireRuleSetSupport refuses a connection to a target that requires a rule
 // set, from a worker that does not say it enforces it: such a worker ignores
 // the set and would relay the session without it. analyzer is what the worker
-// says about the statement analyzer, which needs a model configured.
-func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, targetId string, ruleSets, analyzer bool) error {
+// says about the statement analyzer, which needs a model configured, and
+// databaseGuardrails whether it applies guardrails to database statements.
+func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, targetId string, ruleSets, analyzer, databaseGuardrails bool) error {
 	const op = "handlers.(workerServiceServer).requireRuleSetSupport"
 	if ws.ruleSetSource == nil {
 		return nil
 	}
 	for _, kind := range ws.ruleSetSource.View().RequiredKinds(targetId) {
-		if !ruleSets || (kind == services.SessionRuleSet_KIND_ANALYZER && !analyzer) {
+		if !ruleSets || (kind == services.SessionRuleSet_KIND_ANALYZER && !analyzer) ||
+			(kind == services.SessionRuleSet_KIND_GUARDRAILS && !databaseGuardrails && isDatabaseTarget(targetId)) {
 			return errors.New(ctx, errors.InvalidParameter, op, "the worker does not support the rule sets this target requires")
 		}
 	}
 	return nil
+}
+
+// isDatabaseTarget reports whether the statements of the target's sessions are
+// what guardrails inspect.
+func isDatabaseTarget(targetId string) bool {
+	return strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_")
 }
 
 // sessionRuleSetsForWorker returns the payload for LookupSession. It fails

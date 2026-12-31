@@ -30,6 +30,16 @@ var (
 	ErrTooManyObservers = errors.New("observe: too many observers")
 )
 
+// maxCells bounds the columns and rows an observer is told of. The watched user
+// chooses them, and a watcher draws a screen of that size.
+const maxCells = 1000
+
+// Size is the size of the watched terminal.
+type Size struct {
+	Cols uint32 `json:"cols"`
+	Rows uint32 `json:"rows"`
+}
+
 // Observer receives the output written after it subscribed.
 type Observer struct {
 	b      *Broadcaster
@@ -41,6 +51,37 @@ type Observer struct {
 	// chunk they have not was queued, oldest first. Guarded by b.mu.
 	tracked bool
 	waiting []time.Time
+	// sizes holds the newest size the observer has not been told of.
+	sizes chan Size
+}
+
+// Sizes gives the size of the terminal, when it is known and when it changes.
+// Only the newest one is kept.
+func (o *Observer) Sizes() <-chan Size { return o.sizes }
+
+// tell replaces a size that was not read yet. b.mu must be held.
+func (o *Observer) tell(s Size) {
+	select {
+	case <-o.sizes:
+	default:
+	}
+	o.sizes <- s
+}
+
+// SetSize notes the size of the terminal of the session and tells the
+// observers. It never blocks. A size without columns or rows is ignored, and a
+// large one is cut to maxCells.
+func (b *Broadcaster) SetSize(cols, rows uint32) {
+	if cols == 0 || rows == 0 {
+		return
+	}
+	s := Size{Cols: min(cols, maxCells), Rows: min(rows, maxCells)}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.size = s
+	for o := range b.observers {
+		o.tell(s)
+	}
 }
 
 // received says that the n oldest chunks have reached the observer.
@@ -106,6 +147,8 @@ type Broadcaster struct {
 	// joins counts the subscriptions ever made, so that a writer can tell
 	// that someone new is watching.
 	joins uint64
+	// size is zero until the session has a terminal.
+	size Size
 }
 
 // New returns a Broadcaster with the default limits.
@@ -131,7 +174,10 @@ func (b *Broadcaster) subscribe(tracked bool) (*Observer, error) {
 	if len(b.observers) >= b.max {
 		return nil, ErrTooManyObservers
 	}
-	o := &Observer{b: b, ch: make(chan []byte, b.queue), dropped: make(chan struct{}), tracked: tracked}
+	o := &Observer{b: b, ch: make(chan []byte, b.queue), dropped: make(chan struct{}), tracked: tracked, sizes: make(chan Size, 1)}
+	if b.size != (Size{}) {
+		o.tell(b.size)
+	}
 	b.observers[o] = struct{}{}
 	b.joins++
 	return o, nil
