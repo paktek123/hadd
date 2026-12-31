@@ -251,7 +251,8 @@ func TestGetAndListRecordings(t *testing.T) {
 		assert.Equal(t, "403", download(ctx, rdpRec).status(), name)
 	}
 	assert.Equal(t, "400", download(rdpReader, rdpRec).status())
-	assert.Contains(t, download(rdpReader, rdpRec).body(), "rdp targets can not be downloaded yet")
+	// The request is allowed, and the recording has not been uploaded.
+	assert.Contains(t, download(rdpReader, rdpRec).body(), "has not been uploaded and verified")
 	// download-rdp is not the download of an ssh recording.
 	orgRdpReader := caller("global", org.GetPublicId(), "ids=*;type=session-recording;actions=download-rdp")
 	assert.Equal(t, "403", download(orgRdpReader, orgRec).status())

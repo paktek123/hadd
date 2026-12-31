@@ -36,13 +36,8 @@ session, which includes what the user types, passwords among them. It is
 encrypted the same way as an
 [SSH session recording](ssh-session-recording.md).
 
-**hadd can not play back or download an `rdp` recording yet** (#39). Turn it on
-only if keeping the encrypted recording is useful to you without that.
-
-Downloading an `rdp` recording has its own action, `download-rdp`, for example
-`ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
-`download`, which is for `ssh` recordings, includes it. Until a download exists,
-a user with the grant is told so.
+hadd can not play a recording back as a video. It can be downloaded as pictures
+of the screen, described below.
 
 The storage bucket and the workers are set up as for
 [SSH session recording](ssh-session-recording.md#what-you-need)
@@ -80,6 +75,35 @@ open afterwards are not recorded.
 - It is tested against test doubles of the server and the storage plugin, not
   yet with a real RDP client, server and bucket together.
 
+### Downloading the pictures
+
+```bash
+hadd session-recordings download -id <session recording id> \
+  -mime-type application/zip -output session.zip
+```
+
+The zip holds PNG pictures of the screen in time order, each named after its
+time from the start of the recording, for example `frame-00002-000012.500s.png`.
+
+- Downloading an `rdp` recording has its own action, `download-rdp`, for example
+  `ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
+  `download`, which is for `ssh` recordings, includes it.
+- The pictures are made from what the server drew. What the user typed, the
+  mouse, the clipboard and the other channels are not read. Anything that was
+  shown on the screen, secrets included, is in the pictures.
+- A picture is taken at most once a second. A recording longer than ten minutes
+  has a longer interval, for about 600 pictures, so something shown only briefly
+  may not be in them.
+- The controller reads recordings with its `bsr` KMS key and decodes the bitmaps
+  in a WebAssembly sandbox. It converts two recordings at once, and a conversion
+  has to finish within the listener's `max_request_duration` (90 seconds by
+  default). A long recording may need more.
+- A recording with graphics hadd can not read, such as one made before the
+  worker restricted them, is refused as a whole.
+- A controller built with plain `go build` has no decoder. `make` and
+  `scripts/build.sh` include it.
+- **It has not been tried with a recording of a Windows server.**
+
 ## Limits
 
 - It has not been tried against a Windows server, or with `mstsc` or the macOS
@@ -91,5 +115,5 @@ open afterwards are not recorded.
   loopback listener.
 - Targets and accounts that forbid NTLM cannot use injection.
 - Clipboard, drive, printer and other redirection is removed.
-- A recorded session can not be played back yet (#39). See
-  [Session recording](#session-recording).
+- A recorded session can not be played back as a video (#39). It downloads as
+  pictures, see [Session recording](#session-recording).
