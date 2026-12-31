@@ -64,7 +64,7 @@ Documentation: <https://paktek123.github.io/hadd/>
 
 Parts of the following are merged, but you cannot use them yet. The designs are in [docs/rfc/](docs/rfc/).
 
-- Analyzer rules managed through the API
+- Analyzer rules managed through the API: the controller applies stored rules, but there is no way to write one yet
 
 ## HashiCorp Vault compatibility
 
