@@ -300,6 +300,7 @@ fork, which is independent of HashiCorp.
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
+* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
 
 ## 0.23.0 (2026/12/29)
 

@@ -45,6 +45,11 @@ type SessionInfo struct {
 	SshWorkerHostKey bool                         `json:"-"`
 	TlsServerName    string                       `json:"-"`
 	Credentials      []*targets.SessionCredential `json:"credentials,omitempty"`
+
+	// Set for a session whose worker ends the client's TLS for kubectl.
+	KubernetesWorkerTls bool   `json:"-"`
+	Certificate         []byte `json:"-"`
+	PrivateKey          []byte `json:"-"`
 }
 
 type ConnectionInfo struct {
@@ -486,6 +491,10 @@ func (c *Command) Run(args []string) (retCode int) {
 			CaCertificate:    sad.CaCertificate,
 			SshWorkerHostKey: sad.SshWorkerHostKey,
 			TlsServerName:    sad.TlsServerName,
+
+			KubernetesWorkerTls: sad.KubernetesWorkerTls,
+			Certificate:         sad.Certificate,
+			PrivateKey:          sad.PrivateKey,
 		}
 
 	default:
@@ -568,6 +577,8 @@ func (c *Command) Run(args []string) (retCode int) {
 		}
 		c.sessInfo.CaCertificate, c.sessInfo.TlsServerName = sad.CaCertificate, sad.TlsServerName
 		c.sessInfo.SshWorkerHostKey = sad.SshWorkerHostKey
+		c.sessInfo.KubernetesWorkerTls = sad.KubernetesWorkerTls
+		c.sessInfo.Certificate, c.sessInfo.PrivateKey = sad.Certificate, sad.PrivateKey
 	}
 
 	// Before the listener opens. A session authorized here is canceled by the
@@ -917,7 +928,12 @@ func (c *Command) handleExec(clientProxy *apiproxy.ClientProxy, passthroughArgs 
 			return
 		}
 		c.trust = trust
-		kubeIn, err := c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
+		var kubeIn *kubeExecInputs
+		if c.sessInfo.KubernetesWorkerTls {
+			kubeIn, err = c.prepareWorkerKubeconfig(c.sessInfo.SessionId, addr, c.sessInfo.Certificate, c.sessInfo.PrivateKey, c.sessInfo.Credentials)
+		} else {
+			kubeIn, err = c.prepareKubeconfig(c.sessInfo.Endpoint, addr, c.sessInfo.Credentials)
+		}
 		if err != nil {
 			c.PrintCliError(fmt.Errorf("Failed to prepare kubeconfig: %w", err))
 			c.execCmdReturnValue.Store(int32(2))

@@ -24,6 +24,10 @@ var (
 	// under.
 	KubernetesHandlerName = "kubernetes"
 
+	// KubernetesInjectedHandlerName is the name of the handler of kubernetes
+	// sessions with an injected credential.
+	KubernetesInjectedHandlerName = "kubernetes-injected"
+
 	// HttpHandlerName is the name the http reverse proxy handler registers
 	// under.
 	HttpHandlerName = "http"

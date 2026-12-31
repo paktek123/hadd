@@ -1012,6 +1012,9 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ProtocolContext = pc
 	}
 	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
+		if sessInfo.KubernetesInjects {
+			hook = KubernetesProtocolContextFunc(newKubernetesInjectedContext(sessInfo, hook, ws.kubeInjectionContextFor(sessInfo)))
+		}
 		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
 		if err != nil {
 			return nil, err
