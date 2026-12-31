@@ -238,7 +238,7 @@ func TestHandler_Relay(t *testing.T) {
 func TestConfigure(t *testing.T) {
 	t.Cleanup(func() { Configure(Config{}) })
 	ctx, _ := testContext(t, false)
-	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName} {
+	for _, name := range []string{proxy.PostgresHandlerName, proxy.MysqlHandlerName, proxy.MongodbHandlerName} {
 		handler, err := proxy.LookupHandler(name)
 		require.NoError(t, err)
 		protocol := name

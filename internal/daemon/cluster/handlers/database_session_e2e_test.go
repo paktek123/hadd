@@ -248,3 +248,58 @@ func TestPostgresSessionEndToEnd(t *testing.T) {
 		t.Fatal("the connection did not end")
 	}
 }
+
+// A mongodb session's input selects the registered mongodb handler, which only
+// the worker it was encrypted for can use. The relay's own tests cover the
+// protocol.
+func TestMongodbSessionInputReachesHandler(t *testing.T) {
+	ctx := httpAuditContext(t)
+	storage, creds, keyId := e2eWorker(t, ctx)
+	_, otherCreds, _ := e2eWorker(t, ctx)
+	decrypt := func(c *types.NodeCredentials) proxy.DecryptFn {
+		return func(ctx context.Context, from []byte, to proto.Message) error {
+			return nodeenrollment.DecryptMessage(ctx, from, c, to)
+		}
+	}
+	_, ca := e2eCertificate(t, "db.example.com")
+
+	sess := httpSession("")
+	sess.Endpoint = "mongodb://127.0.0.1:27017"
+	sess.TargetId = "tmg_1234567890"
+	sess.DatabaseUpstream = session.DatabaseUpstream{CaCertificate: ca, TlsServerName: "db.example.com"}
+	stored := httpPasswordCredential(t)
+	src := databaseContext{
+		credentials: func(context.Context, string) ([]session.Credential, error) {
+			return []session.Credential{append(session.Credential(nil), stored...)}, nil
+		},
+		encrypt: func(ctx context.Context, _ string, c *pbs.DatabaseInjectedCredential) ([]byte, error) {
+			info, err := types.LoadNodeInformation(ctx, storage, keyId)
+			if err != nil {
+				return nil, err
+			}
+			return nodeenrollment.EncryptMessage(ctx, c, info)
+		},
+	}
+	req := &pbs.AuthorizeConnectionRequest{SessionId: sess.PublicId, WorkerId: "w_1"}
+	pc, err := newDatabaseProtocolContext(sess, src)(ctx, nil, nil, nil, req, nil, httpConnection, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, string(pc.GetValue()), httpPassword)
+
+	handler, err := selection.Handler(selection.Input{ProtocolContext: pc, Endpoint: sess.Endpoint})
+	require.NoError(t, err)
+	dialer, err := proxy.NewProxyDialer(ctx, func(...proxy.Option) (net.Conn, error) {
+		return nil, io.EOF
+	})
+	require.NoError(t, err)
+
+	_, refused := net.Pipe()
+	_, err = handler(ctx, ctx, decrypt(otherCreds), refused, dialer, httpConnection, pc, nil)
+	require.Error(t, err)
+
+	client, server := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+	run, err := handler(ctx, ctx, decrypt(creds), server, dialer, httpConnection, pc, nil)
+	require.NoError(t, err)
+	assert.NotNil(t, run)
+}
