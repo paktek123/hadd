@@ -80,9 +80,31 @@ The Helm chart carries the hadd version it was released with. A Go test,
 tests only the packages whose Go files a pull request changes, so a release pull
 request does not run it: the full test run on `main` does.
 
-No release publishes a container image yet, so there is no image tag to update:
-the chart requires `image.tag`, and the manifests and Compose file name an image
-that you build.
+## Container image
+
+After the `release` workflow publishes a release, it calls
+`.github/workflows/publish-image.yml`, which pushes
+`ghcr.io/paktek123/hadd:X.Y.Z` for `linux/amd64` and `linux/arm64`. There is no
+`latest` tag.
+
+The image holds the release's own binaries, web UI included: the workflow
+downloads them, checks the signature of `SHA256SUMS` against `release-keys/` and
+the archives against `SHA256SUMS`, and fails if either check fails. It uses only
+the workflow's `GITHUB_TOKEN`, and never runs for a pull request. Running it
+again for a release replaces that tag.
+
+The image has no configuration file, so it needs one mounted and passed with
+`-config`. It also needs the `IPC_LOCK` capability.
+
+To publish the image of an existing signed release, run `publish-image` from the
+Actions tab, from `main`, with the release tag.
+
+Set this up once, after the first image is published: in the package's settings
+on GitHub, make `hadd` public, and check that the `hadd` repository has write
+access to it under "Manage Actions access".
+
+The chart still requires `image.tag`, and the manifests and Compose file name an
+image that you build.
 
 ## Manual runs
 

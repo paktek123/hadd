@@ -8,8 +8,8 @@
 // again from the stored values and the current definition, so a run whose
 // definition, script, values, session or target has changed is refused.
 //
-// No API uses it yet, so no run can be requested, seen or decided. The
-// controller uses the Starter half when a worker asks to authorize a connection.
+// The runbook API uses a Service; the controller uses the Starter half when a
+// worker asks to authorize a connection.
 // A session with a run gets that run or no connection.
 //
 // Errors are those of this package. None carries a value, script text or a

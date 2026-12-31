@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"sync"
 	"time"
 
@@ -92,30 +93,39 @@ type sessionAnalyzer struct {
 	reviewRuleId string
 }
 
-// approved reports whether an approval releases cmd, which v refused. A rule
-// that holds commands for approval releases an approved one whatever the model
-// says about it this time. Every failure is a no.
-func (a *sessionAnalyzer) approved(ctx context.Context, v aianalyzer.Verdict, cmd []byte) (approved bool) {
+// approved reports whether an approval releases cmd, which v refused. unrated
+// says that the command runs without having been rated, which the user is
+// told. A command rated block needs an approval that says it runs even then.
+// Every failure is a no.
+func (a *sessionAnalyzer) approved(ctx context.Context, v aianalyzer.Verdict, cmd []byte) (approved, unrated bool) {
 	// A command that could not be audited does not run.
 	if isNilValue(a.reviews) || v.Reason == aianalyzer.ReasonAuditError {
-		return false
+		return false, false
 	}
 	defer func() {
 		if recover() != nil {
-			approved = false
+			approved, unrated = false, false
 		}
 	}()
-	// Only a held command asks for a review. A blocked one can use an approval
-	// that was given when it was held.
-	check := a.reviews.UseApproval
-	if v.Action == aianalyzer.ActionRequireApproval {
-		check = a.reviews.CheckReview
-	}
 	cctx, cancel := context.WithTimeout(ctx, reviewCheckTimeout)
 	defer cancel()
-	ok, err := check(cctx, a.sessionId, a.reviewRuleId, bytes.Clone(cmd))
-	return err == nil && ok && a.Approved(ctx, v) == nil
+	var ok bool
+	var err error
+	// Only a held command asks for a review.
+	if v.Action == aianalyzer.ActionRequireApproval {
+		ok, err = a.reviews.CheckReview(cctx, a.sessionId, a.reviewRuleId, bytes.Clone(cmd))
+	} else {
+		ok, err = a.reviews.UseApproval(cctx, a.sessionId, a.reviewRuleId, bytes.Clone(cmd), v.Level != "")
+	}
+	if err != nil || !ok || a.Approved(ctx, v) != nil {
+		return false, false
+	}
+	return true, v.Level == ""
 }
+
+// unratedWarning is shown to the user whose approved command runs without
+// having been rated.
+const unratedWarning = "hadd: warning: this command could not be rated. It runs because it was approved.\r\n"
 
 // AnalyzerInput is the analyzer configuration of one session.
 type AnalyzerInput struct {
@@ -255,6 +265,56 @@ func (c *analyzerConn) OpenChannel(name string, data []byte) (ssh.Channel, <-cha
 type analyzerChannel struct {
 	ssh.Channel
 	conn *analyzerConn
+
+	// warnings is the writing end of what Stderr returns, when the session can
+	// run an approved command.
+	stderrOnce sync.Once
+	stderr     io.ReadWriter
+	warnings   *io.PipeWriter
+	reader     *io.PipeReader
+}
+
+// Stderr returns the error output of the target. When the rule holds commands
+// for approval, the warnings of the analyzer are part of it.
+func (c *analyzerChannel) Stderr() io.ReadWriter {
+	c.stderrOnce.Do(func() {
+		inner := c.Channel.Stderr()
+		if isNilValue(c.conn.analyzer.reviews) {
+			c.stderr = inner
+			return
+		}
+		r, w := io.Pipe()
+		c.reader, c.warnings = r, w
+		c.stderr = struct {
+			io.Reader
+			io.Writer
+		}{r, inner}
+		go func() {
+			_, err := io.Copy(w, inner)
+			_ = w.CloseWithError(err)
+		}()
+	})
+	return c.stderr
+}
+
+// warn writes text to the error output the user sees, and reports whether it
+// was taken.
+func (c *analyzerChannel) warn(text string) bool {
+	c.Stderr()
+	if c.warnings == nil {
+		return false
+	}
+	_, err := io.WriteString(c.warnings, text)
+	return err == nil
+}
+
+// Close closes the channel and ends what Stderr returned.
+func (c *analyzerChannel) Close() error {
+	c.Stderr()
+	if c.reader != nil {
+		_ = c.reader.Close()
+	}
+	return c.Channel.Close()
 }
 
 func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byte) (bool, error) {
@@ -271,7 +331,13 @@ func (c *analyzerChannel) SendRequest(name string, wantReply bool, payload []byt
 		default:
 			// An approval covers the command only, not the parameters of a
 			// runbook run, so a run is never released by one.
-			if c.conn.runbookEnv || !a.approved(c.conn.ctx, v, cmd) {
+			if c.conn.runbookEnv {
+				return false, errAnalyzer
+			}
+			approved, unrated := a.approved(c.conn.ctx, v, cmd)
+			// The warning goes first. A command whose user can not be warned
+			// does not run.
+			if !approved || (unrated && !c.warn(unratedWarning)) {
 				return false, errAnalyzer
 			}
 		}

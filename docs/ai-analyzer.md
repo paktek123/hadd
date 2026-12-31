@@ -64,8 +64,9 @@ seconds, when the command is too long or cannot be redacted safely (for example
 quotes together with `--` or `#`), or when the session has used its 100 model
 calls. Such a command is refused if any level of the rule is `block`, and run
 and recorded otherwise. `require_approval` counts as `block` here: a command
-that could not be classified is not held for approval. The count is kept by
-each worker.
+that could not be classified is not held for approval. A command that was
+already approved runs with a warning (see [Approvals](#approvals)). The count
+is kept by each worker.
 
 When any level is `block` or `require_approval`, a `shell` request and a subsystem (such as `sftp`)
 are refused, and only locale environment variables are passed on. This does not
@@ -87,8 +88,22 @@ read and decided, and granted to users, as for
 [guardrail command reviews](masking-and-guardrails.md#command-reviews). Their
 rule id is `analyzer:` followed by the name of the analyzer rule.
 
-- The approval releases the command even when the model rates it differently
-  on the retry, or cannot classify it then.
+- The command runs on the retry if the model rates it `allow`, `warn` or
+  `require_approval` then.
+- If it is rated `block` on the retry, it is refused, unless the approver chose
+  **Run even though it's blocked**: `-run-even-if-blocked` on the command line,
+  `run_even_if_blocked` in the API, `WithRunEvenIfBlocked` in the Go SDK. It is
+  off unless chosen. Without it the approval is left unused until it lapses.
+- If the model cannot rate the command on the retry, the approved command runs.
+  The user gets a warning on the error output, and the `statement_analyzed`
+  event has the action `warn` and the reason `approved_unrated`.
+
+```bash
+hadd guardrail-reviews approve -id <review id> -run-even-if-blocked
+```
+
+The option is only for reviews of analyzer rules; it is refused for any other,
+and nothing is approved then.
 - A review and its approval lapse after at most an hour.
 - The person who ran the command is not told that a review is waiting, and
   approvers are not notified. A runbook run is never released by an approval.

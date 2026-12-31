@@ -274,6 +274,26 @@ fork, which is independent of HashiCorp.
   administrative commands and audits each command without its arguments. No
   target type accepts Redis yet.
   ([#1374](https://github.com/paktek123/hadd/issues/1374))
+* release: a release now also publishes a container image, `ghcr.io/paktek123/hadd:<version>`, for `linux/amd64` and `linux/arm64`, built from the release's signed binaries. It ships no configuration file. See [docs/release-process.md](docs/release-process.md). Refs #1256.
+* ui: guardrail command reviews can be listed, read, approved and denied in the web UI, under **Command Reviews** in a project. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. The CLI and web UI have no run support yet, and a run's exit status is not recorded (Refs #1218).
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule. The web UI creates `deny` rules only ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the page of a session recording shows which masking rule sets its session
+  was given, or that this is unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263))
+* cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
+* Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53).
+* Approvers can be told that a command waits for review: a `notifier`
+  destination whose `events` name `review_requested` gets the review and project
+  ids when a guardrail or analyzer rule holds a new command. The command is never
+  sent, and there are no chat buttons for reviews
+  ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule ([#1222](https://github.com/paktek123/hadd/issues/1222)).
+* ui: the guardrail rule screens of the web UI can create and edit `require_review` rules, and show the action of each rule. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
+* The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
+* ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
 
 ## 0.23.0 (2026/12/29)
 

@@ -54,7 +54,7 @@ func TestRepository(t *testing.T) {
 	require.ErrorIs(t, repo.Insert(ctx, guardrails.StoredRuleRecord{Rule: full, Version: 1}), ErrStore)
 
 	review := bare
-	review.ID, review.Action = "grr_review001", guardrails.ActionRequireReview
+	review.ID, review.Action = "grr_review001", "allow"
 	require.ErrorIs(t, repo.Insert(ctx, guardrails.StoredRuleRecord{Rule: review, Version: 1}), ErrStore)
 	badUTF8 := bare
 	badUTF8.ID, badUTF8.Selectors.TargetIDs = "grr_utf800001", []string{"a\xff"}

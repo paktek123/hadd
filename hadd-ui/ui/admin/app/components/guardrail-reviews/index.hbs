@@ -1,0 +1,132 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{#if this.isForbidden}}
+  <Hds::ApplicationState data-test-reviews-forbidden as |A|>
+    <A.Header
+      @title={{t 'resources.guardrail-review.messages.forbidden.title'}}
+    />
+    <A.Body
+      @text={{t 'resources.guardrail-review.messages.forbidden.description'}}
+    />
+  </Hds::ApplicationState>
+{{else if this.rows}}
+  {{#if this.shown}}
+    <div data-test-review-shown={{this.shown.id}}>
+      <Hds::Text::Display @tag='h2' @size='300'>
+        {{this.shown.id}}
+      </Hds::Text::Display>
+      <pre
+        class='guardrail-review-command'
+        data-test-review-command
+      >{{this.shown.command}}</pre>
+      {{#if this.shown.isMasked}}
+        <Hds::Alert @type='compact' @color='warning' as |A|>
+          <A.Description>
+            {{t 'resources.guardrail-review.messages.masked'}}
+          </A.Description>
+        </Hds::Alert>
+      {{/if}}
+      {{#if this.shown.isAnalyzer}}
+        {{#unless this.shown.isOwn}}
+          {{#unless this.shown.isMasked}}
+            <Hds::Form::Checkbox::Field
+              checked={{this.runEvenIfBlocked}}
+              {{on 'change' this.toggleRunEvenIfBlocked}}
+              data-test-review-run-even-if-blocked
+              as |F|
+            >
+              <F.Label>
+                {{t
+                  'resources.guardrail-review.form.run_even_if_blocked.label'
+                }}
+              </F.Label>
+              <F.HelperText>
+                {{t 'resources.guardrail-review.form.run_even_if_blocked.help'}}
+              </F.HelperText>
+            </Hds::Form::Checkbox::Field>
+          {{/unless}}
+        {{/unless}}
+      {{/if}}
+      <Hds::ButtonSet>
+        {{#unless this.shown.isOwn}}
+          {{#unless this.shown.isMasked}}
+            <Hds::Button
+              @text={{t 'resources.guardrail-review.actions.approve'}}
+              {{on 'click' (fn this.approve this.shown this.runEvenIfBlocked)}}
+              data-test-review-approve
+            />
+          {{/unless}}
+          <Hds::Button
+            @text={{t 'resources.guardrail-review.actions.deny'}}
+            @color='critical'
+            {{on 'click' (fn this.deny this.shown)}}
+            data-test-review-shown-deny
+          />
+        {{/unless}}
+        <Hds::Button
+          @text={{t 'resources.guardrail-review.actions.close'}}
+          @color='secondary'
+          {{on 'click' this.close}}
+        />
+      </Hds::ButtonSet>
+    </div>
+  {{/if}}
+
+  <Hds::Table @valign='middle'>
+    <:head as |H|>
+      <H.Tr>
+        <H.Th>{{t 'form.id.label'}}</H.Th>
+        <H.Th>{{t 'resources.guardrail-review.form.requester.label'}}</H.Th>
+        <H.Th>{{t 'resources.guardrail-review.form.target.label'}}</H.Th>
+        <H.Th>{{t 'resources.guardrail-review.form.rule.label'}}</H.Th>
+        <H.Th>{{t 'resources.guardrail-review.form.expires.label'}}</H.Th>
+        <H.Th>{{t 'titles.actions'}}</H.Th>
+      </H.Tr>
+    </:head>
+    <:body as |B|>
+      {{#each this.rows key='id' as |review|}}
+        <B.Tr data-test-review={{review.id}}>
+          <B.Td>{{review.id}}</B.Td>
+          <B.Td>{{review.requester_id}}</B.Td>
+          <B.Td>{{review.target_id}}</B.Td>
+          <B.Td>{{review.rule_id}}</B.Td>
+          <B.Td>
+            <time datetime={{format-date-iso review.expireDate}}>
+              {{format-date-iso-human review.expireDate}}
+            </time>
+          </B.Td>
+          <B.Td>
+            <Hds::ButtonSet>
+              <Hds::Button
+                @text={{t 'actions.view'}}
+                @color='secondary'
+                @size='small'
+                {{on 'click' (fn this.view review)}}
+                data-test-review-view
+              />
+              {{#unless review.isOwn}}
+                <Hds::Button
+                  @text={{t 'resources.guardrail-review.actions.deny'}}
+                  @color='critical'
+                  @size='small'
+                  {{on 'click' (fn this.deny review)}}
+                  data-test-review-deny
+                />
+              {{/unless}}
+            </Hds::ButtonSet>
+          </B.Td>
+        </B.Tr>
+      {{/each}}
+    </:body>
+  </Hds::Table>
+{{else if this.hasNoReviews}}
+  <Hds::ApplicationState data-test-no-reviews as |A|>
+    <A.Header @title={{t 'resources.guardrail-review.messages.none.title'}} />
+    <A.Body
+      @text={{t 'resources.guardrail-review.messages.none.description'}}
+    />
+  </Hds::ApplicationState>
+{{/if}}

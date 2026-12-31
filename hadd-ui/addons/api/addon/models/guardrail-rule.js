@@ -8,7 +8,7 @@ import { attr } from '@ember-data/model';
 
 /**
  * A stored rule that denies matching commands on ssh sessions with injected
- * credentials.
+ * credentials, or holds them for review.
  */
 export default class GuardrailRuleModel extends BaseModel {
   // =attributes

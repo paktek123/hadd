@@ -43,14 +43,18 @@ func TestReviewChecker(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, ok)
 
-	var approvedOnly []bool
+	var approvedOnly, ratedBlocked []bool
 	recording := reviewChecker{send: func(_ context.Context, m proto.Message) (proto.Message, error) {
-		approvedOnly = append(approvedOnly, m.(*pbs.CheckGuardrailReviewRequest).GetApprovedOnly())
+		req := m.(*pbs.CheckGuardrailReviewRequest)
+		approvedOnly = append(approvedOnly, req.GetApprovedOnly())
+		ratedBlocked = append(ratedBlocked, req.GetRatedBlocked())
 		return nil, errors.New("detail")
 	}}
 	_, _ = recording.CheckReview(context.Background(), "s_1", "restart", command)
-	_, _ = recording.UseApproval(context.Background(), "s_1", "restart", command)
-	assert.Equal(t, []bool{false, true}, approvedOnly)
+	_, _ = recording.UseApproval(context.Background(), "s_1", "restart", command, false)
+	_, _ = recording.UseApproval(context.Background(), "s_1", "restart", command, true)
+	assert.Equal(t, []bool{false, true, true}, approvedOnly)
+	assert.Equal(t, []bool{false, false, true}, ratedBlocked)
 
 	for name, change := range map[string]func(*pbs.CheckGuardrailReviewResponse){
 		"another session": func(r *pbs.CheckGuardrailReviewResponse) { r.SessionId = "s_2" },

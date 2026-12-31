@@ -32,6 +32,7 @@ type Command struct {
 	flagPattern     string
 	flagTargetIds   []string
 	flagMessage     string
+	flagAction      string
 	flagEnabled     bool
 	flagVersion     uint64
 }
@@ -62,7 +63,7 @@ func (c *Command) Help() string {
 		return base.WrapForHelpText([]string{
 			"Usage: hadd guardrail-rules [sub command] [options] [args]",
 			"",
-			"  Stored guardrail rules deny matching commands on ssh sessions with injected credentials.",
+			"  Stored guardrail rules deny matching commands on ssh sessions with injected credentials, or hold them for review.",
 			"",
 			"    $ " + createExample,
 			"",
@@ -102,7 +103,8 @@ func (c *Command) Flags() *base.FlagSets {
 		str("name", "The name of the rule.", &c.flagName)
 		str("description", "The description of the rule.", &c.flagDescription)
 		str("match-kind", `How the pattern matches a command: "prefix" or "regexp".`, &c.flagMatchKind)
-		str("pattern", "The command prefix or regular expression to deny.", &c.flagPattern)
+		str("pattern", "The command prefix or regular expression to match.", &c.flagPattern)
+		str("action", `What happens to a matching command: "deny" (the default on create) or "require_review", which holds it until a second user approves it.`, &c.flagAction)
 		str("message", "The message shown to a user whose command is blocked.", &c.flagMessage)
 		f.StringSliceVar(&base.StringSliceVar{Name: "target-id", Target: &c.flagTargetIds, Usage: "An ssh target with an injected credential that the rule applies to. May be given several times."})
 		f.BoolVar(&base.BoolVar{Name: "enabled", Target: &c.flagEnabled, Default: true, Usage: "Whether sessions enforce the rule."})
@@ -221,6 +223,8 @@ func (c *Command) apply(item *guardrailrules.Rule, f *base.FlagSets) *guardrailr
 			item.Pattern = c.flagPattern
 		case "message":
 			item.Message = c.flagMessage
+		case "action":
+			item.Action = c.flagAction
 		case "target-id":
 			item.TargetIds = c.flagTargetIds
 		case "enabled":
