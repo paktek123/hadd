@@ -897,6 +897,10 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		return nil, handlers.ConflictErrorf("Target does not have a valid host key policy and a single injected credential source.")
 	}
 
+	if err := requireOneKubernetesPurpose(t, credSources); err != nil {
+		return nil, handlers.ConflictErrorf("Target must have either brokered credential sources or one injected credential source.")
+	}
+
 	if err := requireRdpRecordingSource(ctx, t, credSources); err != nil {
 		return nil, handlers.ConflictErrorf("Target records sessions and does not have a single injected credential source.")
 	}
@@ -1252,6 +1256,8 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 		ConnectionLimit:   t.GetSessionConnectionLimit(),
 		DefaultClientPort: t.GetDefaultClientPort(),
 		SshWorkerHostKey:  sshWorkerTerminates(ctx, t, credSources),
+
+		KubernetesWorkerTls: kubernetesWorkerTerminates(t, credSources),
 	}
 	if err := setSessionTLSTrust(ctx, t, sad); err != nil {
 		return nil, errors.Wrap(ctx, err, op)
@@ -1648,6 +1654,9 @@ func (s Service) addCredentialSourcesInRepo(ctx context.Context, targetId string
 			return nil, nil, nil, err
 		}
 	}
+	if err := checkKubernetesPurposesForAdd(ctx, repo, targetId, creds); err != nil {
+		return nil, nil, nil, err
+	}
 
 	out, err := repo.AddTargetCredentialSources(ctx, targetId, version, creds)
 	if err != nil {
@@ -1702,6 +1711,10 @@ func (s Service) setCredentialSourcesInRepo(ctx context.Context, targetId string
 		if err := checkSingleInjectedSource(t, ids.InjectedApplicationCredentialIds); err != nil {
 			return nil, nil, nil, err
 		}
+	}
+
+	if err := checkKubernetesPurposes(targetId, ids.BrokeredCredentialIds, ids.InjectedApplicationCredentialIds); err != nil {
+		return nil, nil, nil, err
 	}
 
 	_, _, _, err = repo.SetTargetCredentialSources(ctx, targetId, version, ids)
@@ -2268,10 +2281,16 @@ func validateRemoveHostSourcesRequest(req *pbs.RemoveTargetHostSourcesRequest) e
 
 // injectableCredentialPrefixes returns the credential sources that can be
 // added to the target as injected application credentials. A static json
-// credential carries a bearer token, which only an http target can use. A
-// database target takes a user name and password only, and an rdp target one
-// with or without a domain.
+// credential carries a bearer token, which only an http or kubernetes target can
+// use. A kubernetes target takes a token only, a database target a user name
+// and password only, and an rdp target one with or without a domain.
 func injectableCredentialPrefixes(targetId string) []string {
+	if strings.HasPrefix(targetId, globals.KubernetesTargetPrefix+"_") {
+		return []string{
+			globals.VaultCredentialLibraryPrefix,
+			globals.JsonCredentialPrefix,
+		}
+	}
 	if strings.HasPrefix(targetId, globals.RdpTargetPrefix+"_") {
 		return []string{
 			globals.VaultCredentialLibraryPrefix,
@@ -2280,7 +2299,8 @@ func injectableCredentialPrefixes(targetId string) []string {
 			globals.UsernamePasswordDomainCredentialPrefix,
 		}
 	}
-	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") {
+	if strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") ||
+		strings.HasPrefix(targetId, globals.MongodbTargetPrefix+"_") || strings.HasPrefix(targetId, globals.RedisTargetPrefix+"_") {
 		return []string{
 			globals.VaultCredentialLibraryPrefix,
 			globals.UsernamePasswordCredentialPrefix,

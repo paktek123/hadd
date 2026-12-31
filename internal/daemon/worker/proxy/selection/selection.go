@@ -10,6 +10,7 @@ package selection
 import (
 	"errors"
 	"net/url"
+	"slices"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
@@ -46,10 +47,11 @@ func Handler(in Input) (proxy.Handler, error) {
 	return proxy.LookupHandler(name)
 }
 
-// maskingOnly reports whether sets holds masking rule sets and nothing else.
-func maskingOnly(sets *services.SessionRuleSets) bool {
+// onlyKinds reports whether sets holds rule sets of the given kinds and nothing
+// else, and at least one.
+func onlyKinds(sets *services.SessionRuleSets, kinds ...services.SessionRuleSet_Kind) bool {
 	for _, s := range sets.GetRuleSets() {
-		if s.GetKind() != services.SessionRuleSet_KIND_MASKING {
+		if !slices.Contains(kinds, s.GetKind()) {
 			return false
 		}
 	}
@@ -58,8 +60,10 @@ func maskingOnly(sets *services.SessionRuleSets) bool {
 
 // HandlerName returns the name of the registered handler that must run the
 // session. The ssh handler enforces rule sets, host key policy and
-// recording; the last two travel inside the ssh session input. The http,
-// postgres and mysql handlers enforce masking rule sets and no other kind.
+// recording; the last two travel inside the ssh session input. The http handler
+// enforces masking rule sets and no other kind, and the postgres and mysql
+// handlers masking and guardrail rule sets. The mongodb and redis handlers
+// enforce none, so their sessions with rule sets are refused.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Host == "" {
@@ -101,6 +105,11 @@ func HandlerName(in Input) (string, error) {
 			return "", ErrUnknownInput
 		}
 		name, scheme = proxy.KubernetesHandlerName, "kubernetes"
+	case pc.MessageIs(&services.KubernetesInjectedSessionInput{}):
+		if pc.UnmarshalTo(&services.KubernetesInjectedSessionInput{}) != nil {
+			return "", ErrUnknownInput
+		}
+		name, scheme = proxy.KubernetesInjectedHandlerName, "kubernetes"
 	case pc.MessageIs(&services.HttpSessionInput{}):
 		if pc.UnmarshalTo(&services.HttpSessionInput{}) != nil {
 			return "", ErrUnknownInput
@@ -126,6 +135,10 @@ func HandlerName(in Input) (string, error) {
 			name, scheme = proxy.PostgresHandlerName, "postgres"
 		case proxy.MysqlHandlerName:
 			name, scheme = proxy.MysqlHandlerName, "mysql"
+		case proxy.MongodbHandlerName:
+			name, scheme = proxy.MongodbHandlerName, "mongodb"
+		case proxy.RedisHandlerName:
+			name, scheme = proxy.RedisHandlerName, "redis"
 		default:
 			return "", ErrUnknownInput
 		}
@@ -136,8 +149,15 @@ func HandlerName(in Input) (string, error) {
 	if u.Scheme != scheme {
 		return "", ErrMismatch
 	}
-	masks := name == proxy.HttpHandlerName || name == proxy.PostgresHandlerName || name == proxy.MysqlHandlerName
-	enforceable := name == proxy.SshHandlerName || (masks && maskingOnly(in.RuleSets))
+	var enforceable bool
+	switch name {
+	case proxy.SshHandlerName:
+		enforceable = true
+	case proxy.HttpHandlerName:
+		enforceable = onlyKinds(in.RuleSets, services.SessionRuleSet_KIND_MASKING)
+	case proxy.PostgresHandlerName, proxy.MysqlHandlerName:
+		enforceable = onlyKinds(in.RuleSets, services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS)
+	}
 	if in.RuleSets != nil && !enforceable {
 		return "", ErrUnenforced
 	}

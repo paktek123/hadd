@@ -496,6 +496,13 @@ session:
   active_plural: Active Sessions
   description: A session is a connection to a target initiated through hadd.
   remaining: remaining
+  watch:
+    action: Watch
+    title: Watch this session
+    description: Run one of these commands to see the terminal output of this session. The user is told that someone is watching, and only a recorded session can be watched.
+    watch: Watch
+    moderate: Moderate
+    close: Close
   status:
     active: Active
     pending: Pending
@@ -603,7 +610,8 @@ session-recording:
       available-no-connections:
         title: Recording uploaded
         description: Play the terminal output here, or download it as an asciicast file.
-        no-download: This recording cannot be played or downloaded. Only recordings of ssh targets can be, with permission to download them.
+        no-download: This recording cannot be played or downloaded. Recordings of ssh and rdp targets can be, with permission to download them.
+        rdp: Download the recording as a zip file, unpack it and open player.html in a web browser. It shows the screen of the remote desktop, so treat the file as sensitive.
         download: Download
       unknown-no-connections:
         title: Session Recording Failure
@@ -872,6 +880,14 @@ role:
       title: Remove all selected orgs?
       description: You're about to remove all the selected orgs. Do you want to remove the projects under these orgs as well? Or do you just want to remove just the orgs?
 target:
+  connect:
+    action: Connect
+    action-for: Connect to {name}
+    title: Connect to {name}
+    description: Your browser cannot open the connection. Run this command on your computer, after signing in with "hadd authenticate".
+    close: Close
+    request: Request access
+    request-for: Request access to {name}
   title: Target
   title_plural: Targets
   description: A target is a logical collection of host sets which may be used to initiate sessions.
@@ -946,6 +962,9 @@ target:
     default_port:
       label: Default Port
       help: The default port on which to connect.
+    mfa_max_age_seconds:
+      label: Second factor maximum age
+      help: In seconds, at most 43200 (12 hours). Connecting then needs a sign-in with a second factor no older than this. Leave empty or enter 0 to require none. Only password accounts have a second factor.
     ca_certificate:
       label: CA Certificate
       help: The PEM encoded CA certificate of the Kubernetes API server. Never paste a private key. Required before anyone can connect.

@@ -14,6 +14,7 @@ import { STATE_SESSION_RECORDING_AVAILABLE } from 'api/models/session-recording'
 
 const PLAY = '[data-test-recording-play]';
 const DOWNLOAD = '[data-test-recording-download]';
+const DOWNLOAD_RDP = '[data-test-recording-download-rdp]';
 
 module('Acceptance | session-recordings | whole recording', function (hooks) {
   setupApplicationTest(hooks);
@@ -59,11 +60,26 @@ module('Acceptance | session-recordings | whole recording', function (hooks) {
     assert.dom(selectors.SESSION_RECORDING_PLAYER).exists();
   });
 
+  test('an rdp recording downloads as a zip', async function (assert) {
+    await this.visitRecording(['read', 'download-rdp']);
+    const save = sinon.stub(HTMLAnchorElement.prototype, 'click');
+
+    assert.dom(PLAY).doesNotExist();
+    assert.dom(DOWNLOAD).doesNotExist();
+    await click(DOWNLOAD_RDP);
+    await waitUntil(() => save.called);
+    assert.strictEqual(
+      save.firstCall.thisValue.download,
+      `${this.recording.id}.zip`,
+    );
+  });
+
   test('nothing is offered without the download action', async function (assert) {
     await this.visitRecording(['read']);
 
     assert.dom('[data-test-recording-uploaded]').exists();
     assert.dom(PLAY).doesNotExist();
     assert.dom(DOWNLOAD).doesNotExist();
+    assert.dom(DOWNLOAD_RDP).doesNotExist();
   });
 });

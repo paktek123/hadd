@@ -12,6 +12,7 @@ import (
 	"github.com/paktek123/hadd/internal/aianalyzer"
 	"github.com/paktek123/hadd/internal/aianalyzer/anthropicclient"
 	"github.com/paktek123/hadd/internal/cmd/config"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionguard"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionmask"
 	sshproxy "github.com/paktek123/hadd/internal/daemon/worker/proxy/ssh"
 	"github.com/paktek123/hadd/internal/daemon/worker/recording/scratch"
@@ -82,6 +83,7 @@ func installSSHAuditEmitters(write sysEventWriter) {
 	sshproxy.InstallMaskingEmitter(maskingSysEmitter{write: write})
 	sessionmask.InstallEmitter(maskingSysEmitter{write: write})
 	sshproxy.InstallGuardrailsEmitter(guardrailsSysEmitter{write: write})
+	sessionguard.InstallEmitter(guardrailsSysEmitter{write: write})
 }
 
 // installSSHReviewChecker installs what the registered ssh handler asks about

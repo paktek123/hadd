@@ -5,6 +5,7 @@ package worker
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/subtle"
 	stderrors "errors"
 	"fmt"
@@ -386,6 +387,9 @@ func (w *Worker) handleProxy(listenerCfg *listenerutil.ListenerConfig, sessionMa
 
 		if uid := sess.GetUserId(); uid != "" {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSessionPrincipalId(uid))
+		}
+		if cert, key := sess.GetCertificate(), sess.GetPrivateKey(); cert != nil && len(key) == ed25519.PrivateKeySize {
+			handlerOpts = append(handlerOpts, proxyHandlers.WithSessionCertificate(cert.Raw, ed25519.PrivateKey(key)))
 		}
 		if hostKey != nil {
 			handlerOpts = append(handlerOpts, proxyHandlers.WithSshClientHostKey(hostKey.Signer))

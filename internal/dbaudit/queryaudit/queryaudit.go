@@ -11,6 +11,7 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/paktek123/hadd/internal/dbaudit/rediscommand"
 )
@@ -77,6 +78,24 @@ type Record struct {
 	Bytes        int    `json:"statement_bytes"`
 	Outcome      string `json:"outcome"`
 	ErrorCode    string `json:"error_code,omitempty"`
+	RuleId       string `json:"rule_id,omitempty"`
+}
+
+// maxRuleIdLen bounds the rule id of a record.
+const maxRuleIdLen = 256
+
+// NewBlocked builds the record of a statement that the guardrails refused. It
+// says nothing about the statement. ruleId is empty when no rule decided, as
+// for a text that cannot be inspected.
+func NewBlocked(sessionId, connectionId, protocol, ruleId string) (Record, error) {
+	if !idRe.MatchString(sessionId) || !idRe.MatchString(connectionId) || codeRe[protocol] == nil ||
+		len(ruleId) > maxRuleIdLen || !utf8.ValidString(ruleId) {
+		return Record{}, ErrInvalid
+	}
+	return Record{
+		SessionId: sessionId, ConnectionId: connectionId, Protocol: protocol,
+		Outcome: OutcomeRefused, RuleId: ruleId,
+	}, nil
 }
 
 // NewRedisCommand builds the record of one Redis command. name is an audit name of

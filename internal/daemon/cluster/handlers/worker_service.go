@@ -66,6 +66,13 @@ type workerServiceServer struct {
 	storedRules storedRuleSource
 	// storedMaskingRules is nil unless the controller installed the store.
 	storedMaskingRules storedMaskingRuleSource
+
+	// storedAnalyzerRules is nil unless the controller installed it.
+	// storedAnalyzerAllowed is its analyzer_api_rules setting, and
+	// analyzerEnforceableFn replaces the target lookup in tests.
+	storedAnalyzerRules   storedAnalyzerRuleSource
+	storedAnalyzerAllowed bool
+	analyzerEnforceableFn func(context.Context, string) bool
 	// maskingRecordWriter is nil unless the controller installed it.
 	maskingRecordWriter db.Writer
 	// observing confirms the tokens of observers. Without it they are all
@@ -811,6 +818,10 @@ func (ws *workerServiceServer) LookupSession(ctx context.Context, req *pbs.Looku
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Error building session rule sets.")
 	}
+	ruleSets, err = ws.addStoredAnalyzerRules(ctx, ruleSets, sessionInfo.TargetId, sessionInfo.ProjectId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "Error building session rule sets.")
+	}
 	bucketFn := sessionRecordingBucketFn
 	if ws.recordingBucketFn != nil {
 		bucketFn = ws.recordingBucketFn
@@ -976,13 +987,16 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		return nil, status.Errorf(codes.Internal, "Invalid session info in lookup session response")
 	}
 
-	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported()); err != nil {
+	if err := ws.requireRuleSetSupport(ctx, sessInfo.TargetId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported(), req.GetSessionDatabaseGuardrailsSupported()); err != nil {
 		return nil, err
 	}
 	if err := ws.requireStoredRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
 		return nil, err
 	}
 	if err := ws.requireStoredMaskingRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, sessInfo.UserId, req.GetSessionRuleSetsSupported()); err != nil {
+		return nil, err
+	}
+	if err := ws.requireStoredAnalyzerRuleSupport(ctx, sessInfo.TargetId, sessInfo.ProjectId, req.GetSessionRuleSetsSupported(), req.GetSessionAnalyzerSupported()); err != nil {
 		return nil, err
 	}
 
@@ -1012,6 +1026,9 @@ func (ws *workerServiceServer) AuthorizeConnection(ctx context.Context, req *pbs
 		ret.ProtocolContext = pc
 	}
 	if hook := ws.kubernetesContextFor(sessInfo); hook != nil {
+		if sessInfo.KubernetesInjects {
+			hook = KubernetesProtocolContextFunc(newKubernetesInjectedContext(sessInfo, hook, ws.kubeInjectionContextFor(sessInfo)))
+		}
 		pc, err := hook(ctx, sessionRepo, serversRepo, ws.workerAuthRepoFn, req, route, ret.ConnectionId, ws.controllerExt)
 		if err != nil {
 			return nil, err

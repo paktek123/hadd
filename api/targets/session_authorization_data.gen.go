@@ -11,21 +11,22 @@ import (
 )
 
 type SessionAuthorizationData struct {
-	SessionId         string            `json:"session_id,omitempty"`
-	TargetId          string            `json:"target_id,omitempty"`
-	Scope             *scopes.ScopeInfo `json:"scope,omitempty"`
-	CreatedTime       time.Time         `json:"created_time,omitempty"`
-	Type              string            `json:"type,omitempty"`
-	ConnectionLimit   int32             `json:"connection_limit,omitempty"`
-	EndpointPort      uint32            `json:"endpoint_port,omitempty"`
-	Expiration        time.Time         `json:"expiration,omitempty"`
-	Certificate       []byte            `json:"certificate,omitempty"`
-	PrivateKey        []byte            `json:"private_key,omitempty"`
-	HostId            string            `json:"host_id,omitempty"`
-	Endpoint          string            `json:"endpoint,omitempty"`
-	WorkerInfo        []*WorkerInfo     `json:"worker_info,omitempty"`
-	DefaultClientPort uint32            `json:"default_client_port,omitempty"`
-	CaCertificate     string            `json:"ca_certificate,omitempty"`
-	TlsServerName     string            `json:"tls_server_name,omitempty"`
-	SshWorkerHostKey  bool              `json:"ssh_worker_host_key,omitempty"`
+	SessionId           string            `json:"session_id,omitempty"`
+	TargetId            string            `json:"target_id,omitempty"`
+	Scope               *scopes.ScopeInfo `json:"scope,omitempty"`
+	CreatedTime         time.Time         `json:"created_time,omitempty"`
+	Type                string            `json:"type,omitempty"`
+	ConnectionLimit     int32             `json:"connection_limit,omitempty"`
+	EndpointPort        uint32            `json:"endpoint_port,omitempty"`
+	Expiration          time.Time         `json:"expiration,omitempty"`
+	Certificate         []byte            `json:"certificate,omitempty"`
+	PrivateKey          []byte            `json:"private_key,omitempty"`
+	HostId              string            `json:"host_id,omitempty"`
+	Endpoint            string            `json:"endpoint,omitempty"`
+	WorkerInfo          []*WorkerInfo     `json:"worker_info,omitempty"`
+	DefaultClientPort   uint32            `json:"default_client_port,omitempty"`
+	CaCertificate       string            `json:"ca_certificate,omitempty"`
+	TlsServerName       string            `json:"tls_server_name,omitempty"`
+	SshWorkerHostKey    bool              `json:"ssh_worker_host_key,omitempty"`
+	KubernetesWorkerTls bool              `json:"kubernetes_worker_tls,omitempty"`
 }

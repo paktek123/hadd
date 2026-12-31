@@ -24,14 +24,20 @@ var (
 	// under.
 	KubernetesHandlerName = "kubernetes"
 
+	// KubernetesInjectedHandlerName is the name of the handler of kubernetes
+	// sessions with an injected credential.
+	KubernetesInjectedHandlerName = "kubernetes-injected"
+
 	// HttpHandlerName is the name the http reverse proxy handler registers
 	// under.
 	HttpHandlerName = "http"
 
-	// PostgresHandlerName and MysqlHandlerName are the names the database
+	// PostgresHandlerName, MysqlHandlerName and MongodbHandlerName are the names the database
 	// proxy handlers register under.
 	PostgresHandlerName = "postgres"
 	MysqlHandlerName    = "mysql"
+	MongodbHandlerName  = "mongodb"
+	RedisHandlerName    = "redis"
 
 	// RdpHandlerName is the name the handler of rdp sessions with an injected
 	// credential registers under. An rdp session without one is relayed by the

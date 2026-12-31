@@ -20,8 +20,10 @@ import (
 	"github.com/paktek123/hadd/internal/session"
 	"github.com/paktek123/hadd/internal/target"
 	targethttp "github.com/paktek123/hadd/internal/target/http"
+	targetmongodb "github.com/paktek123/hadd/internal/target/mongodb"
 	targetmysql "github.com/paktek123/hadd/internal/target/mysql"
 	targetpostgres "github.com/paktek123/hadd/internal/target/postgres"
+	targetredis "github.com/paktek123/hadd/internal/target/redis"
 	"github.com/paktek123/hadd/internal/target/tlstrust"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
@@ -206,7 +208,7 @@ func httpInjectedCredential(raw session.Credential) (*pbs.HttpInjectedCredential
 // AuthorizeConnection.
 func workerGetsNoPlainCredentials(targetId string) bool {
 	switch target.SubtypeFromId(targetId).String() {
-	case "ssh", "rdp", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String():
+	case "ssh", "rdp", "kubernetes", targethttp.Subtype.String(), targetpostgres.Subtype.String(), targetmysql.Subtype.String(), targetmongodb.Subtype.String(), targetredis.Subtype.String():
 		return true
 	}
 	return false

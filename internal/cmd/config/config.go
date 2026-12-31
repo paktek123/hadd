@@ -282,6 +282,11 @@ type Controller struct {
 	// API listener. SCIM is served only when it is set.
 	ScimPublicUrl string `hcl:"scim_public_url"`
 
+	// AnalyzerApiRules lets stored analyzer rules apply, which sends the
+	// commands they select to the model of the worker. Off by default: a
+	// target that a stored rule names then gets no session.
+	AnalyzerApiRules bool `hcl:"analyzer_api_rules"`
+
 	// AuthTokenTimeToLive is the total valid lifetime of a token denoted by time.Duration
 	AuthTokenTimeToLive         any           `hcl:"auth_token_time_to_live"`
 	AuthTokenTimeToLiveDuration time.Duration `hcl:"-"`
@@ -437,7 +442,7 @@ type Worker struct {
 	// they are sync'ed to the corresponding storage bucket. The path must already exist.
 	RecordingStoragePath string `hcl:"recording_storage_path"`
 
-	// AllowUnauditedDatabaseSessions lets postgres and mysql sessions run
+	// AllowUnauditedDatabaseSessions lets postgres, mysql, mongodb and redis sessions run
 	// while audit events are disabled. Their statements are then not
 	// recorded. A failed write of an audit record still ends the session.
 	AllowUnauditedDatabaseSessions bool `hcl:"allow_unaudited_database_sessions"`

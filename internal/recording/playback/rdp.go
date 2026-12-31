@@ -5,8 +5,11 @@ package playback
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
+	_ "embed"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -38,6 +41,12 @@ var (
 	ErrImagesTooLarge = errors.New("playback: the pictures of the recording are too large")
 )
 
+// player is a page that plays the pictures, once the zip is unpacked. FRAMES in
+// it stands for their list.
+//
+//go:embed player.html
+var player []byte
+
 // BitmapDecoder decodes the bitmaps of a recording. Recordings are untrusted,
 // so hadd gives it the sandbox of package rdpbitmap/sandbox.
 type BitmapDecoder interface {
@@ -61,7 +70,7 @@ const (
 
 // Images writes to w a zip of PNG pictures of the screen of the rdp session
 // recorded under sessionId, in time order, each named after its time from the
-// start of the recording. The whole recording is checked against its signed
+// start of the recording, and player.html, which plays them. The whole recording is checked against its signed
 // checksums, and the caller must discard what was written to w when an error is
 // returned.
 func Images(ctx context.Context, f storage.FS, sessionId string, unwrap kms.KeyUnwrapCallbackFunc, decoder BitmapDecoder, w io.Writer) error {
@@ -126,6 +135,9 @@ func Images(ctx context.Context, f storage.FS, sessionId string, unwrap kms.KeyU
 	if out.count == 0 {
 		return ErrNoImages
 	}
+	if err := out.player(); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
 	if err := out.zip.Close(); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -137,6 +149,8 @@ type frames struct {
 	zip      *zip.Writer
 	interval time.Duration
 	count    int
+	// list holds the time in seconds and the name of each picture.
+	list [][2]any
 	// start is the time of the first packet.
 	start, written, changed time.Time
 	// dirty means the screen changed after the last picture.
@@ -166,11 +180,10 @@ func (f *frames) flush(canvas *image.RGBA) error {
 	}
 	f.count++
 	at := max(f.changed.Sub(f.start), 0)
+	name := fmt.Sprintf("frame-%05d-%010.3fs.png", f.count, at.Seconds())
+	f.list = append(f.list, [2]any{at.Seconds(), name})
 	// A png is compressed already.
-	entry, err := f.zip.CreateHeader(&zip.FileHeader{
-		Name:   fmt.Sprintf("frame-%05d-%010.3fs.png", f.count, at.Seconds()),
-		Method: zip.Store,
-	})
+	entry, err := f.zip.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
 	if err != nil {
 		return err
 	}
@@ -180,6 +193,21 @@ func (f *frames) flush(canvas *image.RGBA) error {
 	}
 	f.written, f.dirty = f.changed, false
 	return nil
+}
+
+// player writes the page that plays the pictures. Nothing of the recording is
+// in it but their times.
+func (f *frames) player() error {
+	list, err := json.Marshal(f.list)
+	if err != nil {
+		return err
+	}
+	entry, err := f.zip.Create("player.html")
+	if err != nil {
+		return err
+	}
+	_, err = entry.Write(bytes.Replace(player, []byte("FRAMES;"), append(list, ';'), 1))
+	return err
 }
 
 // limitedWriter fails once more than left bytes are written.
