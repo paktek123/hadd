@@ -17,6 +17,7 @@ cluster-url:
 titles:
   home: Home
   main-navigation: Main navigation
+  admin: Admin
   iam: IAM
   new: New
   details: Details

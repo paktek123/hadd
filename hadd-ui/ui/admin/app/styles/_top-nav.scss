@@ -62,6 +62,37 @@
   }
 }
 
+// The Admin group of a project. Its links flow on in the same row when open.
+.hadd-scope-nav-admin {
+  display: contents;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.hadd-scope-nav-admin-toggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--token-border-radius-medium);
+  color: var(--token-color-foreground-primary);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+
+  &:hover {
+    background: var(--token-color-surface-interactive-hover);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--token-focus-ring-action-box-shadow);
+    outline: 3px solid transparent;
+  }
+}
+
 .hadd-scope-nav-title {
   color: var(--token-color-foreground-faint);
   font-size: var(--token-typography-body-100-font-size);
