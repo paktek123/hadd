@@ -27,6 +27,15 @@ func (s *session) inspect(ctx context.Context, statement []byte) error {
 	return nil
 }
 
+// refuseUninspected refuses the execution of a statement that was not
+// inspected.
+func (s *session) refuseUninspected(ctx context.Context) error {
+	if s.cfg.Uninspected != nil {
+		s.cfg.Uninspected(ctx)
+	}
+	return s.refuse("the prepared statement was not inspected")
+}
+
 // refuse answers the command with an error and ends the connection.
 func (s *session) refuse(message string) error {
 	// ER_SPECIFIC_ACCESS_DENIED_ERROR with its SQLSTATE.

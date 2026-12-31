@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
@@ -62,15 +63,21 @@ func TestHandler_Guardrails(t *testing.T) {
 
 	// The session ends at the limit of blocked statements, over all its
 	// connections.
-	h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, check checkFunc, _ func(context.Context) (net.Conn, error), _ func(context.Context, queryaudit.Record) error) error {
+	var uninspected bool
+	h.postgres = func(ctx context.Context, client net.Conn, _ *dbinput.Input, inspect inspection, _ func(context.Context) (net.Conn, error), _ func(context.Context, queryaudit.Record) error) error {
 		defer client.Close()
-		if check == nil {
+		if inspect.check == nil || inspect.uninspected == nil {
 			return errRefused
 		}
-		check(ctx, []byte("drop table t"))
+		if uninspected {
+			inspect.uninspected(ctx)
+		} else {
+			inspect.check(ctx, []byte("drop table t"))
+		}
 		return nil
 	}
-	for range guardrails.DefaultBlocksBeforeTerminate {
+	for i := range guardrails.DefaultBlocksBeforeTerminate {
+		uninspected = i == 0
 		fn, err := start(ctx, h, pd, h.Postgres(), "postgres")
 		require.NoError(t, err)
 		fn()
@@ -81,7 +88,7 @@ func TestHandler_Guardrails(t *testing.T) {
 	log, err := os.ReadFile(filepath.Join(dir, "events.log"))
 	require.NoError(t, err)
 	assert.Contains(t, string(log), `"rule_id":"no-drop"`)
-	assert.Contains(t, string(log), `"outcome":"refused"`)
+	assert.Equal(t, guardrails.DefaultBlocksBeforeTerminate, strings.Count(string(log), `"outcome":"refused"`))
 	assert.NotContains(t, string(log), "drop table")
 	got := events.Events()
 	require.Len(t, got, guardrails.DefaultBlocksBeforeTerminate+1)

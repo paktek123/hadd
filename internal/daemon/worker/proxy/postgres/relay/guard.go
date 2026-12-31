@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgproto3"
@@ -34,7 +36,47 @@ func (t *tracker) inspect(ctx context.Context, statement []byte) error {
 	if refusal, stop := t.cfg.Check(ctx, statement); stop {
 		return blocked{refusal}
 	}
+	t.discarded(statement)
 	return nil
+}
+
+var (
+	// The name a DEALLOCATE names, or the start of a comment before it.
+	deallocateRe = regexp.MustCompile(`(?i)\bdeallocate\s+(?:prepare\s+)?("(?:[^"]|"")*"|[\pL_][\pL\pN_$]*|/\*|--)`)
+	discardAllRe = regexp.MustCompile(`(?i)\bdiscard\s+all\b`)
+)
+
+// discarded forgets the inspected statements that statement discards, so that
+// their names must be inspected again. It reads the text as the client wrote
+// it, and forgets every name where it cannot tell which one is meant. What
+// stored code or SQL built at run time discards is not seen, and what it
+// prepares under such a name is not inspected, as for any statement of stored
+// code.
+func (t *tracker) discarded(statement []byte) {
+	if t.cfg.Check == nil {
+		return
+	}
+	var names []string
+	all := discardAllRe.Match(statement)
+	for _, m := range deallocateRe.FindAllSubmatch(statement, -1) {
+		switch name := string(m[1]); {
+		case name == "/*", name == "--", strings.EqualFold(name, "all"):
+			all = true
+		case name[0] == '"':
+			names = append(names, strings.ReplaceAll(name[1:len(name)-1], `""`, `"`))
+		default:
+			// PostgreSQL folds a name that is not quoted to lower case.
+			names = append(names, strings.ToLower(name))
+		}
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if all {
+		clear(t.checked)
+	}
+	for _, n := range names {
+		delete(t.checked, n)
+	}
 }
 
 // Statements bound by a client must have been inspected on this connection.

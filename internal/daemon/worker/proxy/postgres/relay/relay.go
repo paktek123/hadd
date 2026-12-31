@@ -59,6 +59,9 @@ type Config struct {
 	// and when not, what to tell the client. It is nil when the session has no
 	// guardrail rules.
 	Check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	// Uninspected, when set, records that an execution of a statement that was
+	// not inspected is being refused.
+	Uninspected func(ctx context.Context)
 }
 
 func (c Config) validate() error {

@@ -309,10 +309,13 @@ func (t *tracker) store(m map[string]queryaudit.Record, name string, r queryaudi
 func (t *tracker) forget(tag string) {
 	switch {
 	case tag == "PREPARE", tag == "DO", tag == "CALL", strings.HasPrefix(tag, "DEALLOCATE"), strings.HasPrefix(tag, "DISCARD"):
-		// Only the names the server had confirmed: a later Parse may be on
-		// its way.
-		for name := range t.statements {
-			delete(t.checked, name)
+		// The server discards every statement. Only the names it had
+		// confirmed: a later Parse may be on its way. What one DEALLOCATE
+		// discards is read from the statement, see discarded.
+		if tag == "DEALLOCATE ALL" || tag == "DISCARD ALL" {
+			for name := range t.statements {
+				delete(t.checked, name)
+			}
 		}
 		clear(t.statements)
 		clear(t.portals)
@@ -474,6 +477,9 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 				return malformed
 			}
 			if t.cfg.Check != nil && !t.wasInspected(stmt) {
+				if t.cfg.Uninspected != nil {
+					t.cfg.Uninspected(ctx)
+				}
 				return blocked{"the prepared statement was not inspected"}
 			}
 			o = &op{kind: opBind, name: portal, from: stmt}

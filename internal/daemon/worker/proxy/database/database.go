@@ -47,11 +47,16 @@ type Config struct {
 }
 
 // serveFunc serves one client connection with the relay of a protocol.
-type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, check checkFunc, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error
+type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error
 
-// checkFunc decides whether a statement may be sent. It is nil for a session
+// inspection is what a relay asks about statements. It is empty for a session
 // without guardrail rules.
-type checkFunc func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+type inspection struct {
+	// check decides whether a statement may be sent.
+	check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	// uninspected records the refusal to run a statement that was not checked.
+	uninspected func(ctx context.Context)
+}
 
 // session is what the connections of one session share.
 type session struct {
@@ -78,22 +83,24 @@ type Handlers struct {
 func New(cfg Config) *Handlers {
 	h := &Handlers{sessions: map[string]*session{}}
 	h.allowUnaudited.Store(cfg.AllowUnaudited)
-	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, check checkFunc, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+	h.postgres = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		cfg := pgrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
-			Dial: dial, Audit: audit, Cancels: &h.cancels, Check: check,
+			Dial: dial, Audit: audit, Cancels: &h.cancels,
+			Check: inspect.check, Uninspected: inspect.uninspected,
 		}
 		if in.Mask != nil {
 			cfg.Mask = in.Mask
 		}
 		return pgrelay.Serve(ctx, client, cfg)
 	}
-	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, check checkFunc, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
+	h.mysql = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		cfg := myrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
-			Dial: dial, Audit: audit, Check: check,
+			Dial: dial, Audit: audit,
+			Check: inspect.check, Uninspected: inspect.uninspected,
 		}
 		if in.Mask != nil {
 			cfg.Mask = in.Mask
@@ -217,11 +224,21 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		}
 		// In case the returned function is never called.
 		unused := context.AfterFunc(dataCtx, closeUnused)
-		var check checkFunc
+		var inspect inspection
 		if guard != nil {
-			check = func(ctx context.Context, statement []byte) (string, bool) {
+			// refused puts a refused statement on record. It stays refused if
+			// this cannot be written, and audit ends the session.
+			refused := func(ctx context.Context, ruleId string) {
+				if r, err := queryaudit.NewBlocked(in.SessionId, in.ConnectionId, protocol, ruleId); err != nil {
+					s.end(errSessionOver)
+				} else {
+					_ = audit(context.WithoutCancel(ctx), r)
+				}
+			}
+			inspect.check = func(ctx context.Context, statement []byte) (string, bool) {
 				// Another connection may have used up the limit.
 				if s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
+					refused(ctx, "")
 					return "the session has too many blocked statements", true
 				}
 				refusal, ruleId, blocked := guard.Check(ctx, in.SessionId, statement)
@@ -229,14 +246,13 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 					return "", false
 				}
 				s.blocks.Record()
-				// The statement stays blocked if this cannot be written, and
-				// audit ends the session.
-				if r, err := queryaudit.NewBlocked(in.SessionId, in.ConnectionId, protocol, ruleId); err != nil {
-					s.end(errSessionOver)
-				} else {
-					_ = audit(context.WithoutCancel(ctx), r)
-				}
+				refused(ctx, ruleId)
 				return refusal, true
+			}
+			inspect.uninspected = func(ctx context.Context) {
+				s.blocks.Record()
+				guard.Uninspected(ctx, in.SessionId)
+				refused(ctx, "")
 			}
 		}
 		return func() {
@@ -251,7 +267,7 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 				_ = conn.Close()
 				return
 			}
-			err := serve(ctx, conn, in, check, dial, audit)
+			err := serve(ctx, conn, in, inspect, dial, audit)
 			if in.Mask != nil {
 				_ = in.Mask.Flush()
 			}

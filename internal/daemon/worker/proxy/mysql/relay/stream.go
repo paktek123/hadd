@@ -79,7 +79,7 @@ func (s *session) run(ctx context.Context) error {
 			}
 			r, ok := s.statements[binary.LittleEndian.Uint32(payload[1:])]
 			if !ok && s.cfg.Check != nil {
-				return s.refuse("the prepared statement was not inspected")
+				return s.refuseUninspected(ctx)
 			}
 			if !ok {
 				if r, err = s.record(queryaudit.CommandExecute, ""); err != nil {

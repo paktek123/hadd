@@ -108,7 +108,8 @@ that limit.
   or one with other control or format characters, is refused.
 - Parameter values, the data of `COPY FROM STDIN` and what stored code does are
   not inspected. An execution of a statement the worker did not see prepared is
-  refused.
+  refused, and on record like a blocked one. After a `DEALLOCATE` or `DISCARD
+  ALL` sent by the client the names it discards must be prepared again.
 - There is no review of database statements yet. A `require_review` rule that
   names a database target stops the controller from starting. One for
   `all_targets` refuses the database statements it matches.

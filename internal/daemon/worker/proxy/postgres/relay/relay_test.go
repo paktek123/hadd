@@ -9,9 +9,11 @@ import (
 	"encoding/pem"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -484,4 +486,46 @@ func TestServe_Guardrails(t *testing.T) {
 			assert.Zero(t, reached)
 		})
 	}
+}
+
+// Only what the server discards has to be inspected again.
+func TestTracker_Discarded(t *testing.T) {
+	t.Parallel()
+	all := []string{"a", "b", "Mixed"}
+	for statement, want := range map[string][]string{
+		"select 1":                   all,
+		"prepare c as select 1":      all,
+		"call p()":                   all,
+		"do $$ begin end $$":         all,
+		"discard plans":              all,
+		"select 'deallocate'":        all,
+		"deallocate a":               {"b", "Mixed"},
+		"DEALLOCATE PREPARE A;":      {"b", "Mixed"},
+		`deallocate "Mixed"`:         {"a", "b"},
+		"deallocate Mixed":           all,
+		"deallocate a; deallocate b": {"Mixed"},
+		"deallocate all":             nil,
+		"discard  all":               nil,
+		"deallocate /* x */ a":       nil,
+	} {
+		tr := &tracker{
+			cfg:     Config{Check: func(context.Context, []byte) (string, bool) { return "", false }},
+			checked: map[string]bool{"a": true, "b": true, "Mixed": true},
+		}
+		require.NoError(t, tr.inspect(context.Background(), []byte(statement)), statement)
+		assert.ElementsMatch(t, want, slices.Collect(maps.Keys(tr.checked)), statement)
+	}
+	// The completion of a statement that keeps others on the server keeps them.
+	for _, tag := range []string{"PREPARE", "DO", "CALL", "DEALLOCATE", "DISCARD PLANS"} {
+		tr := &tracker{
+			statements: map[string]queryaudit.Record{"a": {}},
+			portals:    map[string]queryaudit.Record{},
+			checked:    map[string]bool{"a": true},
+		}
+		tr.forget(tag)
+		assert.True(t, tr.checked["a"], tag)
+	}
+	tr := &tracker{statements: map[string]queryaudit.Record{"a": {}}, checked: map[string]bool{"a": true}}
+	tr.forget("DISCARD ALL")
+	assert.Empty(t, tr.checked)
 }

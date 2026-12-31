@@ -111,6 +111,14 @@ func (g *Guard) Check(ctx context.Context, sessionId string, statement []byte) (
 	return defaultRefusal, d.RuleID, true
 }
 
+// Uninspected records that the execution of a statement whose text was not
+// inspected was refused. No rule decided it.
+func (g *Guard) Uninspected(ctx context.Context, sessionId string) {
+	if e, err := guardrails.NewBlockedEvent(sessionId, g.principalId, "", g.compiled.RuleSetHash(), 1, time.Now()); err == nil {
+		_ = g.emitter.Emit(context.WithoutCancel(ctx), e)
+	}
+}
+
 // Terminated records that the session ended after count blocked statements.
 func (g *Guard) Terminated(ctx context.Context, sessionId string, count int) {
 	if e, err := guardrails.NewSessionTerminatedEvent(sessionId, g.principalId, g.compiled.RuleSetHash(), count, time.Now()); err == nil {
