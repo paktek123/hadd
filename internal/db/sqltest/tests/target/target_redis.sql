@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(16);
+  select plan(18);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth', 'hosts', 'targets');
 
@@ -55,6 +55,8 @@ begin;
   -- the earlier subtypes are still in the views
   select matches(pg_get_viewdef('target_all_subtypes_deleted_view'), 'target_mysql_deleted', 'mysql left the deleted view');
   select matches(pg_get_viewdef('target_all_subtypes'), 'target_mysql', 'mysql left the target view');
+  select matches(pg_get_viewdef('target_all_subtypes_deleted_view'), 'target_mongodb_deleted', 'mongodb left the deleted view');
+  select matches(pg_get_viewdef('target_all_subtypes'), 'target_mongodb', 'mongodb left the target view');
 
   select * from finish();
 rollback;

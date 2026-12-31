@@ -4,6 +4,7 @@
  */
 
 import GeneratedSessionModel from '../generated/models/session';
+import { attr } from '@ember-data/model';
 import { equal } from '@ember/object/computed';
 import { tracked } from '@glimmer/tracking';
 import { A } from '@ember/array';
@@ -138,6 +139,11 @@ export default class SessionModel extends GeneratedSessionModel {
   @service store;
 
   // =attributes
+
+  /**
+   * The type of the session's target, such as "ssh".
+   */
+  @attr('string', { readOnly: true }) type;
 
   // These transient attributes are used for values that come from the CLI
   // `connect` command as triggered by Desktop.  These attributes represent

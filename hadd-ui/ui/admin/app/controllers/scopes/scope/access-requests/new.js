@@ -17,6 +17,10 @@ export default class ScopesScopeAccessRequestsNewController extends Controller {
 
   // =attributes
 
+  // The target to preselect, when the request starts from a target card
+  queryParams = ['target'];
+  @tracked target = null;
+
   @tracked targetIds = [];
   @tracked durationMinutes = '60';
   @tracked justification = '';

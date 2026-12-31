@@ -136,6 +136,8 @@ const (
 	PostgresTargetPrefix = "tpg"
 	// MysqlTargetPrefix is the prefix for MySQL targets
 	MysqlTargetPrefix = "tmy"
+	// MongodbTargetPrefix is the prefix for MongoDB targets
+	MongodbTargetPrefix = "tmg"
 	// RedisTargetPrefix is the prefix for Redis targets
 	RedisTargetPrefix = "trds"
 
@@ -379,6 +381,10 @@ var prefixToResourceType = map[string]ResourceInfo{
 		Subtype: UnknownSubtype,
 	},
 	MysqlTargetPrefix: {
+		Type:    resource.Target,
+		Subtype: UnknownSubtype,
+	},
+	MongodbTargetPrefix: {
 		Type:    resource.Target,
 		Subtype: UnknownSubtype,
 	},

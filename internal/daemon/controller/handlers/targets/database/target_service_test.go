@@ -90,8 +90,8 @@ func databaseTestService(t *testing.T, ctx context.Context, conn *db.DB, kms *km
 	return targetservice.NewService(ctx, kms, repoFn, iamRepoFn, serversRepoFn, sessionRepoFn, pluginHostRepoFn, staticHostRepoFn, vaultCredRepoFn, staticCredRepoFn, targetAliasRepoFn, nil, workerRPCGracePeriod, 1000, nil)
 }
 
-// TestDatabaseTargetService creates, reads and updates postgres, mysql and redis
-// targets through the target service, and authorizes a session with an injected
+// TestDatabaseTargetService creates, reads and updates postgres, mysql,
+// mongodb and redis targets through the target service, and authorizes a session with an injected
 // user name and password.
 func TestDatabaseTargetService(t *testing.T) {
 	ctx := context.Background()
@@ -160,6 +160,17 @@ func TestDatabaseTargetService(t *testing.T) {
 				out.Attrs = &targets.Target_MysqlTargetAttributes{MysqlTargetAttributes: a}
 			},
 			read: func(t *targets.Target) attributeValues { return t.GetMysqlTargetAttributes() },
+		},
+		{
+			subtype: "mongodb", prefix: globals.MongodbTargetPrefix, port: 27017,
+			attrs: func(out *targets.Target, port uint32, ca, name string) {
+				a := &targets.MongodbTargetAttributes{CaCertificate: optional(ca), TlsServerName: optional(name)}
+				if port != 0 {
+					a.DefaultPort = wrapperspb.UInt32(port)
+				}
+				out.Attrs = &targets.Target_MongodbTargetAttributes{MongodbTargetAttributes: a}
+			},
+			read: func(t *targets.Target) attributeValues { return t.GetMongodbTargetAttributes() },
 		},
 		{
 			subtype: "redis", prefix: globals.RedisTargetPrefix, port: 6379,

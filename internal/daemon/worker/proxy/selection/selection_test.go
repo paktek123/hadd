@@ -40,6 +40,7 @@ func TestHandlerName(t *testing.T) {
 	plain := pack(t, &services.PlainRelaySessionInput{})
 	pg := pack(t, &services.DatabaseSessionInput{Protocol: "postgres"})
 	my := pack(t, &services.DatabaseSessionInput{Protocol: "mysql"})
+	mongo := pack(t, &services.DatabaseSessionInput{Protocol: "mongodb"})
 	redis := pack(t, &services.DatabaseSessionInput{Protocol: "redis"})
 	oracle := pack(t, &services.DatabaseSessionInput{Protocol: "oracle"})
 
@@ -66,6 +67,8 @@ func TestHandlerName(t *testing.T) {
 		{"rdp input with rules", pack(t, &services.RdpSessionInput{}), "rdp://h:3389", rules, "", ErrUnenforced},
 		{"postgres input", pg, "postgres://h:5432", nil, proxy.PostgresHandlerName, nil},
 		{"mysql input", my, "mysql://h:3306", nil, proxy.MysqlHandlerName, nil},
+		{"mongodb input", mongo, "mongodb://h:27017", nil, proxy.MongodbHandlerName, nil},
+		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
 		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},
 		{"redis input", redis, "redis://h:6379", nil, proxy.RedisHandlerName, nil},
