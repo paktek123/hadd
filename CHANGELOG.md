@@ -304,6 +304,7 @@ fork, which is independent of HashiCorp.
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
   Nothing is built yet. Refs #70.
+* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
 * ui: the sessions page offers **Watch** on a live `ssh` session, which shows the
   command that watches or moderates it.
   ([#1407](https://github.com/paktek123/hadd/issues/1407))
