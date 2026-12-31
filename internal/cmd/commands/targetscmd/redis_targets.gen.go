@@ -70,11 +70,9 @@ func (c *RedisCommand) Help() string {
 	helpMap := common.HelpMap("target")
 
 	switch c.Func {
-
 	default:
 
 		helpStr = c.extraRedisHelpFunc(helpMap)
-
 	}
 
 	// Keep linter from complaining if we don't actually generate code using it
@@ -83,7 +81,6 @@ func (c *RedisCommand) Help() string {
 }
 
 var flagsRedisMap = map[string][]string{
-
 	"create": {"scope-id", "name", "description"},
 
 	"update": {"id", "name", "description", "version"},
@@ -109,7 +106,6 @@ func (c *RedisCommand) Run(args []string) int {
 	switch c.Func {
 	case "":
 		return cli.RunResultHelp
-
 	}
 
 	c.plural = "redis-type target"
@@ -153,13 +149,11 @@ func (c *RedisCommand) Run(args []string) int {
 
 	if strutil.StrListContains(flagsRedisMap[c.Func], "scope-id") {
 		switch c.Func {
-
 		case "create":
 			if c.FlagScopeId == "" {
 				c.PrintCliError(errors.New("Scope ID must be passed in via -scope-id or HADD_SCOPE_ID"))
 				return base.CommandUserError
 			}
-
 		}
 	}
 
@@ -205,7 +199,6 @@ func (c *RedisCommand) Run(args []string) int {
 	var version uint32
 
 	switch c.Func {
-
 	case "update":
 		switch c.FlagVersion {
 		case 0:
@@ -213,7 +206,6 @@ func (c *RedisCommand) Run(args []string) int {
 		default:
 			version = uint32(c.FlagVersion)
 		}
-
 	}
 
 	if ok := extraRedisFlagsHandlingFunc(c, f, &opts); !ok {
@@ -262,7 +254,6 @@ func (c *RedisCommand) Run(args []string) int {
 	}
 
 	switch c.Func {
-
 	}
 
 	switch base.Format(c.UI) {
