@@ -87,6 +87,9 @@ time from the start of the recording, for example `frame-00002-000012.500s.png`.
 Unpack it and open `player.html` in a web browser to play them at the recorded
 speed, or faster. The page works without a network connection.
 
+In the web UI, the page of an `rdp` recording offers **Download** for the same
+zip to a user who has `download-rdp`.
+
 - Downloading an `rdp` recording has its own action, `download-rdp`, for example
   `ids=*;type=session-recording;actions=download-rdp`. Neither `actions=*` nor
   `download`, which is for `ssh` recordings, includes it.

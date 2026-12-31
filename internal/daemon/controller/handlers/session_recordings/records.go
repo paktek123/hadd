@@ -37,12 +37,17 @@ type RepositoryFn func() (*records.Repository, error)
 var servedActions = action.NewActionSet(action.NoOp, action.Read, action.Download)
 
 // servedActionsFor are the servedActions of a recording of a target of type
-// targetType. Only a recording of an ssh target can be downloaded.
+// targetType. A recording of an ssh target is downloaded with the download
+// action, and one of an rdp target with download-rdp.
 func servedActionsFor(targetType string) action.ActionSet {
-	if targetType != "ssh" {
+	switch targetType {
+	case "ssh":
+		return servedActions
+	case "rdp":
+		return action.NewActionSet(action.NoOp, action.Read, action.DownloadRdp)
+	default:
 		return action.NewActionSet(action.NoOp, action.Read)
 	}
-	return servedActions
 }
 
 // GetSessionRecording returns a recording by its id or the id of its session.

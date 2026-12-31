@@ -905,11 +905,18 @@ function routes() {
   this.get('/session-recordings');
   this.get(
     '/session-recordings/:idMethod',
-    async ({ sessionRecordings }, { params: { idMethod } }) => {
+    async ({ sessionRecordings }, { params: { idMethod }, queryParams }) => {
       const id = idMethod.split(':')[0];
       const method = idMethod.split(':')[1];
 
       if (method === 'download') {
+        if (queryParams.mime_type === 'application/zip') {
+          return new Response(
+            200,
+            { 'Content-Type': 'application/zip' },
+            'zip',
+          );
+        }
         return faker.helpers.arrayElement(asciicasts);
       } else {
         return sessionRecordings.find(id);

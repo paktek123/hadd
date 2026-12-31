@@ -33,6 +33,14 @@ export default class SessionRecordingAbility extends ModelAbility {
     return this.hasAuthorizedAction('download');
   }
 
+  /**
+   * The recording of an rdp target has its own download action.
+   * @type {boolean}
+   */
+  get canDownloadRdp() {
+    return this.hasAuthorizedAction('download-rdp');
+  }
+
   /* Permission that checks whether a policy can be reapplied to a session recording
    * @type {boolean}
    */

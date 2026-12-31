@@ -320,6 +320,10 @@ fork, which is independent of HashiCorp.
   password and audits each command. Create them with `hadd targets create
   mongodb` and connect with `hadd connect mongo`. The relay also refuses
   transaction fields and NUL bytes in database and collection names (#1377).
+* ui: the page of an `rdp` session recording downloads it, for a user with
+  `download-rdp`. `authorized_actions` of an `rdp` recording now lists
+  `download-rdp` when the caller has it.
+  ([#1423](https://github.com/paktek123/hadd/issues/1423))
 
 ## 0.23.0 (2026/12/29)
 
