@@ -36,7 +36,7 @@ func webOrigin(s string) (string, error) {
 }
 
 // WebHandler serves observers that run in a web browser, as set out in
-// docs/rfc/live-sessions-web-ui.md. Nothing serves it yet.
+// docs/rfc/live-sessions-web-ui.md. NewWebListener serves it.
 //
 // A browser can not choose the TLS server name or protocols, so the session is
 // named in the path, WebPath followed by its ID, and the certificate is one the

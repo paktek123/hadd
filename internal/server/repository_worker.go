@@ -370,6 +370,10 @@ func (r *Repository) UpsertWorkerStatus(ctx context.Context, worker *Worker, opt
 				}
 			}
 
+			if err := setWorkerObserveWebAddress(ctx, w, workerClone.GetPublicId(), opts.withObserveWebAddress); err != nil {
+				return errors.Wrap(ctx, err, op, errors.WithMsg("error setting the address for web browsers"))
+			}
+
 			// If we've been told to update tags, we need to clean out old
 			// ones and add new ones. Within the current transaction, simply
 			// delete all config tags for the given worker, then add the new ones

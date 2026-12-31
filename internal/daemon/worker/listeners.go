@@ -80,6 +80,12 @@ func (w *Worker) startListeners(sm session.Manager) error {
 
 	workerServer()
 
+	if w.browserListener != nil {
+		if err := w.browserListener.Start(logger); err != nil {
+			return fmt.Errorf("%s: error starting the browser observer listener: %w", op, err)
+		}
+	}
+
 	return nil
 }
 
@@ -307,6 +313,10 @@ func (w *Worker) configureForWorker(ln *base.ServerListener, logger *log.Logger,
 }
 
 func (w *Worker) stopServersAndListeners() error {
+	if err := w.browserListener.Close(); err != nil {
+		event.WriteError(w.baseContext, "worker.(Worker).stopServersAndListeners", err, event.WithInfoMsg("error closing the browser observer listener"))
+	}
+
 	var mg multierror.Group
 	mg.Go(w.stopHttpServer)
 	mg.Go(w.stopClusterGrpcServer)

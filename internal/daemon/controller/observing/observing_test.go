@@ -92,6 +92,17 @@ func TestService(t *testing.T) {
 	assert.NotEmpty(t, grant.Token)
 	assert.NotEmpty(t, grant.Certificate)
 	assert.Equal(t, []string{"127.0.0.1:9202"}, grant.Addresses)
+	assert.Empty(t, grant.WebAddresses, "the worker has no listener for browsers")
+
+	// A browser is offered the listener of a serving worker only.
+	for _, w := range []struct{ id, address string }{{worker.PublicId, "worker.example.com:9203"}, {other.PublicId, "other.example.com:9203"}} {
+		_, err = rw.Exec(ctx, "insert into server_worker_observe_address (worker_id, address) values (?, ?)", []any{w.id, w.address})
+		require.NoError(t, err)
+	}
+	web, _, err := svc.Issue(ctx, observation.Observer, sess.PublicId, asWatcher)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"worker.example.com:9203"}, web.WebAddresses)
+	assert.Equal(t, []string{"127.0.0.1:9202"}, web.Addresses)
 
 	confirmed, err := svc.Confirm(ctx, grant.Token, worker.PublicId, false)
 	require.NoError(t, err)

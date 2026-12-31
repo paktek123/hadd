@@ -13219,6 +13219,13 @@
           "type": "string",
           "format": "date-time",
           "title": ""
+        },
+        "web_addresses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hosts and ports at which a web browser can watch, for the workers that\nserve the session and have a listener for browsers. Often empty."
         }
       },
       "description": "ObserveSessionResponse is what an observer needs to connect to the worker\nthat serves the session (docs/rfc/live-sessions.md)."

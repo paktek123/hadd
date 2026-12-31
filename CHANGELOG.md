@@ -325,6 +325,10 @@ fork, which is independent of HashiCorp.
   `download-rdp`. `authorized_actions` of an `rdp` recording now lists
   `download-rdp` when the caller has it.
   ([#1423](https://github.com/paktek123/hadd/issues/1423))
+* worker: an opt-in `browser_observer` listener on which web browsers can watch
+  a live session, and `web_addresses` in the response of `:observe`. The web UI
+  page that uses it is not built yet. Run the database migration.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409))
 
 ## 0.23.0 (2026/12/29)
 

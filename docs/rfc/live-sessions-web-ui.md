@@ -1,7 +1,9 @@
 # RFC: watch a live session from the web UI
 
 Status: Accepted. The owner approved this design, with the answers under
-"Decided on approval". Nothing here is built yet.  
+"Decided on approval". Built: the command in the web UI, the shared terminal
+filter and the worker listener with `web_addresses`. The page that watches in
+the browser is not built.  
 Tracking: epic #70  
 Builds on: [live sessions](live-sessions.md)
 

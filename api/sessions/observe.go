@@ -21,6 +21,8 @@ type ObservationTicket struct {
 	Certificate     []byte    `json:"certificate,omitempty"`
 	WorkerAddresses []string  `json:"worker_addresses,omitempty"`
 	ExpirationTime  time.Time `json:"expiration_time,omitempty"`
+	// WebAddresses are where a web browser can watch. Only Observe sets it.
+	WebAddresses []string `json:"web_addresses,omitempty"`
 }
 
 // ObserveResult is the result of Observe and Moderate.

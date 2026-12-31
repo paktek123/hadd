@@ -70,6 +70,45 @@ The command connects to the worker that serves the session, not only to the
 controller, and trusts only the certificate of the session there. That worker
 must be reachable from where you run it.
 
+## Browser listener
+
+A worker can have a second listener on which web browsers watch sessions. It is
+off unless configured. **The web UI page that uses it is not built yet**
+([#1410](https://github.com/paktek123/hadd/issues/1410)).
+
+```hcl
+worker {
+  # ...
+  browser_observer {
+    listen_address  = "0.0.0.0:9203"
+    public_address  = "worker.example.com:9203"
+    tls_cert_file   = "/etc/hadd/browser.crt"
+    tls_key_file    = "/etc/hadd/browser.key"
+    allowed_origins = ["https://hadd.example.com"]
+  }
+}
+```
+
+All five settings are required, and the worker does not start without them.
+
+| Setting | Meaning |
+| --- | --- |
+| `listen_address` | Where the worker listens. |
+| `public_address` | The host and port that browsers use. `:observe` returns it in `web_addresses`. |
+| `tls_cert_file`, `tls_key_file` | A certificate that browsers trust, and its key. Restart the worker to replace them. |
+| `allowed_origins` | The `https` origins of the web UI. A request from another origin, or with none, is refused. |
+
+The listener serves only `/v1/observe/<session id>` and proxies nothing. It
+watches only: a moderator token is refused. Connections that are not attached yet
+are limited, and the same audit events, notice to the user, output filter and
+masking apply as for `hadd sessions watch`.
+
+For the web UI to connect, add `wss://<public_address>` to `connect-src` of its
+`Content-Security-Policy` with `custom_ui_response_headers` on the API listener
+of the controller. The controller does not add it.
+
+Upgrade the controllers before the workers. Run the database migration first.
+
 ## Moderated sessions
 
 An `ssh` target that [records sessions](ssh-session-recording.md) can require a

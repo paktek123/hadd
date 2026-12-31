@@ -93,12 +93,17 @@ type Grant struct {
 	Token       string
 	Certificate []byte
 	Addresses   []string
-	Expiry      time.Time
+	// WebAddresses are where a web browser can watch. It is empty for a
+	// moderator, who can not moderate from a browser.
+	WebAddresses []string
+	Expiry       time.Time
 }
 
 type servingWorker struct {
 	WorkerId string
 	Address  string
+	// WebAddress is empty unless the worker has a listener for browsers.
+	WebAddress string
 }
 
 type facts struct {
@@ -132,9 +137,10 @@ func (s *Service) check(ctx context.Context, role observation.Role, sessionId, u
 		return f, observation.ReasonNone, err
 	}
 	if err := s.query(ctx, `
-select distinct w.public_id as worker_id, w.address as address
+select distinct w.public_id as worker_id, w.address as address, coalesce(o.address, '') as web_address
   from session_connection c
   join server_worker w on w.public_id = c.worker_id
+  left join server_worker_observe_address o on o.worker_id = w.public_id
  where c.session_id = ?
    and c.closed_reason is null`, []any{sessionId}, func() any { return &servingWorker{} }, func(row any) {
 		f.workers = append(f.workers, *row.(*servingWorker))
@@ -278,6 +284,9 @@ func (s *Service) Issue(ctx context.Context, role observation.Role, sessionId st
 	}
 	for _, w := range f.workers {
 		g.Addresses = append(g.Addresses, w.Address)
+		if role == observation.Observer && w.WebAddress != "" {
+			g.WebAddresses = append(g.WebAddresses, w.WebAddress)
+		}
 	}
 	if _, err := s.writer.Exec(ctx, `delete from session_observation_token where expiration_time < now()`, nil); err != nil {
 		return nil, observation.ReasonNone, err
