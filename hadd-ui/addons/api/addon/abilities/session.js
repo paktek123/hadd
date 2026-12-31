@@ -25,6 +25,30 @@ export default class SessionAbility extends ModelAbility {
   }
 
   /**
+   * Only available ssh sessions may be watched.
+   * @type {boolean}
+   */
+  get canObserve() {
+    return (
+      this.model.isAvailable &&
+      this.model.type === 'ssh' &&
+      this.hasAuthorizedAction('observe')
+    );
+  }
+
+  /**
+   * Only available ssh sessions may be moderated.
+   * @type {boolean}
+   */
+  get canModerate() {
+    return (
+      this.model.isAvailable &&
+      this.model.type === 'ssh' &&
+      this.hasAuthorizedAction('moderate')
+    );
+  }
+
+  /**
    * Only available sessions may be canceled.
    * @type {boolean}
    */
