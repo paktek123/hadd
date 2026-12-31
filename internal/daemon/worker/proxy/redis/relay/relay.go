@@ -72,7 +72,7 @@ func Serve(ctx context.Context, client net.Conn, cfg Config) error {
 	if cfg.Dial == nil || cfg.Audit == nil || cfg.User == "" || cfg.Password == "" {
 		return fmt.Errorf("%w: a dialer, an auditor and a credential are required", ErrRefused)
 	}
-	if _, err := queryaudit.NewCommand(cfg.SessionId, cfg.ConnectionId, rediscommand.Other, 0, ""); err != nil {
+	if _, err := queryaudit.NewRedisCommand(cfg.SessionId, cfg.ConnectionId, rediscommand.Other, 0, ""); err != nil {
 		return fmt.Errorf("%w: invalid session or connection id", ErrRefused)
 	}
 	roots := x509.NewCertPool()
@@ -165,7 +165,7 @@ func relay(ctx context.Context, client net.Conn, server net.Conn, replies *bufio
 		}
 		name, allowed := rediscommand.Check(c.args)
 		data := encode(c.args...)
-		record, err := queryaudit.NewCommand(cfg.SessionId, cfg.ConnectionId, name, len(data), "")
+		record, err := queryaudit.NewRedisCommand(cfg.SessionId, cfg.ConnectionId, name, len(data), "")
 		if err != nil {
 			return fmt.Errorf("%w: cannot build the record", ErrAudit)
 		}
@@ -194,7 +194,7 @@ func relay(ctx context.Context, client net.Conn, server net.Conn, replies *bufio
 		if replyErr == nil {
 			replyErr = out.Flush()
 		}
-		result, err := queryaudit.NewCommand(cfg.SessionId, cfg.ConnectionId, name, len(data), code)
+		result, err := queryaudit.NewRedisCommand(cfg.SessionId, cfg.ConnectionId, name, len(data), code)
 		if err != nil {
 			return fmt.Errorf("%w: cannot build the record", ErrAudit)
 		}
