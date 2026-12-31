@@ -300,6 +300,7 @@ fork, which is independent of HashiCorp.
 * feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
 * Fix a build failure: the Redis and MongoDB query audit records declared the
   same names.
+* runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 
 ## 0.23.0 (2026/12/29)
 
