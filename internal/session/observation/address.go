@@ -12,6 +12,9 @@ import (
 // maxAddressLen is the longest address of a browser listener that is accepted.
 const maxAddressLen = 260
 
+// hostNameChars are the characters of a host name or an IPv4 address.
+const hostNameChars = ".-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
 // ValidWebAddress says whether s is an address that a web page can put in the
 // URL of a worker: a host name or IP address and a port, with nothing else.
 func ValidWebAddress(s string) bool {
@@ -28,7 +31,5 @@ func ValidWebAddress(s string) bool {
 	if strings.Contains(host, ":") {
 		return net.ParseIP(host) != nil
 	}
-	return strings.IndexFunc(host, func(r rune) bool {
-		return !(r == '.' || r == '-' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
-	}) < 0
+	return strings.Trim(host, hostNameChars) == ""
 }
