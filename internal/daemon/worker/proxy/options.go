@@ -41,6 +41,8 @@ type Options struct {
 	WithSshClientHostKey               ssh.Signer
 	WithObservers                      *observe.Registry
 	WithModerated                      bool
+	WithSessionCertificate             []byte
+	WithSessionPrivateKey              any
 }
 
 func getDefaultOptions() Options {
@@ -156,5 +158,15 @@ func WithObservers(r *observe.Registry) Option {
 func WithModerated() Option {
 	return func(o *Options) {
 		o.WithModerated = true
+	}
+}
+
+// WithSessionCertificate hands a handler the certificate and private key of the
+// session. The kubernetes handler with an injected credential presents them to
+// the client and requires the client to present them.
+func WithSessionCertificate(der []byte, key any) Option {
+	return func(o *Options) {
+		o.WithSessionCertificate = der
+		o.WithSessionPrivateKey = key
 	}
 }

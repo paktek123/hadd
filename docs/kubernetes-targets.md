@@ -75,6 +75,54 @@ hadd targets add-credential-sources \
 Do not set `-credential-type` on this library. `connect kube` reads the reply of
 a `vault-generic` library on a `kubernetes` target as it is.
 
+## Inject the credential
+
+With an injected credential the user never receives the cluster credential. The
+worker ends `kubectl`'s TLS, adds the token to each request and opens its own
+connection to the API server, which it verifies with the CA certificate and
+server name of the target.
+
+**Requests of these sessions are not audited or recorded yet.**
+
+The target takes one injected source that holds a bearer token, and no brokered
+source next to it. Use a `json` credential with a `token` string, or a Vault
+generic credential library with the `bearer_token` credential type:
+
+```bash
+hadd credential-libraries create vault-generic \
+  -credential-store-id csvlt_1234567890 \
+  -vault-path kubernetes/creds/deployer \
+  -vault-http-method post \
+  -vault-http-request-body '{"kubernetes_namespace": "apps"}' \
+  -credential-type bearer_token \
+  -credential-mapping-override token_attribute=service_account_token
+
+hadd targets add-credential-sources \
+  -id <target-id> \
+  -injected-application-credential-source <credential or library id>
+```
+
+Client certificates cannot be injected yet. Upgrade the controllers, the workers
+and `hadd` on the users' machines before you turn injection on: a worker without
+support refuses the session, and an older `hadd connect kube` cannot use it.
+
+`hadd connect kube` then writes a kubeconfig that trusts the certificate of the
+session, and presents it to the worker. It holds no cluster credential.
+
+The worker refuses these requests of an injected session:
+
+- any with an `Impersonate-` header;
+- creating a `serviceaccounts/token` or a certificate signing request;
+- writing a Secret of type `kubernetes.io/service-account-token` or
+  `bootstrap.kubernetes.io/token`, or one that names a service account in the
+  `kubernetes.io/service-account.name` annotation. Editing such a Secret through
+  the target is refused too, and so is a Secret write whose body is not JSON or
+  protobuf;
+- an upgrade other than WebSocket or SPDY, and a path that is not in canonical
+  form.
+
+It removes the client's own `Authorization`, `Cookie` and `X-Remote-` headers.
+
 ## Connect
 
 ```bash
@@ -117,12 +165,13 @@ TLS verification. The target's CA certificate and server name always win.
 
 ## Security
 
-* **The credential reaches the client.** It is brokered, so the user can read
+* **A brokered credential reaches the client.** It is brokered, so the user can read
   it and, if they can reach the API server some other way, use it outside hadd
   until it expires. Use short-lived, narrowly scoped tokens, and keep the API
   server unreachable except from workers.
-* **TLS is end to end** between `kubectl` and the API server. The worker
-  relays bytes and cannot read requests, responses or tokens.
+* **With a brokered credential TLS is end to end** between `kubectl` and the API
+  server. The worker relays bytes and cannot read requests, responses or
+  tokens. With an injected credential it reads them all.
 * **Kubernetes RBAC still applies.** hadd decides who may open a session; the
   token decides what they can do in the cluster.
 * Connections fail when the target has no CA certificate or server name, or
@@ -132,8 +181,8 @@ TLS verification. The target's CA certificate and server name always win.
 
 * hadd records that a session and its connections happened, not the API
   requests made in them. Use the cluster's audit log for that.
-* Sessions of this target type are not recorded.
-  [A design for request audit and recording](rfc/kubernetes-recording.md) is
-  proposed, not built.
+* Sessions of this target type are not recorded, and their requests are not
+  audited. [The design for both](rfc/kubernetes-recording.md) is built as far
+  as credential injection.
 * Cancelling a session closes its connections but does not revoke a token that
   the client has copied.
