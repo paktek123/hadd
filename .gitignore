@@ -161,3 +161,6 @@ test_output*
 /boundary
 /hadd
 tmp-all-events-Test*
+
+### Node compile cache ###
+node-compile-cache/

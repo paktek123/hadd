@@ -22,10 +22,12 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/dbinput"
 	pgrelay "github.com/paktek123/hadd/internal/daemon/worker/proxy/postgres/relay"
+	"github.com/paktek123/hadd/internal/daemon/worker/proxy/sessionguard"
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 	"github.com/paktek123/hadd/internal/dbaudit/queryevent"
 	"github.com/paktek123/hadd/internal/event"
 	services "github.com/paktek123/hadd/internal/gen/controller/servers/services"
+	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -233,24 +235,62 @@ func TestHandler_Relay(t *testing.T) {
 	}
 }
 
-// The redis handler applies no rule sets, so it refuses a session with any,
-// a guardrail deny rule included.
+// The redis handler does not mask, and refuses a guardrail set it cannot
+// verify.
 func TestHandler_RedisRefusesRuleSets(t *testing.T) {
-	for name, kind := range map[string]services.SessionRuleSet_Kind{
-		"masking":    services.SessionRuleSet_KIND_MASKING,
-		"guardrails": services.SessionRuleSet_KIND_GUARDRAILS,
+	guard := &services.SessionRuleSet{Kind: services.SessionRuleSet_KIND_GUARDRAILS}
+	for name, sets := range map[string][]*services.SessionRuleSet{
+		"masking":                 {{Kind: services.SessionRuleSet_KIND_MASKING}},
+		"unverifiable guardrails": {guard},
+		"two sets":                {guard, guard},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctx, _ := testContext(t, true)
 			pd, dials := testDialer(t)
 			client, worker := net.Pipe()
-			sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
-			_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil, proxy.WithSessionRuleSets(sets))
-			assert.ErrorIs(t, err, errRefused)
+			_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil,
+				proxy.WithSessionRuleSets(&services.SessionRuleSets{RuleSets: sets}))
+			if name == "unverifiable guardrails" {
+				assert.Error(t, err)
+			} else {
+				assert.ErrorIs(t, err, errRefused)
+			}
 			assert.True(t, closed(t, client))
 			assert.Zero(t, *dials)
 		})
 	}
+}
+
+// A redis session with guardrail rules gives its relay the check, and puts a
+// blocked command on record without its text.
+func TestHandler_RedisGuardrails(t *testing.T) {
+	events := &guardrails.RecordingEmitter{}
+	sessionguard.InstallEmitter(events)
+	t.Cleanup(func() { sessionguard.InstallEmitter(nil) })
+	ctx, dir := testContext(t, true)
+	pd, _ := testDialer(t)
+	h := New(Config{})
+	var blocked bool
+	h.redis = func(ctx context.Context, client net.Conn, _ *dbinput.Input, inspect inspection, _ func(context.Context) (net.Conn, error), _ func(context.Context, queryaudit.Record) error) error {
+		defer client.Close()
+		if inspect.check == nil || inspect.uninspected == nil {
+			return errRefused
+		}
+		_, blocked = inspect.check(ctx, []byte(`set "drop-key" "v"`), true)
+		return nil
+	}
+	client, worker := net.Pipe()
+	t.Cleanup(func() { _ = client.Close() })
+	fn, err := h.Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil,
+		guardrailSets(t), proxy.WithSessionPrincipalId("u_1234567890"))
+	require.NoError(t, err)
+	fn()
+	assert.True(t, blocked)
+	require.Len(t, events.Events(), 1)
+	log, err := os.ReadFile(filepath.Join(dir, "events.log"))
+	require.NoError(t, err)
+	assert.Contains(t, string(log), `"rule_id":"no-drop"`)
+	assert.NotContains(t, string(log), "drop-key")
 }
 
 // The registered handlers refuse unaudited sessions until the operator allows
