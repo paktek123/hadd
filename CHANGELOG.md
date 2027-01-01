@@ -350,6 +350,11 @@ fork, which is independent of HashiCorp.
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
 * docs: a proposed design for WebAuthn security keys and passkeys as a second factor (`docs/rfc/webauthn.md`). Nothing is implemented. (#1446)
 * web UI: create, view and edit `mssql` targets and add their injected user name and password credential. Refs #1378.
+* `kubernetes` targets can inject a client certificate and key, from a `json`
+  credential or a Vault generic library that returns `client-certificate-data`
+  and `client-key-data`. Upgrade workers with the controllers: an older worker
+  refuses such a session.
+  ([#1439](https://github.com/paktek123/hadd/issues/1439))
 
 ## 0.23.0 (2026/12/29)
 
