@@ -126,7 +126,7 @@ the injected login. Give it only what the session needs: not `sysadmin`, no
 ## Manage targets in the web UI
 
 The web UI creates, shows and edits `postgres`, `mysql`, `mongodb` and `mssql`
-targets. `redis` targets are not in the UI's type list.
+targets.
 
 1. In a project, open **Targets**, choose **New** and pick **SQL Server** (or
    PostgreSQL, MySQL or MongoDB).
