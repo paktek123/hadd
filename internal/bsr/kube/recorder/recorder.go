@@ -106,7 +106,7 @@ func (r *Recorder) Stream(id, kind string, request []byte) (*Stream, error) {
 	return s, nil
 }
 
-func (r *Recorder) newStream(id, kind string) (*Stream, error) {
+func (r *Recorder) newStream(id, kind string) (_ *Stream, retErr error) {
 	ch, err := r.conn.NewChannel(r.ctx, &bsr.ChannelRecordingMeta{Id: id, Type: kind})
 	if err != nil {
 		return nil, err
@@ -115,11 +115,23 @@ func (r *Recorder) newStream(id, kind string) (*Stream, error) {
 		r: r, id: id, kind: kind, ch: ch, start: time.Now(),
 		messages: map[bsr.Direction]*writer{}, requests: map[bsr.Direction]*writer{},
 	}
+	var opened []storage.Writer
+	defer func() {
+		if retErr == nil {
+			return
+		}
+		// Best effort: the stream is not tracked, so Close will not do it.
+		for _, w := range opened {
+			_, _ = w.WriteAndClose(nil)
+		}
+		_ = ch.Close(r.ctx)
+	}()
 	for _, d := range directions {
 		mw, err := ch.NewMessagesWriter(r.ctx, d)
 		if err != nil {
 			return nil, err
 		}
+		opened = append(opened, mw)
 		ms, err := ch.MessagesSealer(d)
 		if err != nil {
 			return nil, err
@@ -131,6 +143,7 @@ func (r *Recorder) newStream(id, kind string) (*Stream, error) {
 		if err != nil {
 			return nil, err
 		}
+		opened = append(opened, rw)
 		rs, err := ch.RequestsSealer(d)
 		if err != nil {
 			return nil, err

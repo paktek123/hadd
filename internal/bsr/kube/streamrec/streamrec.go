@@ -71,7 +71,8 @@ type Config struct {
 	Container string
 	TTY       bool
 	// Masking is required when TTY is set. Streams without a terminal are
-	// not masked, because masking would corrupt copied files.
+	// not masked, because masking would corrupt copied files. Leave it a nil
+	// interface, not a typed nil pointer, when there is none.
 	Masking Redactors
 }
 
