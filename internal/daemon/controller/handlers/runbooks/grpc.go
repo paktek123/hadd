@@ -12,6 +12,7 @@ import (
 	"github.com/paktek123/hadd/internal/daemon/controller/handlers"
 	"github.com/paktek123/hadd/internal/gen/controller/api/services"
 	"github.com/paktek123/hadd/internal/runbook"
+	"github.com/paktek123/hadd/internal/types/action"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -91,6 +92,19 @@ func toPB(d runbook.StoredDefinition) *pb.Runbook {
 	return out
 }
 
+// item converts a stored definition and lists what the caller may do with it,
+// so that a client can offer only those actions. Every request is still checked
+// on its own.
+func (g *GRPCService) item(c Caller, d runbook.StoredDefinition) *pb.Runbook {
+	out := toPB(d)
+	for _, a := range []action.Type{action.Read, action.Update, action.Delete, action.Execute, action.Approve} {
+		if g.svc.allowed(c, d.ScopeId, d.Id, a) {
+			out.AuthorizedActions = append(out.AuthorizedActions, a.String())
+		}
+	}
+	return out
+}
+
 func fromPB(scopeId string, in *pb.Runbook, version uint32) PinnedRequest {
 	r := PinnedRequest{
 		ScopeId: scopeId, Name: in.GetName(), Description: in.GetDescription(), Interpreter: in.GetInterpreter(),
@@ -130,7 +144,7 @@ func (g *GRPCService) CreateRunbook(ctx context.Context, req *services.CreateRun
 	if err != nil {
 		return nil, grpcErr(err)
 	}
-	return &services.CreateRunbookResponse{Item: toPB(d)}, nil
+	return &services.CreateRunbookResponse{Item: g.item(c, d)}, nil
 }
 
 // UpdateRunbook replaces the definition with the item at the item's version; a
@@ -151,7 +165,7 @@ func (g *GRPCService) UpdateRunbook(ctx context.Context, req *services.UpdateRun
 	if err != nil {
 		return nil, grpcErr(err)
 	}
-	return &services.UpdateRunbookResponse{Item: toPB(d)}, nil
+	return &services.UpdateRunbookResponse{Item: g.item(c, d)}, nil
 }
 
 // isFullReplacement reports whether an update mask is compatible with replacing
@@ -186,7 +200,7 @@ func (g *GRPCService) GetRunbook(ctx context.Context, req *services.GetRunbookRe
 	if err != nil {
 		return nil, grpcErr(err)
 	}
-	return &services.GetRunbookResponse{Item: toPB(d)}, nil
+	return &services.GetRunbookResponse{Item: g.item(c, d)}, nil
 }
 
 // ListRunbooks lists one scope; recursive listing is not supported. The list is
@@ -210,7 +224,7 @@ func (g *GRPCService) ListRunbooks(ctx context.Context, req *services.ListRunboo
 	}
 	out := &services.ListRunbooksResponse{ResponseType: "complete"}
 	for _, d := range ds {
-		if item := toPB(d); filter.Match(item) {
+		if item := g.item(c, d); filter.Match(item) {
 			out.Items = append(out.Items, item)
 		}
 	}
