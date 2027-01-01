@@ -89,6 +89,7 @@ they are the target attributes `enable_session_recording` and
 ```bash
 curl -X PATCH "$HADD_ADDR/v1/targets/<target id>" \
   -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
   -d '{"version": <version>, "attributes": {"enable_session_recording": true, "storage_bucket_id": "<storage bucket id>"}}'
 ```
 
@@ -191,7 +192,7 @@ The id of the recorded session works too. The flags of `download` are:
 | `-id` | required | recording id or session id |
 | `-output`, `-o` | `<id>.cast` | file to write; `-` for standard output |
 | `-no-clobber`, `-nc` | `false` | do not overwrite an existing file |
-| `-mime-type`, `-mt` | `application/x-asciicast` | the only type an `ssh` recording downloads as |
+| `-mime-type`, `-mt` | `application/x-asciicast` | the only type an `ssh` recording downloads as; for other protocols see [RDP credential injection](rdp-credential-injection.md) |
 
 Pipe it to another tool, or refuse to overwrite a file:
 
@@ -284,10 +285,10 @@ The other files of a recording are not encrypted. They hold what describes it,
 such as the user, the target, the worker, the ids and names of the credentials
 (not their secrets), times, byte counts and the name of a requested subsystem.
 
-Only recordings made by a worker with this encryption
-([#1328](https://github.com/paktek123/hadd/pull/1328)) are encrypted. Older
-ones are not, and are not changed. They are read as before. A release without this encryption cannot read the newer
-recordings, so upgrade whatever reads recordings before the workers.
+Only recordings made by a worker with this encryption are encrypted. Older
+ones are not, and are not changed. They are read as before. A release without
+this encryption cannot read the newer recordings, so upgrade whatever reads
+recordings before the workers.
 
 ## Configuration reference
 
