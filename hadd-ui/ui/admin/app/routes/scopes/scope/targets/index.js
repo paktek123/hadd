@@ -20,6 +20,7 @@ import {
   TYPE_TARGET_POSTGRES,
   TYPE_TARGET_MYSQL,
   TYPE_TARGET_MONGODB,
+  TYPE_TARGET_MSSQL,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexRoute extends Route {
@@ -148,6 +149,7 @@ export default class ScopesScopeTargetsIndexRoute extends Route {
         [TYPE_TARGET_POSTGRES]: this.intl.t('resources.target.types.postgres'),
         [TYPE_TARGET_MYSQL]: this.intl.t('resources.target.types.mysql'),
         [TYPE_TARGET_MONGODB]: this.intl.t('resources.target.types.mongodb'),
+        [TYPE_TARGET_MSSQL]: this.intl.t('resources.target.types.mssql'),
       };
 
       const sort =
