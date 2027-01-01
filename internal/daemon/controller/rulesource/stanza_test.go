@@ -69,7 +69,7 @@ func TestStanzaSources(t *testing.T) {
 // There is no approval for a database statement yet, so a review rule that
 // names a database target is refused.
 func TestGuardrailSource_DatabaseReview(t *testing.T) {
-	for _, id := range []string{"tpg_1234567890", "tmy_1234567890", "trds_1234567890"} {
+	for _, id := range []string{"tpg_1234567890", "tmy_1234567890", "trds_1234567890", "tms_1234567890"} {
 		s := GuardrailStanza{Id: "r", Match: "regexp", Pattern: "drop", Action: "require_review", AppliesTo: StanzaSelectors{TargetIds: []string{id}}}
 		_, _, err := GuardrailSource([]GuardrailStanza{s}, []string{id})
 		assert.ErrorIs(t, err, ErrInvalidStanza, id)

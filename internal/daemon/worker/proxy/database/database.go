@@ -156,16 +156,25 @@ func New(cfg Config) *Handlers {
 		return redisrelay.Serve(ctx, client, cfg)
 	}
 	h.mssql = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
-		// The relay applies no rule. A session with rules never gets this far.
-		if in.Mask != nil || inspect.check != nil || inspect.uninspected != nil {
+		// The relay applies no masking. A session with it never gets this far.
+		if in.Mask != nil {
 			_ = client.Close()
 			return errRefused
 		}
-		return msrelay.Serve(ctx, client, msrelay.Config{
+		cfg := msrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit,
-		})
+			Uninspected: inspect.uninspected,
+		}
+		if inspect.check != nil {
+			// A mssql statement can not be approved: it is passed as prepared,
+			// so that a require_review rule refuses it.
+			cfg.Check = func(ctx context.Context, statement []byte) (string, bool) {
+				return inspect.check(ctx, statement, true)
+			}
+		}
+		return msrelay.Serve(ctx, client, cfg)
 	}
 	return h
 }
@@ -192,12 +201,13 @@ func (h *Handlers) Redis() proxy.Handler {
 	}
 }
 
-// MSSQL is the handler of mssql sessions. A session with rule sets is refused,
-// as its relay applies none.
+// MSSQL is the handler of mssql sessions. Its relay applies guardrail rules
+// only, so a session with any other rule set is refused.
 func (h *Handlers) MSSQL() proxy.Handler {
 	serve := h.handler(queryaudit.MSSQL, h.mssql)
 	return func(controlCtx context.Context, dataCtx context.Context, df proxy.DecryptFn, conn net.Conn, pd *proxy.ProxyDialer, connId string, pb *anypb.Any, rm proxy.RecordingManager, popts ...proxy.Option) (proxy.ProxyConnFn, error) {
-		if len(proxy.GetOpts(popts...).WithSessionRuleSets.GetRuleSets()) > 0 {
+		sets := proxy.GetOpts(popts...).WithSessionRuleSets.GetRuleSets()
+		if len(sets) > 1 || (len(sets) == 1 && sets[0].GetKind() != services.SessionRuleSet_KIND_GUARDRAILS) {
 			if conn != nil {
 				_ = conn.Close()
 			}
@@ -257,10 +267,10 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 		var guard *sessionguard.Guard
 		masking := &services.SessionRuleSets{}
 		for _, set := range opts.WithSessionRuleSets.GetRuleSets() {
-			// Guardrails are enforced by the postgres, mysql and redis relays.
-			// Every other set goes to masking, which refuses what it is not.
+			// Guardrails are enforced by the postgres, mysql, redis and mssql
+			// relays. Every other set goes to masking, which refuses what it is not.
 			if set.GetKind() != services.SessionRuleSet_KIND_GUARDRAILS || guard != nil ||
-				(protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.Redis) {
+				(protocol != queryaudit.Postgres && protocol != queryaudit.MySQL && protocol != queryaudit.Redis && protocol != queryaudit.MSSQL) {
 				masking.RuleSets = append(masking.RuleSets, set)
 				continue
 			}
@@ -386,7 +396,7 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 				s.end(errSessionOver)
 			}
 			// A blocked statement has its own event.
-			if errors.Is(err, pgrelay.ErrBlocked) || errors.Is(err, myrelay.ErrBlocked) || errors.Is(err, redisrelay.ErrBlocked) {
+			if errors.Is(err, pgrelay.ErrBlocked) || errors.Is(err, myrelay.ErrBlocked) || errors.Is(err, redisrelay.ErrBlocked) || errors.Is(err, msrelay.ErrBlocked) {
 				return
 			}
 			if err != nil && ctx.Err() == nil {

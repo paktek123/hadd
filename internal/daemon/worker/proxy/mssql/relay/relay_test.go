@@ -195,7 +195,7 @@ func (h *harness) got() []queryaudit.Record {
 	return h.records
 }
 
-func start(t *testing.T, server *fakeServer, caPEM []byte, fail string) *harness {
+func start(t *testing.T, server *fakeServer, caPEM []byte, fail string, opts ...func(*Config)) *harness {
 	t.Helper()
 	cert, ca := testCert(t)
 	if caPEM == nil {
@@ -209,7 +209,7 @@ func start(t *testing.T, server *fakeServer, caPEM []byte, fail string) *harness
 	h := &harness{client: client, server: server, err: make(chan error, 1), fail: fail}
 	go server.serve(served, cert)
 	go func() {
-		h.err <- Serve(context.Background(), proxied, Config{
+		cfg := Config{
 			SessionId: "s_1", ConnectionId: "sc_1", User: injectedUser, Password: injectedPassword,
 			CAPEM: caPEM, ServerName: "db.test",
 			Dial: func(context.Context) (net.Conn, error) { return upstream, nil },
@@ -222,7 +222,11 @@ func start(t *testing.T, server *fakeServer, caPEM []byte, fail string) *harness
 				h.records = append(h.records, r)
 				return nil
 			},
-		})
+		}
+		for _, o := range opts {
+			o(&cfg)
+		}
+		h.err <- Serve(context.Background(), proxied, cfg)
 	}()
 	require.NoError(t, client.SetDeadline(time.Now().Add(10*time.Second)))
 	t.Cleanup(func() { _ = client.Close() })
@@ -423,4 +427,38 @@ func TestServe_LoginTimeout(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A statement a rule blocks never reaches the server and is not recorded as
+// sent; other statements are relayed as usual.
+func TestServe_Guardrails(t *testing.T) {
+	guarded := func(c *Config) {
+		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+			return "blocked by a rule", strings.Contains(string(statement), "drop")
+		}
+		c.Uninspected = func(context.Context) {}
+	}
+	allowed := &fakeServer{encryption: tds.EncryptOn}
+	h := start(t, allowed, nil, "none", guarded)
+	h.clientLogin(t)
+	h.send(t, tds.TypeSQLBatch, batch("select 1"))
+	h.read(t)
+	require.Len(t, h.got(), 2)
+	assert.Equal(t, queryaudit.OutcomeSent, h.got()[0].Outcome)
+	require.Len(t, allowed.got(), 1)
+
+	server := &fakeServer{encryption: tds.EncryptOn}
+	h = start(t, server, nil, "none", guarded)
+	h.clientLogin(t)
+	h.send(t, tds.TypeSQLBatch, batch("drop table t"))
+	assert.Equal(t, tds.Refused("blocked by a rule"), h.read(t))
+	require.ErrorIs(t, <-h.err, ErrBlocked)
+	assert.Empty(t, server.got(), "the blocked statement is not forwarded")
+	assert.Empty(t, h.got(), "the blocked statement has no sent record")
+}
+func TestServe_CheckNeedsUninspected(t *testing.T) {
+	h := start(t, &fakeServer{encryption: tds.EncryptOn}, nil, "none", func(c *Config) {
+		c.Check = func(context.Context, []byte) (string, bool) { return "", false }
+	})
+	require.ErrorIs(t, <-h.err, ErrRefused)
 }

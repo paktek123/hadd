@@ -160,6 +160,7 @@ test_output*
 # Local "go build ./cmd/hadd" output in the repo root
 /boundary
 /hadd
+tmp-all-events-Test*
 
 ### Node compile cache ###
 node-compile-cache/

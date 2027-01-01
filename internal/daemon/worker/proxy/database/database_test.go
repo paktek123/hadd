@@ -315,7 +315,8 @@ func TestConfigure(t *testing.T) {
 	}
 }
 
-// The SQL Server relay applies no rules, so a session that has any is refused.
+// The SQL Server relay applies guardrail rules only, so a session with masking
+// rules, or with a guardrail set that can not be verified, is refused.
 func TestHandler_MssqlRuleSets(t *testing.T) {
 	ctx, _ := testContext(t, true)
 	pd, dials := testDialer(t)
@@ -324,7 +325,7 @@ func TestHandler_MssqlRuleSets(t *testing.T) {
 		sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
 		_, err := New(Config{}).MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
 			proxy.WithSessionRuleSets(sets))
-		assert.ErrorIs(t, err, errRefused)
+		assert.ErrorContains(t, err, "refused")
 		assert.True(t, closed(t, client))
 	}
 	assert.Zero(t, *dials)

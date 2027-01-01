@@ -2,7 +2,7 @@
 
 The controller configuration can set two kinds of rules. Masking works on `ssh`,
 `http`, `postgres` and `mysql` sessions, guardrails on `ssh`, `postgres`,
-`mysql` and `redis` sessions:
+`mysql`, `redis` and `mssql` sessions:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -114,9 +114,9 @@ encodes, splits or converts to another character set.
 
 ## Guardrails on database targets
 
-The worker checks the text of each statement before it is sent to a `postgres`
-or `mysql` server: a query, and the text of a prepared statement when it is
-prepared. It is a safety net against mistakes, **not** a limit on what a user can
+The worker checks the text of each statement before it is sent to a `postgres`,
+`mysql` or `mssql` server: a query or SQL batch, and the text of a prepared
+statement when it is prepared. It is a safety net against mistakes, **not** a limit on what a user can
 do. The same act can be written many ways (comments, quoting, a `DO` block, a
 function or procedure that already exists). The database's own permissions are
 that limit.
@@ -136,18 +136,39 @@ that limit.
   not inspected. An execution of a statement the worker did not see prepared is
   refused, and on record like a blocked one. After a `DEALLOCATE` or `DISCARD
   ALL` sent by the client the names it discards must be prepared again.
-- A statement that matches a `require_review` rule with `all_targets = true` is
+- A `postgres` or `mysql` statement that matches a `require_review` rule with `all_targets = true` is
   held for [review](#reviews-of-database-statements). A `require_review` rule
   that names a database target stops the controller from starting, and a stored
-  one that names it is refused.
+  one that names it is refused. SQL Server statements are not held: such a
+  rule refuses the ones it matches.
+- On SQL Server, where a rule applies the only procedure calls passed on are a
+  single `sp_executesql`, `sp_prepare` or `sp_prepexec` per request. Executing a
+  prepared handle (`sp_execute`), `sp_unprepare`, cursors, any other procedure
+  called directly, several calls in one request and a parameter the worker
+  cannot read are refused. Many client libraries use these, so try your
+  clients. `EXEC` inside a SQL batch is matched as text only. Without a rule,
+  nothing changes.
 - A rule [stored through the API](#guardrail-rules-stored-through-the-api) may
   name these targets too, with `deny` only.
 - Upgrade every worker that serves these targets first. An older worker gets no
   connection.
 
 **On upgrade:** a rule with `all_targets = true` that was written for `ssh`
-commands now applies to `postgres` and `mysql` statements too. Before, those
+commands now applies to `postgres`, `mysql` and `mssql` statements too. Before, those
 targets got no session when guardrails were required.
+
+For example, to stop `DROP TABLE` on a SQL Server target:
+
+```sh
+hadd guardrail-rules create -scope-id p_1234567890 -name no-drop \
+  -match-kind regexp -pattern '(?i)drop\s+table' \
+  -target-id tms_1234567890
+```
+
+A client that sends `DROP TABLE t` gets the error `the statement was blocked by
+a guardrail rule`, or the rule's message, and the connection is closed. A
+request that cannot be inspected gets `the command cannot be inspected and
+guardrail rules apply to this target`.
 
 ### Reviews of database statements
 
@@ -380,9 +401,9 @@ A stored guardrail rule is narrower than a configured one:
   set with `-action`. A stored rule only adds restrictions: where a `deny` rule
   also matches, the command is denied.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
-  an injected credential, or a `postgres` or `mysql` target, in the scope that
-  owns the rule or below it. A rule that names a `postgres` or `mysql` target
-  can only `deny`. Selecting all targets, a scope, a role or a user is refused.
+  an injected credential, or a `postgres`, `mysql` or `mssql` target, in the
+  scope that owns the rule or below it. A rule that names a database target can
+  only `deny`. Selecting all targets, a scope, a role or a user is refused.
   See [guardrails on database targets](#guardrails-on-database-targets).
 - A target with a stored rule gets no session unless the worker can apply it.
 
