@@ -29,8 +29,7 @@ developers who need a connection without asking for a password.
 4. **Vault-issued logins.** A platform team attaches a Vault generic library so
    the worker signs in with a short-lived database user.
 5. **Audit preparation.** An auditor asks who could reach a database. The
-   targets and grants answer that, and the audit events show use. This supports
-   access control and logging controls; it is not a certification.
+   targets and grants answer that, and the audit events show use.
 
 ## Before you start
 
@@ -136,7 +135,9 @@ targets.
    name and password credential. Only that kind is offered.
 4. The target list filters by the type. The card of a `mssql` target shows
    `hadd connect -target-id=<id> -addr=<controller>`; run it, then start
-   `sqlcmd` as in [Connect](#connect).
+   `sqlcmd` as in [Connect](#connect). The card does not use
+   `hadd connect mssql`, which does not pass `-No` or a placeholder login to
+   `sqlcmd`.
 
 The form has no guardrail setting.
 

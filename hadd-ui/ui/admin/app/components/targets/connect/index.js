@@ -9,8 +9,9 @@ import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 
 // The `hadd connect` subcommand of each target type; tcp has none. mssql has
-// none here either: the plain command is the documented way to reach an
-// injected SQL Server target.
+// none on purpose: `hadd connect mssql` starts sqlcmd without `-No` or the
+// placeholder login that an injected SQL Server target needs, so the card gives
+// the plain command and the user starts the client.
 const SUBCOMMANDS = {
   ssh: 'ssh',
   rdp: 'rdp',
