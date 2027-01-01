@@ -1059,7 +1059,7 @@ target:
       add:
         title: Add Injected Application Credential Sources
         description: Select injected Application credential sources to assign to this target.
-        only-one: A database target takes one injected credential. Select only one.
+        only-one: This target takes one injected credential. Select only one.
       alert:
         title: Cannot connect to this target without injected application credentials
         description: Injected application credentials are used by hadd to sign in to remote resources without showing them to the end-user.

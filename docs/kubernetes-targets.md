@@ -123,6 +123,12 @@ The worker refuses these requests of an injected session:
 
 It removes the client's own `Authorization`, `Cookie` and `X-Remote-` headers.
 
+In the web UI, open the target, choose **Injected Application Credential
+Sources** and add one source. It offers static `json` credentials and Vault
+generic libraries with the `bearer_token` type, and offers none while the
+target has a brokered source or already has an injected one. Create a
+`bearer_token` library with the CLI or API.
+
 ## Connect
 
 ```bash
