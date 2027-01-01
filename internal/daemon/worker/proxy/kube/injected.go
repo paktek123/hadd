@@ -39,6 +39,11 @@ type injectedConfig struct {
 	Expiration time.Time
 	// Dial opens a connection to the API server.
 	Dial func(context.Context) (net.Conn, error)
+	// SessionId and ConnectionId are recorded in the audit events.
+	SessionId    string
+	ConnectionId string
+	// Audit writes one audit event. It is required.
+	Audit func(context.Context, auditRecord) error
 }
 
 // injector ends the client's TLS on one connection and forwards its requests
@@ -61,6 +66,12 @@ func newInjector(cfg injectedConfig) (*injector, error) {
 		return nil, errors.New("kube: the session has expired")
 	case cfg.Dial == nil:
 		return nil, errors.New("kube: no dialer")
+	case cfg.SessionId == "" || cfg.ConnectionId == "":
+		return nil, errors.New("kube: missing session or connection id")
+	case cfg.Audit == nil:
+		return nil, errors.New("kube: no audit writer")
+	case sessionStopper(cfg.SessionId, cfg.Expiration).ctx.Err() != nil:
+		return nil, errAuditStopped
 	}
 	roots := x509.NewCertPool()
 	if !roots.AppendCertsFromPEM(cfg.CAPEM) {
@@ -98,6 +109,9 @@ func newInjector(cfg injectedConfig) (*injector, error) {
 func (i *injector) serve(ctx context.Context, conn net.Conn) {
 	ctx, cancel := context.WithDeadline(ctx, i.cfg.Expiration)
 	defer cancel()
+	// A record that cannot be written ends every connection of the session.
+	stopAll := context.AfterFunc(sessionStopper(i.cfg.SessionId, i.cfg.Expiration).ctx, cancel)
+	defer stopAll()
 
 	l := &oneConn{done: make(chan struct{})}
 	raw := &notifyConn{Conn: conn, closed: l.done}
@@ -134,11 +148,7 @@ func (i *injector) serve(ctx context.Context, conn net.Conn) {
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requests.Add(1)
 			defer requests.Done()
-			if err := check(r); err != nil {
-				writeStatus(w, http.StatusForbidden, "hadd: "+err.Error())
-				return
-			}
-			rp.ServeHTTP(w, r)
+			i.handle(ctx, cancel, rp, w, r)
 		}),
 		BaseContext:                  func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout:            30 * time.Second,

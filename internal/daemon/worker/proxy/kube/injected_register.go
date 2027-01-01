@@ -66,6 +66,10 @@ func handleInjectedProxy(controlCtx context.Context, dataCtx context.Context, df
 	if in.GetExpiration() == nil || len(in.GetInjectedCredential()) == 0 {
 		return invalid("session input has no expiration or injected credential")
 	}
+	// An injected session does not run unaudited.
+	if err := checkAudit(controlCtx); err != nil {
+		return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))
+	}
 	// The decryption errors are not wrapped: they could carry secret values.
 	credential := &services.KubernetesInjectedCredential{}
 	if err := df(controlCtx, in.GetInjectedCredential(), credential); err != nil {
@@ -81,6 +85,10 @@ func handleInjectedProxy(controlCtx context.Context, dataCtx context.Context, df
 		Token:       credential.GetToken(),
 		Expiration:  in.GetExpiration().AsTime(),
 		Dial:        d.dial,
+
+		SessionId:    in.GetSession().GetSessionId(),
+		ConnectionId: connId,
+		Audit:        writeAudit,
 	})
 	if err != nil {
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))

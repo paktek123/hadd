@@ -348,6 +348,7 @@ fork, which is independent of HashiCorp.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
+* worker: every request of a `kubernetes` session with an injected credential is audited (verb, resource, namespace, name, status and byte counts, never headers, bodies, query values or commands). Such a session is now refused when audit events are disabled, and ended when an event cannot be written (docs/kubernetes-targets.md). (#1395)
 
 ## 0.23.0 (2026/12/29)
 
