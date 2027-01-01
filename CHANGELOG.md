@@ -7,6 +7,8 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
+* web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
+
 ## 0.24.0 (2027/01/01)
 
 ### Major changes

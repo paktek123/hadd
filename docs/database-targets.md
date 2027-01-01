@@ -272,3 +272,15 @@ local listener, and without `AUTH`.
   Masking does not: a session that is given masking rules is refused.
 - Give the user of the credential only the commands and keys it needs with the
   server's own ACL.
+
+### Manage Redis targets in the web UI
+
+1. In a project, open **Targets**, choose **New** and pick **Redis**.
+2. Enter the name, address, port (6379), the CA certificate and the TLS server
+   name, then save.
+3. On the target, open **Injected Application Credentials** and add one user
+   name and password credential. Only that kind is offered.
+4. The target list has a **Redis** type filter. The card of the target shows
+   `hadd connect redis -target-id=<id> -addr=<controller>`.
+
+The form has no guardrail or masking setting.

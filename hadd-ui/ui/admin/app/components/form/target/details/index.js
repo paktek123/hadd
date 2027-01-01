@@ -14,6 +14,7 @@ import {
   TYPE_TARGET_MYSQL,
   TYPE_TARGET_MONGODB,
   TYPE_TARGET_MSSQL,
+  TYPE_TARGET_REDIS,
 } from 'api/models/target';
 import { service } from '@ember/service';
 import { action } from '@ember/object';
@@ -28,6 +29,7 @@ const icons = {
   mysql: 'database',
   mongodb: 'database',
   mssql: 'database',
+  redis: 'database',
 };
 
 export default class FormTargetComponent extends Component {
@@ -49,6 +51,7 @@ export default class FormTargetComponent extends Component {
     types.push(TYPE_TARGET_MYSQL);
     types.push(TYPE_TARGET_MONGODB);
     types.push(TYPE_TARGET_MSSQL);
+    types.push(TYPE_TARGET_REDIS);
 
     return types.map((type) => ({
       type,

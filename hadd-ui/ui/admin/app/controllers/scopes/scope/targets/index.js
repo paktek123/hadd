@@ -20,6 +20,7 @@ import {
   TYPE_TARGET_MYSQL,
   TYPE_TARGET_MONGODB,
   TYPE_TARGET_MSSQL,
+  TYPE_TARGET_REDIS,
 } from 'api/models/target';
 
 export default class ScopesScopeTargetsIndexController extends Controller {
@@ -129,6 +130,7 @@ export default class ScopesScopeTargetsIndexController extends Controller {
     types.push(TYPE_TARGET_MYSQL);
     types.push(TYPE_TARGET_MONGODB);
     types.push(TYPE_TARGET_MSSQL);
+    types.push(TYPE_TARGET_REDIS);
     return types;
   }
 

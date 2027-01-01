@@ -20,6 +20,7 @@ const SUBCOMMANDS = {
   postgres: 'postgres',
   mysql: 'mysql',
   mongodb: 'mongo',
+  redis: 'redis',
 };
 
 /**

@@ -20,6 +20,7 @@ import {
   TYPE_TARGET_MYSQL,
   TYPE_TARGET_MONGODB,
   TYPE_TARGET_MSSQL,
+  TYPE_TARGET_REDIS,
 } from 'api/models/target';
 
 module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
@@ -127,6 +128,7 @@ module('Unit | Controller | scopes/scope/targets/index', function (hooks) {
       { id: TYPE_TARGET_MYSQL, name: 'MySQL' },
       { id: TYPE_TARGET_MONGODB, name: 'MongoDB' },
       { id: TYPE_TARGET_MSSQL, name: 'SQL Server' },
+      { id: TYPE_TARGET_REDIS, name: 'Redis' },
     ]);
   });
 

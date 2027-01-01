@@ -610,6 +610,49 @@ module('Acceptance | targets | update', function (hooks) {
     );
   });
 
+  test('can show and edit a redis target', async function (assert) {
+    setRunOptions({
+      rules: {
+        'color-contrast': {
+          // [ember-a11y-ignore]: axe rule "color-contrast" automatically ignored on 2025-08-01
+          enabled: false,
+        },
+      },
+    });
+    const target = this.server.create('target', {
+      type: 'redis',
+      scope: instances.scopes.project,
+      injected_application_credential_source_ids: [],
+      attributes: {
+        default_port: 6379,
+        tls_server_name: 'redis.example.com',
+      },
+    });
+    const url = `${urls.targets}/${target.id}`;
+
+    await visit(url);
+
+    assert.dom('[name="default_port"]').hasValue('6379');
+    assert.dom('[name="tls_server_name"]').hasValue('redis.example.com');
+    assert
+      .dom(
+        commonSelectors.HREF(`${url}/injected-application-credential-sources`),
+      )
+      .exists();
+    assert
+      .dom(commonSelectors.HREF(`${url}/brokered-credential-sources`))
+      .doesNotExist();
+
+    await click(commonSelectors.EDIT_BTN, 'Activate edit mode');
+    await fillIn('[name="tls_server_name"]', 'db.example.com');
+    await click(commonSelectors.SAVE_BTN);
+
+    assert.strictEqual(
+      this.server.schema.targets.find(target.id).attributes.tls_server_name,
+      'db.example.com',
+    );
+  });
+
   [
     'tcp',
     'ssh',
@@ -620,6 +663,7 @@ module('Acceptance | targets | update', function (hooks) {
     'mysql',
     'mongodb',
     'mssql',
+    'redis',
   ].forEach((type) => {
     test(`can set and remove the second factor requirement of a ${type} target`, async function (assert) {
       setRunOptions({

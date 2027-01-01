@@ -11,7 +11,11 @@
     (if
       (eq @model.type 'mongodb')
       '27017'
-      (if (eq @model.type 'mssql') '1433' '5432')
+      (if
+        (eq @model.type 'mssql')
+        '1433'
+        (if (eq @model.type 'redis') '6379' '5432')
+      )
     )
   }}
   @submit={{@submit}}
