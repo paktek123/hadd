@@ -168,6 +168,9 @@ message AuthorizeConnectionRequest {
   // and mysql sessions. The controller refuses a connection to such a target
   // that requires guardrails without it.
   bool session_database_guardrails_supported = 60; // @gotags: `class:"public"`
+  // Set by a worker that holds postgres and mysql statements that match a
+  // require_review rule until another user approves them.
+  bool session_database_guardrail_reviews_supported = 70; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

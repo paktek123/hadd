@@ -173,7 +173,7 @@ func TestRun_Guardrails(t *testing.T) {
 			cfg: Config{
 				SessionId: "s_1", ConnectionId: "sc_1",
 				Audit: func(context.Context, queryaudit.Record) error { records++; return nil },
-				Check: func(_ context.Context, statement []byte) (string, bool) {
+				Check: func(_ context.Context, statement []byte, _ bool) (string, bool) {
 					inspected = string(statement)
 					return "Do not drop.", true
 				},

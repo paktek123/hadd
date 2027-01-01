@@ -451,7 +451,7 @@ func TestServe_Refused(t *testing.T) {
 func TestServe_Guardrails(t *testing.T) {
 	t.Parallel()
 	check := func(c *Config) {
-		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+		c.Check = func(_ context.Context, statement []byte, _ bool) (string, bool) {
 			return "Do not drop.", strings.Contains(string(statement), "drop")
 		}
 	}
@@ -509,10 +509,10 @@ func TestTracker_Discarded(t *testing.T) {
 		"deallocate /* x */ a":       nil,
 	} {
 		tr := &tracker{
-			cfg:     Config{Check: func(context.Context, []byte) (string, bool) { return "", false }},
+			cfg:     Config{Check: func(context.Context, []byte, bool) (string, bool) { return "", false }},
 			checked: map[string]bool{"a": true, "b": true, "Mixed": true},
 		}
-		require.NoError(t, tr.inspect(context.Background(), []byte(statement)), statement)
+		require.NoError(t, tr.inspect(context.Background(), []byte(statement), false), statement)
 		assert.ElementsMatch(t, want, slices.Collect(maps.Keys(tr.checked)), statement)
 	}
 	// The completion of a statement that keeps others on the server keeps them.
