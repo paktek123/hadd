@@ -276,7 +276,7 @@ func TestHandler_RedisGuardrails(t *testing.T) {
 		if inspect.check == nil || inspect.uninspected == nil {
 			return errRefused
 		}
-		_, blocked = inspect.check(ctx, []byte(`set "drop-key" "v"`))
+		_, blocked = inspect.check(ctx, []byte(`set "drop-key" "v"`), true)
 		return nil
 	}
 	client, worker := net.Pipe()

@@ -140,12 +140,20 @@ func New(cfg Config) *Handlers {
 			_ = client.Close()
 			return errRefused
 		}
-		return redisrelay.Serve(ctx, client, redisrelay.Config{
+		cfg := redisrelay.Config{
 			SessionId: in.SessionId, ConnectionId: in.ConnectionId,
 			User: in.User, Password: in.Password, CAPEM: in.CAPEM, ServerName: in.ServerName,
 			Dial: dial, Audit: audit,
-			Check: inspect.check, Uninspected: inspect.uninspected,
-		})
+			Uninspected: inspect.uninspected,
+		}
+		if inspect.check != nil {
+			// A redis command can not be approved: it is passed as prepared, so
+			// that a require_review rule refuses it.
+			cfg.Check = func(ctx context.Context, command []byte) (string, bool) {
+				return inspect.check(ctx, command, true)
+			}
+		}
+		return redisrelay.Serve(ctx, client, cfg)
 	}
 	h.mssql = func(ctx context.Context, client net.Conn, in *dbinput.Input, inspect inspection, dial func(context.Context) (net.Conn, error), audit func(context.Context, queryaudit.Record) error) error {
 		// The relay applies no rule. A session with rules never gets this far.
