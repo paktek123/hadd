@@ -488,6 +488,37 @@ func TestServe_Guardrails(t *testing.T) {
 	}
 }
 
+// A prepared statement is marked as one, so that one approval never covers
+// many executions.
+func TestServe_GuardrailsPreparedFlag(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		message  pgproto3.FrontendMessage
+		prepared bool
+	}{
+		"query": {&pgproto3.Query{String: "drop table t"}, false},
+		"parse": {&pgproto3.Parse{Name: "s", Query: "drop table t"}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := make(chan bool, 1)
+			fe, client, done := start(t, &records{}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage { return nil },
+				func(c *Config) {
+					c.Check = func(_ context.Context, _ []byte, prepared bool) (string, bool) {
+						got <- prepared
+						return "Do not drop.", true
+					}
+				})
+			fe.Send(tc.message)
+			require.NoError(t, fe.Flush())
+			_, err := fe.Receive()
+			require.NoError(t, err)
+			assert.ErrorIs(t, <-done, ErrBlocked)
+			_ = client.Close()
+			assert.Equal(t, tc.prepared, <-got)
+		})
+	}
+}
+
 // Only what the server discards has to be inspected again.
 func TestTracker_Discarded(t *testing.T) {
 	t.Parallel()

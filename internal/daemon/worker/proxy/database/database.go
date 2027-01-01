@@ -19,6 +19,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/dbinput"
@@ -87,7 +88,8 @@ var (
 // what it does: it is not a prepare of the protocol or of SQL, which may run
 // many times, and has no parameters, whose values the approver would not see.
 func approvable(protocol string, statement []byte, prepared bool) bool {
-	if prepared || prepareRe.Match(statement) {
+	// The controller cannot match a statement that is not UTF-8.
+	if prepared || !utf8.Valid(statement) || prepareRe.Match(statement) {
 		return false
 	}
 	return protocol != queryaudit.Postgres || !placeholderRe.Match(statement)

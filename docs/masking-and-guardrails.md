@@ -7,6 +7,9 @@ The controller configuration can set two kinds of rules. Masking works on `ssh`,
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
 
+The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
+[rfc/guardrails.md](rfc/guardrails.md). They describe more than is built.
+
 ## Business case
 
 People with legitimate access to production still run the wrong command, and
