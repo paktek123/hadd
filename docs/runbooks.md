@@ -375,6 +375,8 @@ A runbook's page has a **Request a run** form for a user with
   on the chosen `ssh` target that the runbook applies to (this needs
   `authorize-session` on it). It keeps only the session id: the authorization
   token is not shown or stored, so a run on such a session cannot be started.
+  If the session is authorized and the request then fails, the session is left
+  unused and cannot be used for a run either.
 - **Minutes the request lasts**: 60 by default, 10080 (seven days) at most.
 
 For example, for the runbook of step 2:
