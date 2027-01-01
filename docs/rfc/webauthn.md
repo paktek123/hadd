@@ -8,7 +8,7 @@ Tracking: epic #50, issue #1446
 ## Summary
 
 A `password` account can register security keys and passkeys (WebAuthn) as its
-second factor, besides the TOTP factor described in [mfa.md](mfa.md). A key
+second factor, besides the TOTP factor described in [mfa.md](../mfa.md). A key
 signs for one web origin, so a phishing page on another origin gets nothing it
 can use. TOTP does not have that property.
 
@@ -189,8 +189,13 @@ account can believe it is protected when it is not.
    phished login link and against another local user? Should the page also show
    a short code to compare with the terminal?
 8. **Downgrade.** An account with both a key and TOTP can still be phished
-   through TOTP. Should a user be able to turn TOTP off for their account, or a
-   target be able to require a key?
+   through TOTP. Registering a first key also returns 10 recovery codes, which
+   can be phished and used instead of the key. Should a user be able to turn
+   TOTP off for their account, or a target be able to require a key? Should an
+   account with only keys get recovery codes at all?
 9. **Dependency.** Recommendation: `github.com/go-webauthn/webauthn`
    (BSD-3-Clause), pinned, instead of writing CBOR and COSE parsing. Is a new
    dependency in the authentication path agreed?
+10. **Changing the domain.** `webauthn_rp_id` cannot change while keys exist, so
+    moving to a new domain means removing every key first. Is that acceptable,
+    or is a migration procedure needed?
