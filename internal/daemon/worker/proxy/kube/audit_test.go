@@ -72,27 +72,28 @@ func TestDescribe(t *testing.T) {
 }
 
 // send serves one request through an injector of the given session.
-func send(t *testing.T, api *apiServer, sessionId string, rec *recorder, method, path, body string) (*http.Response, error) {
+func send(t *testing.T, api *apiServer, sessionId string, rec *recorder, method, path, body string) (int, error) {
 	t.Helper()
 	der, key := testSessionCert(t)
 	conn := startInjector(t, api, der, key, func(c *injectedConfig) { c.SessionId, c.Audit = sessionId, rec.write })
 	req, err := http.NewRequest(method, "https://127.0.0.1:1"+path, strings.NewReader(body))
 	require.NoError(t, err)
 	res, err := clientFor(conn, clientTls(t, der, key)).Do(req)
-	if err == nil {
-		_, _ = io.Copy(io.Discard, res.Body)
-		_ = res.Body.Close()
+	if err != nil {
+		return 0, err
 	}
-	return res, err
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, res.Body)
+	return res.StatusCode, nil
 }
 
 func TestInjectorAuditsRequests(t *testing.T) {
 	api := newApiServer(t)
 
 	rec := &recorder{}
-	res, err := send(t, api, "s_read", rec, "GET", "/api/v1/namespaces/a/pods/b?x=hidden", "")
+	status, err := send(t, api, "s_read", rec, "GET", "/api/v1/namespaces/a/pods/b?x=hidden", "")
 	require.NoError(t, err)
-	assert.Equal(t, 200, res.StatusCode)
+	assert.Equal(t, 200, status)
 	got := rec.got()
 	require.Len(t, got, 1)
 	assert.Equal(t, "response", got[0].Stage)
@@ -115,9 +116,9 @@ func TestInjectorAuditsRequests(t *testing.T) {
 	assert.EqualValues(t, 2, got[1].ResponseBytes)
 
 	rec = &recorder{}
-	res, err = send(t, api, "s_refused", rec, "POST", "/api/v1/namespaces/a/serviceaccounts/d/token", "{}")
+	status, err = send(t, api, "s_refused", rec, "POST", "/api/v1/namespaces/a/serviceaccounts/d/token", "{}")
 	require.NoError(t, err)
-	assert.Equal(t, http.StatusForbidden, res.StatusCode)
+	assert.Equal(t, http.StatusForbidden, status)
 	got = rec.got()
 	require.Len(t, got, 1)
 	assert.Equal(t, http.StatusForbidden, got[0].Status)
@@ -145,9 +146,9 @@ func TestInjectorEndsTheSessionWhenAuditFails(t *testing.T) {
 	})
 	t.Run("on a read", func(t *testing.T) {
 		api := newApiServer(t)
-		res, err := send(t, api, fmt.Sprintf("s_fail_read_%d", time.Now().UnixNano()), &recorder{failAt: 1}, "GET", "/api/v1/pods", "")
+		status, err := send(t, api, fmt.Sprintf("s_fail_read_%d", time.Now().UnixNano()), &recorder{failAt: 1}, "GET", "/api/v1/pods", "")
 		if err == nil {
-			assert.NotEqual(t, 200, res.StatusCode, "the response is not passed on")
+			assert.NotEqual(t, 200, status, "the response is not passed on")
 		}
 	})
 }
