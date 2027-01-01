@@ -17,11 +17,11 @@ const maxRefusal = 1024
 
 // inspect returns an error, after telling the client, when statement may not be
 // sent.
-func (s *session) inspect(ctx context.Context, statement []byte) error {
+func (s *session) inspect(ctx context.Context, statement []byte, prepared bool) error {
 	if s.cfg.Check == nil {
 		return nil
 	}
-	if refusal, blocked := s.cfg.Check(ctx, statement); blocked {
+	if refusal, blocked := s.cfg.Check(ctx, statement, prepared); blocked {
 		return s.refuse(refusal)
 	}
 	return nil
