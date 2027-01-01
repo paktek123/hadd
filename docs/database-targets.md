@@ -127,8 +127,8 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Guardrail `deny` rules and masking apply to PostgreSQL and MySQL, see
-  [Guardrails](#guardrails) and [Masking](#masking).
+- Guardrail `deny` rules apply to PostgreSQL, MySQL and Redis, and masking to
+  PostgreSQL and MySQL, see [Guardrails](#guardrails) and [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
 - MongoDB sessions pass on a fixed list of commands. User and role management,
@@ -215,8 +215,9 @@ local listener, and without `AUTH`.
 - A command refused inside `MULTI` ends the connection.
 - The audit event names the command, never a key, an argument, a result or the
   text of a server error.
-- Masking and guardrail rules do not apply. A session that is given any such
-  rules is refused, so a `deny` rule with `all_targets = true`, or one that the
-  configuration requires for a `redis` target, closes the target.
+- Guardrail `deny` rules written in the controller configuration apply to the
+  commands, see
+  [guardrails on Redis](masking-and-guardrails.md#guardrails-on-redis).
+  Masking does not: a session that is given masking rules is refused.
 - Give the user of the credential only the commands and keys it needs with the
   server's own ACL.
