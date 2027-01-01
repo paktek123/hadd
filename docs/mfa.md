@@ -315,6 +315,8 @@ secret, code, recovery code or challenge is written to an event.
 
 ## Limits
 
+* TOTP codes and recovery codes can be phished: a phishing page that relays
+  them in real time can use them.
 * Only `password` accounts have a second factor. A user who signs in with OIDC,
   LDAP or SAML cannot connect to a target with a requirement, even if the
   identity provider asked for a second factor.
