@@ -88,7 +88,7 @@ const maxRuleIdLen = 256
 // says nothing about the statement. ruleId is empty when no rule decided, as
 // for a text that cannot be inspected.
 func NewBlocked(sessionId, connectionId, protocol, ruleId string) (Record, error) {
-	if !idRe.MatchString(sessionId) || !idRe.MatchString(connectionId) || codeRe[protocol] == nil ||
+	if !idRe.MatchString(sessionId) || !idRe.MatchString(connectionId) || (codeRe[protocol] == nil && protocol != Redis) ||
 		len(ruleId) > maxRuleIdLen || !utf8.ValidString(ruleId) {
 		return Record{}, ErrInvalid
 	}

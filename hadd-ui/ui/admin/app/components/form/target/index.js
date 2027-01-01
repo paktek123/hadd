@@ -16,9 +16,11 @@ const modelTypeToComponent = {
   http: httpTargetForm,
   kubernetes: kubernetesTargetForm,
   mongodb: databaseTargetForm,
+  mssql: databaseTargetForm,
   mysql: databaseTargetForm,
   postgres: databaseTargetForm,
   rdp: rdpTargetForm,
+  redis: databaseTargetForm,
   ssh: sshTargetForm,
   tcp: tcpTargetForm,
 };
