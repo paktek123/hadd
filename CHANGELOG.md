@@ -355,6 +355,7 @@ fork, which is independent of HashiCorp.
   and `client-key-data`. Upgrade workers with the controllers: an older worker
   refuses such a session.
   ([#1439](https://github.com/paktek123/hadd/issues/1439))
+* worker: `postgres` and `mysql` statements that match a `require_review` rule with `all_targets = true` are now held until a second user approves them (`hadd guardrail-reviews`) instead of always being refused. Only a plain query of at most 8 KiB can be approved; prepared statements and parameters are refused. Rules that name a database target with `require_review` are still not accepted. (#1440)
 
 ## 0.23.0 (2026/12/29)
 

@@ -15,9 +15,11 @@ import (
 	"context"
 	"errors"
 	"net"
+	"regexp"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy"
 	"github.com/paktek123/hadd/internal/daemon/worker/proxy/dbinput"
@@ -56,7 +58,7 @@ type serveFunc func(ctx context.Context, client net.Conn, in *dbinput.Input, ins
 // without guardrail rules.
 type inspection struct {
 	// check decides whether a statement may be sent.
-	check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	check func(ctx context.Context, statement []byte, prepared bool) (refusal string, blocked bool)
 	// uninspected records the refusal to run a statement that was not checked.
 	uninspected func(ctx context.Context)
 }
@@ -69,6 +71,28 @@ type session struct {
 	// blocks counts the statements the guardrails of the session blocked.
 	blocks     *guardrails.BlockCounter
 	terminated sync.Once
+	// over is set when a review could not be checked. The session ends once
+	// the client has been told.
+	over atomic.Bool
+}
+
+var (
+	// placeholderRe matches a postgres parameter placeholder.
+	placeholderRe = regexp.MustCompile(`\$[0-9]`)
+	// prepareRe matches SQL that prepares a statement, which could then run
+	// many times on one approval.
+	prepareRe = regexp.MustCompile(`(?i)\bprepare\b`)
+)
+
+// approvable reports whether an approval of the text of a statement covers
+// what it does: it is not a prepare of the protocol or of SQL, which may run
+// many times, and has no parameters, whose values the approver would not see.
+func approvable(protocol string, statement []byte, prepared bool) bool {
+	// The controller cannot match a statement that is not UTF-8.
+	if prepared || !utf8.Valid(statement) || prepareRe.Match(statement) {
+		return false
+	}
+	return protocol != queryaudit.Postgres || !placeholderRe.Match(statement)
 }
 
 // Handlers are the handlers of one worker.
@@ -292,19 +316,29 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 					_ = audit(context.WithoutCancel(ctx), r)
 				}
 			}
-			inspect.check = func(ctx context.Context, statement []byte) (string, bool) {
+			inspect.check = func(ctx context.Context, statement []byte, prepared bool) (string, bool) {
 				// Another connection may have used up the limit.
-				if s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
+				if s.over.Load() || s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
 					refused(ctx, "")
 					return "the session has too many blocked statements", true
 				}
-				refusal, ruleId, blocked := guard.Check(ctx, in.SessionId, statement)
-				if !blocked {
+				res := guard.Check(ctx, in.SessionId, statement, approvable(protocol, statement, prepared))
+				if res.EndSession {
+					s.over.Store(true)
+				}
+				if !res.Blocked {
+					// The check takes time: the session may have ended.
+					if s.ctx.Err() != nil || s.over.Load() || s.blocks.Count() >= guardrails.DefaultBlocksBeforeTerminate {
+						refused(ctx, "")
+						return "the session has ended", true
+					}
 					return "", false
 				}
-				s.blocks.Record()
-				refused(ctx, ruleId)
-				return refusal, true
+				if !res.Review {
+					s.blocks.Record()
+				}
+				refused(ctx, res.RuleId)
+				return res.Refusal, true
 			}
 			inspect.uninspected = func(ctx context.Context) {
 				s.blocks.Record()
@@ -337,6 +371,9 @@ func (h *Handlers) handler(protocol string, serve serveFunc) proxy.Handler {
 					guard.Terminated(dataCtx, in.SessionId, s.blocks.Count())
 					s.end(errSessionOver)
 				})
+			}
+			if s.over.Load() {
+				s.end(errSessionOver)
 			}
 			// A blocked statement has its own event.
 			if errors.Is(err, pgrelay.ErrBlocked) || errors.Is(err, myrelay.ErrBlocked) {

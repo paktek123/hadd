@@ -89,7 +89,11 @@ func installSSHAuditEmitters(write sysEventWriter) {
 // installSSHReviewChecker installs what the registered ssh handler asks about
 // commands under a require_review rule. Without it, a session that has such a
 // rule is refused.
-func installSSHReviewChecker(c sshproxy.ReviewChecker) { sshproxy.InstallReviewChecker(c) }
+func installSSHReviewChecker(c sshproxy.ReviewChecker) {
+	sshproxy.InstallReviewChecker(c)
+	// The database handlers ask the same about their statements.
+	sessionguard.InstallReviewChecker(c)
+}
 
 // installSSHRunbookReporter installs what the registered ssh handler reports
 // finished runbook runs with.

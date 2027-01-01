@@ -438,7 +438,7 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			if !ok || len(rest) != 0 {
 				return malformed
 			}
-			if err := t.inspect(ctx, text); err != nil {
+			if err := t.inspect(ctx, text, false); err != nil {
 				return err
 			}
 			r, err := t.record(queryaudit.CommandQuery, string(text))
@@ -455,7 +455,7 @@ func fromClient(ctx context.Context, client io.Reader, server io.Writer, t *trac
 			if !ok {
 				return malformed
 			}
-			if err := t.inspect(ctx, text); err != nil {
+			if err := t.inspect(ctx, text, true); err != nil {
 				return err
 			}
 			if len(t.checked) >= maxNames {
