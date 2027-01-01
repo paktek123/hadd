@@ -231,5 +231,4 @@ local listener, and without `AUTH`.
 4. The target list has a **Redis** type filter. The card of the target shows
    `hadd connect redis -target-id=<id> -addr=<controller>`.
 
-The form has no guardrail or masking setting, because the Redis relay applies
-neither.
+The form has no guardrail or masking setting.
