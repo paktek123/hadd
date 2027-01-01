@@ -15,6 +15,7 @@ export const TYPE_TARGET_HTTP = 'http';
 export const TYPE_TARGET_POSTGRES = 'postgres';
 export const TYPE_TARGET_MYSQL = 'mysql';
 export const TYPE_TARGET_MONGODB = 'mongodb';
+export const TYPE_TARGET_REDIS = 'redis';
 
 export const TYPES_TARGET = Object.freeze([
   TYPE_TARGET_TCP,
@@ -444,7 +445,7 @@ export default class TargetModel extends GeneratedTargetModel {
   }
 
   /**
-   * True if the target type is postgres, mysql or mongodb.
+   * True if the target type is postgres, mysql, mongodb or redis.
    * @type {boolean}
    */
   get isDatabase() {
@@ -452,6 +453,7 @@ export default class TargetModel extends GeneratedTargetModel {
       TYPE_TARGET_POSTGRES,
       TYPE_TARGET_MYSQL,
       TYPE_TARGET_MONGODB,
+      TYPE_TARGET_REDIS,
     ].includes(this.type);
   }
 }

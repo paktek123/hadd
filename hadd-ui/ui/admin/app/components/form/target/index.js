@@ -19,6 +19,7 @@ const modelTypeToComponent = {
   mysql: databaseTargetForm,
   postgres: databaseTargetForm,
   rdp: rdpTargetForm,
+  redis: databaseTargetForm,
   ssh: sshTargetForm,
   tcp: tcpTargetForm,
 };

@@ -941,6 +941,7 @@ target:
     postgres: PostgreSQL
     mysql: MySQL
     mongodb: MongoDB
+    redis: Redis
   help:
     tcp: Generic TCP supports a broad range of connection types.
     ssh: Protocol-aware SSH with support for credential injection.
@@ -950,6 +951,7 @@ target:
     postgres: A PostgreSQL server. hadd logs in with an injected username and password the user never sees.
     mysql: A MySQL server. hadd logs in with an injected username and password the user never sees.
     mongodb: A MongoDB server. hadd logs in with an injected username and password the user never sees.
+    redis: A Redis server. hadd logs in with an injected username and password the user never sees.
   filter:
     active-sessions:
       yes: Has active sessions
