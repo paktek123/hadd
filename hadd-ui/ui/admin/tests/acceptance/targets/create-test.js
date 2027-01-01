@@ -194,7 +194,7 @@ module('Acceptance | targets | create', function (hooks) {
 
   test.each(
     'can create a database target',
-    ['postgres', 'mysql', 'mongodb', 'redis'],
+    ['postgres', 'mysql', 'mongodb', 'mssql', 'redis'],
     async function (assert, type) {
       setRunOptions({
         rules: {

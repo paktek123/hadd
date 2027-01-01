@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
+	"github.com/paktek123/hadd/internal/guardrails"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -394,4 +395,59 @@ func TestRealServer(t *testing.T) {
 	ask("+OK\r\n", "QUIT")
 	require.NoError(t, h.ended(t))
 	assert.Contains(t, audit.summary(), "get ok")
+}
+
+func TestServe_guardrails(t *testing.T) {
+	var checked []string
+	var uninspected int
+	rules := func(c *Config) {
+		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+			checked = append(checked, string(statement))
+			if strings.HasPrefix(string(statement), "del ") {
+				return "no\r\ndeleting", true
+			}
+			return "", false
+		}
+		c.Uninspected = func(context.Context) { uninspected++ }
+	}
+
+	// A blocked command is not sent and not on record as sent, and the
+	// connection ends. Nothing of a transaction it was in runs.
+	h := start(t, nil, rules)
+	h.send(t, "MULTI")
+	h.reply(t)
+	h.send(t, "DEL", "secret-key")
+	assert.Equal(t, "-ERR no  deleting\r\n", h.reply(t))
+	err := h.ended(t)
+	assert.ErrorIs(t, err, ErrBlocked)
+	assert.NotContains(t, err.Error(), "secret")
+	assert.Equal(t, []string{"AUTH app " + testPassword, "MULTI"}, h.got())
+	assert.Equal(t, []string{"multi sent", "multi ok"}, h.audit.summary())
+	assert.Equal(t, []string{"multi", `del "secret-key"`}, checked)
+	assert.Zero(t, uninspected)
+
+	// Data that is not understood is on record as not inspected.
+	h = start(t, nil, rules)
+	_, err = io.WriteString(h.client, "del k\r\n")
+	require.NoError(t, err)
+	assert.ErrorIs(t, h.ended(t), ErrRefused)
+	assert.Equal(t, 1, uninspected)
+}
+
+func TestCommandLine(t *testing.T) {
+	line := func(args ...string) string {
+		var b [][]byte
+		for _, a := range args {
+			b = append(b, []byte(a))
+		}
+		return string(commandLine(b))
+	}
+	assert.Equal(t, "ping", line("PING"))
+	assert.Equal(t, `set "k" "a b" "\"q\""`, line("SeT", "k", "a b", `"q"`))
+	assert.Equal(t, `set "k\r\n" "\x00\xff\u200b"`, line("set", "k\r\n", "\x00\xff\u200b"))
+	// A command too long to inspect gives a line that is still too long.
+	long := strings.Repeat("a", guardrails.MaxStatementLen*2)
+	got := line("mset", long, long)
+	assert.Greater(t, len(got), guardrails.MaxStatementLen)
+	assert.Less(t, len(got), guardrails.MaxStatementLen+64)
 }

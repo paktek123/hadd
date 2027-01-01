@@ -126,7 +126,7 @@ module(
 
     test.each(
       'a database target is offered one username and password source only',
-      ['postgres', 'mysql', 'mongodb', 'redis'],
+      ['postgres', 'mysql', 'mongodb', 'mssql', 'redis'],
       function (assert, type) {
         const credentials = [
           store.createRecord('credential', {

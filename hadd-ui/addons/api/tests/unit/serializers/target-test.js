@@ -649,7 +649,7 @@ module('Unit | Serializer | target', function (hooks) {
     assert.expect(8);
     const store = this.owner.lookup('service:store');
     const serializer = store.serializerFor('target');
-    ['postgres', 'mysql', 'mongodb', 'redis'].forEach((type) => {
+    ['postgres', 'mysql', 'mongodb', 'mssql', 'redis'].forEach((type) => {
       const record = store.createRecord('target', {
         type,
         ca_certificate: 'certificate',

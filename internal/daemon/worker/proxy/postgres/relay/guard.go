@@ -29,11 +29,11 @@ func (blocked) Error() string { return ErrBlocked.Error() }
 func (blocked) Unwrap() error { return ErrBlocked }
 
 // inspect returns an error when statement may not be sent.
-func (t *tracker) inspect(ctx context.Context, statement []byte) error {
+func (t *tracker) inspect(ctx context.Context, statement []byte, prepared bool) error {
 	if t.cfg.Check == nil {
 		return nil
 	}
-	if refusal, stop := t.cfg.Check(ctx, statement); stop {
+	if refusal, stop := t.cfg.Check(ctx, statement, prepared); stop {
 		return blocked{refusal}
 	}
 	t.discarded(statement)

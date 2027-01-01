@@ -348,6 +348,16 @@ fork, which is independent of HashiCorp.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
+* docs: a proposed design for WebAuthn security keys and passkeys as a second factor (`docs/rfc/webauthn.md`). Nothing is implemented. (#1446)
+* web UI: create, view and edit `mssql` targets and add their injected user name and password credential. Refs #1378.
+* `kubernetes` targets can inject a client certificate and key, from a `json`
+  credential or a Vault generic library that returns `client-certificate-data`
+  and `client-key-data`. Upgrade workers with the controllers: an older worker
+  refuses such a session.
+  ([#1439](https://github.com/paktek123/hadd/issues/1439))
+* worker: `postgres` and `mysql` statements that match a `require_review` rule with `all_targets = true` are now held until a second user approves them (`hadd guardrail-reviews`) instead of always being refused. Only a plain query of at most 8 KiB can be approved; prepared statements and parameters are refused. Rules that name a database target with `require_review` are still not accepted. (#1440)
+* feat: guardrail `deny` rules from the controller configuration apply to `redis` sessions: each command is matched as its name and quoted arguments before it is sent. A rule with `all_targets = true` now applies to Redis commands, where those sessions were refused before. A `require_review` rule that names a `redis` target stops the controller from starting. Upgrade the workers first. Stored rules, `hadd guardrail-rules` and the web UI do not take `redis` targets. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md#guardrails-on-redis) (Refs #1443).
+* worker: add the recorder of `kubectl exec` and `attach` streams with masked terminal output (`internal/bsr/kube`). Nothing uses it yet, and `enable_session_recording` is still refused on `kubernetes` targets. (Refs #1396)
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 
 ## 0.23.0 (2026/12/29)
