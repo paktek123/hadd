@@ -18,9 +18,7 @@
       {{t 'resources.target.brokered-credential-source.title_plural'}}
     </nav.link>
   {{/unless}}
-  {{#if
-    (or @model.isSSH @model.isHTTP @model.isDatabase @model.isKubernetes)
-  }}
+  {{#if (or @model.isSSH @model.isHTTP @model.isDatabase @model.isKubernetes)}}
     <nav.link
       @route='scopes.scope.targets.target.injected-application-credential-sources'
     >
