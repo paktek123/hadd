@@ -145,11 +145,22 @@ func TestInjectorEndsTheSessionWhenAuditFails(t *testing.T) {
 		assert.ErrorIs(t, err, errAuditStopped, "no later connection is served")
 	})
 	t.Run("on a read", func(t *testing.T) {
+		failed := fmt.Sprintf("s_fail_read_%d", time.Now().UnixNano())
 		api := newApiServer(t)
-		status, err := send(t, api, fmt.Sprintf("s_fail_read_%d", time.Now().UnixNano()), &recorder{failAt: 1}, "GET", "/api/v1/pods", "")
+		status, err := send(t, api, failed, &recorder{failAt: 1}, "GET", "/api/v1/pods", "")
 		if err == nil {
 			assert.NotEqual(t, 200, status, "the response is not passed on")
 		}
+
+		der, key := testSessionCert(t)
+		_, err = newInjector(injectedConfig{
+			Config:      Config{Address: "a:1", ServerName: "b", CAPEM: []byte("x")},
+			Certificate: der, PrivateKey: key, Token: "t", Expiration: timeInAnHour(),
+			Dial:      testNoDial,
+			SessionId: failed, ConnectionId: "sc_2",
+			Audit: (&recorder{}).write,
+		})
+		assert.ErrorIs(t, err, errAuditStopped, "no later connection is served")
 	})
 }
 

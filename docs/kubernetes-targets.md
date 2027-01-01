@@ -239,6 +239,10 @@ TLS verification. The target's CA certificate and server name always win.
 
 ## Limits
 
+* A read reaches the API server before its audit event is written. The event is
+  written before the response is passed on.
+* The byte count of a read is the declared `Content-Length`, or `-1` if it is
+  unknown.
 * Requests are audited only for sessions with an injected credential. For a
   brokered credential, use the cluster's audit log.
 * A create has no object name in its event.
