@@ -34,3 +34,14 @@ func TestDecodeJsonFlag(t *testing.T) {
 		assert.Error(t, decodeJsonFlag(value, &s), name)
 	}
 }
+
+func TestDecodeParameters(t *testing.T) {
+	got, err := decodeParameters(`[{"name":"n","type":"int","min":"0","max":"5"}]`)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Equal(t, int64(5), got[0].Max)
+	for _, value := range []string{`[{"name":"n","type":"int","max":"5"}]`, `[null]`, `{}`} {
+		_, err := decodeParameters(value)
+		assert.Error(t, err, value)
+	}
+}

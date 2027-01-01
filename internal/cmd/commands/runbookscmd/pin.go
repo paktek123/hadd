@@ -205,7 +205,8 @@ func (c *PinCommand) Run(args []string) int {
 		selectorSet = selectorSet || fl.Name == "target-selector"
 	})
 	if parametersSet {
-		if err := decodeJsonFlag(c.flagParameters, &parameters); err != nil {
+		var err error
+		if parameters, err = decodeParameters(c.flagParameters); err != nil {
 			c.PrintCliError(fmt.Errorf("-parameters: %w", err))
 			return base.CommandUserError
 		}
@@ -357,6 +358,31 @@ func decodeJsonFlag(value string, out any) error {
 		return errors.New("text after the JSON value")
 	}
 	return nil
+}
+
+// decodeParameters reads the -parameters value. An int parameter must state
+// both bounds: the SDK sends 0 for a bound that is not set.
+func decodeParameters(value string) ([]*runbooks.RunbookParameter, error) {
+	var raw []json.RawMessage
+	if err := decodeJsonFlag(value, &raw); err != nil {
+		return nil, err
+	}
+	out := make([]*runbooks.RunbookParameter, 0, len(raw))
+	for _, r := range raw {
+		var p *runbooks.RunbookParameter
+		var keys map[string]json.RawMessage
+		if err := decodeJsonFlag(string(r), &p); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(r, &keys); err != nil {
+			return nil, fmt.Errorf("invalid JSON: %w", err)
+		}
+		if p.Type == "int" && (keys["min"] == nil || keys["max"] == nil) {
+			return nil, errors.New("an int parameter needs min and max")
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 // hasSelector reports whether s selects anything. The controller always sends
