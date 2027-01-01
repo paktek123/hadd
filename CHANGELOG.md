@@ -354,7 +354,6 @@ fork, which is independent of HashiCorp.
   refuses such a session.
   ([#1439](https://github.com/paktek123/hadd/issues/1439))
 
-
 ## 0.23.0 (2026/12/29)
 
 ### Major changes

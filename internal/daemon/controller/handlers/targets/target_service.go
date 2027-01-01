@@ -1191,7 +1191,10 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 				c, err = dynamicToWorkerCredential(ctx, cred)
 			}
 			if err != nil {
-				return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
+				if handled {
+					return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
+				}
+				return nil, errors.Wrap(ctx, err, op)
 			}
 			workerCreds = append(workerCreds, c)
 
@@ -1220,6 +1223,9 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 				c, err = staticToWorkerCredential(ctx, staticCredsById[sc.CredentialStaticId])
 			}
 			if err != nil {
+				if handled {
+					return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
+				}
 				return nil, errors.Wrap(ctx, err, op)
 			}
 			workerCreds = append(workerCreds, c)
