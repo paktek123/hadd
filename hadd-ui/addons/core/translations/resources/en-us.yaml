@@ -503,6 +503,30 @@ session:
     watch: Watch
     moderate: Moderate
     close: Close
+    browser: Watch in the browser
+  live:
+    title: Live session
+    description: This view is read only. The user of the session is told that someone is watching. Output is shown from the moment you attach, so a full screen program can look wrong until it redraws.
+    back: Back to sessions
+    connecting: Connecting to the worker.
+    watching: You are watching this session.
+    no-listener: No worker that serves this session has a listener for browsers. Watch it from the command line.
+    unreachable: No worker could be reached from this browser. The worker must be reachable, and its address must be in the content security policy of the web UI.
+    refused: The session can not be watched.
+    ended:
+      session_ended: The session ended.
+      invalid_request: The worker refused the request.
+      not_granted: You are not allowed to watch this session.
+      own_session: You can not watch your own session.
+      session_not_live: The session is not live on the worker.
+      session_not_recorded: The session is not recorded, so it can not be watched.
+      masking_not_guaranteed: Masking can not be guaranteed for this session, so it can not be watched.
+      no_moderator: The session has no moderator.
+      authorization_expired: Your permission to watch expired.
+      too_slow: The connection was too slow to keep up.
+      grant_removed: Your grant to watch this session was removed.
+      worker_lost: The connection to the worker was lost.
+      too_many_observers: Too many others are watching this session.
   status:
     active: Active
     pending: Pending

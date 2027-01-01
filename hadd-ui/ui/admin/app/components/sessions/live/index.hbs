@@ -1,0 +1,31 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Hds::Alert @type='inline' @icon='info' as |A|>
+  <A.Description data-test-session-live-state={{this.state}}>
+    {{#if (eq this.state 'ended')}}
+      {{t (concat 'resources.session.live.ended.' this.endReason)}}
+    {{else if (eq this.state 'refused')}}
+      {{t 'resources.session.live.refused'}}
+      {{this.errorMessage}}
+    {{else}}
+      {{t (concat 'resources.session.live.' this.state)}}
+    {{/if}}
+  </A.Description>
+</Hds::Alert>
+
+{{#if (eq this.state 'no-listener')}}
+  <Hds::Copy::Snippet
+    @textToCopy={{this.command}}
+    @color='secondary'
+    data-test-session-live-command
+  />
+{{/if}}
+
+<div
+  class='session-live-terminal'
+  data-test-session-live-terminal
+  {{this.attach}}
+></div>
