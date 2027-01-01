@@ -168,6 +168,8 @@ message AuthorizeConnectionRequest {
   // and mysql sessions. The controller refuses a connection to such a target
   // that requires guardrails without it.
   bool session_database_guardrails_supported = 60; // @gotags: `class:"public"`
+  // The same for the statements of mssql sessions.
+  bool session_mssql_guardrails_supported = 80; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

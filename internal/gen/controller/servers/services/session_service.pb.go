@@ -746,8 +746,10 @@ type AuthorizeConnectionRequest struct {
 	// and mysql sessions. The controller refuses a connection to such a target
 	// that requires guardrails without it.
 	SessionDatabaseGuardrailsSupported bool `protobuf:"varint,60,opt,name=session_database_guardrails_supported,json=sessionDatabaseGuardrailsSupported,proto3" json:"session_database_guardrails_supported,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields                      protoimpl.UnknownFields
-	sizeCache                          protoimpl.SizeCache
+	// The same for the statements of mssql sessions.
+	SessionMssqlGuardrailsSupported bool `protobuf:"varint,80,opt,name=session_mssql_guardrails_supported,json=sessionMssqlGuardrailsSupported,proto3" json:"session_mssql_guardrails_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
 }
 
 func (x *AuthorizeConnectionRequest) Reset() {
@@ -818,6 +820,13 @@ func (x *AuthorizeConnectionRequest) GetSessionAnalyzerSupported() bool {
 func (x *AuthorizeConnectionRequest) GetSessionDatabaseGuardrailsSupported() bool {
 	if x != nil {
 		return x.SessionDatabaseGuardrailsSupported
+	}
+	return false
+}
+
+func (x *AuthorizeConnectionRequest) GetSessionMssqlGuardrailsSupported() bool {
+	if x != nil {
+		return x.SessionMssqlGuardrailsSupported
 	}
 	return false
 }
@@ -1461,7 +1470,7 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x01(\tR\tsessionId\"^\n" +
 	"\x15CancelSessionResponse\x12E\n" +
 	"\x06status\x18\n" +
-	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xf5\x02\n" +
+	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xc2\x03\n" +
 	"\x1aAuthorizeConnectionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -1470,7 +1479,8 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\"ssh_credential_injection_supported\x18\x1e \x01(\bR\x1fsshCredentialInjectionSupported\x12=\n" +
 	"\x1bsession_rule_sets_supported\x18( \x01(\bR\x18sessionRuleSetsSupported\x12<\n" +
 	"\x1asession_analyzer_supported\x182 \x01(\bR\x18sessionAnalyzerSupported\x12Q\n" +
-	"%session_database_guardrails_supported\x18< \x01(\bR\"sessionDatabaseGuardrailsSupported\"\x8e\x02\n" +
+	"%session_database_guardrails_supported\x18< \x01(\bR\"sessionDatabaseGuardrailsSupported\x12K\n" +
+	"\"session_mssql_guardrails_supported\x18P \x01(\bR\x1fsessionMssqlGuardrailsSupported\"\x8e\x02\n" +
 	"\x1bAuthorizeConnectionResponse\x12#\n" +
 	"\rconnection_id\x18\n" +
 	" \x01(\tR\fconnectionId\x12H\n" +

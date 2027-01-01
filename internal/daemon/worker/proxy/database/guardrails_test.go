@@ -56,7 +56,7 @@ func TestHandler_Guardrails(t *testing.T) {
 	assert.Zero(t, *dials)
 
 	ctx, dir := testContext(t, true)
-	// Only the postgres and mysql relays inspect statements.
+	// The mongodb relay inspects no statements.
 	_, err = start(ctx, h, pd, h.MongoDB(), "mongodb")
 	assert.Error(t, err)
 	assert.Zero(t, *dials)
@@ -93,4 +93,33 @@ func TestHandler_Guardrails(t *testing.T) {
 	got := events.Events()
 	require.Len(t, got, guardrails.DefaultBlocksBeforeTerminate+1)
 	assert.Equal(t, guardrails.EventSessionTerminated, got[len(got)-1].Type)
+}
+
+// The mssql handler gives its relay the rules and records a refused statement.
+func TestHandler_GuardrailsMssql(t *testing.T) {
+	sessionguard.InstallEmitter(&guardrails.RecordingEmitter{})
+	t.Cleanup(func() { sessionguard.InstallEmitter(nil) })
+	ctx, dir := testContext(t, true)
+	pd, _ := testDialer(t)
+	h := New(Config{})
+	var blocked bool
+	h.mssql = func(ctx context.Context, client net.Conn, _ *dbinput.Input, inspect inspection, _ func(context.Context) (net.Conn, error), _ func(context.Context, queryaudit.Record) error) error {
+		defer client.Close()
+		if inspect.check == nil {
+			return errRefused
+		}
+		_, blocked = inspect.check(ctx, []byte("drop table t"))
+		return nil
+	}
+	client, worker := net.Pipe()
+	t.Cleanup(func() { _ = client.Close() })
+	fn, err := h.MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
+		guardrailSets(t), proxy.WithSessionPrincipalId("u_1234567890"))
+	require.NoError(t, err)
+	fn()
+	assert.True(t, blocked)
+	log, err := os.ReadFile(filepath.Join(dir, "events.log"))
+	require.NoError(t, err)
+	assert.Contains(t, string(log), `"rule_id":"no-drop"`)
+	assert.NotContains(t, string(log), "drop table")
 }

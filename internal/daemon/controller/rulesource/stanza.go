@@ -127,7 +127,8 @@ func GuardrailSource(stanzas []GuardrailStanza, requiredFor any) ([]byte, Requir
 	// database statements it matches.
 	for _, r := range rules {
 		if r.Action == guardrails.ActionRequireReview && slices.ContainsFunc(r.Selectors.TargetIDs, func(id string) bool {
-			return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_")
+			return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_") ||
+				strings.HasPrefix(id, globals.MssqlTargetPrefix+"_")
 		}) {
 			return nil, RequiredFor{}, ErrInvalidStanza
 		}

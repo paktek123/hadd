@@ -375,6 +375,7 @@ func (s *sess) RequestAuthorizeConnection(ctx context.Context, workerId string, 
 		SessionRuleSetsSupported:           true,
 		SessionAnalyzerSupported:           s.analyzerSupported,
 		SessionDatabaseGuardrailsSupported: true,
+		SessionMssqlGuardrailsSupported:    true,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("error authorizing connection: %w", err)

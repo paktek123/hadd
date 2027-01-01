@@ -1501,7 +1501,7 @@ guardrail-review:
 guardrail-rule:
   title: Guardrail rule
   title_plural: Guardrail rules
-  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them. It can also deny matching statements on PostgreSQL and MySQL sessions.
+  description: A guardrail rule denies matching commands on SSH sessions with injected credentials, or holds them until another user approves them. It can also deny matching statements on PostgreSQL, MySQL and SQL Server sessions.
   titles:
     new: New Guardrail Rule
   actions:
@@ -1520,10 +1520,10 @@ guardrail-rule:
       label: Match
     pattern:
       label: Pattern
-      help: On SSH targets only commands sent with ssh exec are checked, and sessions refuse shells and file transfer. On PostgreSQL and MySQL targets the text of each statement is checked.
+      help: On SSH targets only commands sent with ssh exec are checked, and sessions refuse shells and file transfer. On PostgreSQL, MySQL and SQL Server targets the text of each statement is checked.
     target_ids:
       label: Target IDs
-      help: One target ID per line. An SSH target with an injected credential, or a PostgreSQL or MySQL target, which only a Deny rule can name.
+      help: One target ID per line. An SSH target with an injected credential, or a PostgreSQL, MySQL or SQL Server target, which only a Deny rule can name.
     targets:
       label: Targets
     message:

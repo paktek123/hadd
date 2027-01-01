@@ -127,18 +127,19 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Guardrail `deny` rules and masking apply to PostgreSQL and MySQL, see
-  [Guardrails](#guardrails) and [Masking](#masking).
+- Guardrail `deny` rules apply to PostgreSQL, MySQL and SQL Server, and masking
+  to PostgreSQL and MySQL, see [Guardrails](#guardrails) and
+  [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
   `COM_CHANGE_USER` are refused.
 - MongoDB sessions pass on a fixed list of commands. User and role management,
   transactions, the `config` and `local` databases and `system.` collections are
   refused, and `admin` takes only a few commands. See
   [what is passed on](rfc/mongodb-targets.md#what-is-passed-on).
-- Command guardrails and masking do not apply to SQL Server. A session of a
-  `mssql` target that is given either kind of rule set is refused, so a `deny`
-  rule with `all_targets = true`, or one that the configuration requires for
-  the target, closes it.
+- Masking does not apply to SQL Server. A session of a `mssql` target that is
+  given a masking rule set is refused. Where a guardrail rule applies, only
+  some procedure calls are passed on, see
+  [guardrails on database targets](masking-and-guardrails.md#guardrails-on-database-targets).
 - For SQL Server, MARS, TDS 8.0 strict encryption, bulk load, distributed
   transactions and redirects to another server (Azure SQL) are refused or not
   offered. One audit record covers one batch or RPC message, and no error

@@ -348,6 +348,7 @@ fork, which is independent of HashiCorp.
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
+* guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
 
 ## 0.23.0 (2026/12/29)
 
