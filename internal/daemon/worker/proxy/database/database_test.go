@@ -250,7 +250,11 @@ func TestHandler_RedisRefusesRuleSets(t *testing.T) {
 			client, worker := net.Pipe()
 			_, err := New(Config{}).Redis()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "redis"), nil,
 				proxy.WithSessionRuleSets(&services.SessionRuleSets{RuleSets: sets}))
-			assert.Error(t, err)
+			if name == "unverifiable guardrails" {
+				assert.Error(t, err)
+			} else {
+				assert.ErrorIs(t, err, errRefused)
+			}
 			assert.True(t, closed(t, client))
 			assert.Zero(t, *dials)
 		})
