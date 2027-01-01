@@ -9,6 +9,29 @@ for each statement. The design is in
 [rfc/mssql-targets.md](rfc/mssql-targets.md) and for MongoDB in
 [rfc/mongodb-targets.md](rfc/mongodb-targets.md).
 
+## Business case
+
+A database password that every engineer holds is copied into shell history,
+chat and wikis, and cannot be taken away from one person. With a database
+target the worker holds the login, access is a hadd grant that can be removed,
+and each statement leaves an audit event. This helps database and platform
+teams who hand out access, security teams who have to answer who ran what, and
+developers who need a connection without asking for a password.
+
+## What an organisation uses it for
+
+1. **Developer access.** A developer needs to read an application database.
+   They get a grant on one target and connect without ever seeing a password.
+2. **On call.** A responder runs `hadd connect` during an incident; afterwards
+   the audit events show which statements were sent in that session.
+3. **Offboarding.** Someone leaves. Removing their account ends their access,
+   and no shared database password has to be rotated because they never had it.
+4. **Vault-issued logins.** A platform team attaches a Vault generic library so
+   the worker signs in with a short-lived database user.
+5. **Audit preparation.** An auditor asks who could reach a database. The
+   targets and grants answer that, and the audit events show use. This supports
+   access control and logging controls; it is not a certification.
+
 ## Before you start
 
 - The database server must accept TLS, and you need the CA certificate that
@@ -100,6 +123,23 @@ server, so what a user can change to is decided by the server permissions of
 the injected login. Give it only what the session needs: not `sysadmin`, no
 `IMPERSONATE`, and no application role password within reach.
 
+## Manage targets in the web UI
+
+The web UI creates, shows and edits `postgres`, `mysql`, `mongodb` and `mssql`
+targets. `redis` targets are not in the UI's type list.
+
+1. In a project, open **Targets**, choose **New** and pick **SQL Server** (or
+   PostgreSQL, MySQL or MongoDB).
+2. Enter the name, address, port (1433 for SQL Server), the CA certificate and
+   the TLS server name, then save.
+3. On the target, open **Injected Application Credentials** and add one user
+   name and password credential. Only that kind is offered.
+4. The target list filters by the type. The card of a `mssql` target shows
+   `hadd connect -target-id=<id> -addr=<controller>`; run it, then start
+   `sqlcmd` as in [Connect](#connect).
+
+The form has no guardrail setting.
+
 ## What is audited
 
 One event per statement or protocol command, with the session, the connection,
@@ -109,6 +149,16 @@ record holds the command name, not the database, collection or documents.
 
 A statement is not sent to the database before its audit record has been
 written. If a write fails, the worker ends the session.
+
+## Configuration reference
+
+| Setting | Where | Default | Notes |
+|---|---|---|---|
+| default port (`-default-port`) | target | 5432, 3306, 27017, 6379 or 1433 | 1 to 65535 |
+| default client port (`-default-client-port`) | target | none | local listener port |
+| `-upstream-ca-certificate` | target | none | PEM CA certificates, no private key |
+| `-upstream-tls-server-name` | target | none | a DNS name |
+| `allow_unaudited_database_sessions` | worker stanza | `false` | see below |
 
 ## Running without audit events
 
