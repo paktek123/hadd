@@ -4,16 +4,19 @@ A `kubernetes` target gives people and jobs `kubectl` access to a Kubernetes
 API server through a hadd worker. The session is authorized, time limited and
 revocable like any other, and `hadd connect kube` sets `kubectl` up for it.
 
-## Why use it
+## Business case
 
-Cluster access usually means long-lived kubeconfig files on laptops and CI
+Platform teams, who run the clusters, and security teams, who answer for who can reach them, are the ones who gain. Cluster access usually means long-lived kubeconfig files on laptops and CI
 runners, and an API server reachable from wherever those are. With a
 kubernetes target the API server only has to be reachable from a worker, who
 may connect is decided by hadd roles, and the kubeconfig is written for one
 session and removed when `hadd connect kube` exits. The CA certificate and
-server name are stored on the target, so users cannot get them wrong.
+server name are stored on the target, so users cannot get them wrong. With an
+injected credential nobody has a cluster token or key to leak, copy or hand
+back when they leave. Without this, removing someone's access means finding and
+rotating every credential they were given.
 
-## Use cases
+## What an organisation uses it for
 
 1. **A private API server.** Keep the API server off the public network and
    let a worker inside the network reach it.
@@ -78,15 +81,17 @@ a `vault-generic` library on a `kubernetes` target as it is.
 ## Inject the credential
 
 With an injected credential the user never receives the cluster credential. The
-worker ends `kubectl`'s TLS, adds the token to each request and opens its own
-connection to the API server, which it verifies with the CA certificate and
-server name of the target.
+worker ends `kubectl`'s TLS and opens its own connection to the API server,
+which it verifies with the CA certificate and server name of the target. It
+adds the token to each request, or presents the client certificate on that
+connection.
 
-**Requests of these sessions are not audited or recorded yet.**
+**hadd does not audit or record the requests of these sessions.** Use the
+cluster's audit log.
 
-The target takes one injected source that holds a bearer token, and no brokered
-source next to it. Use a `json` credential with a `token` string, or a Vault
-generic credential library with the `bearer_token` credential type:
+The target takes one injected source, and no brokered source next to it. For a
+bearer token use a `json` credential with a `token` string, or a Vault generic
+credential library with the `bearer_token` credential type:
 
 ```bash
 hadd credential-libraries create vault-generic \
@@ -102,7 +107,51 @@ hadd targets add-credential-sources \
   -injected-application-credential-source <credential or library id>
 ```
 
-Client certificates cannot be injected yet. Upgrade the controllers, the workers
+### Inject a client certificate
+
+For a client certificate, use a `json` credential, or a Vault generic library
+without a credential type, whose secret has `client-certificate-data` and
+`client-key-data` at the top level. Both are base64 encoded PEM, as in a
+kubeconfig, so the values can be copied from one. `kube-cert.json`:
+
+```json
+{
+  "client-certificate-data": "<base64 of client.crt>",
+  "client-key-data": "<base64 of client.key>"
+}
+```
+
+```bash
+hadd credentials create json \
+  -credential-store-id csst_1234567890 \
+  -object file://kube-cert.json
+hadd targets add-credential-sources \
+  -id <target-id> \
+  -injected-application-credential-source <credential id>
+```
+
+From Vault, for a secret in a KV version 1 mount that has those two keys:
+
+```bash
+hadd credential-libraries create vault-generic \
+  -credential-store-id csvlt_1234567890 \
+  -vault-path kv/clusters/prod
+```
+
+Authorizing a session fails when the secret has only one of the two keys, also
+has a `token`, is not base64 PEM, or the certificate and key do not match:
+
+| Reason in the error |
+| --- |
+| `the credential holds both a token and a client certificate` |
+| `the credential needs both client-certificate-data and client-key-data` |
+| `client-certificate-data and client-key-data must be base64 encoded PEM` |
+| `client-certificate-data must not hold a private key` |
+| `the client certificate and key do not parse or do not match` |
+
+A KV version 2 reply nests the keys under `data`, which is not read.
+
+Upgrade the controllers, the workers
 and `hadd` on the users' machines before you turn injection on: a worker without
 support refuses the session, and an older `hadd connect kube` cannot use it.
 
@@ -150,9 +199,8 @@ Connect flags: `-namespace` sets the default namespace of the generated
 kubeconfig, and arguments after `--` go to `kubectl`. `-host` cannot replace
 the server name stored on the target.
 
-Only brokered credentials are accepted: exactly one per session, either a
-`json` credential or a `vault-generic` library with no credential type. These
-shapes work:
+A brokered session takes exactly one credential, either a `json` credential or
+a `vault-generic` library with no credential type. These shapes work:
 
 | Secret | Used as |
 | --- | --- |

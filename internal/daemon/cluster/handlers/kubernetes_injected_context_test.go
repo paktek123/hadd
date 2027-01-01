@@ -93,3 +93,38 @@ func TestKubernetesInjectedContext(t *testing.T) {
 		assert.NotContains(t, err.Error(), "canary", name)
 	}
 }
+
+func TestKubernetesInjectedContextClientCertificate(t *testing.T) {
+	ctx := context.Background()
+	sess := &session.Session{PublicId: "s_1", ExpirationTime: &timestamp.Timestamp{Timestamp: timestamppb.New(time.Now().Add(time.Hour))}}
+	relay := func(context.Context, *session.Repository, *server.Repository, common.WorkerAuthRepoStorageFactory, *pbs.AuthorizeConnectionRequest, []string, string, intglobals.ControllerExtension) (*anypb.Any, error) {
+		return anypb.New(&pbs.KubernetesSessionInput{SessionId: "s_1", ConnectionId: "sc_1"})
+	}
+	call := func(cert, key string, sealed []byte) (*anypb.Any, error) {
+		src := kubeInjectionContext{
+			credentials: func(context.Context, string) ([]session.Credential, error) {
+				raw, err := proto.Marshal(&pbs.Credential{Credential: &pbs.Credential_ClientCertificate{
+					ClientCertificate: &pbs.ClientCertificate{Certificate: cert, PrivateKey: key},
+				}})
+				return []session.Credential{raw}, err
+			},
+			encrypt: func(_ context.Context, _ string, c *pbs.KubernetesInjectedCredential) ([]byte, error) {
+				assert.Empty(t, c.GetToken())
+				assert.Equal(t, cert, c.GetClientCertificate())
+				assert.Equal(t, key, c.GetClientKey())
+				return sealed, nil
+			},
+		}
+		return newKubernetesInjectedContext(sess, relay, src)(ctx, nil, nil, nil,
+			&pbs.AuthorizeConnectionRequest{SessionId: "s_1", WorkerId: "w_1"}, nil, "sc_1", nil)
+	}
+
+	pc, err := call("fake-certificate", "fake-client-key", []byte("sealed"))
+	require.NoError(t, err)
+	require.NoError(t, pc.UnmarshalTo(&pbs.KubernetesInjectedSessionInput{}))
+
+	_, err = call("fake-certificate", "fake-client-key", []byte("xxfake-client-keyxx"))
+	assert.Error(t, err, "a ciphertext holding the key is refused")
+	_, err = call("fake-certificate", "", []byte("sealed"))
+	assert.Error(t, err, "half a pair is refused")
+}
