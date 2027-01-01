@@ -356,6 +356,7 @@ fork, which is independent of HashiCorp.
   refuses such a session.
   ([#1439](https://github.com/paktek123/hadd/issues/1439))
 * worker: `postgres` and `mysql` statements that match a `require_review` rule with `all_targets = true` are now held until a second user approves them (`hadd guardrail-reviews`) instead of always being refused. Only a plain query of at most 8 KiB can be approved; prepared statements and parameters are refused. Rules that name a database target with `require_review` are still not accepted. (#1440)
+* feat: guardrail `deny` rules from the controller configuration apply to `redis` sessions: each command is matched as its name and quoted arguments before it is sent. A rule with `all_targets = true` now applies to Redis commands, where those sessions were refused before. A `require_review` rule that names a `redis` target stops the controller from starting. Upgrade the workers first. Stored rules, `hadd guardrail-rules` and the web UI do not take `redis` targets. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md#guardrails-on-redis) (Refs #1443).
 
 ## 0.23.0 (2026/12/29)
 

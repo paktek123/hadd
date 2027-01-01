@@ -1,8 +1,8 @@
 # Data masking and guardrails
 
 The controller configuration can set two kinds of rules. Masking works on `ssh`,
-`http`, `postgres` and `mysql` sessions, guardrails on `ssh`, `postgres` and
-`mysql` sessions:
+`http`, `postgres` and `mysql` sessions, guardrails on `ssh`, `postgres`,
+`mysql` and `redis` sessions:
 
 - **Masking** replaces sensitive text in what the target sends back.
 - **Guardrails** refuse commands before they reach the target.
@@ -39,7 +39,8 @@ can do.
 
 The rules are applied by the worker to `ssh` sessions that use an
 [injected credential](ssh-credential-injection.md) and to
-[`postgres` and `mysql` sessions](database-targets.md), and masking rules also to
+[`postgres` and `mysql` sessions](database-targets.md), guardrail rules also to
+[`redis` sessions](#guardrails-on-redis), and masking rules also to
 [`http` sessions](connect-http.md). A target that requires a rule set gets no
 other kind of session:
 
@@ -51,8 +52,8 @@ other kind of session:
   Upgrade every worker that serves it.
 
 `required_for = "all-targets"` therefore stops every session that is not an
-`ssh` session with an injected credential, a `postgres` or `mysql` session or,
-for masking, an `http` session.
+`ssh` session with an injected credential, a `postgres` or `mysql` session,
+for guardrails a `redis` session or, for masking, an `http` session.
 
 ## Masking on `http` targets
 
@@ -193,6 +194,74 @@ Drivers that prepare every query (pgx and JDBC by default) need their simple
 query setting. If the review can not be checked or recorded, the statement is
 refused and the whole session ends. A statement that waits for a review does not
 count towards the limit of blocked statements.
+
+## Guardrails on Redis
+
+The worker checks each command before it is sent to the server of a `redis`
+target. A rule is matched against one line: the command name in lower case,
+followed by each argument in double quotes, separated by a space. Bytes that are
+not printable are escaped, as in a Go string.
+
+| Command typed in `redis-cli` | Line the rules match |
+| --- | --- |
+| `PING` | `ping` |
+| `SET user:1 "Ann Lee"` | `set "user:1" "Ann Lee"` |
+| `DEL user:1 user:2` | `del "user:1" "user:2"` |
+| `CLIENT SETNAME app` | `client "SETNAME" "app"` |
+
+Rules are written in the controller configuration:
+
+```hcl
+guardrail_rules {
+  required_for = ["trds_1234567890"]
+
+  rule "no-user-deletes" {
+    match   = "regexp"
+    pattern = "^(del|unlink) .*\"user:"
+    action  = "deny"
+    message = "Deleting users is not allowed."
+    applies_to { target_ids = ["trds_1234567890"] }
+  }
+
+  rule "no-key-scans" {
+    match   = "prefix"
+    pattern = "keys"
+    action  = "deny"
+    message = "Use SCAN instead of KEYS."
+    applies_to { target_ids = ["trds_1234567890"] }
+  }
+}
+```
+
+With these rules `DEL user:1` gets `ERR Deleting users is not allowed.`, is not
+sent, and the connection is closed:
+
+```text
+127.0.0.1:41233> DEL user:1
+(error) ERR Deleting users is not allowed.
+```
+
+- The text of a command is matched, not what it does: `unlink`, `expire` or
+  `rename` can also remove a key. It is a safety net against mistakes; the
+  server's ACL is the limit on what a user can do.
+- A `prefix` pattern must be followed by a space or the end of the line. Use
+  `regexp` to match part of an argument.
+- Each command is checked before it is sent. Commands of a pipeline that came
+  before a blocked one have already run. A command blocked inside `MULTI` closes
+  the connection, so nothing of the transaction runs.
+- After 5 blocked commands the session is over.
+- A command whose line is longer than 64 KiB is blocked, and so is data that is
+  not a Redis command array.
+- A `require_review` rule that names a `redis` target stops the controller from
+  starting. One for `all_targets` refuses the commands it matches.
+- Each block writes an audit record with outcome `refused` and the rule id, and
+  a worker system event. Neither holds the command or an argument. A session
+  with guardrails is refused while audit events are disabled.
+- `hadd guardrail-rules` and the web UI do not take `redis` targets.
+- A worker from an older release gets no connection to a target with rules.
+
+**On upgrade:** a rule with `all_targets = true` now applies to Redis commands
+too. Before, those targets got no session when guardrails were required.
 
 ## Configuration
 
