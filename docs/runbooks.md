@@ -202,10 +202,37 @@ _, err = rc.Create(ctx, &runbooks.Runbook{
 	ScriptPath:  "scripts/restart.sh",
 	Parameters: []*runbooks.RunbookParameter{
 		{Name: "SERVICE", Type: "enum", Required: true, AllowedValues: []string{"api", "web"}},
-		{Name: "LINES", Type: "int", Min: 0, Max: 100, Default: "10", HasDefault: true},
+		{Name: "LINES", Type: "int", Min: 1, Max: 100, Default: "10", HasDefault: true},
 	},
 	Selector: &runbooks.RunbookTargetSelector{TargetIds: []string{"ttcp_1234567890"}},
 })
+```
+
+### Parameters and target selector in the CLI
+
+`create` and `update` take `-parameters`, a JSON list, and `-target-selector`,
+a JSON object. Each value can be given directly or as `file://path` or
+`env://NAME`. The flag replaces the whole list or selector, and `[]` or `{}`
+removes it. Leaving a flag out of `update` keeps the stored value.
+
+```
+hadd runbooks create -scope-id p_1234567890 -name restart-service \
+  -interpreter sh -commit-sha 0123456789abcdef0123456789abcdef01234567 \
+  -script-path scripts/restart.sh \
+  -parameters '[{"name":"SERVICE","type":"enum","required":true,"allowed_values":["api","web"]},{"name":"LINES","type":"int","min":"1","max":"100","default":"10","has_default":true}]' \
+  -target-selector '{"target_ids":["ttcp_1234567890"]}'
+
+hadd runbooks update -id rb_1234567890 -version 1 \
+  -target-selector file://selector.json
+```
+
+The bounds of an `int` parameter are JSON strings, as in the example. A bound
+of `0` is not sent by the CLI or the Go SDK, and the controller then refuses
+the parameter. Unknown fields and anything that is not one JSON value are
+refused before any request, for example:
+
+```
+-parameters: invalid JSON: json: unknown field "target_id"
 ```
 
 ## Walk-throughs
@@ -420,6 +447,4 @@ at startup using its database and KMS.
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
 - The web UI cannot ask for or start a run.
-- The CLI has no flags to set parameters or a target selector. `update` sends
-  back the ones the runbook already has, unchanged. To set or change them, use
-  the SDK or the API.
+- The CLI and the Go SDK do not send an `int` bound of `0`.
