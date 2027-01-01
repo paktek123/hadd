@@ -11,6 +11,7 @@ import {
   TYPE_TARGET_POSTGRES,
   TYPE_TARGET_MYSQL,
   TYPE_TARGET_MONGODB,
+  TYPE_TARGET_MSSQL,
 } from '../models/target';
 
 export default class TargetSerializer extends ApplicationSerializer {
@@ -83,6 +84,7 @@ export default class TargetSerializer extends ApplicationSerializer {
       TYPE_TARGET_POSTGRES,
       TYPE_TARGET_MYSQL,
       TYPE_TARGET_MONGODB,
+      TYPE_TARGET_MSSQL,
     ];
     if (!typesWithTLSTrust.includes(type)) {
       delete serialized?.attributes?.ca_certificate;

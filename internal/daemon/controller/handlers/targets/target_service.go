@@ -1181,8 +1181,19 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	for _, cred := range dynamic {
 		switch cred.Purpose() {
 		case credential.InjectedApplicationPurpose:
-			c, err := dynamicToWorkerCredential(ctx, cred)
+			var c session.Credential
+			var handled bool
+			var err error
+			if isKubernetes(t) {
+				c, handled, err = kubernetesDynamicWorkerCredential(cred)
+			}
+			if !handled {
+				c, err = dynamicToWorkerCredential(ctx, cred)
+			}
 			if err != nil {
+				if handled {
+					return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
+				}
 				return nil, errors.Wrap(ctx, err, op)
 			}
 			workerCreds = append(workerCreds, c)
@@ -1202,8 +1213,19 @@ func (s Service) AuthorizeSession(ctx context.Context, req *pbs.AuthorizeSession
 	for _, sc := range staticCreds {
 		switch sc.CredentialPurpose {
 		case string(credential.InjectedApplicationPurpose):
-			c, err := staticToWorkerCredential(ctx, staticCredsById[sc.CredentialStaticId])
+			var c session.Credential
+			var handled bool
+			var err error
+			if isKubernetes(t) {
+				c, handled, err = kubernetesStaticWorkerCredential(staticCredsById[sc.CredentialStaticId])
+			}
+			if !handled {
+				c, err = staticToWorkerCredential(ctx, staticCredsById[sc.CredentialStaticId])
+			}
 			if err != nil {
+				if handled {
+					return nil, errors.Wrap(ctx, err, op, errors.WithCode(errors.InvalidParameter))
+				}
 				return nil, errors.Wrap(ctx, err, op)
 			}
 			workerCreds = append(workerCreds, c)

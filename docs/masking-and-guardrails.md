@@ -10,6 +10,31 @@ The controller configuration can set two kinds of rules. Masking works on `ssh`,
 The designs are in [rfc/data-masking.md](rfc/data-masking.md) and
 [rfc/guardrails.md](rfc/guardrails.md). They describe more than is built.
 
+## Business case
+
+People with legitimate access to production still run the wrong command, and
+still see data they do not need. Platform and SRE teams use guardrails to stop
+or slow down destructive commands before they reach a server. Security and
+compliance teams use masking to keep personal data and keys off screens and
+recordings, and a second person's approval as a change control over risky
+statements. Auditors get a record of what was refused and who approved what.
+Without these controls, access to a target means everything the target account
+can do.
+
+## What an organisation uses it for
+
+- A small team stops `shutdown` and `reboot` on its only production host: a
+  `deny` rule refuses the command, and the mistake costs nothing.
+- A database administrator may run a `delete` only after a colleague reads the
+  exact statement and approves it, once.
+- A support engineer looks up a customer record and sees a mask where the
+  national identity number is.
+- During an incident, a team lead adds a stored rule that refuses `drop` on the
+  affected project, without restarting the controller.
+- An auditor reads the refused and approved events to show that risky changes
+  had a second pair of eyes. This supports a change control; it does not by
+  itself make an organisation compliant with any standard.
+
 ## Which sessions the rules work on
 
 The rules are applied by the worker to `ssh` sessions that use an
@@ -111,9 +136,10 @@ that limit.
   not inspected. An execution of a statement the worker did not see prepared is
   refused, and on record like a blocked one. After a `DEALLOCATE` or `DISCARD
   ALL` sent by the client the names it discards must be prepared again.
-- There is no review of database statements yet. A `require_review` rule that
-  names a database target stops the controller from starting. One for
-  `all_targets` refuses the database statements it matches.
+- A statement that matches a `require_review` rule with `all_targets = true` is
+  held for [review](#reviews-of-database-statements). A `require_review` rule
+  that names a database target stops the controller from starting, and a stored
+  one that names it is refused.
 - A rule [stored through the API](#guardrail-rules-stored-through-the-api) may
   name these targets too, with `deny` only.
 - Upgrade every worker that serves these targets first. An older worker gets no
@@ -122,6 +148,52 @@ that limit.
 **On upgrade:** a rule with `all_targets = true` that was written for `ssh`
 commands now applies to `postgres` and `mysql` statements too. Before, those
 targets got no session when guardrails were required.
+
+### Reviews of database statements
+
+A matching statement is not sent. The client is refused, the connection is
+closed, and a pending review is recorded. After another user approves it (see
+[Command reviews](#command-reviews) for the commands and grants), send exactly
+the same statement again on a new connection: it runs once.
+
+```hcl
+guardrail_rules {
+  required_for = "all-targets"
+
+  rule "review-delete" {
+    match   = "regexp"
+    pattern = "(?i)\\bdelete\\b"
+    action  = "require_review"
+    applies_to { all_targets = true }
+  }
+}
+```
+
+```text
+$ hadd connect postgres -target-id tpg_1234567890
+db=> delete from orders where id = 7;
+FATAL:  the statement needs a review: once another user approves it, run exactly the same statement again
+$ hadd guardrail-reviews list -scope-id p_1234567890    # the approver
+$ hadd guardrail-reviews approve -id <review id>
+$ hadd connect postgres -target-id tpg_1234567890        # the requester
+db=> delete from orders where id = 7;
+DELETE 1
+```
+
+Only a plain query can be approved, as `psql` and `mysql` send it. These are
+refused, because an approval of the text would not cover what runs, with the
+message "the statement needs a review and cannot be approved in this form: send
+it as one plain query without parameters or prepared statements, of at most 8
+KiB":
+
+- prepared statements, of the protocol or with SQL `PREPARE`
+- on `postgres`, text with a parameter placeholder such as `$1`
+- a statement longer than 8 KiB
+
+Drivers that prepare every query (pgx and JDBC by default) need their simple
+query setting. If the review can not be checked or recorded, the statement is
+refused and the whole session ends. A statement that waits for a review does not
+count towards the limit of blocked statements.
 
 ## Guardrails on Redis
 

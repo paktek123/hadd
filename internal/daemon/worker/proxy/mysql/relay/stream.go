@@ -61,7 +61,7 @@ func (s *session) run(ctx context.Context) error {
 			if len(payload) > maxStatement {
 				return fmt.Errorf("%w: statement is too large to audit", ErrRefused)
 			}
-			if err := s.inspect(ctx, payload[1:]); err != nil {
+			if err := s.inspect(ctx, payload[1:], name == "prepare"); err != nil {
 				return err
 			}
 			command := queryaudit.CommandQuery
