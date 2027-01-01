@@ -285,7 +285,7 @@ func TestHandler_MssqlRuleSets(t *testing.T) {
 		sets := &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{{Kind: kind}}}
 		_, err := New(Config{}).MSSQL()(ctx, ctx, decrypt, worker, pd, connId, sessionInput(t, "s_1234567890", "mssql"), nil,
 			proxy.WithSessionRuleSets(sets))
-		assert.Error(t, err)
+		assert.ErrorContains(t, err, "refused")
 		assert.True(t, closed(t, client))
 	}
 	assert.Zero(t, *dials)
