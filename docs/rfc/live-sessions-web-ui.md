@@ -2,8 +2,8 @@
 
 Status: Accepted. The owner approved this design, with the answers under
 "Decided on approval". Built: the command in the web UI, the shared terminal
-filter and the worker listener with `web_addresses`. The page that watches in
-the browser is not built.  
+filter, the worker listener with `web_addresses` and the page that watches in
+the browser, which draws with the emulator of the recording player.  
 Tracking: epic #70  
 Builds on: [live sessions](live-sessions.md)
 

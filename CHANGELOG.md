@@ -10,6 +10,8 @@ fork, which is independent of HashiCorp.
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
 * auth: the second factor's attempt counters, recovery codes and used challenges now belong to the password account (new migration 177), as groundwork for security keys. Behaviour does not change. The old columns are dropped, so stop all controllers before you run `hadd database migrate`. (#1464)
+* tests: the guardrail rule API test now expects `deny` rules for `mssql` targets to be accepted. Refs #1442.
+* ui: watch a live `ssh` session in the browser, read only, from the **Watch** dialog of the sessions page. The worker needs a `browser_observer` listener and the web UI content security policy must allow it (docs/live-sessions.md). (#1410)
 
 ## 0.24.0 (2027/01/01)
 
@@ -375,6 +377,7 @@ fork, which is independent of HashiCorp.
 * worker: `postgres` and `mysql` statements that match a `require_review` rule with `all_targets = true` are now held until a second user approves them (`hadd guardrail-reviews`) instead of always being refused. Only a plain query of at most 8 KiB can be approved; prepared statements and parameters are refused. Rules that name a database target with `require_review` are still not accepted. (#1440)
 * feat: guardrail `deny` rules from the controller configuration apply to `redis` sessions: each command is matched as its name and quoted arguments before it is sent. A rule with `all_targets = true` now applies to Redis commands, where those sessions were refused before. A `require_review` rule that names a `redis` target stops the controller from starting. Upgrade the workers first. Stored rules, `hadd guardrail-rules` and the web UI do not take `redis` targets. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md#guardrails-on-redis) (Refs #1443).
 * worker: add the recorder of `kubectl exec` and `attach` streams with masked terminal output (`internal/bsr/kube`). Nothing uses it yet, and `enable_session_recording` is still refused on `kubernetes` targets. (Refs #1396)
+* worker: every request of a `kubernetes` session with an injected credential is audited (verb, resource, namespace, name, status and byte counts, never headers, bodies, query values or commands). Such a session is now refused when audit events are disabled, and ended when an event cannot be written (docs/kubernetes-targets.md). (#1395)
 
 ## 0.23.0 (2026/12/29)
 
