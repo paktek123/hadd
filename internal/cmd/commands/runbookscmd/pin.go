@@ -26,8 +26,9 @@ import (
 // the pinned-reference create and update, so they are written here instead.
 //
 // The command has no script-body flag: a runbook only references its script.
-// Parameters and the target selector are given as JSON. The SDK refuses an unpinned reference before sending, and the controller
-// validates the rest (fail closed).
+// Parameters and the target selector are given as JSON. The SDK refuses an
+// unpinned reference before sending, and the controller validates the rest
+// (fail closed).
 type PinCommand struct {
 	*base.Command
 	Func string

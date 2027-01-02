@@ -50,11 +50,12 @@ func TestDecodeParameters(t *testing.T) {
 
 func TestPinInputFlags(t *testing.T) {
 	t.Run("create sends them, with a zero bound", func(t *testing.T) {
-		srv, seen := fakeController(t, http.StatusOK, itemJSON)
+		srv, seen := fakeRunbookServer(t, itemJSON, http.StatusOK, itemJSON)
 		code, ui := runPin(t, "create", srv.URL, "-scope-id", "p_1234567890", "-commit-sha", fakeCommitSha, "-script-path", "s.sh",
 			"-parameters", `[{"name":"N","type":"int","min":"0","max":"5"}]`, "-target-selector", `{"all_targets":true}`)
 		require.Equal(t, base.CommandSuccess, code, ui.ErrorWriter.String())
 		require.Len(t, seen(), 1)
+		assert.Contains(t, seen()[0].body, `"min":"0"`)
 	})
 	t.Run("update replaces only the given one", func(t *testing.T) {
 		current := `{"id":"rb_fake1","commit_sha":"` + fakeCommitSha + `","script_path":"s.sh","version":2,"parameters":[{"name":"KEPT","type":"bool"}]}`
