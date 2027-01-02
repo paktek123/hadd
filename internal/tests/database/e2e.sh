@@ -408,6 +408,7 @@ check() { # type, client function, port, query naming the signed-in user, expect
   out=$($client "$id" "select count(*) from canary_table") || fail "$type: the query failed: $out"
   grep -qxF 0 <<<"$out" || fail "$type: the approved statement did not run: $out"
   if out=$($client "$id" "delete from canary_table"); then fail "$type: an approval was used twice: $out"; fi
+  grep -qF "needs a review" <<<"$out" || fail "$type: the second use failed for another reason: $out"
   echo "PASS  $type: a statement that needs a review runs once after another user approves it"
 
   bad=$(target "$type" "$type-wrong-password" "$port" db.test "$wrong")
