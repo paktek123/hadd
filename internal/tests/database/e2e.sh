@@ -214,6 +214,12 @@ guardrail_rules {
     message = "Dropping tables is not allowed."
     applies_to { all_targets = true }
   }
+  rule "review-delete" {
+    match   = "regexp"
+    pattern = "(?i)delete[[:space:]]+from"
+    action  = "require_review"
+    applies_to { all_targets = true }
+  }
 }
 EOF
   kms_block root
@@ -326,6 +332,20 @@ role=$(hadd roles create -scope-id="$project" -name=guardrail-editors -format=js
 hadd roles add-principals -id="$role" -principal="$user" >/dev/null
 hadd roles add-grants -id="$role" -grant='type=guardrail-rule;actions=create' >/dev/null
 
+# A second user decides the reviews: nobody may decide their own.
+APPROVER_PASSWORD=$(new_secret)
+export APPROVER_PASSWORD
+account=$(hadd accounts create password -auth-method-id="$auth_method" -login-name=approver \
+  -password=env://APPROVER_PASSWORD -format=json | id_of)
+approver=$(hadd users create -scope-id=global -name=approver -format=json | id_of)
+hadd users add-accounts -id="$approver" -account="$account" >/dev/null
+reviewers=$(hadd roles create -scope-id="$project" -name=reviewers -format=json | id_of)
+hadd roles add-principals -id="$reviewers" -principal="$approver" >/dev/null
+hadd roles add-grants -id="$reviewers" -grant='type=guardrail-review;actions=list' \
+  -grant='ids=*;type=guardrail-review;actions=read,approve,deny' >/dev/null
+approver_token=$("$HADD_BIN" authenticate password -auth-method-id="$auth_method" -login-name=approver \
+  -password=env://APPROVER_PASSWORD -format=json 2>/dev/null | jq -re .item.attributes.token)
+
 # The clients run with no password, no password file and an empty HOME.
 psql_in_session() { # target id, statement
   hadd connect -target-id="$1" -exec="$PG_BIN/psql" -- -w -X -At -v ON_ERROR_STOP=1 \
@@ -372,6 +392,24 @@ check() { # type, client function, port, query naming the signed-in user, expect
   grep -qxF canary-row-value <<<"$out" || fail "$type: the table lost its row: $out"
   grep -q "$rule" "$work/audit/audit.log" || fail "$type: the block of the stored rule was not audited"
   echo "PASS  $type: a stored guardrail rule blocks a statement"
+
+  # A statement that needs a review is held until another user approves it.
+  local review
+  if out=$($client "$id" "delete from canary_table"); then fail "$type: a statement that needs a review ran: $out"; fi
+  grep -qF "needs a review" <<<"$out" || fail "$type: the client was not told about the review: $out"
+  out=$($client "$id" "select v from canary_table") || fail "$type: the query failed: $out"
+  grep -qxF canary-row-value <<<"$out" || fail "$type: a held statement ran: $out"
+  review=$(HADD_TOKEN=$approver_token hadd guardrail-reviews list -scope-id="$project" -format=json |
+    jq -re --arg target "$id" '[.items[] | select(.target_id == $target)][0].id') ||
+    fail "$type: no review is waiting"
+  HADD_TOKEN=$approver_token hadd guardrail-reviews approve -id="$review" >/dev/null ||
+    fail "$type: the review could not be approved"
+  out=$($client "$id" "delete from canary_table") || fail "$type: an approved statement was refused: $out"
+  out=$($client "$id" "select count(*) from canary_table") || fail "$type: the query failed: $out"
+  grep -qxF 0 <<<"$out" || fail "$type: the approved statement did not run: $out"
+  if out=$($client "$id" "delete from canary_table"); then fail "$type: an approval was used twice: $out"; fi
+  grep -qF "needs a review" <<<"$out" || fail "$type: the second use failed for another reason: $out"
+  echo "PASS  $type: a statement that needs a review runs once after another user approves it"
 
   bad=$(target "$type" "$type-wrong-password" "$port" db.test "$wrong")
   if out=$($client "$bad" "select 'reached'"); then fail "$type: a wrong password was accepted: $out"; fi
