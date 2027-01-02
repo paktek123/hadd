@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+* MFA (not yet usable): the CLI side library of the security key browser hand-off: verifier, comparison code and the loopback listener. Nothing calls it yet. Refs #50.
 * docs: the WebAuthn design records the security decisions and is approved for building (`docs/rfc/webauthn.md`). Refs #50.
 * auth: the second factor's attempt counters, recovery codes and used challenges now belong to the password account (new migration 177), as groundwork for security keys. Behaviour does not change. The old columns are dropped, so stop all controllers before you run `hadd database migrate`. (#1464)
 * tests: the guardrail rule API test now expects `deny` rules for `mssql` targets to be accepted. Refs #1442.
