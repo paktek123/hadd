@@ -71,4 +71,25 @@ select ?, '\x01'::bytea, private_id, now(), 5, now(), ? from kms_data_key_versio
 	require.NoError(t, sqlDB.QueryRowContext(ctx,
 		`select count(*) from auth_password_mfa_recovery_code where account_id = $1`, account).Scan(&codes))
 	assert.Equal(t, 1, codes)
+
+	var windowSet bool
+	require.NoError(t, sqlDB.QueryRowContext(ctx,
+		`select window_start is not null from auth_password_mfa_account where account_id = $1`, account).Scan(&windowSet))
+	assert.True(t, windowSet)
+
+	var oldColumns int
+	require.NoError(t, sqlDB.QueryRowContext(ctx, `
+select count(*) from information_schema.columns
+ where table_name = 'auth_password_mfa_totp'
+   and column_name in ('failures', 'window_start', 'locked_until')`).Scan(&oldColumns))
+	assert.Zero(t, oldColumns)
+
+	// Removing the migrated factor removes the account state and its codes.
+	_, err = sqlDB.ExecContext(ctx, `delete from auth_password_mfa_totp where account_id = $1`, account)
+	require.NoError(t, err)
+	var left int
+	require.NoError(t, sqlDB.QueryRowContext(ctx, `
+select (select count(*) from auth_password_mfa_account where account_id = $1)
+     + (select count(*) from auth_password_mfa_recovery_code where account_id = $1)`, account).Scan(&left))
+	assert.Zero(t, left)
 }

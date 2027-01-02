@@ -68,7 +68,8 @@ type factor struct {
 
 // lockFactor reads the factor of accountId and locks its row until the
 // transaction ends, so that concurrent attempts are checked one at a time. It
-// returns nil when there is none.
+// returns nil when there is none. The inner join to the account state cannot
+// hide a factor: triggers create and remove that row with the factor.
 func lockFactor(ctx context.Context, w db.Writer, accountId string) (*factor, error) {
 	const op = "mfastore.lockFactor"
 	rows, err := w.Query(ctx, `
