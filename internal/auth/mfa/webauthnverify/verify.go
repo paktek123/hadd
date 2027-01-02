@@ -77,7 +77,7 @@ func New(id string, origins []string) (*RelyingParty, error) {
 		host := u.Hostname()
 		switch {
 		case !validDnsName(host):
-		case u.Scheme != "https" && !(u.Scheme == "http" && host == "localhost"):
+		case u.Scheme != "https" && (u.Scheme != "http" || host != "localhost"):
 		case host != id && !strings.HasSuffix(host, "."+id):
 		case u.Scheme == "https" && u.Port() == "443":
 		case u.Scheme == "http" && u.Port() == "80":
@@ -98,7 +98,7 @@ func validDnsName(s string) bool {
 	for _, l := range labels {
 		if l == "" || len(l) > 63 || l[0] == '-' || l[len(l)-1] == '-' ||
 			strings.IndexFunc(l, func(r rune) bool {
-				return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-')
+				return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-'
 			}) >= 0 {
 			return false
 		}
