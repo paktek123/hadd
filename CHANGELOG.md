@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+* docs: the SSH credential injection page now covers why to use it, use cases, CLI, API and SDK examples, refusals and audit events.
 * docs: the RDP credential injection page now covers why to use it, use cases, more CLI and API examples and the refusals.
 * docs: the storage buckets page now covers why to use it, use cases, an API example and a configuration reference.
 * docs: the SAML page now has a business case, use cases and a configuration reference, and states its limits instead of a list of unbuilt features.
