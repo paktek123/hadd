@@ -1,8 +1,8 @@
 # RFC: WebAuthn security keys and passkeys
 
-Status: Proposed. Nothing described here exists yet. No code until the security
-questions at the end are answered, and nothing may accept a setting that is not
-yet enforced.  
+Status: Approved for building (security decision on #50, 2027-01-02). Where
+[the decisions](#security-decisions) differ from the text below, the decisions
+win. No key or setting is accepted by any API yet.  
 Tracking: epic #50, issue #1446
 
 ## Summary
@@ -169,33 +169,45 @@ event.
 Enforcement first: a key cannot be registered until sign-in verifies it, so no
 account can believe it is protected when it is not.
 
-## Security questions for the owner and the security reviewer
+## Security decisions
 
-1. **Origin and relying party.** Is an exact origin list on the auth method
-   right, or should it be controller configuration, so that an auth method
-   administrator cannot point it at another origin? Recommendation: auth method,
-   with the change audited.
-2. **Challenge lifetime and replay.** Recommendation: 32 random bytes, 5
-   minutes, single use, stored as a hash, bound to account and purpose.
-3. **Attestation.** Recommendation: `none`, and no authenticator allow list.
-   Should an organisation be able to require particular hardware later?
-4. **User verification.** Recommendation: required (PIN or biometric), which
-   refuses keys that can do neither. Is that too strict?
-5. **Synced passkeys.** They leave the device and often report a zero counter.
-   Recommendation: accept them and say so in the documentation.
-6. **Fail closed.** Is the fallback to TOTP and recovery codes acceptable when
-   WebAuthn is turned off, or should such accounts be refused until reset?
-7. **CLI hand-off.** Is the verifier plus loopback code enough against a
-   phished login link and against another local user? Should the page also show
-   a short code to compare with the terminal?
-8. **Downgrade.** An account with both a key and TOTP can still be phished
-   through TOTP. Registering a first key also returns 10 recovery codes, which
-   can be phished and used instead of the key. Should a user be able to turn
-   TOTP off for their account, or a target be able to require a key? Should an
-   account with only keys get recovery codes at all?
-9. **Dependency.** Recommendation: `github.com/go-webauthn/webauthn`
-   (BSD-3-Clause), pinned, instead of writing CBOR and COSE parsing. Is a new
-   dependency in the authentication path agreed?
-10. **Changing the domain.** `webauthn_rp_id` cannot change while keys exist, so
-    moving to a new domain means removing every key first. Is that acceptable,
-    or is a migration procedure needed?
+The security reviewer answered the ten questions on #50. In short:
+
+1. **Origin and relying party** live on the auth method; setting them needs
+   `update` on it and writes an audit event with the old and new values.
+   `webauthn_rp_id` is a lowercase DNS name (no IP, port or scheme). Every
+   origin is `https`, or `http://localhost`, with a host equal to or under the
+   id; no wildcards; at most 10.
+2. **Challenges** are 32 random bytes, last 5 minutes, are used once
+   (compare-and-set), are stored as a SHA-256 hash and are bound to account,
+   auth method and purpose. An assertion challenge is also bound to the login
+   challenge.
+3. **Attestation** `none`, no authenticator allow list now.
+4. **User verification** is required, and checked by hadd itself.
+5. **Synced passkeys** are accepted with the counter rule above. The
+   documentation says that they bind less to a device.
+6. **Fail closed.** An account with any factor always counts as enrolled. With
+   WebAuthn off it may use TOTP or a recovery code; with only keys it is
+   refused until WebAuthn is on again or an administrator runs `reset-mfa`. A
+   password alone is never enough.
+7. **CLI hand-off** as described, plus a short comparison code shown in the
+   page and the terminal. The code from the browser is single use, lasts 60
+   seconds, is stored as a hash and is bound to the login challenge and the
+   loopback port (127.0.0.1, port 1024 or above). The verifier is compared in
+   constant time, the browser never receives the token, and failures count
+   toward the lockout.
+8. **Downgrade.** No "turn TOTP off" and no "require a key" for now. Accounts
+   with only keys still get recovery codes; their use is audited and counts
+   toward the lockout. Adding, removing or renaming a key needs the password and
+   a current factor. To be asked again after slice 3.
+9. **Dependency** `github.com/go-webauthn/webauthn`, pinned, imported by one
+   package, reviewed with `govulncheck`.
+10. **Changing the domain** is refused while keys exist; users remove their
+    keys, or an administrator runs `reset-mfa`.
+
+Required: the settings of slice 1 are rejected as "not yet supported" until
+slice 3 verifies keys at sign-in; no challenge, assertion, code, verifier,
+token or key material appears in an error, log or event; the lockout is shared
+with TOTP; challenge and counter use compare-and-set in one transaction; the
+step-up check counts a verification only while its factor exists; every change
+writes an audit event with public ids only.
