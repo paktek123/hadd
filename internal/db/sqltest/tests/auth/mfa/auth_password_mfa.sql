@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: MIT
 
 begin;
-  select plan(12);
+  select plan(19);
 
   select wtt_load('widgets', 'iam', 'kms', 'auth');
 
@@ -27,8 +27,11 @@ begin;
   update auth_password_mfa_totp set last_step = 9 where account_id = 'apa___walter';
   select throws_ok('step_back', '23514', null, 'last_step decreased');
 
+  -- the account's attempt state is created with the factor
+  select is(failures, 0) from auth_password_mfa_account where account_id = 'apa___walter';
+
   prepare negative_failures as
-  update auth_password_mfa_totp set failures = -1 where account_id = 'apa___walter';
+  update auth_password_mfa_account set failures = -1 where account_id = 'apa___walter';
   select throws_ok('negative_failures', null, null, 'negative failures succeeded');
 
   prepare change_account as
@@ -52,7 +55,21 @@ begin;
   delete from auth_password_mfa_totp where account_id = 'apa___walter';
   select is(count(*), 0::bigint) from auth_password_mfa_recovery_code;
   select is(count(*), 0::bigint) from auth_password_mfa_used_challenge;
+  select is(count(*), 0::bigint) from auth_password_mfa_account;
   select has_table('auth_password_mfa_totp');
+  select has_table('auth_password_mfa_account');
+  select fk_ok('auth_password_mfa_recovery_code', 'account_id', 'auth_password_mfa_account', 'account_id');
+  select fk_ok('auth_password_mfa_used_challenge', 'account_id', 'auth_password_mfa_account', 'account_id');
+
+  prepare unknown_state_account as
+  insert into auth_password_mfa_account (account_id) values ('apa___nobody');
+  select throws_ok('unknown_state_account', '23503', null, 'state of an unknown account succeeded');
+
+  -- deleting the account removes the factor and its state
+  insert into auth_password_mfa_totp (account_id, ct_secret, key_id)
+  select 'apa___walter', '\x01'::bytea, private_id from kms_data_key_version limit 1;
+  delete from auth_password_account where public_id = 'apa___walter';
+  select is(count(*), 0::bigint) from auth_password_mfa_account;
 
   select * from finish();
 rollback;
