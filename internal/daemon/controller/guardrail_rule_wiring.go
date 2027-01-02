@@ -43,7 +43,7 @@ func (g guardrailTargets) Lookup(ctx context.Context, id string) (guardrailrules
 	}
 	out = guardrailrules.Target{Id: t.GetPublicId(), ProjectId: t.GetProjectId(), OrgId: project.GetParentId()}
 	switch t.GetType() {
-	case "postgres", "mysql":
+	case "postgres", "mysql", "mssql":
 		out.Database = true
 	case "ssh":
 		for _, s := range t.GetCredentialSources() {

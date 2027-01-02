@@ -521,14 +521,14 @@ const file_controller_api_services_v1_guardrail_rule_service_proto_rawDesc = "" 
 	"\x1aDeleteGuardrailRuleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\rR\aversion\"\x1d\n" +
-	"\x1bDeleteGuardrailRuleResponse2\xc7\t\n" +
+	"\x1bDeleteGuardrailRuleResponse2\xce\t\n" +
 	"\x14GuardrailRuleService\x12\xc7\x01\n" +
 	"\x10GetGuardrailRule\x123.controller.api.services.v1.GetGuardrailRuleRequest\x1a4.controller.api.services.v1.GetGuardrailRuleResponse\"H\x92A\x1f\x12\x1dGets a single guardrail rule.\x82\xd3\xe4\x93\x02 b\x04item\x12\x18/v1/guardrail-rules/{id}\x12\xc4\x01\n" +
 	"\x12ListGuardrailRules\x125.controller.api.services.v1.ListGuardrailRulesRequest\x1a6.controller.api.services.v1.ListGuardrailRulesResponse\"?\x92A!\x12\x1fGets a list of guardrail rules.\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/guardrail-rules\x12\xcd\x01\n" +
 	"\x13CreateGuardrailRule\x126.controller.api.services.v1.CreateGuardrailRuleRequest\x1a7.controller.api.services.v1.CreateGuardrailRuleResponse\"E\x92A\x1b\x12\x19Creates a guardrail rule.\x82\xd3\xe4\x93\x02!:\x04itemb\x04item\"\x13/v1/guardrail-rules\x12\xd2\x01\n" +
 	"\x13UpdateGuardrailRule\x126.controller.api.services.v1.UpdateGuardrailRuleRequest\x1a7.controller.api.services.v1.UpdateGuardrailRuleResponse\"J\x92A\x1b\x12\x19Updates a guardrail rule.\x82\xd3\xe4\x93\x02&:\x04itemb\x04item2\x18/v1/guardrail-rules/{id}\x12\xc6\x01\n" +
-	"\x13DeleteGuardrailRule\x126.controller.api.services.v1.DeleteGuardrailRuleRequest\x1a7.controller.api.services.v1.DeleteGuardrailRuleResponse\">\x92A\x1b\x12\x19Deletes a guardrail rule.\x82\xd3\xe4\x93\x02\x1a*\x18/v1/guardrail-rules/{id}\x1a\xaf\x01\x92A\xab\x01\n" +
-	"\x16Guardrail rule service\x12\x90\x01Stored guardrail rules deny matching commands on ssh sessions with injected credentials, and matching statements on postgres and mysql sessions.B\\\xa2\xe3)\x0fguardrail_rulesZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
+	"\x13DeleteGuardrailRule\x126.controller.api.services.v1.DeleteGuardrailRuleRequest\x1a7.controller.api.services.v1.DeleteGuardrailRuleResponse\">\x92A\x1b\x12\x19Deletes a guardrail rule.\x82\xd3\xe4\x93\x02\x1a*\x18/v1/guardrail-rules/{id}\x1a\xb6\x01\x92A\xb2\x01\n" +
+	"\x16Guardrail rule service\x12\x97\x01Stored guardrail rules deny matching commands on ssh sessions with injected credentials, and matching statements on postgres, mysql and mssql sessions.B\\\xa2\xe3)\x0fguardrail_rulesZGgithub.com/paktek123/hadd/internal/gen/controller/api/services;servicesb\x06proto3"
 
 var (
 	file_controller_api_services_v1_guardrail_rule_service_proto_rawDescOnce sync.Once

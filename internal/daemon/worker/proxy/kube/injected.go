@@ -33,8 +33,11 @@ type injectedConfig struct {
 	// them to the client, and requires the client to present them.
 	Certificate []byte
 	PrivateKey  any
-	// Token is the injected credential.
-	Token string
+	// The injected credential is either Token or the PEM pair
+	// ClientCertificate and ClientKey, which is presented to the API server.
+	Token             string
+	ClientCertificate []byte
+	ClientKey         []byte
 	// Expiration is when the session ends. The connection is closed then.
 	Expiration time.Time
 	// Dial opens a connection to the API server.
@@ -60,8 +63,12 @@ func newInjector(cfg injectedConfig) (*injector, error) {
 		return nil, errors.New("kube: missing api server settings")
 	case len(cfg.Certificate) == 0 || cfg.PrivateKey == nil:
 		return nil, errors.New("kube: missing session certificate")
-	case cfg.Token == "" || strings.ContainsAny(cfg.Token, " \t\r\n"):
-		return nil, errors.New("kube: the injected token is empty or malformed")
+	case cfg.Token == "" && len(cfg.ClientCertificate) == 0 && len(cfg.ClientKey) == 0:
+		return nil, errors.New("kube: the session has no injected credential")
+	case cfg.Token != "" && (len(cfg.ClientCertificate) != 0 || len(cfg.ClientKey) != 0):
+		return nil, errors.New("kube: the session has two injected credentials")
+	case strings.ContainsAny(cfg.Token, " \t\r\n"):
+		return nil, errors.New("kube: the injected token is malformed")
 	case !cfg.Expiration.After(time.Now()):
 		return nil, errors.New("kube: the session has expired")
 	case cfg.Dial == nil:
@@ -76,6 +83,17 @@ func newInjector(cfg injectedConfig) (*injector, error) {
 	roots := x509.NewCertPool()
 	if !roots.AppendCertsFromPEM(cfg.CAPEM) {
 		return nil, errors.New("kube: ca bundle contains no valid certificates")
+	}
+	var upstreamCertificate func(*tls.CertificateRequestInfo) (*tls.Certificate, error)
+	if cfg.Token == "" {
+		// The parse error is dropped: it must not carry key material.
+		pair, err := tls.X509KeyPair(cfg.ClientCertificate, cfg.ClientKey)
+		if err != nil {
+			return nil, errors.New("kube: the injected client certificate is unusable")
+		}
+		// Presented whatever authorities the API server lists, so that a
+		// mismatch is its refusal and not a silently anonymous request.
+		upstreamCertificate = func(*tls.CertificateRequestInfo) (*tls.Certificate, error) { return &pair, nil }
 	}
 	certificate := bytes.Clone(cfg.Certificate)
 	return &injector{
@@ -100,6 +118,8 @@ func newInjector(cfg injectedConfig) (*injector, error) {
 			RootCAs:    roots,
 			ServerName: cfg.ServerName,
 			NextProtos: []string{"http/1.1"},
+
+			GetClientCertificate: upstreamCertificate,
 		},
 	}, nil
 }
@@ -162,8 +182,9 @@ func (i *injector) serve(ctx context.Context, conn net.Conn) {
 	requests.Wait()
 }
 
-// rewrite addresses the API server and replaces every credential of the client
-// with the injected one.
+// rewrite addresses the API server, removes every credential of the client and
+// adds the injected token. An injected client certificate is presented by the
+// TLS connection instead.
 func (i *injector) rewrite(pr *httputil.ProxyRequest) {
 	out := pr.Out
 	out.URL.Scheme = "https"
@@ -192,7 +213,9 @@ func (i *injector) rewrite(pr *httputil.ProxyRequest) {
 			out.Header.Set("Sec-Websocket-Protocol", strings.Join(kept, ", "))
 		}
 	}
-	out.Header.Set("Authorization", "Bearer "+i.cfg.Token)
+	if i.cfg.Token != "" {
+		out.Header.Set("Authorization", "Bearer "+i.cfg.Token)
+	}
 }
 
 // writeStatus answers with a Kubernetes Status, which kubectl prints.
