@@ -137,7 +137,9 @@ These updates are refused:
 | Recording without a bucket | `A storage bucket is required while sessions are recorded.` |
 | Recording without one injected source | `Session recording needs one injected application credential source.` |
 | A second injected source | `Targets of this type support one injected application credential source.` |
-| Removing the source of a recorded target | `Disable session recording before removing the injected credential source.` | To stop recording:
+| Removing the source of a recorded target | `Disable session recording before removing the injected credential source.` |
+
+To stop recording:
 
 ```bash
 hadd targets update rdp -id <target id> -enable-session-recording=false
