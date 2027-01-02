@@ -84,7 +84,10 @@ func TestListener(t *testing.T) {
 	got := <-results
 	require.NoError(t, got.err)
 	assert.Equal(t, code, got.code)
-	_, err = http.Get(base + "/callback?code=" + code)
+	res, err := http.Get(base + "/callback?code=" + code)
+	if err == nil {
+		_ = res.Body.Close()
+	}
 	assert.Error(t, err, "the listener is closed")
 }
 
