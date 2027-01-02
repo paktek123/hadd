@@ -819,6 +819,9 @@ importers:
       '@warp-drive/build-config':
         specifier: ^0.0.2
         version: 0.0.2(@glint/template@1.5.2)
+      asciinema-player:
+        specifier: 3.4.0
+        version: 3.4.0
       broccoli-asset-rev:
         specifier: ^3.0.0
         version: 3.0.0
