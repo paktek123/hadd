@@ -4,10 +4,15 @@
 package runbookscmd
 
 import (
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"math"
+	"strings"
 
+	"github.com/hashicorp/go-secure-stdlib/parseutil"
 	"github.com/mitchellh/cli"
 	"github.com/paktek123/hadd/api"
 	"github.com/paktek123/hadd/api/runbooks"
@@ -20,10 +25,10 @@ import (
 // update" command (Func is "create" or "update"). The generator cannot express
 // the pinned-reference create and update, so they are written here instead.
 //
-// The command has no parameter, selector or script-body flag. A runbook is
-// its scope, name, description, interpreter, commit SHA and script path. The
-// SDK refuses an unpinned reference before sending, and the controller
-// validates the rest (fail closed).
+// The command has no script-body flag: a runbook only references its script.
+// Parameters and the target selector are given as JSON. The SDK refuses an
+// unpinned reference before sending, and the controller validates the rest
+// (fail closed).
 type PinCommand struct {
 	*base.Command
 	Func string
@@ -37,6 +42,9 @@ type PinCommand struct {
 	flagScriptPath  string
 	flagRepository  string
 	flagVersion     uint64
+
+	flagParameters     string
+	flagTargetSelector string
 }
 
 func (c *PinCommand) AutocompleteArgs() complete.Predictor {
@@ -141,6 +149,16 @@ func (c *PinCommand) Flags() *base.FlagSets {
 		Target: &c.flagRepository,
 		Usage:  "A repository from the controller configuration. The controller fetches the script from it, checks it and records its hash. An empty value on update leaves the runbook unverified.",
 	})
+	f.StringVar(&base.StringVar{
+		Name:   "parameters",
+		Target: &c.flagParameters,
+		Usage:  `The parameters of the runbook as a JSON list, or "file://path" or "env://NAME" holding one, such as [{"name":"service","type":"string","required":true,"regex":"[a-z]+"}]. It replaces all parameters; [] removes them.`,
+	})
+	f.StringVar(&base.StringVar{
+		Name:   "target-selector",
+		Target: &c.flagTargetSelector,
+		Usage:  `The targets the runbook applies to as a JSON object with target_ids, scope_ids or all_targets, or "file://path" or "env://NAME" holding one. It replaces the selector; {} removes it.`,
+	})
 	return set
 }
 
@@ -179,7 +197,31 @@ func (c *PinCommand) Run(args []string) int {
 		}
 	}
 
+	// Parsed before any request, so a mistake changes nothing.
+	var parameters []*runbooks.RunbookParameter
+	var selector *runbooks.RunbookTargetSelector
+	var parametersSet, selectorSet bool
+	f.Visit(func(fl *flag.Flag) {
+		parametersSet = parametersSet || fl.Name == "parameters"
+		selectorSet = selectorSet || fl.Name == "target-selector"
+	})
+	if parametersSet {
+		var err error
+		if parameters, err = decodeParameters(c.flagParameters); err != nil {
+			c.PrintCliError(fmt.Errorf("-parameters: %w", err))
+			return base.CommandUserError
+		}
+	}
+	if selectorSet {
+		if err := decodeJsonFlag(c.flagTargetSelector, &selector); err != nil {
+			c.PrintCliError(fmt.Errorf("-target-selector: %w", err))
+			return base.CommandUserError
+		}
+	}
+
 	item := &runbooks.Runbook{
+		Parameters:  parameters,
+		Selector:    selector,
 		ScopeId:     c.flagScopeId,
 		Name:        c.flagName,
 		Description: c.flagDescription,
@@ -236,9 +278,15 @@ func (c *PinCommand) Run(args []string) int {
 			ScriptPath:  cur.ScriptPath,
 			Repository:  cur.Repository,
 			Version:     uint32(c.flagVersion),
-			// No flag sets these; they are sent back unchanged.
+			// Sent back unchanged unless their flag was given.
 			Parameters: cur.Parameters,
 			Selector:   cur.Selector,
+		}
+		if parametersSet {
+			item.Parameters = parameters
+		}
+		if selectorSet {
+			item.Selector = selector
 		}
 		if set["name"] {
 			item.Name = c.flagName
@@ -288,6 +336,54 @@ func (c *PinCommand) checkPinError(err error) int {
 	}
 	c.PrintCliError(fmt.Errorf("Error trying to %s runbooks: %s", c.Func, err.Error()))
 	return base.CommandCliError
+}
+
+// decodeJsonFlag reads a JSON flag value, given directly or by file:// or
+// env://, into out. Unknown fields, null and trailing text are refused, so a
+// misspelled restriction is never silently dropped.
+func decodeJsonFlag(value string, out any) error {
+	raw, err := parseutil.ParsePath(value)
+	if err != nil && !errors.Is(err, parseutil.ErrNotAUrl) {
+		return fmt.Errorf("cannot read the value: %w", err)
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "null" {
+		return errors.New("a JSON value is required")
+	}
+	d := json.NewDecoder(strings.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(out); err != nil {
+		return fmt.Errorf("invalid JSON: %w", err)
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return errors.New("text after the JSON value")
+	}
+	return nil
+}
+
+// decodeParameters reads the -parameters value. An int parameter must state
+// both bounds: the SDK sends 0 for a bound that is not set.
+func decodeParameters(value string) ([]*runbooks.RunbookParameter, error) {
+	var raw []json.RawMessage
+	if err := decodeJsonFlag(value, &raw); err != nil {
+		return nil, err
+	}
+	out := make([]*runbooks.RunbookParameter, 0, len(raw))
+	for _, r := range raw {
+		var p *runbooks.RunbookParameter
+		var keys map[string]json.RawMessage
+		if err := decodeJsonFlag(string(r), &p); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(r, &keys); err != nil {
+			return nil, fmt.Errorf("invalid JSON: %w", err)
+		}
+		if p.Type == "int" && (keys["min"] == nil || keys["max"] == nil) {
+			return nil, errors.New("an int parameter needs min and max")
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 // hasSelector reports whether s selects anything. The controller always sends
