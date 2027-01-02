@@ -26,6 +26,9 @@ import {
   TYPE_TARGET_KUBERNETES,
 } from 'api/models/target';
 
+// The Vault credential type that a kubernetes target injects as a token.
+const CREDENTIAL_TYPE_BEARER_TOKEN = 'bearer_token';
+
 const ALLOWED_CREDENTIALS_FOR_SSH = [
   TYPE_CREDENTIAL_SSH_PRIVATE_KEY,
   TYPE_CREDENTIAL_USERNAME_PASSWORD,
@@ -49,7 +52,7 @@ const ALLOWED_CREDENTIALS_FOR_HTTP = [
 // credential, or a Vault generic library with the bearer_token type.
 const ALLOWED_CREDENTIALS_FOR_KUBERNETES = [
   TYPE_CREDENTIAL_JSON,
-  'bearer_token',
+  CREDENTIAL_TYPE_BEARER_TOKEN,
 ];
 // A database login takes a user name and password.
 const ALLOWED_CREDENTIALS_FOR_DATABASE = [
