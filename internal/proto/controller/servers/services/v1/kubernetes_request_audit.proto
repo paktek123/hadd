@@ -1,0 +1,37 @@
+// Copyright hadd contributors 2026
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package controller.servers.services.v1;
+
+option go_package = "github.com/paktek123/hadd/internal/gen/controller/servers/services;services";
+
+// KubernetesRequestAudit is the details of an audit event of one request of a
+// kubernetes session with an injected credential
+// (docs/rfc/kubernetes-recording.md). It holds no header, body, query value or
+// command, so every field is public.
+message KubernetesRequestAudit {
+  string session_id = 10; // @gotags: `class:"public"`
+  string connection_id = 20; // @gotags: `class:"public"`
+  // request_id is the same in the two events of one request.
+  string request_id = 30; // @gotags: `class:"public"`
+  // stage is "request" for the event written before a change or an upgraded
+  // stream is forwarded, and "response" for the event with the result.
+  string stage = 40; // @gotags: `class:"public"`
+  string verb = 50; // @gotags: `class:"public"`
+  string api_group = 60; // @gotags: `class:"public"`
+  string api_version = 70; // @gotags: `class:"public"`
+  string resource = 80; // @gotags: `class:"public"`
+  string subresource = 90; // @gotags: `class:"public"`
+  string namespace = 100; // @gotags: `class:"public"`
+  string name = 110; // @gotags: `class:"public"`
+  // path_prefix is set instead of the resource for a path that is not a
+  // resource: "/" and the first segment of the path.
+  string path_prefix = 120; // @gotags: `class:"public"`
+  // status is 0 in a "request" event.
+  int32 status = 130; // @gotags: `class:"public"`
+  // The byte counts are -1 when they are not known when the event is written.
+  int64 request_bytes = 140; // @gotags: `class:"public"`
+  int64 response_bytes = 150; // @gotags: `class:"public"`
+}
