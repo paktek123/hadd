@@ -1,22 +1,40 @@
 # SAML login
 
 hadd can sign users in with a SAML 2.0 identity provider. You manage SAML auth
-methods with the web UI, the API or the CLI. The design is in
-[rfc/saml.md](rfc/saml.md).
+methods with the web UI, the API or the CLI, and can give roles to groups the
+identity provider knows.
 
-## What is not built yet
+## Business case
 
-- Accounts cannot be listed, read or created with the API. An account is made
-  when its subject first signs in. The web UI shows a user's SAML accounts by ID
-  only, can remove them, and cannot add one.
-- No email or name is mapped, so accounts have neither. The login name
-  of an account is the NameID the identity provider sends.
-- A SAML auth method cannot be updated. To change the identity provider's
-  certificate or address, delete the method and create it again, which also
-  deletes its accounts.
-- SCIM and IdP initiated login are not supported.
-- The web UI shows the members of a SAML managed group by ID only, because
-  SAML accounts cannot be read.
+A separate password for every tool is one more credential to phish, reset and
+forget to remove. With SAML, people sign in to hadd with the account they use
+for everything else, and the identity provider's own controls, such as
+multi-factor authentication and offboarding, apply at sign-in.
+
+* **Security and identity teams** enforce one sign-in policy.
+* **Administrators** stop creating and resetting passwords.
+* **Auditors** can trace access to a corporate identity. This supports
+  identity and access-control requirements; it does not by itself make you
+  compliant with any standard.
+
+A sign-in that already happened keeps its auth token until the token expires, so
+revoke tokens when you need someone out at once.
+
+## What an organisation uses it for
+
+1. **Single sign-on for a team.** A small company connects its identity
+   provider and makes the method primary. Staff sign in without a new password.
+2. **Roles from directory groups.** A larger company maps the `admins` group to
+   a managed group and grants it a role, so that joining the group grants
+   access at the next sign-in.
+3. **Pilot before rollout.** An administrator activates the method as
+   `active-private`, tests it, then makes it `active-public`.
+4. **Controlled onboarding.** The method is not primary: an administrator links
+   each new account to a user before it can sign in.
+5. **Offboarding.** Removing a person from the application at the identity
+   provider stops new sign-ins.
+6. **Audit.** A reviewer finds who signed in through the
+   `saml-response-accepted` audit events.
 
 ## Set it up
 
@@ -58,6 +76,22 @@ A SAML account signs in only if it belongs to a user.
   ```shell-session
   $ hadd users add-accounts -id u_1234567890 -account acctsaml_1234567890
   ```
+
+The API creates the same method:
+
+```shell-session
+$ curl -X POST "$HADD_ADDR/v1/auth-methods" \
+    -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+    -d '{"type": "saml", "scope_id": "global", "name": "corp",
+         "attributes": {"api_url_prefix": "https://hadd.example.com",
+                        "idp_metadata": "<metadata XML>"}}'
+```
+
+To delete it, which also deletes its accounts:
+
+```shell-session
+$ hadd auth-methods delete -id amsaml_1234567890
+```
 
 To make it primary:
 
@@ -117,3 +151,35 @@ The command opens your browser and shows a code. Sign in at the identity
 provider, then type the code on the hadd confirmation page. The code stops a
 link that somebody else sends you from signing their client in as you, so type
 only a code that your own client shows.
+
+## Configuration reference
+
+| Key | Type | Default | Notes | Example |
+|---|---|---|---|---|
+| `-api-url-prefix` | https URL | none | public address of the API | `https://hadd.example.com` |
+| `-idp-metadata` | XML | none | one identity provider, a signing certificate and an `https` HTTP-Redirect sign-on address | `file://metadata.xml` |
+| `-groups-attribute` | string | none | set at creation only | `memberOf` |
+| state | `inactive`, `active-private`, `active-public` | `inactive` | changed with `change-state` | `active-private` |
+
+## Security and audit
+
+* Assertions must be signed by the certificate in the metadata.
+* The code confirmed on the hadd page binds the sign-in to the client that
+  asked for it.
+* A sign-in writes a `saml-response-accepted` audit event that names the
+  account.
+
+## Limits
+
+* A SAML auth method can not be updated. To change the identity provider's
+  certificate or address, delete the method and create it again, which also
+  deletes its accounts.
+* SAML accounts can not be listed, read or created with the API. An account is
+  made when its subject first signs in. The web UI shows a user's SAML accounts
+  by ID only, can remove them and can not add one.
+* No email or name is mapped. The login name of an account is the NameID the
+  identity provider sends.
+* Sign-in starts at hadd: a response that the identity provider sends on its own
+  (IdP initiated login) is not accepted.
+* [SCIM provisioning](scim.md) does not work with SAML auth methods.
+* The web UI shows the members of a SAML managed group by ID only.

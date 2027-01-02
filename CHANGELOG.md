@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+* docs: the SAML page now has a business case, use cases and a configuration reference, and states its limits instead of a list of unbuilt features.
 * docs: the SCIM page now covers why to use it, use cases, API examples and a configuration reference.
 * Kubernetes recording (not yet usable): a library turns the recorded terminal streams of a `kubernetes` session into an asciicast after checking the signed checksums. Nothing calls it yet, and `enable_session_recording` is still refused on `kubernetes` targets. Refs #1398.
 * Kubernetes recording (not yet usable): the worker library that relays an `exec` or `attach` WebSocket through the recorder, forwarding a message only after it is recorded. Nothing calls it yet, and `enable_session_recording` is still refused on `kubernetes` targets. Refs #1396.
