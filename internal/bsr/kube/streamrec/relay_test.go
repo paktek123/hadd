@@ -30,8 +30,11 @@ func pair(t *testing.T, ctx context.Context) (dialed, accepted *websocket.Conn) 
 		<-done
 	}))
 	t.Cleanup(func() { close(done); srv.Close() })
-	dialed, _, err := websocket.Dial(ctx, srv.URL, nil)
+	dialed, res, err := websocket.Dial(ctx, srv.URL, nil)
 	require.NoError(t, err)
+	if res.Body != nil {
+		require.NoError(t, res.Body.Close())
+	}
 	accepted = <-conns
 	require.NotNil(t, accepted)
 	t.Cleanup(func() { _ = dialed.CloseNow(); _ = accepted.CloseNow() })
