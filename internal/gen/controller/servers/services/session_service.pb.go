@@ -751,6 +751,10 @@ type AuthorizeConnectionRequest struct {
 	SessionDatabaseGuardrailReviewsSupported bool `protobuf:"varint,70,opt,name=session_database_guardrail_reviews_supported,json=sessionDatabaseGuardrailReviewsSupported,proto3" json:"session_database_guardrail_reviews_supported,omitempty" class:"public"` // @gotags: `class:"public"`
 	// The same for the statements of mssql sessions.
 	SessionMssqlGuardrailsSupported bool `protobuf:"varint,80,opt,name=session_mssql_guardrails_supported,json=sessionMssqlGuardrailsSupported,proto3" json:"session_mssql_guardrails_supported,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Set by a worker that applies guardrail rules to the commands of redis
+	// sessions. The controller refuses a connection to such a target that has
+	// guardrail rules without it.
+	SessionRedisGuardrailsSupported bool `protobuf:"varint,90,opt,name=session_redis_guardrails_supported,json=sessionRedisGuardrailsSupported,proto3" json:"session_redis_guardrails_supported,omitempty" class:"public"` // @gotags: `class:"public"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -837,6 +841,13 @@ func (x *AuthorizeConnectionRequest) GetSessionDatabaseGuardrailReviewsSupported
 func (x *AuthorizeConnectionRequest) GetSessionMssqlGuardrailsSupported() bool {
 	if x != nil {
 		return x.SessionMssqlGuardrailsSupported
+	}
+	return false
+}
+
+func (x *AuthorizeConnectionRequest) GetSessionRedisGuardrailsSupported() bool {
+	if x != nil {
+		return x.SessionRedisGuardrailsSupported
 	}
 	return false
 }
@@ -1480,7 +1491,7 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	" \x01(\tR\tsessionId\"^\n" +
 	"\x15CancelSessionResponse\x12E\n" +
 	"\x06status\x18\n" +
-	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xa2\x04\n" +
+	" \x01(\x0e2-.controller.servers.services.v1.SESSIONSTATUSR\x06status\"\xef\x04\n" +
 	"\x1aAuthorizeConnectionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\n" +
@@ -1491,7 +1502,8 @@ const file_controller_servers_services_v1_session_service_proto_rawDesc = "" +
 	"\x1asession_analyzer_supported\x182 \x01(\bR\x18sessionAnalyzerSupported\x12Q\n" +
 	"%session_database_guardrails_supported\x18< \x01(\bR\"sessionDatabaseGuardrailsSupported\x12^\n" +
 	",session_database_guardrail_reviews_supported\x18F \x01(\bR(sessionDatabaseGuardrailReviewsSupported\x12K\n" +
-	"\"session_mssql_guardrails_supported\x18P \x01(\bR\x1fsessionMssqlGuardrailsSupported\"\x8e\x02\n" +
+	"\"session_mssql_guardrails_supported\x18P \x01(\bR\x1fsessionMssqlGuardrailsSupported\x12K\n" +
+	"\"session_redis_guardrails_supported\x18Z \x01(\bR\x1fsessionRedisGuardrailsSupported\"\x8e\x02\n" +
 	"\x1bAuthorizeConnectionResponse\x12#\n" +
 	"\rconnection_id\x18\n" +
 	" \x01(\tR\fconnectionId\x12H\n" +

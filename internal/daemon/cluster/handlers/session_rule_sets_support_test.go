@@ -70,3 +70,12 @@ func TestDatabaseGuardrailsSupported(t *testing.T) {
 	assert.True(t, databaseGuardrailsSupported("tms_1234567890", newer))
 	assert.False(t, databaseGuardrailsSupported("tmy_1234567890", newer))
 }
+
+// A redis target needs a worker that says it inspects Redis commands.
+func TestDatabaseGuardrailsSupported_Redis(t *testing.T) {
+	older := &services.AuthorizeConnectionRequest{SessionDatabaseGuardrailsSupported: true, SessionMssqlGuardrailsSupported: true}
+	newer := &services.AuthorizeConnectionRequest{SessionRedisGuardrailsSupported: true}
+	assert.False(t, databaseGuardrailsSupported("trds_1234567890", older))
+	assert.True(t, databaseGuardrailsSupported("trds_1234567890", newer))
+	assert.True(t, isDatabaseTarget("trds_1234567890"))
+}
