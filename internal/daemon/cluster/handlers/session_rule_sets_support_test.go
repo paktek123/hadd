@@ -7,6 +7,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/paktek123/hadd/internal/guardrails"
+
 	"github.com/paktek123/hadd/internal/daemon/controller/rulesource"
 	"github.com/paktek123/hadd/internal/gen/controller/servers/services"
 	"github.com/stretchr/testify/assert"
@@ -69,4 +71,39 @@ func TestDatabaseGuardrailsSupported(t *testing.T) {
 	assert.False(t, databaseGuardrailsSupported("tms_1234567890", older))
 	assert.True(t, databaseGuardrailsSupported("tms_1234567890", newer))
 	assert.False(t, databaseGuardrailsSupported("tmy_1234567890", newer))
+}
+
+// A configured require_review rule needs a worker that can hold statements.
+func TestRequireRuleSetSupport_ConfiguredReviewRule(t *testing.T) {
+	ctx := context.Background()
+	holder, err := rulesource.NewHolder(func(_ services.SessionRuleSet_Kind, source []byte) ([]byte, string, error) {
+		rule := guardrails.Rule{ID: "r1", Action: guardrails.Action(source), Selectors: guardrails.Selectors{AllTargets: true}}
+		if string(source) == "other target" {
+			rule.Action = guardrails.ActionRequireReview
+			rule.Selectors = guardrails.Selectors{TargetIDs: []string{"tpg_2"}}
+		}
+		b, err := guardrails.EncodeRules([]guardrails.Rule{rule})
+		return b, "hash", err
+	})
+	require.NoError(t, err)
+	ws := &workerServiceServer{}
+	ws.SetRuleSetSource(holder)
+	sel, err := rulesource.ParseRequiredFor([]string{"tpg_1"}, 1)
+	require.NoError(t, err)
+	load := func(source string) {
+		require.NoError(t, holder.Reload(
+			map[services.SessionRuleSet_Kind][]byte{services.SessionRuleSet_KIND_GUARDRAILS: []byte(source)},
+			rulesource.WithRequiredFor(services.SessionRuleSet_KIND_GUARDRAILS, sel),
+		))
+	}
+
+	load(string(guardrails.ActionRequireReview))
+	assert.ErrorContains(t, ws.requireRuleSetSupport(ctx, "tpg_1", true, false, true, false), msgNoReviews)
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tpg_1", true, false, true, true))
+
+	load(string(guardrails.ActionDeny))
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tpg_1", true, false, true, false), "deny only")
+
+	load("other target")
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tpg_1", true, false, true, false), "rule names another target")
 }

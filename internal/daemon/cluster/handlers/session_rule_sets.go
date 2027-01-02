@@ -51,13 +51,14 @@ func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, target
 	if ws.ruleSetSource == nil {
 		return nil
 	}
-	for _, kind := range ws.ruleSetSource.View().RequiredKinds(targetId) {
+	view := ws.ruleSetSource.View()
+	for _, kind := range view.RequiredKinds(targetId) {
 		if !ruleSets || (kind == services.SessionRuleSet_KIND_ANALYZER && !analyzer) ||
 			(kind == services.SessionRuleSet_KIND_GUARDRAILS && !databaseGuardrails && isDatabaseTarget(targetId)) {
 			return errors.New(ctx, errors.InvalidParameter, op, "the worker does not support the rule sets this target requires")
 		}
 		if kind == services.SessionRuleSet_KIND_GUARDRAILS && !databaseReviews && holdsStatements(targetId) {
-			review, err := ws.configuredReviewRule(ctx, targetId)
+			review, err := configuredReviewRule(ctx, view, targetId)
 			if err != nil {
 				return err
 			}
@@ -75,9 +76,9 @@ const msgNoReviews = "the worker cannot hold database statements for review, whi
 
 // configuredReviewRule reports whether a configured require_review rule may
 // apply to a session on targetId.
-func (ws *workerServiceServer) configuredReviewRule(ctx context.Context, targetId string) (bool, error) {
+func configuredReviewRule(ctx context.Context, src sessionRuleSetsSource, targetId string) (bool, error) {
 	const op = "handlers.(workerServiceServer).configuredReviewRule"
-	sets, err := sessionRuleSetsForWorker(ctx, ws.ruleSetSource.View(), []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_GUARDRAILS})
+	sets, err := sessionRuleSetsForWorker(ctx, src, []services.SessionRuleSet_Kind{services.SessionRuleSet_KIND_GUARDRAILS})
 	if err != nil {
 		return false, err
 	}
