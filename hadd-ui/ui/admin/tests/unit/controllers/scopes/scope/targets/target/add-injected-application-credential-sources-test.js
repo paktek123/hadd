@@ -344,5 +344,43 @@ module(
 
       assert.strictEqual(currentURL(), urls.credentialSources);
     });
+
+    test('a kubernetes target is offered one bearer token source only', function (assert) {
+      const credentials = [
+        store.createRecord('credential', { type: TYPE_CREDENTIAL_JSON }),
+        store.createRecord('credential', {
+          type: TYPE_CREDENTIAL_USERNAME_PASSWORD,
+        }),
+      ];
+      const credentialLibraries = [
+        store.createRecord('credential-library', {
+          type: TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
+          credential_type: 'bearer_token',
+        }),
+        store.createRecord('credential-library', {
+          type: TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
+          credential_type: TYPE_CREDENTIAL_USERNAME_PASSWORD,
+        }),
+      ];
+      const offered = (
+        injected_application_credential_source_ids,
+        brokered_credential_source_ids,
+      ) => {
+        const target = store.createRecord('target', {
+          type: 'kubernetes',
+          injected_application_credential_source_ids,
+          brokered_credential_source_ids,
+        });
+        controller.set('model', { target, credentialLibraries, credentials });
+        return controller.filteredCredentialSources;
+      };
+
+      assert.deepEqual(offered([], []), [
+        credentialLibraries[0],
+        credentials[0],
+      ]);
+      assert.deepEqual(offered([{ value: 'credlib_1' }], []), []);
+      assert.deepEqual(offered([], [{ value: 'credlib_1' }]), []);
+    });
   },
 );

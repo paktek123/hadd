@@ -23,7 +23,11 @@ import {
   TYPE_TARGET_RDP,
   TYPE_TARGET_SSH,
   TYPE_TARGET_HTTP,
+  TYPE_TARGET_KUBERNETES,
 } from 'api/models/target';
+
+// The Vault credential type that a kubernetes target injects as a token.
+const CREDENTIAL_TYPE_BEARER_TOKEN = 'bearer_token';
 
 const ALLOWED_CREDENTIALS_FOR_SSH = [
   TYPE_CREDENTIAL_SSH_PRIVATE_KEY,
@@ -43,6 +47,12 @@ const ALLOWED_CREDENTIALS_FOR_HTTP = [
   TYPE_CREDENTIAL_USERNAME_PASSWORD,
   TYPE_CREDENTIAL_JSON,
   TYPE_CREDENTIAL_LIBRARY_VAULT_GENERIC,
+];
+// A Kubernetes API server takes a bearer token: the token of a static json
+// credential, or a Vault generic library with the bearer_token type.
+const ALLOWED_CREDENTIALS_FOR_KUBERNETES = [
+  TYPE_CREDENTIAL_JSON,
+  CREDENTIAL_TYPE_BEARER_TOKEN,
 ];
 // A database login takes a user name and password.
 const ALLOWED_CREDENTIALS_FOR_DATABASE = [
@@ -98,6 +108,13 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
       allowedTypes = ALLOWED_CREDENTIALS_FOR_RDP;
     } else if (target.type === TYPE_TARGET_HTTP) {
       allowedTypes = ALLOWED_CREDENTIALS_FOR_HTTP;
+    } else if (
+      target.type === TYPE_TARGET_KUBERNETES &&
+      currentCredentialSourceIDs.size === 0 &&
+      !target.brokered_credential_source_ids?.length
+    ) {
+      // A kubernetes target either brokers credentials or injects one.
+      allowedTypes = ALLOWED_CREDENTIALS_FOR_KUBERNETES;
     } else if (target.isDatabase && currentCredentialSourceIDs.size === 0) {
       allowedTypes = ALLOWED_CREDENTIALS_FOR_DATABASE;
     }
@@ -138,8 +155,11 @@ export default class ScopesScopeTargetsTargetAddInjectedApplicationCredentialSou
   @notifyError(({ message }) => message, { catch: true })
   @notifySuccess('notifications.add-success')
   async save(target, credentialLibraryIDs) {
-    // A database session is refused unless there is exactly one
-    if (target.isDatabase && credentialLibraryIDs.length > 1) {
+    // A database or kubernetes session takes exactly one
+    if (
+      (target.isDatabase || target.isKubernetes) &&
+      credentialLibraryIDs.length > 1
+    ) {
       throw new Error(
         this.intl.t(
           'resources.target.injected-application-credential-source.messages.add.only-one',
