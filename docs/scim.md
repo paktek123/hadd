@@ -8,6 +8,33 @@ This has been tested with requests like the ones identity providers send. It
 has not been tried against Okta or Microsoft Entra ID themselves, so check the
 result with a test user before you rely on it.
 
+## Business case
+
+Accounts created by hand lag behind the directory: new people wait, and people
+who left keep access. With SCIM the identity provider tells hadd who exists, and
+deactivating someone there revokes their hadd tokens and cancels their
+sessions.
+
+* **Security and identity teams** get offboarding that follows the directory.
+* **Administrators** stop creating users and group memberships by hand.
+* **Auditors** can see each provisioning change in the audit log. This supports
+  joiner, mover and leaver controls; it does not by itself make you compliant
+  with any standard.
+
+## What an organisation uses it for
+
+1. **Onboarding.** A new engineer is added to the directory group; the user and
+   group membership appear in hadd, which already has roles on the group.
+2. **Leaving.** HR disables a person; the identity provider sets `active` to
+   `false` and hadd ends their sessions.
+3. **Team changes.** Someone moves teams; group membership changes and so does
+   what they may connect to.
+4. **Only provisioned people.** A company lets only people the directory has
+   provisioned sign in, even if the OIDC application is open to more.
+5. **Token rotation.** An administrator creates a second token, switches the
+   identity provider and revokes the first.
+6. **Audit.** A reviewer lists the `scim-change` events for a period.
+
 ## Turn it on
 
 Set the https address at which the identity provider reaches the API listener,
@@ -46,6 +73,21 @@ and only its digest is stored. It works for 90 days unless you pass
 `-lifetime`, at most `8760h` (365 days). To rotate, create a second token, give
 it to the identity provider, then revoke the first. A revoked token stops
 working at once.
+
+The API has the same actions:
+
+```bash
+curl -X POST "$HADD_ADDR/v1/auth-methods/amoidc_1234567890:create-scim-token" \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"lifetime_seconds": 7776000}'
+
+curl "$HADD_ADDR/v1/auth-methods/amoidc_1234567890:list-scim-tokens" \
+  -H "Authorization: Bearer <token>"
+
+curl -X POST "$HADD_ADDR/v1/auth-methods/amoidc_1234567890:revoke-scim-token" \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"token_id": "scimt_1234567890"}'
+```
 
 There is no command that removes a provisioning source. Revoke its tokens to
 stop provisioning. Deleting the auth method removes the source.
@@ -129,6 +171,14 @@ It deliberately does less than the RFC in these places:
   created again until an administrator deletes the hadd user and account.
 - `meta.lastModified` follows the hadd user or group. It does not move for
   every change to a user's `displayName`, `externalId` or `active`.
+
+## Configuration reference
+
+| Key | Where | Default | Limits | Example |
+|---|---|---|---|---|
+| `scim_public_url` | controller configuration | unset: SCIM is off | `https`, no path | `https://hadd.example.com` |
+| token lifetime | `create-scim-token -lifetime` | 90 days | at most `8760h` | `720h` |
+| `require_provisioned_users` | `update-scim-source` | on | boolean | `false` |
 
 ## Okta
 

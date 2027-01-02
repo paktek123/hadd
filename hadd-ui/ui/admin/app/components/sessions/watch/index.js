@@ -7,8 +7,8 @@ import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 
 /**
- * Shows the commands that watch or moderate a live session. The web UI does not
- * show the session itself.
+ * Shows the commands that watch or moderate a live session, and links to the
+ * page that watches it in the browser.
  */
 export default class SessionsWatchComponent extends Component {
   // =services
