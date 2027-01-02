@@ -36,8 +36,9 @@ no setting (decision 1).
 ## Implementation status
 
 Step 1, credential injection, is built for bearer tokens. Client certificates
-cannot be injected yet. Injected sessions are not audited or recorded yet, and
-`enable_session_recording` is still refused on `kubernetes` targets.
+cannot be injected yet. Step 2, request audit, is built for injected
+sessions. They are not recorded yet, and `enable_session_recording` is still
+refused on `kubernetes` targets.
 
 ## Ending TLS at the worker
 
