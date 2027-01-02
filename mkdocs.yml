@@ -52,6 +52,7 @@ nav:
       - Runbooks: runbooks.md
       - Target aliases: target-aliases.md
       - SSH credential injection: ssh-credential-injection.md
+      - SSH session recording: ssh-session-recording.md
       - Watch and moderate live sessions: live-sessions.md
       - Data masking and command guardrails: masking-and-guardrails.md
       - Connect to a web application: connect-http.md
