@@ -35,6 +35,8 @@ const maxSecretBody = 3 << 20
 // not a resource, such as /version.
 type resourceRequest struct {
 	group       string
+	version     string
+	namespace   string
 	resource    string
 	name        string
 	subresource string
@@ -60,9 +62,11 @@ func classify(r *http.Request) (resourceRequest, bool, error) {
 	parts := strings.Split(strings.TrimPrefix(p, "/"), "/")
 	switch {
 	case parts[0] == "api" && len(parts) > 2:
+		out.version = parts[1]
 		parts = parts[2:]
 	case parts[0] == "apis" && len(parts) > 3:
 		out.group = parts[1]
+		out.version = parts[2]
 		parts = parts[3:]
 	default:
 		return out, false, nil
@@ -77,7 +81,10 @@ func classify(r *http.Request) (resourceRequest, bool, error) {
 		return out, false, errUnclassified
 	}
 	// namespaces/{namespace}/{resource}..., other than the subresources of a
-	// namespace itself.
+	// namespace itself. A namespace is in itself, as the API server has it.
+	if parts[0] == "namespaces" && len(parts) > 1 {
+		out.namespace = parts[1]
+	}
 	if parts[0] == "namespaces" && len(parts) > 2 && parts[2] != "status" && parts[2] != "finalize" {
 		parts = parts[2:]
 	}

@@ -12,7 +12,24 @@ session.
 An organisation that lets people into production wants a second pair of eyes on
 some of that work, while it happens and not only afterwards: a change under
 four-eyes rules, a vendor on a live system, or an incident where a colleague
-follows along.
+follows along. Security and compliance teams get a control that a second person
+can see the work; platform teams can help a colleague without sharing a screen.
+
+## What an organisation uses it for
+
+1. **Four-eyes change.** An operator changes a production system. A second
+   engineer watches the session in the browser and can ask them to stop before a
+   mistake spreads.
+2. **Vendor access.** A support vendor works on a live host. The system owner
+   watches with `hadd sessions watch` for the whole visit.
+3. **Incident.** During an outage the incident lead opens the responder's session
+   from the sessions page and follows it without interrupting.
+4. **Onboarding.** A new team member does their first production task while a
+   mentor watches.
+5. **Required moderator.** A small team sets its payment host to require a
+   moderator, so that nothing runs there unless a second person is watching.
+6. **Suspicious activity.** An administrator with `moderate` sees something wrong
+   and cancels the session with `hadd sessions cancel`.
 
 ## Grants
 
@@ -42,9 +59,16 @@ hadd sessions moderate -id s_1234567890
 hadd sessions cancel -id s_1234567890
 ```
 
+Both commands take the session in `-id`. The API behind them is
+`POST /v1/sessions/<id>:observe` and `POST /v1/sessions/<id>:moderate`. When the
+controller refuses, the message names the reason, for example
+`The session can not be observed: session_not_recorded.` The other reasons are
+`not_granted`, `own_session`, `session_not_live` and `masking_not_guaranteed`.
+
 In the web UI, the sessions page of a project offers **Watch** on a live `ssh`
 session of another user that you may watch or moderate. It shows the command to
-copy.
+copy. With the `observe` grant it also links to **Watch in the browser**, which
+needs a [browser listener](#browser-listener) on the worker.
 
 Press Ctrl+C to stop watching. That does not end the session. A moderator cannot
 type into it.
@@ -73,8 +97,7 @@ must be reachable from where you run it.
 ## Browser listener
 
 A worker can have a second listener on which web browsers watch sessions. It is
-off unless configured. **The web UI page that uses it is not built yet**
-([#1410](https://github.com/paktek123/hadd/issues/1410)).
+off unless configured.
 
 ```hcl
 worker {
@@ -109,6 +132,30 @@ of the controller. The controller does not add it.
 
 Upgrade the controllers before the workers. Run the database migration first.
 
+### Watch in the browser
+
+1. On the sessions page of a project, choose **Watch** on a live `ssh` session,
+   then **Watch in the browser**.
+2. The page asks the controller for an observation token (`:observe`) and
+   connects to a worker in `web_addresses`, trying each in turn.
+3. It shows "You are watching this session." and then the terminal output, from
+   that moment on. It is read only, and the watched user has been told.
+4. When watching ends, the page says why, for example "The session ended." or
+   "Your grant to watch this session was removed." It does not reconnect by
+   itself, and leaving the page closes the connection.
+
+The page cannot moderate. It says what is wrong in these cases:
+
+- No worker that serves the session has a browser listener: the page shows the
+  `hadd sessions watch` command instead.
+- No worker can be reached from the browser: check the network, the worker
+  certificate and the `connect-src` policy.
+- The controller refuses, for example for a session that is not recorded: the
+  page shows "The session can not be watched." and the controller's message.
+
+The token stays in the memory of the page. It is not stored in the browser, put
+in a URL or shown.
+
 ## Moderated sessions
 
 An `ssh` target that [records sessions](ssh-session-recording.md) can require a
@@ -140,3 +187,31 @@ A session that requires a moderator carries nothing unless one is watching.
 
 A moderator sees what the terminal shows. What the user types while the terminal
 does not echo it, such as a password, is not shown.
+
+## Configuration reference
+
+| Key | Type | Default | Limits | Example |
+|---|---|---|---|---|
+| `worker.browser_observer.listen_address` | string | none | required in the block | `"0.0.0.0:9203"` |
+| `worker.browser_observer.public_address` | string | none | required, host and port | `"worker.example.com:9203"` |
+| `worker.browser_observer.tls_cert_file` | string | none | required | `"/etc/hadd/browser.crt"` |
+| `worker.browser_observer.tls_key_file` | string | none | required | `"/etc/hadd/browser.key"` |
+| `worker.browser_observer.allowed_origins` | list of strings | none | required, `https` origins, no path or `*` | `["https://hadd.example.com"]` |
+| `require_moderator` on an `ssh` target | boolean | `false` | only on a target that records sessions | `-require-moderator true` |
+
+Without the `browser_observer` block there is no browser listener.
+
+## Security and audit
+
+The controller checks the grant when it issues the token, and the worker asks the
+controller again while you watch, so removing the grant ends the watching. The
+worker writes an audit event when a watcher attaches, detaches or is refused,
+with the fields `session_id`, `user_id`, `role`, `event_type` and `reason`.
+Tokens and session output are never in these events.
+
+## Limits
+
+- Only recorded `ssh` sessions can be watched or moderated.
+- A session takes at most 8 watchers at once.
+- The browser page watches only and cannot moderate.
+- Output from before you attach is not shown.

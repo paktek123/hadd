@@ -204,6 +204,7 @@ protobuild:
 	@protoc-go-inject-tag -input=./internal/target/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/http_request_audit.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/http_session_input.pb.go
+	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/kubernetes_request_audit.pb.go
 	@protoc-go-inject-tag -input=./internal/gen/controller/servers/services/observation_audit.pb.go
 	@protoc-go-inject-tag -input=./internal/target/targettest/store/target.pb.go
 	@protoc-go-inject-tag -input=./internal/target/tcp/store/target.pb.go

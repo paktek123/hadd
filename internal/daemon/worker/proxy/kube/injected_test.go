@@ -106,6 +106,9 @@ func startInjector(t *testing.T, api *apiServer, der []byte, key ed25519.Private
 		Dial: func(ctx context.Context) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, "tcp", api.Listener.Addr().String())
 		},
+		SessionId:    testSessionId,
+		ConnectionId: "sc_1234567890",
+		Audit:        func(context.Context, auditRecord) error { return nil },
 	}
 	if change != nil {
 		change(&cfg)
@@ -348,7 +351,9 @@ func TestNewInjectorRefusesIncompleteSettings(t *testing.T) {
 	good := injectedConfig{
 		Config:      Config{Address: "a:1", ServerName: "b", CAPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: api.Certificate().Raw})},
 		Certificate: der, PrivateKey: key, Token: "t", Expiration: time.Now().Add(time.Hour),
-		Dial: func(context.Context) (net.Conn, error) { return nil, io.EOF },
+		Dial:      func(context.Context) (net.Conn, error) { return nil, io.EOF },
+		SessionId: "s_complete", ConnectionId: "sc_1",
+		Audit: func(context.Context, auditRecord) error { return nil },
 	}
 	_, err := newInjector(good)
 	require.NoError(t, err)
@@ -361,6 +366,9 @@ func TestNewInjectorRefusesIncompleteSettings(t *testing.T) {
 		"token newline": func(c *injectedConfig) { c.Token = "a\nb" },
 		"expired":       func(c *injectedConfig) { c.Expiration = time.Now() },
 		"no dialer":     func(c *injectedConfig) { c.Dial = nil },
+		"no session":    func(c *injectedConfig) { c.SessionId = "" },
+		"no connection": func(c *injectedConfig) { c.ConnectionId = "" },
+		"no audit":      func(c *injectedConfig) { c.Audit = nil },
 	} {
 		cfg := good
 		change(&cfg)
