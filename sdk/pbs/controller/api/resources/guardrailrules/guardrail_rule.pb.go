@@ -25,8 +25,8 @@ const (
 )
 
 // GuardrailRule is a stored rule that denies matching commands on ssh sessions
-// with injected credentials, and matching statements on postgres and mysql
-// sessions.
+// with injected credentials, and matching statements on postgres, mysql and
+// mssql sessions.
 type GuardrailRule struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,10,opt,name=id,proto3" json:"id,omitempty" class:"public" eventstream:"observation"` // @gotags: `class:"public" eventstream:"observation"`
@@ -38,10 +38,10 @@ type GuardrailRule struct {
 	MatchKind string `protobuf:"bytes,50,opt,name=match_kind,proto3" json:"match_kind,omitempty" class:"public"` // @gotags: `class:"public"`
 	Pattern   string `protobuf:"bytes,60,opt,name=pattern,proto3" json:"pattern,omitempty" class:"secret"`       // @gotags: `class:"secret"`
 	// "deny", or "require_review" to hold the command until a second user
-	// approves it. A rule that names a postgres or mysql target can only deny.
+	// approves it. A rule that names a postgres, mysql or mssql target can only deny.
 	Action string `protobuf:"bytes,70,opt,name=action,proto3" json:"action,omitempty" class:"public"` // @gotags: `class:"public"`
 	// The targets that the rule applies to: ssh targets with injected
-	// credentials, and postgres and mysql targets.
+	// credentials, and postgres, mysql and mssql targets.
 	TargetIds []string `protobuf:"bytes,80,rep,name=target_ids,proto3" json:"target_ids,omitempty" class:"public"` // @gotags: `class:"public"`
 	// The next four selectors are not yet supported and are refused.
 	AllTargets   bool     `protobuf:"varint,90,opt,name=all_targets,proto3" json:"all_targets,omitempty" class:"public"`     // @gotags: `class:"public"`

@@ -141,6 +141,7 @@ project {
     "internal/bsr/playback/**",
     "internal/bsr/ssh/recorder/**",
     "internal/bsr/rdp/**",
+    "internal/bsr/kube/**",
     "internal/recording/playback/**",
     "internal/daemon/worker/rdp_recording.go",
     "internal/daemon/worker/rdp_recording_test.go",
