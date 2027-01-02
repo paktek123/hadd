@@ -87,7 +87,9 @@ Router.map(function () {
         this.route('new');
       });
 
-      this.route('sessions', function () {});
+      this.route('sessions', function () {
+        this.route('watch', { path: ':session_id/watch' });
+      });
 
       this.route('access-requests', function () {
         this.route('new');

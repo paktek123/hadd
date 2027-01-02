@@ -31,6 +31,12 @@ rotating every credential they were given.
 6. **Many clusters, one workflow.** Users run the same command for every
    cluster and only change the target.
 
+Security and compliance teams get one place that decides and records who may
+reach a cluster; platform teams stop handing out kubeconfig files; auditors can
+read, for sessions with an injected credential, which objects each user read or
+changed. It supports access control and activity logging controls; it does not
+by itself make an organisation compliant with any framework.
+
 ## Set up a target
 
 You need `kubectl` on the client, the API server's CA certificate in PEM
@@ -86,8 +92,7 @@ which it verifies with the CA certificate and server name of the target. It
 adds the token to each request, or presents the client certificate on that
 connection.
 
-**hadd does not audit or record the requests of these sessions.** Use the
-cluster's audit log.
+Every request of such a session is audited (see [Audit events](#audit-events)).
 
 The target takes one injected source, and no brokered source next to it. For a
 bearer token use a `json` credential with a `token` string, or a Vault generic
@@ -172,6 +177,60 @@ The worker refuses these requests of an injected session:
 
 It removes the client's own `Authorization`, `Cookie` and `X-Remote-` headers.
 
+## Audit events
+
+Every request of a session with an injected credential is written as an audit
+event with the operation `kubernetes-request`. There is no setting to turn this
+off. Sessions with a brokered credential are relayed as encrypted bytes and
+their requests are not audited.
+
+A request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`) and every
+upgraded stream (`exec`, `attach`, `port-forward`) gets two events with the
+same `request_id`: one with `stage` `request`, written before the request is
+forwarded, and one with `stage` `response`, written with the result. A read gets
+one `response` event, written before the response is passed on. A request the
+worker refuses gets one `response` event with status 403.
+
+For `kubectl get secret db -n prod` the `details` of the event are:
+
+```json
+{"session_id":"s_1234567890","connection_id":"sc_1234567890",
+ "request_id":"e_1234567890","stage":"response","verb":"get",
+ "api_version":"v1","resource":"secrets","namespace":"prod","name":"db",
+ "status":200,"response_bytes":1893}
+```
+
+| Field | Content |
+| --- | --- |
+| `session_id`, `connection_id` | The session and connection. The user is that of the session. |
+| `request_id` | The same in both events of one request. |
+| `stage` | `request` or `response`. |
+| `verb` | `get`, `list`, `watch`, `create`, `update`, `patch`, `delete` or `deletecollection`; for a path that is not a resource, the method in lower case. |
+| `api_group`, `api_version`, `resource`, `subresource`, `namespace`, `name` | From the request path. `name` is empty for a create and for a list. |
+| `path_prefix` | Instead of the resource for other paths: `/` and the first segment, for example `/version`. |
+| `status` | HTTP status. Not present in a `request` event. |
+| `request_bytes`, `response_bytes` | Body or stream bytes. In a `request` event and a read they are the declared length, `-1` when unknown. A zero is left out. |
+
+Headers, bodies, query values and `exec` command lines are never in an event.
+
+Events go to the worker's event sinks, so the worker needs audit events enabled:
+
+```hcl
+events {
+  audit_enabled = true
+  sink "stderr" {
+    name        = "all-events"
+    event_types = ["*"]
+    format      = "cloudevents-json"
+  }
+}
+```
+
+With `audit_enabled = false` the worker refuses every session with an injected
+credential (`audit events are disabled, and injected sessions need them`). When
+an event cannot be written, the worker closes every connection of the session
+and serves no further connection of it. Start a new session once the sink works.
+
 ## Connect
 
 ```bash
@@ -211,7 +270,7 @@ a `vault-generic` library with no credential type. These shapes work:
 A brokered kubeconfig may not use exec plugins or auth providers, or turn off
 TLS verification. The target's CA certificate and server name always win.
 
-## Security
+## Security and audit
 
 * **A brokered credential reaches the client.** It is brokered, so the user can read
   it and, if they can reach the API server some other way, use it outside hadd
@@ -227,10 +286,15 @@ TLS verification. The target's CA certificate and server name always win.
 
 ## Limits
 
-* hadd records that a session and its connections happened, not the API
-  requests made in them. Use the cluster's audit log for that.
-* Sessions of this target type are not recorded, and their requests are not
-  audited. [The design for both](rfc/kubernetes-recording.md) is built as far
-  as credential injection.
+* A read reaches the API server before its audit event is written. The event is
+  written before the response is passed on.
+* The byte count of a read is the declared `Content-Length`, or `-1` if it is
+  unknown.
+* Requests are audited only for sessions with an injected credential. For a
+  brokered credential, use the cluster's audit log.
+* A create has no object name in its event.
+* Only traffic through this target is seen. Somebody with their own credential
+  and network access is not.
+* Sessions of this target type are not recorded.
 * Cancelling a session closes its connections but does not revoke a token that
   the client has copied.
