@@ -194,7 +194,7 @@ module('Acceptance | targets | create', function (hooks) {
 
   test.each(
     'can create a database target',
-    ['postgres', 'mysql', 'mongodb'],
+    ['postgres', 'mysql', 'mongodb', 'mssql', 'redis'],
     async function (assert, type) {
       setRunOptions({
         rules: {
@@ -208,7 +208,10 @@ module('Acceptance | targets | create', function (hooks) {
 
       await click(commonSelectors.HREF(urls.newTarget));
       await click(selectors.FIELD_TYPE_VALUE(type));
-      await fillIn(commonSelectors.FIELD_NAME, commonSelectors.FIELD_NAME_VALUE);
+      await fillIn(
+        commonSelectors.FIELD_NAME,
+        commonSelectors.FIELD_NAME_VALUE,
+      );
       await fillIn('[name="tls_server_name"]', 'db.example.com');
 
       assert.dom('[name="ca_certificate"]').exists();

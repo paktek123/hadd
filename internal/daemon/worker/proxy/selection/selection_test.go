@@ -76,6 +76,8 @@ func TestHandlerName(t *testing.T) {
 		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
 		{"mssql input", ms, "mssql://h:1433", nil, proxy.MssqlHandlerName, nil},
 		{"mssql input with rules", ms, "mssql://h:1433", maskRules, "", ErrUnenforced},
+		{"mssql input with guardrail rules", ms, "mssql://h:1433", &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{set(services.SessionRuleSet_KIND_GUARDRAILS)}}, proxy.MssqlHandlerName, nil},
+		{"mssql input with masking and guardrail rules", ms, "mssql://h:1433", guardRules, "", ErrUnenforced},
 		{"mssql input mysql endpoint", ms, "mysql://h:1433", nil, "", ErrMismatch},
 		{"postgres input mysql endpoint", pg, "mysql://h:3306", nil, "", ErrMismatch},
 		{"mysql input tcp endpoint", my, "tcp://h:3306", nil, "", ErrMismatch},

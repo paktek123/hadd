@@ -62,7 +62,8 @@ func onlyKinds(sets *services.SessionRuleSets, kinds ...services.SessionRuleSet_
 // session. The ssh handler enforces rule sets, host key policy and
 // recording; the last two travel inside the ssh session input. The http handler
 // enforces masking rule sets and no other kind, and the postgres and mysql
-// handlers masking and guardrail rule sets. The mongodb and redis handlers
+// handlers masking and guardrail rule sets, the mssql handler guardrail rule
+// sets only. The mongodb and redis handlers
 // enforce none, so their sessions with rule sets are refused.
 func HandlerName(in Input) (string, error) {
 	u, err := url.Parse(in.Endpoint)
@@ -159,6 +160,8 @@ func HandlerName(in Input) (string, error) {
 		enforceable = onlyKinds(in.RuleSets, services.SessionRuleSet_KIND_MASKING)
 	case proxy.PostgresHandlerName, proxy.MysqlHandlerName:
 		enforceable = onlyKinds(in.RuleSets, services.SessionRuleSet_KIND_MASKING, services.SessionRuleSet_KIND_GUARDRAILS)
+	case proxy.MssqlHandlerName:
+		enforceable = onlyKinds(in.RuleSets, services.SessionRuleSet_KIND_GUARDRAILS)
 	}
 	if in.RuleSets != nil && !enforceable {
 		return "", ErrUnenforced

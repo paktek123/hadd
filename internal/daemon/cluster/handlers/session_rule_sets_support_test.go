@@ -60,3 +60,13 @@ func TestRequireRuleSetSupport(t *testing.T) {
 	}
 	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false, false))
 }
+
+// A mssql target needs a worker that says it inspects SQL Server statements.
+func TestDatabaseGuardrailsSupported(t *testing.T) {
+	older := &services.AuthorizeConnectionRequest{SessionDatabaseGuardrailsSupported: true}
+	newer := &services.AuthorizeConnectionRequest{SessionMssqlGuardrailsSupported: true}
+	assert.True(t, databaseGuardrailsSupported("tpg_1234567890", older))
+	assert.False(t, databaseGuardrailsSupported("tms_1234567890", older))
+	assert.True(t, databaseGuardrailsSupported("tms_1234567890", newer))
+	assert.False(t, databaseGuardrailsSupported("tmy_1234567890", newer))
+}

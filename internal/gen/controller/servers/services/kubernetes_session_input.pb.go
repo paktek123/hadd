@@ -195,10 +195,17 @@ func (x *KubernetesInjectedSessionInput) GetInjectedCredential() []byte {
 // KubernetesInjectedSessionInput.injected_credential. It is only decrypted
 // inside the worker and must never be logged.
 type KubernetesInjectedCredential struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,10,opt,name=token,proto3" json:"token,omitempty" class:"secret"` // @gotags: `class:"secret"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// token is set for a bearer token credential. Exactly one of token and the
+	// client certificate pair is set.
+	Token string `protobuf:"bytes,10,opt,name=token,proto3" json:"token,omitempty" class:"secret"` // @gotags: `class:"secret"`
+	// client_certificate and client_key are the PEM pair of a client
+	// certificate credential. A worker that does not know them sees no token and
+	// refuses the session.
+	ClientCertificate string `protobuf:"bytes,20,opt,name=client_certificate,json=clientCertificate,proto3" json:"client_certificate,omitempty" class:"public"` // @gotags: `class:"public"`
+	ClientKey         string `protobuf:"bytes,30,opt,name=client_key,json=clientKey,proto3" json:"client_key,omitempty" class:"secret"`                         // @gotags: `class:"secret"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *KubernetesInjectedCredential) Reset() {
@@ -238,6 +245,20 @@ func (x *KubernetesInjectedCredential) GetToken() string {
 	return ""
 }
 
+func (x *KubernetesInjectedCredential) GetClientCertificate() string {
+	if x != nil {
+		return x.ClientCertificate
+	}
+	return ""
+}
+
+func (x *KubernetesInjectedCredential) GetClientKey() string {
+	if x != nil {
+		return x.ClientKey
+	}
+	return ""
+}
+
 var File_controller_servers_services_v1_kubernetes_session_input_proto protoreflect.FileDescriptor
 
 const file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc = "" +
@@ -258,10 +279,13 @@ const file_controller_servers_services_v1_kubernetes_session_input_proto_rawDesc
 	"\n" +
 	"expiration\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expiration\x12/\n" +
-	"\x13injected_credential\x18\x1e \x01(\fR\x12injectedCredential\"4\n" +
+	"\x13injected_credential\x18\x1e \x01(\fR\x12injectedCredential\"\x82\x01\n" +
 	"\x1cKubernetesInjectedCredential\x12\x14\n" +
 	"\x05token\x18\n" +
-	" \x01(\tR\x05tokenBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
+	" \x01(\tR\x05token\x12-\n" +
+	"\x12client_certificate\x18\x14 \x01(\tR\x11clientCertificate\x12\x1d\n" +
+	"\n" +
+	"client_key\x18\x1e \x01(\tR\tclientKeyBMZKgithub.com/paktek123/hadd/internal/gen/controller/servers/services;servicesb\x06proto3"
 
 var (
 	file_controller_servers_services_v1_kubernetes_session_input_proto_rawDescOnce sync.Once

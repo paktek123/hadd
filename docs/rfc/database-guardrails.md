@@ -1,7 +1,8 @@
 # RFC: Guardrails for database sessions
 
 Status: approved for building. Delivery steps 1 and 2 (`deny` on `postgres` and
-`mysql`, from the configuration and from stored rules) are built. The owner accepted every recommendation; see
+`mysql`, from the configuration and from stored rules) are built, as is step 4
+for `mssql`. The owner accepted every recommendation; see
 [owner decisions](#owner-decisions).
 Tracking: issue #1401, a follow-up to epic #88.
 

@@ -45,7 +45,7 @@ type Target struct {
 	// InjectedSsh is true for an ssh target with an injected application
 	// credential, the only kind a session enforces guardrails on.
 	InjectedSsh bool
-	// Database is true for a postgres or mysql target, whose statements a
+	// Database is true for a postgres, mysql or mssql target, whose statements a
 	// session enforces deny rules on.
 	Database bool
 }
@@ -169,12 +169,12 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	if len(ids) == 0 || len(ids) > maxTargets || slices.ContainsFunc(ids, func(id string) bool {
 		return (!strings.HasPrefix(id, "tssh_") && !isDatabaseId(id)) || !oneLine(id, 64)
 	}) {
-		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh, postgres or mysql targets")
+		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh, postgres, mysql or mssql targets")
 	}
 	// There is no approval for a database statement yet. A disabled rule is
 	// refused too, so that enabling one never needs a second look here.
 	if guardrails.Action(in.GetAction()) != guardrails.ActionDeny && slices.ContainsFunc(ids, isDatabaseId) {
-		return guardrails.Rule{}, invalidArg("a rule that names a postgres or mysql target can only deny; require_review is not yet supported for them")
+		return guardrails.Rule{}, invalidArg("a rule that names a postgres, mysql or mssql target can only deny; require_review is not yet supported for them")
 	}
 	return guardrails.Rule{
 		ScopeID: in.GetScopeId(), Name: in.GetName(), Description: in.GetDescription(),
@@ -188,7 +188,8 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 const maxTargets = 100
 
 func isDatabaseId(id string) bool {
-	return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_")
+	return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_") ||
+		strings.HasPrefix(id, globals.MssqlTargetPrefix+"_")
 }
 
 func oneLine(s string, limit int) bool {
@@ -202,7 +203,7 @@ func (s *Service) enforceable(ctx context.Context, r guardrails.Rule) error {
 	if !r.Enabled {
 		return nil
 	}
-	refused := invalidArg("every target must be a postgres or mysql target, or an ssh target with an injected application credential, in the scope of the rule")
+	refused := invalidArg("every target must be a postgres, mysql or mssql target, or an ssh target with an injected application credential, in the scope of the rule")
 	for _, id := range r.Selectors.TargetIDs {
 		t, err := s.c.Targets.Lookup(ctx, id)
 		switch {

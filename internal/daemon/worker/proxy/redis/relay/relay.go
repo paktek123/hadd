@@ -4,8 +4,8 @@
 // Package relay serves one client connection of a Redis session on the worker
 // (docs/rfc/redis-targets.md): it signs in to the server with the injected
 // credential over verified TLS, passes the allowed commands on one at a time and
-// writes a query audit record for each. It is not registered as a protocol
-// handler, so nothing calls it yet.
+// writes a query audit record for each. Where guardrail rules apply, each
+// command is checked before it is sent.
 //
 // It fails closed: the connection ends when the sign-in cannot be made, when
 // data is not understood and when an audit record cannot be written.
@@ -20,10 +20,13 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/paktek123/hadd/internal/dbaudit/queryaudit"
 	"github.com/paktek123/hadd/internal/dbaudit/rediscommand"
+	"github.com/paktek123/hadd/internal/guardrails"
 )
 
 var (
@@ -32,6 +35,9 @@ var (
 	ErrRefused = errors.New("redis session refused")
 	// ErrAudit means a query audit record could not be written.
 	ErrAudit = errors.New("redis query audit failed")
+	// ErrBlocked means a guardrail rule stopped a command and ended the
+	// connection.
+	ErrBlocked = fmt.Errorf("%w: a command was blocked", ErrRefused)
 )
 
 const (
@@ -60,6 +66,13 @@ type Config struct {
 	Dial func(context.Context) (net.Conn, error)
 	// Audit writes a record. An error ends the connection.
 	Audit func(context.Context, queryaudit.Record) error
+	// Check, when set, decides whether a command may be sent. It is given the
+	// command line that guardrail rules match (see commandLine). A blocked
+	// command is not sent, and the connection ends with refusal as the error.
+	Check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	// Uninspected, when set, records that data which is not understood, and so
+	// was not checked, was refused.
+	Uninspected func(ctx context.Context)
 }
 
 // Serve handles the client connection until either side ends it or ctx is done.
@@ -161,9 +174,21 @@ func relay(ctx context.Context, client net.Conn, server net.Conn, replies *bufio
 		case c.err == io.EOF:
 			return nil
 		case c.err != nil:
+			if cfg.Uninspected != nil && errors.Is(c.err, errMalformed) {
+				cfg.Uninspected(ctx)
+			}
 			return c.err
 		}
 		name, allowed := rediscommand.Check(c.args)
+		// Checked before the record, so that a blocked command is never on
+		// record as sent.
+		if allowed && cfg.Check != nil {
+			if refusal, blocked := cfg.Check(ctx, commandLine(c.args)); blocked {
+				// An error reply is one line.
+				_, _ = fmt.Fprintf(client, "-ERR %s\r\n", strings.NewReplacer("\r", " ", "\n", " ").Replace(refusal))
+				return ErrBlocked
+			}
+		}
 		data := encode(c.args...)
 		record, err := queryaudit.NewRedisCommand(cfg.SessionId, cfg.ConnectionId, name, len(data), "")
 		if err != nil {
@@ -216,4 +241,24 @@ func relay(ctx context.Context, client net.Conn, server net.Conn, replies *bufio
 			return nil
 		}
 	}
+}
+
+// commandLine is the text of a command that guardrail rules match
+// (docs/rfc/database-guardrails.md): the command name in lower case followed by
+// its arguments, each quoted as a Go string, separated by a space. Bytes that
+// are not printable are escaped, so the line is one line of valid text. It stops
+// growing once it is too long to be evaluated, which blocks it. args holds at
+// least the name, which is a listed one.
+func commandLine(args [][]byte) []byte {
+	// Listed names are ASCII, and the server ignores their case.
+	b := []byte(strings.ToLower(string(args[0])))
+	for _, a := range args[1:] {
+		if len(b) > guardrails.MaxStatementLen {
+			break
+		}
+		// Quoting never shortens, so a cut argument is still too long.
+		a = a[:min(len(a), guardrails.MaxStatementLen)]
+		b = strconv.AppendQuote(append(b, ' '), string(a))
+	}
+	return b
 }
