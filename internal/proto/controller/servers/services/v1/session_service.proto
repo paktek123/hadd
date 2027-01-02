@@ -173,6 +173,10 @@ message AuthorizeConnectionRequest {
   bool session_database_guardrail_reviews_supported = 70; // @gotags: `class:"public"`
   // The same for the statements of mssql sessions.
   bool session_mssql_guardrails_supported = 80; // @gotags: `class:"public"`
+  // Set by a worker that applies guardrail rules to the commands of redis
+  // sessions. The controller refuses a connection to such a target that has
+  // guardrail rules without it.
+  bool session_redis_guardrails_supported = 90; // @gotags: `class:"public"`
 }
 
 message AuthorizeConnectionResponse {

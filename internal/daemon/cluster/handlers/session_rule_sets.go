@@ -57,11 +57,11 @@ func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, target
 	return nil
 }
 
-// isDatabaseTarget reports whether the statements of the target's sessions are
-// what guardrails inspect.
+// isDatabaseTarget reports whether the statements or commands of the target's
+// sessions are what guardrails inspect.
 func isDatabaseTarget(targetId string) bool {
 	return strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") ||
-		strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_")
+		strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_") || strings.HasPrefix(targetId, globals.RedisTargetPrefix+"_")
 }
 
 // databaseGuardrailsSupported reports whether the worker says it applies
@@ -69,6 +69,9 @@ func isDatabaseTarget(targetId string) bool {
 func databaseGuardrailsSupported(targetId string, req *services.AuthorizeConnectionRequest) bool {
 	if strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_") {
 		return req.GetSessionMssqlGuardrailsSupported()
+	}
+	if strings.HasPrefix(targetId, globals.RedisTargetPrefix+"_") {
+		return req.GetSessionRedisGuardrailsSupported()
 	}
 	return req.GetSessionDatabaseGuardrailsSupported()
 }

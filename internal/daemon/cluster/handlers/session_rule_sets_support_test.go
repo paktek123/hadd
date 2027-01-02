@@ -59,6 +59,16 @@ func TestRequireRuleSetSupport(t *testing.T) {
 		assert.NoError(t, ws.requireRuleSetSupport(ctx, id, true, false, true), id)
 	}
 	assert.NoError(t, ws.requireRuleSetSupport(ctx, "tssh_1", true, false, false))
+
+	// So does a redis target, whose worker reports it separately.
+	sel, err = rulesource.ParseRequiredFor([]string{"trds_1"}, 1)
+	require.NoError(t, err)
+	require.NoError(t, holder.Reload(
+		map[services.SessionRuleSet_Kind][]byte{services.SessionRuleSet_KIND_GUARDRAILS: []byte("source")},
+		rulesource.WithRequiredFor(services.SessionRuleSet_KIND_GUARDRAILS, sel),
+	))
+	assert.Error(t, ws.requireRuleSetSupport(ctx, "trds_1", true, false, false))
+	assert.NoError(t, ws.requireRuleSetSupport(ctx, "trds_1", true, false, true))
 }
 
 // A mssql target needs a worker that says it inspects SQL Server statements.
@@ -69,4 +79,13 @@ func TestDatabaseGuardrailsSupported(t *testing.T) {
 	assert.False(t, databaseGuardrailsSupported("tms_1234567890", older))
 	assert.True(t, databaseGuardrailsSupported("tms_1234567890", newer))
 	assert.False(t, databaseGuardrailsSupported("tmy_1234567890", newer))
+}
+
+// A redis target needs a worker that says it inspects Redis commands.
+func TestDatabaseGuardrailsSupported_Redis(t *testing.T) {
+	older := &services.AuthorizeConnectionRequest{SessionDatabaseGuardrailsSupported: true, SessionMssqlGuardrailsSupported: true}
+	newer := &services.AuthorizeConnectionRequest{SessionRedisGuardrailsSupported: true}
+	assert.False(t, databaseGuardrailsSupported("trds_1234567890", older))
+	assert.True(t, databaseGuardrailsSupported("trds_1234567890", newer))
+	assert.True(t, isDatabaseTarget("trds_1234567890"))
 }

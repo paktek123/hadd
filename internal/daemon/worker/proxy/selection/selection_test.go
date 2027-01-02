@@ -74,6 +74,8 @@ func TestHandlerName(t *testing.T) {
 		{"mysql input", my, "mysql://h:3306", nil, proxy.MysqlHandlerName, nil},
 		{"mongodb input", mongo, "mongodb://h:27017", nil, proxy.MongodbHandlerName, nil},
 		{"mongodb input with rules", mongo, "mongodb://h:27017", maskRules, "", ErrUnenforced},
+		{"redis input with guardrail rules", redis, "redis://h:6379", &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{set(services.SessionRuleSet_KIND_GUARDRAILS)}}, proxy.RedisHandlerName, nil},
+		{"redis input with masking rules", redis, "redis://h:6379", maskRules, "", ErrUnenforced},
 		{"mssql input", ms, "mssql://h:1433", nil, proxy.MssqlHandlerName, nil},
 		{"mssql input with rules", ms, "mssql://h:1433", maskRules, "", ErrUnenforced},
 		{"mssql input with guardrail rules", ms, "mssql://h:1433", &services.SessionRuleSets{RuleSets: []*services.SessionRuleSet{set(services.SessionRuleSet_KIND_GUARDRAILS)}}, proxy.MssqlHandlerName, nil},

@@ -418,18 +418,35 @@ if [ -z "$local_pg" ]; then
   redis_target=$(target redis redis-db "$target_redis_port" db.test "$redis_credential")
   redis_in_session() { PATH="$work/bin:$PATH" hadd connect redis -target-id="$redis_target" -- "$@" 2>&1; }
 
-  # The redis relay applies no rule, so the guardrail rule above, which is for
-  # all targets, must close the target rather than be skipped.
-  out=$(redis_in_session ACL WHOAMI) || true
-  if grep -qxF app <<<"$out"; then fail "redis: a session with a guardrail rule reached the server: $out"; fi
-  echo "PASS  redis: a target that a guardrail rule applies to is refused"
+  # The guardrail rule above is for all targets, so it applies to Redis commands
+  # too. The first command the controller can answer may take a moment.
+  for i in $(seq 1 30); do
+    out=$(redis_in_session ACL WHOAMI) && grep -qxF app <<<"$out" && break
+    [ "$i" -lt 30 ] || fail "redis: the session command failed: $out"
+    sleep 1
+  done
+  out=$(redis_in_session SET canary-key "drop table canary") || true
+  grep -qF "Dropping tables is not allowed." <<<"$out" || fail "redis: a blocked command was not refused: $out"
+  out=$(redis_in_session GET canary-key) || fail "redis: GET failed: $out"
+  if grep -qF "drop table" <<<"$out"; then fail "redis: a blocked command reached the server"; fi
+  echo "PASS  redis: a guardrail rule blocks a command"
 
-  # The other checks need a controller without the rule.
+  # The other checks run without the rule.
   sed '/^guardrail_rules {/,/^}/d' "$work/server.hcl" > "$work/server-without-rules.hcl"
   kill "$server_pid"
   wait "$server_pid" 2>/dev/null || true
+  restarted=$(date -u +%Y-%m-%dT%H:%M:%S)
   "$HADD_BIN" server -config="$work/server-without-rules.hcl" >> "$work/server.log" 2>&1 &
   server_pid=$!
+  # The worker must report to the new controller: the time it reported to the old
+  # one expires during the checks below.
+  for i in $(seq 1 120); do
+    kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
+    if hadd workers list -format=json 2>/dev/null |
+      jq -e --arg since "$restarted" 'any(.items[]?; (.last_status_time // "") > $since)' >/dev/null; then break; fi
+    [ "$i" -lt 120 ] || fail "no worker reported to the restarted controller"
+    sleep 1
+  done
   for i in $(seq 1 90); do
     kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
     out=$(redis_in_session ACL WHOAMI) && grep -qxF app <<<"$out" && break
