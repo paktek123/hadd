@@ -1324,7 +1324,7 @@ credential:
 runbook:
   title: Runbook
   title_plural: Runbooks
-  description: A runbook is a parameterised script pinned to a Git commit. A run is asked for with the CLI and approved by another user.
+  description: A runbook is a parameterised script pinned to a Git commit. A run waits for another user to approve it.
   titles:
     new: New Runbook
   actions:
@@ -1384,11 +1384,42 @@ runbook:
     forbidden:
       title: You cannot list runbooks
       description: Ask an administrator for a grant on runbooks in this scope.
+  run-request:
+    title: Request a run
+    session:
+      label: Session ID
+      help: A session you authorized yourself, for example with hadd targets authorize-session. Leave empty to authorize one on the target. A session authorized here cannot be connected to, because its token is not shown.
+    ttl:
+      label: Minutes the request lasts
+      help: Waiting and approved together. At most 10080 (seven days).
+    actions:
+      submit: Request a run
+    states:
+      waiting: Waiting for approval
+      approved: Approved
+    messages:
+      values: Approvers see these values. Do not enter secrets.
+      no-targets: There is no ssh target here that this runbook applies to.
+      start: Once another user has approved the run, connect with the token of that session and send the command hadd-runbook-run.
+      cannot-start: The web UI cannot start a run yet, and it does not show the token of the session it authorized, so this run cannot be started. To start one, authorize a session with the hadd command and enter its ID in the form.
+    errors:
+      too-long: The value is too long.
+      control: The value contains control characters.
+      pattern: The value does not match the declared pattern.
+      not-allowed: Choose one of the allowed values.
+      not-integer: Enter a whole number.
+      out-of-range: The number is out of range.
+      not-boolean: Choose true or false.
+      ttl: Enter whole minutes from 1 to 10080.
+      target: Choose a target or enter a session ID.
+      authorize: A session could not be authorized on the target.
+      refused: You may not request this run.
+      failed: The run could not be requested.
 
 runbook-run:
   title: Runbook run
   title_plural: Runbook Runs
-  description: A runbook run waits until another user reads and approves it. Ask for one with the hadd runbooks run command.
+  description: A runbook run waits until another user reads and approves it. Ask for one on a runbook page or with the hadd runbooks run command.
   actions:
     approve: Approve
     deny: Deny

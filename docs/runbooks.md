@@ -281,8 +281,8 @@ hadd runbooks create -scope-id p_1234567890 -name restart-service -interpreter s
 ## Running a runbook
 
 A verified runbook runs over one of your own `ssh` sessions, after another user
-approves it. The CLI, the SDK and the HTTP API do this; the web UI lists, reads
-and decides runs.
+approves it. The CLI, the SDK and the HTTP API do this; the web UI asks for,
+lists, reads and decides runs, but does not start one.
 
 Both actions have to be named in a grant. `actions=*` and `type=*` do not
 include them.
@@ -364,7 +364,39 @@ your own, **View** shows the script's commit, path and hash and each value
 beside its default, and offers **Approve** and **Deny**. Values are shown as
 quoted strings, with characters outside printable ASCII written as `\u{…}`.
 The server shows them once to each user, so decide before you leave the page.
-A run is asked for and started outside the web UI.
+
+A runbook's page has a **Request a run** form for a user with
+`runbooks:execute`. The web UI cannot start a run.
+
+- Each parameter starts at its default and is checked before anything is sent.
+  The server checks every value again.
+- **Session ID**: a session you authorized yourself. With it the run can be
+  started with the command in step 4. Left empty, the page authorizes a session
+  on the chosen `ssh` target that the runbook applies to (this needs
+  `authorize-session` on it). It keeps only the session id: the authorization
+  token is not shown or stored, so a run on such a session cannot be started.
+  If the session is authorized and the request then fails, the session is left
+  unused and cannot be used for a run either.
+- **Minutes the request lasts**: 60 by default, 10080 (seven days) at most.
+
+For example, for the runbook of step 2:
+
+1. Run `hadd targets authorize-session -id tssh_1234567890` and keep the
+   session id and token.
+2. On the runbook's page enter `api` for `SERVICE`, put the session id in
+   **Session ID** and press **Request a run**. The page shows the run id,
+   `Waiting for approval` and a link to **Runbook Runs**.
+3. Another user approves it on **Runbook Runs**.
+4. Start it with
+   `hadd connect ssh -authz-token <authorization-token> -remote-command hadd-runbook-run`.
+
+A value that does not fit is refused on the page, for example
+`The value does not match the declared pattern.` or
+`Enter whole minutes from 1 to 10080.` If authorizing fails the page says
+`A session could not be authorized on the target.`
+
+The API and SDK return `authorized_actions` on a runbook: which of `read`,
+`update`, `delete`, `execute` and `approve` you may perform on it.
 
 ## Refusals
 
@@ -419,7 +451,7 @@ at startup using its database and KMS.
 
 - Without `-repository`, a definition is a reference only: the script is not
   fetched or checked and there is no script hash.
-- The web UI cannot ask for or start a run.
+- The web UI cannot start a run.
 - The CLI has no flags to set parameters or a target selector. `update` sends
   back the ones the runbook already has, unchanged. To set or change them, use
   the SDK or the API.

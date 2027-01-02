@@ -240,9 +240,11 @@ type Runbook struct {
 	// controller configuration's runbook_repository blocks. With it, create and
 	// update fetch the pinned script, check it and set script_sha256. Without it
 	// the definition is unverified.
-	Repository    string `protobuf:"bytes,130,opt,name=repository,proto3" json:"repository,omitempty" class:"public"` // @gotags: `class:"public"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Repository string `protobuf:"bytes,130,opt,name=repository,proto3" json:"repository,omitempty" class:"public"` // @gotags: `class:"public"`
+	// Output only. The actions the caller may perform on this runbook.
+	AuthorizedActions []string `protobuf:"bytes,300,rep,name=authorized_actions,proto3" json:"authorized_actions,omitempty" class:"public"` // @gotags: `class:"public"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Runbook) Reset() {
@@ -366,6 +368,13 @@ func (x *Runbook) GetRepository() string {
 	return ""
 }
 
+func (x *Runbook) GetAuthorizedActions() []string {
+	if x != nil {
+		return x.AuthorizedActions
+	}
+	return nil
+}
+
 var File_controller_api_resources_runbooks_v1_runbook_proto protoreflect.FileDescriptor
 
 const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
@@ -393,7 +402,7 @@ const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
 	"\n" +
 	"target_ids\x18\x14 \x03(\tR\n" +
 	"target_ids\x12\x1c\n" +
-	"\tscope_ids\x18\x1e \x03(\tR\tscope_ids\"\xa6\x04\n" +
+	"\tscope_ids\x18\x1e \x03(\tR\tscope_ids\"\xd7\x04\n" +
 	"\aRunbook\x12\x0e\n" +
 	"\x02id\x18\n" +
 	" \x01(\tR\x02id\x12\x1a\n" +
@@ -414,7 +423,8 @@ const file_controller_api_resources_runbooks_v1_runbook_proto_rawDesc = "" +
 	"\aversion\x18x \x01(\rR\aversion\x12\x1f\n" +
 	"\n" +
 	"repository\x18\x82\x01 \x01(\tR\n" +
-	"repositoryBRZPgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks;runbooksb\x06proto3"
+	"repository\x12/\n" +
+	"\x12authorized_actions\x18\xac\x02 \x03(\tR\x12authorized_actionsBRZPgithub.com/hashicorp/boundary/sdk/pbs/controller/api/resources/runbooks;runbooksb\x06proto3"
 
 var (
 	file_controller_api_resources_runbooks_v1_runbook_proto_rawDescOnce sync.Once

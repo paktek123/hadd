@@ -14,19 +14,20 @@ import (
 )
 
 type Runbook struct {
-	Id           string                 `json:"id,omitempty"`
-	ScopeId      string                 `json:"scope_id,omitempty"`
-	Scope        *scopes.ScopeInfo      `json:"scope,omitempty"`
-	Name         string                 `json:"name,omitempty"`
-	Description  string                 `json:"description,omitempty"`
-	Interpreter  string                 `json:"interpreter,omitempty"`
-	CommitSha    string                 `json:"commit_sha,omitempty"`
-	ScriptPath   string                 `json:"script_path,omitempty"`
-	ScriptSha256 string                 `json:"script_sha256,omitempty"`
-	Parameters   []*RunbookParameter    `json:"parameters,omitempty"`
-	Selector     *RunbookTargetSelector `json:"selector,omitempty"`
-	Version      uint32                 `json:"version,omitempty"`
-	Repository   string                 `json:"repository,omitempty"`
+	Id                string                 `json:"id,omitempty"`
+	ScopeId           string                 `json:"scope_id,omitempty"`
+	Scope             *scopes.ScopeInfo      `json:"scope,omitempty"`
+	Name              string                 `json:"name,omitempty"`
+	Description       string                 `json:"description,omitempty"`
+	Interpreter       string                 `json:"interpreter,omitempty"`
+	CommitSha         string                 `json:"commit_sha,omitempty"`
+	ScriptPath        string                 `json:"script_path,omitempty"`
+	ScriptSha256      string                 `json:"script_sha256,omitempty"`
+	Parameters        []*RunbookParameter    `json:"parameters,omitempty"`
+	Selector          *RunbookTargetSelector `json:"selector,omitempty"`
+	Version           uint32                 `json:"version,omitempty"`
+	Repository        string                 `json:"repository,omitempty"`
+	AuthorizedActions []string               `json:"authorized_actions,omitempty"`
 }
 
 type RunbookReadResult struct {

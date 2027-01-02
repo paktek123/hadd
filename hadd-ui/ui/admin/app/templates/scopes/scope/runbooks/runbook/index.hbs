@@ -84,5 +84,11 @@
         {{/each}}
       </ul>
     {{/if}}
+
+    {{#if (includes 'execute' @model.authorized_actions)}}
+      {{#each (array @model) key='id' as |runbook|}}
+        <RunbookRunRequest @runbook={{runbook}} />
+      {{/each}}
+    {{/if}}
   </page.body>
 </Rose::Layout::Page>

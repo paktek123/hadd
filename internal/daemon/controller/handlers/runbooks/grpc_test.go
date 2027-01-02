@@ -204,3 +204,23 @@ func TestIsFullReplacement(t *testing.T) {
 		assert.Equal(t, tc.want, isFullReplacement(tc.paths), name)
 	}
 }
+
+// The answer lists only the actions the caller's grants allow, and execute is
+// never among them unless a grant names it.
+func TestGRPC_AuthorizedActions(t *testing.T) {
+	s, _, _ := newSvc(t)
+	adm := admin(t)
+	created, err := s.Create(context.Background(), adm, req("echo hi"))
+	require.NoError(t, err)
+	g, err := NewGRPCService(s, ctxCaller{})
+	require.NoError(t, err)
+	get := func(c Caller) []string {
+		resp, err := g.GetRunbook(asCaller(c), &services.GetRunbookRequest{Id: created.Id})
+		require.NoError(t, err)
+		return resp.GetItem().GetAuthorizedActions()
+	}
+
+	assert.NotContains(t, get(adm), "execute", "a wildcard grant does not cover execute")
+	runner := Caller{UserId: "u_runner00000", ACL: acl(t, scopeA, "ids=*;type=runbook;actions=read,execute")}
+	assert.Equal(t, []string{"read", "execute"}, get(runner))
+}

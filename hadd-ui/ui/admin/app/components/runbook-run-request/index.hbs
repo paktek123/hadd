@@ -1,0 +1,167 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+<Hds::Text::Display @tag='h2' @size='200'>
+  {{t 'resources.runbook.run-request.title'}}
+</Hds::Text::Display>
+
+{{#if this.run}}
+  <div data-test-run-requested>
+    <dl class='runbook-run'>
+      <dt>{{t 'form.id.label'}}</dt>
+      <dd data-test-requested-run-id>{{this.run.id}}</dd>
+      <dt>{{t 'resources.runbook-run.form.status.label'}}</dt>
+      <dd data-test-requested-run-status>
+        {{if
+          this.run.isApproved
+          (t 'resources.runbook.run-request.states.approved')
+          (t 'resources.runbook.run-request.states.waiting')
+        }}
+      </dd>
+      <dt>{{t 'resources.runbook-run.form.session.label'}}</dt>
+      <dd data-test-requested-run-session>{{this.run.sessionId}}</dd>
+    </dl>
+    <p data-test-requested-run-note>
+      {{if
+        this.run.authorizedHere
+        (t 'resources.runbook.run-request.messages.cannot-start')
+        (t 'resources.runbook.run-request.messages.start')
+      }}
+    </p>
+    <LinkTo @route='scopes.scope.runbook-runs' data-test-runs-link>
+      {{t 'resources.runbook-run.title_plural'}}
+    </LinkTo>
+  </div>
+{{else}}
+  <form {{on 'submit' this.submit}} data-test-run-request>
+    {{#each this.fields as |field|}}
+      {{#if field.choices}}
+        <Hds::Form::Select::Field
+          @isRequired={{field.isRequired}}
+          @isInvalid={{if field.error true}}
+          name={{field.name}}
+          {{on 'change' (fn this.setValue field 'value')}}
+          as |F|
+        >
+          <F.Label>{{field.name}}</F.Label>
+          {{#if field.defaultValue}}
+            <F.HelperText>
+              {{t 'resources.runbook.form.default.label'}}:
+              {{field.defaultValue}}
+            </F.HelperText>
+          {{/if}}
+          <F.Options>
+            <option value='' selected={{eq field.value ''}}></option>
+            {{#each field.choices as |choice|}}
+              <option
+                value={{choice.value}}
+                selected={{eq field.value choice.value}}
+              >{{choice.label}}</option>
+            {{/each}}
+          </F.Options>
+          {{#if field.error}}
+            <F.Error data-test-field-error={{field.name}}>
+              {{field.error}}
+            </F.Error>
+          {{/if}}
+        </Hds::Form::Select::Field>
+      {{else}}
+        <Hds::Form::TextInput::Field
+          @isRequired={{field.isRequired}}
+          @isInvalid={{if field.error true}}
+          @value={{field.value}}
+          name={{field.name}}
+          autocomplete='off'
+          {{on 'input' (fn this.setValue field 'value')}}
+          as |F|
+        >
+          <F.Label>{{field.name}}</F.Label>
+          {{#if field.defaultValue}}
+            <F.HelperText>
+              {{t 'resources.runbook.form.default.label'}}:
+              {{field.defaultValue}}
+            </F.HelperText>
+          {{/if}}
+          {{#if field.error}}
+            <F.Error data-test-field-error={{field.name}}>
+              {{field.error}}
+            </F.Error>
+          {{/if}}
+        </Hds::Form::TextInput::Field>
+      {{/if}}
+    {{/each}}
+    <p>{{t 'resources.runbook.run-request.messages.values'}}</p>
+
+    {{#if this.targets.length}}
+      <Hds::Form::Select::Field
+        name='target'
+        {{on 'change' (fn this.setValue this 'targetId')}}
+        as |F|
+      >
+        <F.Label>{{t 'resources.runbook-run.form.target.label'}}</F.Label>
+        <F.Options>
+          {{#each this.targets as |target|}}
+            <option
+              value={{target.id}}
+              selected={{eq this.targetId target.id}}
+            >{{target.displayName}}</option>
+          {{/each}}
+        </F.Options>
+      </Hds::Form::Select::Field>
+    {{else if this.hasNoTargets}}
+      <p data-test-no-run-targets>
+        {{t 'resources.runbook.run-request.messages.no-targets'}}
+      </p>
+    {{/if}}
+
+    <Hds::Form::TextInput::Field
+      @isOptional={{true}}
+      @value={{this.sessionId}}
+      name='session_id'
+      autocomplete='off'
+      {{on 'input' (fn this.setValue this 'sessionId')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.runbook.run-request.session.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.runbook.run-request.session.help'}}
+      </F.HelperText>
+    </Hds::Form::TextInput::Field>
+
+    <Hds::Form::TextInput::Field
+      @isInvalid={{if this.ttlError true}}
+      @value={{this.ttlMinutes}}
+      name='ttl'
+      inputmode='numeric'
+      {{on 'input' (fn this.setValue this 'ttlMinutes')}}
+      as |F|
+    >
+      <F.Label>{{t 'resources.runbook.run-request.ttl.label'}}</F.Label>
+      <F.HelperText>
+        {{t 'resources.runbook.run-request.ttl.help'}}
+      </F.HelperText>
+      {{#if this.ttlError}}
+        <F.Error data-test-ttl-error>{{this.ttlError}}</F.Error>
+      {{/if}}
+    </Hds::Form::TextInput::Field>
+
+    {{#if this.message}}
+      <Hds::Alert
+        @type='inline'
+        @color='critical'
+        data-test-request-error
+        as |A|
+      >
+        <A.Description>{{this.message}}</A.Description>
+      </Hds::Alert>
+    {{/if}}
+
+    <Hds::Button
+      @text={{t 'resources.runbook.run-request.actions.submit'}}
+      type='submit'
+      disabled={{this.isBusy}}
+    />
+  </form>
+{{/if}}

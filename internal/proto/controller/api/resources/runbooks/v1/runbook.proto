@@ -68,4 +68,7 @@ message Runbook {
   // update fetch the pinned script, check it and set script_sha256. Without it
   // the definition is unverified.
   string repository = 130; // @gotags: `class:"public"`
+
+  // Output only. The actions the caller may perform on this runbook.
+  repeated string authorized_actions = 300 [json_name = "authorized_actions"]; // @gotags: `class:"public"`
 }
