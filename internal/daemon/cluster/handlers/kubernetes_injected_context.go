@@ -106,17 +106,30 @@ func newKubernetesInjectedContext(sess *session.Session, relay KubernetesProtoco
 			return refuse("the session does not have exactly one injected credential")
 		}
 		cred := &pbs.Credential{}
-		if proto.Unmarshal(stored[0], cred) != nil || cred.GetBearerToken().GetToken() == "" {
-			return refuse("the injected credential is not a token")
+		if proto.Unmarshal(stored[0], cred) != nil {
+			return refuse("the injected credential is unreadable")
 		}
-		plain := &pbs.KubernetesInjectedCredential{Token: cred.GetBearerToken().GetToken()}
+		defer proto.Reset(cred)
+		plain := &pbs.KubernetesInjectedCredential{
+			Token:             cred.GetBearerToken().GetToken(),
+			ClientCertificate: cred.GetClientCertificate().GetCertificate(),
+			ClientKey:         cred.GetClientCertificate().GetPrivateKey(),
+		}
 		defer proto.Reset(plain)
+		// secret is the value that must not be readable outside the worker.
+		secret := plain.GetToken()
+		if secret == "" {
+			if plain.GetClientCertificate() == "" || plain.GetClientKey() == "" {
+				return refuse("the injected credential is not a token or a client certificate")
+			}
+			secret = plain.GetClientKey()
+		}
 		enc, err := src.encrypt(ctx, req.GetWorkerId(), plain)
 		if err != nil || len(enc) == 0 {
 			return refuse("the credential could not be encrypted to the worker")
 		}
 		// A short secret can occur in ciphertext by chance.
-		if len(plain.GetToken()) >= 8 && bytes.Contains(enc, []byte(plain.GetToken())) {
+		if len(secret) >= 8 && bytes.Contains(enc, []byte(secret)) {
 			return refuse("the encrypted credential contains the secret")
 		}
 		out, err := anypb.New(&pbs.KubernetesInjectedSessionInput{

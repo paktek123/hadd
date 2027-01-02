@@ -60,7 +60,17 @@ func (ws *workerServiceServer) requireRuleSetSupport(ctx context.Context, target
 // isDatabaseTarget reports whether the statements of the target's sessions are
 // what guardrails inspect.
 func isDatabaseTarget(targetId string) bool {
-	return strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_")
+	return strings.HasPrefix(targetId, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(targetId, globals.MysqlTargetPrefix+"_") ||
+		strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_")
+}
+
+// databaseGuardrailsSupported reports whether the worker says it applies
+// guardrails to the statements of the protocol of the target.
+func databaseGuardrailsSupported(targetId string, req *services.AuthorizeConnectionRequest) bool {
+	if strings.HasPrefix(targetId, globals.MssqlTargetPrefix+"_") {
+		return req.GetSessionMssqlGuardrailsSupported()
+	}
+	return req.GetSessionDatabaseGuardrailsSupported()
 }
 
 // sessionRuleSetsForWorker returns the payload for LookupSession. It fails
