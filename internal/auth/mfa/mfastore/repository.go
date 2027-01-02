@@ -72,11 +72,12 @@ type factor struct {
 func lockFactor(ctx context.Context, w db.Writer, accountId string) (*factor, error) {
 	const op = "mfastore.lockFactor"
 	rows, err := w.Query(ctx, `
-select a.scope_id, t.ct_secret, t.confirmed_time, t.last_step, t.failures, t.window_start, t.locked_until
+select a.scope_id, t.ct_secret, t.confirmed_time, t.last_step, s.failures, s.window_start, s.locked_until
   from auth_password_mfa_totp t
   join auth_password_account a on a.public_id = t.account_id
+  join auth_password_mfa_account s on s.account_id = t.account_id
  where t.account_id = ?
-   for update of t`, []any{accountId})
+   for update of t, s`, []any{accountId})
 	if err != nil {
 		return nil, errors.Wrap(ctx, err, op)
 	}
@@ -105,7 +106,7 @@ func saveState(ctx context.Context, w db.Writer, accountId string, s attempts.St
 		}
 		return t
 	}
-	_, err := w.Exec(ctx, `update auth_password_mfa_totp set failures = ?, window_start = ?, locked_until = ? where account_id = ?`,
+	_, err := w.Exec(ctx, `update auth_password_mfa_account set failures = ?, window_start = ?, locked_until = ? where account_id = ?`,
 		[]any{s.Failures, nullable(s.WindowStart), nullable(s.LockedUntil), accountId})
 	return err
 }
