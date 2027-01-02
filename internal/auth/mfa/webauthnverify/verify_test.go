@@ -190,3 +190,27 @@ func TestNew(t *testing.T) {
 		assert.ErrorIs(t, err, ErrSettings, bad)
 	}
 }
+
+func TestOptions(t *testing.T) {
+	rp, err := New(rpId, []string{origin})
+	require.NoError(t, err)
+	challenge := bytes.Repeat([]byte{7}, ChallengeSize)
+
+	got, err := rp.CreationOptions(challenge, []byte("acct_fake"), "alice", [][]byte{[]byte("old")})
+	require.NoError(t, err)
+	for _, want := range []string{
+		`"attestation":"none"`, `"userVerification":"required"`, `"id":"hadd.example.com"`,
+		`"challenge":"` + b64(challenge) + `"`, `"excludeCredentials":[{"type":"public-key","id":"` + b64([]byte("old")) + `"}]`, `"alg":-7`,
+	} {
+		assert.Contains(t, string(got), want)
+	}
+	got, err = rp.RequestOptions(challenge, [][]byte{[]byte("old")})
+	require.NoError(t, err)
+	assert.Contains(t, string(got), `"userVerification":"required"`)
+	assert.Contains(t, string(got), `"rpId":"hadd.example.com"`)
+
+	_, err = rp.CreationOptions(challenge[:16], []byte("a"), "alice", nil)
+	assert.Error(t, err)
+	_, err = rp.RequestOptions(challenge, nil)
+	assert.Error(t, err, "an empty list would let any discoverable key answer")
+}
