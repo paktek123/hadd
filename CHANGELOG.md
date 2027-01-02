@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+* auth: the second factor's attempt counters, recovery codes and used challenges now belong to the password account (new migration 177), as groundwork for security keys. Behaviour does not change. The old columns are dropped, so stop all controllers before you run `hadd database migrate`. (#1464)
 * tests: the guardrail rule API test now expects `deny` rules for `mssql` targets to be accepted. Refs #1442.
 * ui: watch a live `ssh` session in the browser, read only, from the **Watch** dialog of the sessions page. The worker needs a `browser_observer` listener and the web UI content security policy must allow it (docs/live-sessions.md). (#1410)
 
