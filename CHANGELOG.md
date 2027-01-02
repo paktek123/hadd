@@ -9,6 +9,7 @@ fork, which is independent of HashiCorp.
 
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+* Kubernetes recording (not yet usable): a library turns the recorded terminal streams of a `kubernetes` session into an asciicast after checking the signed checksums. Nothing calls it yet, and `enable_session_recording` is still refused on `kubernetes` targets. Refs #1398.
 
 ## 0.24.0 (2027/01/01)
 
