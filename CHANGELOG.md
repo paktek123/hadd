@@ -7,68 +7,249 @@ Canonical reference for changes, improvements, and bugfixes for Boundary.
 This section covers changes made in the community-maintained hadd
 fork, which is independent of HashiCorp.
 
-* Approvers can approve or deny access requests with buttons in Slack, using `provider = "slack"` in a `chat_callback` block (docs/notifier.md). (#90)
-* cli: `hadd credential-stores update vault -vault-tls-skip-verify=false` now
-  turns TLS verification back on. Before, `false` was never sent, so the stored
-  setting stayed. If you tried to turn it off with the CLI, check the store.
-* feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52.
-* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52.
-* Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183.
-* cli: `-vault-client-certificate-key` on vault credential stores now sends the
-  key. Before, it sent the value of `-vault-client-certificate` in its place.
-* feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029.
-* fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181.
-* `hadd connect kube` accepts the reply of a Vault generic credential library,
-  such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
-  to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)).
-* RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37).
-* feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226.
-* Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183.
-* test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127).
-* docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127).
-* security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49.
-* Guardrails: sessions now enforce stored guardrail rules alongside the
-  configured ones. Nothing can create a stored rule yet.
-* Vault generic credential libraries have a new credential type, `bearer_token`,
-  so an `http` target can inject a token that Vault issues. The `token` field of
-  the response is used unless `token_attribute` names another. `ssh`,
-  `postgres` and `mysql` targets refuse to inject it. Needs a database
-  migration. Closes #1196.
-* test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138).
-* ui: `ssh` targets can be created in the web UI, with their host key policy.
-  The injected credentials warning now shows on an `ssh` target only when it has
-  a policy, because a target without one connects without injection
-  ([#1215](https://github.com/paktek123/hadd/issues/1215)).
-* fix: a plugin host that came back to a host set kept its old IP addresses and DNS names beside the new ones until the next sync, so a session could be sent to an address it no longer had. Closes #1212.
+* web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
+* guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
+
+## 0.24.0 (2027/01/01)
+
+### Major changes
+
+* Approvers can approve or deny access requests with buttons in Slack, using `provider = "slack"` in a `chat_callback` block (docs/notifier.md). (#90) ([PR #1188](https://github.com/paktek123/hadd/pull/1188))
+* feat: users can enrol and remove their own second factor, over the API and with `hadd accounts enrol-mfa` and `remove-mfa`. Refs #52. ([PR #1084](https://github.com/paktek123/hadd/pull/1084))
+* feat: an administrator can reset a lost second factor, with a grant that names `reset-mfa`. `actions=*` does not include it. Refs #52. ([PR #1084](https://github.com/paktek123/hadd/pull/1084))
+* feat: the controller configuration accepts `analyzer_rules` and the worker configuration `analyzer_model`: a language model rates `ssh` commands on sessions with injected credentials, and the worker records or refuses them. Targets named by a rule get no other sessions, and none through a worker without a model. See [docs/ai-analyzer.md](docs/ai-analyzer.md). Part of #1029. ([PR #1198](https://github.com/paktek123/hadd/pull/1198))
 * scim: identity providers can now be set up. `hadd auth-methods
   create-scim-token`, `list-scim-tokens` and `revoke-scim-token` manage the
   tokens of an OIDC or LDAP auth method. The grant must name the action;
   `actions=*` does not include them. SCIM requests are limited per client
-  address and in total. See `docs/scim.md`.
+  address and in total. See `docs/scim.md`. ([PR #1232](https://github.com/paktek123/hadd/pull/1232))
+* Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183)) ([PR #1235](https://github.com/paktek123/hadd/pull/1235))
+* `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33). ([PR #1244](https://github.com/paktek123/hadd/pull/1244))
+* Guardrail deny rules can be stored through the API, the Go SDK and
+  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
+  without a configuration change. A rule names its ssh targets. It needs a grant
+  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
+  could connect to a covered target cannot weaken it. `require_review` and
+  other selectors are refused. Adds migration 145.
+  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md). ([PR #1247](https://github.com/paktek123/hadd/pull/1247))
+* New command `hadd sessions watch -id <session>` shows the terminal output of
+  another user's live session. Only text, colors, cursor movement and screen
+  editing reach the watcher's terminal. No target accepts session recording yet,
+  so no session can be watched for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)). ([PR #1271](https://github.com/paktek123/hadd/pull/1271))
+* `rdp` targets accept one injected `username_password` or `username_password_domain` credential, and store the CA certificate and TLS server name that verify the server. The worker signs in to the server; the user never sees the password. Not yet tried against Windows or `mstsc` ([#36](https://github.com/paktek123/hadd/issues/36)). ([PR #1282](https://github.com/paktek123/hadd/pull/1282))
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49. ([PR #1255](https://github.com/paktek123/hadd/pull/1255)) ([PR #1273](https://github.com/paktek123/hadd/pull/1273))
+* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49. ([PR #1255](https://github.com/paktek123/hadd/pull/1255)) ([PR #1273](https://github.com/paktek123/hadd/pull/1273))
+* New command `hadd sessions moderate -id <session>` joins another user's live
+  session as its moderator and shows its output; `hadd sessions cancel` ends it.
+  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
+  session recording yet, so no session can be moderated for now
+  ([#74](https://github.com/paktek123/hadd/issues/74)). ([PR #1281](https://github.com/paktek123/hadd/pull/1281))
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11)) ([PR #1310](https://github.com/paktek123/hadd/pull/1310)) ([PR #1311](https://github.com/paktek123/hadd/pull/1311))
+* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet. **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11)) ([PR #1310](https://github.com/paktek123/hadd/pull/1310)) ([PR #1311](https://github.com/paktek123/hadd/pull/1311))
+* feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14)) ([PR #1320](https://github.com/paktek123/hadd/pull/1320))
+* feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there. Refs #45, #49. ([PR #1336](https://github.com/paktek123/hadd/pull/1336))
+* `rdp` targets with an injected credential can record their sessions: set `enable_session_recording` and `storage_bucket_id` with an update. The credential can then be replaced but not removed, and a session that can not be recorded is refused. An `rdp` recording can not be played back or downloaded yet (#38). ([PR #1346](https://github.com/paktek123/hadd/pull/1346))
+* Masking rules can be stored through the API, the Go SDK and `hadd masking-rules`. They name targets, only add redactions and need an explicit `masking-rule` grant, which `type=*` does not cover. Run `hadd database migrate`. Closes #1261. ([PR #1335](https://github.com/paktek123/hadd/pull/1335))
+* Guardrails: add the API to list, read, approve and deny command reviews (`/v1/guardrail-reviews`), with a new `guardrail-review` grant type that `type=*` does not cover. Adds a database migration. `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1345](https://github.com/paktek123/hadd/pull/1345))
+* Guardrails: add `hadd guardrail-reviews` (`list`, `read`, `approve`, `deny`) and the Go SDK package `api/guardrailreviews` for command reviews. No review is created yet, as `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1358](https://github.com/paktek123/hadd/pull/1358))
+* Guardrails: a `require_review` rule of the controller configuration is now accepted. A matched `ssh` command is refused and a review is recorded; once another user approves it (`hadd guardrail-reviews`), the same command runs one time. Workers that cannot ask for approvals refuse such sessions, so upgrade workers first. Stored guardrail rules still refuse `require_review` ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1362](https://github.com/paktek123/hadd/pull/1362))
+* AI analyzer rules can use `require_approval`: the command is refused until another user approves it with `hadd guardrail-reviews`, then runs once. Upgrade controllers and workers before adding such a rule. Closes #1253. ([PR #1366](https://github.com/paktek123/hadd/pull/1366))
+* feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50. ([PR #1361](https://github.com/paktek123/hadd/pull/1361))
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. The CLI and web UI have no run support yet, and a run's exit status is not recorded (Refs #1218). ([PR #1388](https://github.com/paktek123/hadd/pull/1388)) ([PR #1390](https://github.com/paktek123/hadd/pull/1390))
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule. The web UI creates `deny` rules only ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1381](https://github.com/paktek123/hadd/pull/1381)) ([PR #1392](https://github.com/paktek123/hadd/pull/1392))
+* cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220). ([PR #1389](https://github.com/paktek123/hadd/pull/1389))
+* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1381](https://github.com/paktek123/hadd/pull/1381)) ([PR #1392](https://github.com/paktek123/hadd/pull/1392))
+* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218). ([PR #1388](https://github.com/paktek123/hadd/pull/1388)) ([PR #1390](https://github.com/paktek123/hadd/pull/1390))
+* controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39. ([PR #1403](https://github.com/paktek123/hadd/pull/1403))
+* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
+  password and audits each command. Create them with `hadd targets create
+  mongodb` and connect with `hadd connect mongo`. The relay also refuses
+  transaction fields and NUL bytes in database and collection names (#1377). ([PR #1413](https://github.com/paktek123/hadd/pull/1413))
+* A `redis` target type, in the API, SDK and CLI: the worker signs in to the
+  server with an injected password, audits each command without its arguments
+  and refuses scripts and administrative commands, now including `FLUSHALL`
+  and `FLUSHDB`. A session given masking or guardrail rules is refused. See
+  [database targets](docs/database-targets.md#redis).
+  ([#1375](https://github.com/paktek123/hadd/issues/1375)) ([PR #1412](https://github.com/paktek123/hadd/pull/1412))
+* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350. ([PR #1420](https://github.com/paktek123/hadd/pull/1420))
+* feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372. ([PR #1419](https://github.com/paktek123/hadd/pull/1419))
+
+### Minor changes and bug fixes
+
+* cli: `hadd credential-stores update vault -vault-tls-skip-verify=false` now
+  turns TLS verification back on. Before, `false` was never sent, so the stored
+  setting stayed. If you tried to turn it off with the CLI, check the store. ([PR #1200](https://github.com/paktek123/hadd/pull/1200))
+* cli: `-vault-client-certificate-key` on vault credential stores now sends the
+  key. Before, it sent the value of `-vault-client-certificate` in its place. ([PR #1203](https://github.com/paktek123/hadd/pull/1203))
+* fix: `hadd connect ssh` uses a brokered private key or username on `ssh` targets, as it does on `tcp` targets, when the worker is not signing in for the user. `-style sshpass` works with a brokered password there too. Closes #1181. ([PR #1205](https://github.com/paktek123/hadd/pull/1205))
+* `hadd connect kube` accepts the reply of a Vault generic credential library,
+  such as Vault's Kubernetes secrets engine, on a `kubernetes` target. It used
+  to refuse the session ([#1210](https://github.com/paktek123/hadd/issues/1210)). ([PR #1224](https://github.com/paktek123/hadd/pull/1224))
+* feat: the `policy_engine` block takes `allow_private_cidrs`, so the policy service can be on a loopback or private address the operator lists. Nothing is allowed by default, and metadata addresses stay refused. Closes #1226. ([PR #1231](https://github.com/paktek123/hadd/pull/1231))
+* security: in SAML logins, which no API or CLI can set up yet, the confirmation page now asks for the code the client shows, so that somebody who learns a client's login link cannot sign that client in as themselves. The browser steps write audit events, and custom listener headers no longer weaken the pages' security headers. Refs #49. ([PR #1225](https://github.com/paktek123/hadd/pull/1225))
+* Vault generic credential libraries have a new credential type, `bearer_token`,
+  so an `http` target can inject a token that Vault issues. The `token` field of
+  the response is used unless `token_attribute` names another. `ssh`,
+  `postgres` and `mysql` targets refuse to inject it. Needs a database
+  migration. Closes #1196. ([PR #1211](https://github.com/paktek123/hadd/pull/1211))
+* ui: `ssh` targets can be created in the web UI, with their host key policy.
+  The injected credentials warning now shows on an `ssh` target only when it has
+  a policy, because a target without one connects without injection
+  ([#1215](https://github.com/paktek123/hadd/issues/1215)). ([PR #1223](https://github.com/paktek123/hadd/pull/1223))
+* fix: a plugin host that came back to a host set kept its old IP addresses and DNS names beside the new ones until the next sync, so a session could be sent to an address it no longer had. Closes #1212. ([PR #1213](https://github.com/paktek123/hadd/pull/1213))
+* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192. ([PR #1201](https://github.com/paktek123/hadd/pull/1201))
+* ui: `rdp` targets can be created in the web UI. Injected application
+  credentials are not offered on them, because the server refuses them
+  ([#1216](https://github.com/paktek123/hadd/issues/1216)). ([PR #1236](https://github.com/paktek123/hadd/pull/1236))
+* security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035. ([PR #1056](https://github.com/paktek123/hadd/pull/1056))
+* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
+  give each one injected user name and password credential. Nothing can be
+  brokered on them
+  ([#1246](https://github.com/paktek123/hadd/issues/1246)). ([PR #1250](https://github.com/paktek123/hadd/pull/1250))
+* fix: SCIM requests with an active token have their own rate limit, so
+  requests without one cannot use it up and hold back provisioning or
+  deactivation. Closes #1238. ([PR #1257](https://github.com/paktek123/hadd/pull/1257))
+* `masking_rules` now apply to `http` targets: the worker masks response bodies
+  and refuses what it can not scan. Such a target used to get no session when it
+  was named in `required_for`
+  ([#1251](https://github.com/paktek123/hadd/issues/1251)). ([PR #1259](https://github.com/paktek123/hadd/pull/1259))
+* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)). ([PR #1270](https://github.com/paktek123/hadd/pull/1270))
+* ui: muted and success text in the light theme are darker, so that they meet
+  WCAG AA contrast on hover and pressed backgrounds, and the current page in the
+  scope navigation has an accent bar. Refs #670. ([PR #1277](https://github.com/paktek123/hadd/pull/1277))
+* The controller now calls a storage bucket's `endpoint_url` only if the operator lists it in the new `storage_bucket_allowed_endpoints` setting of the configuration file. With no list, every custom `endpoint_url` is refused; the default AWS endpoints still work. **If you have buckets for an S3-compatible store, list their addresses before you upgrade** ([#1266](https://github.com/paktek123/hadd/issues/1266)). ([PR #1268](https://github.com/paktek123/hadd/pull/1268))
+* ui: stored guardrail rules can be listed, created, edited, disabled and
+  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)). ([PR #1274](https://github.com/paktek123/hadd/pull/1274))
+* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272. ([PR #1273](https://github.com/paktek123/hadd/pull/1273))
+* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)). ([PR #1276](https://github.com/paktek123/hadd/pull/1276))
+* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused. ([PR #1285](https://github.com/paktek123/hadd/pull/1285))
+* `masking_rules` now apply to `postgres` and `mysql` targets. A masked
+  connection takes text results only: binary results, prepared statements on
+  `mysql`, `COPY ... TO STDOUT` and function calls are refused
+  ([#1260](https://github.com/paktek123/hadd/issues/1260)). ([PR #1294](https://github.com/paktek123/hadd/pull/1294))
+* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289. ([PR #1290](https://github.com/paktek123/hadd/pull/1290))
+* fix: `database init`, `database migrate` and `hadd dev` no longer print the
+  database password. Connection errors show the URL with the password replaced,
+  or no URL if it cannot be read safely. A connection string the PostgreSQL
+  driver cannot parse is now refused without repeating it. ([PR #1283](https://github.com/paktek123/hadd/pull/1283))
+* Controller and worker listeners accept a worker connection only with a certificate issued for client use. ([PR #1287](https://github.com/paktek123/hadd/pull/1287))
+* SCIM: an auth method with a provisioning source now admits only the users
+  SCIM provisioned. This also applies to sources that already exist: people who
+  were not provisioned, administrators included, can no longer sign in with that
+  auth method until `hadd auth-methods update-scim-source
+  -require-provisioned-users=false` turns it off. The command needs a grant that
+  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237)) ([PR #1297](https://github.com/paktek123/hadd/pull/1297))
+* **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md. ([PR #1299](https://github.com/paktek123/hadd/pull/1299))
+* SSH session recording: a session that must be recorded was always refused,
+  because the worker did not know the injected credential to name in the
+  recording, and it refused a storage bucket without a prefix. A finished
+  recording could also never be uploaded. The settings are still not accepted
+  on a target. ([PR #1306](https://github.com/paktek123/hadd/pull/1306))
+* feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307)) ([PR #1311](https://github.com/paktek123/hadd/pull/1311))
+* ui: keyboard users can move out of the code editor with Tab, which now moves
+  focus instead of indenting, and out of the desktop session shell with
+  Ctrl+Shift+Tab, as the shell tab says
+  ([#670](https://github.com/paktek123/hadd/issues/670)). ([PR #1313](https://github.com/paktek123/hadd/pull/1313))
+* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307)) ([PR #1318](https://github.com/paktek123/hadd/pull/1318))
+* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
+  no longer also sends Ctrl+C to the running command
+  ([#1321](https://github.com/paktek123/hadd/issues/1321)). ([PR #1322](https://github.com/paktek123/hadd/pull/1322))
+* security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14. ([PR #1328](https://github.com/paktek123/hadd/pull/1328))
+* fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14. ([PR #1320](https://github.com/paktek123/hadd/pull/1320))
+* ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670)) ([PR #1334](https://github.com/paktek123/hadd/pull/1334))
+* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
+  tokens and to set whether only provisioned users can sign in, for users
+  granted those actions
+  ([#670](https://github.com/paktek123/hadd/issues/670)). ([PR #1333](https://github.com/paktek123/hadd/pull/1333))
+* An `ssh` target that records sessions can require a moderator
+  (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
+  connection is made unless a moderator is watching. A required moderator who is
+  more than 5 seconds behind the session is dropped and no longer counts.
+  ([#73](https://github.com/paktek123/hadd/issues/73)) ([PR #1339](https://github.com/paktek123/hadd/pull/1339))
+* ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)). ([PR #1344](https://github.com/paktek123/hadd/pull/1344))
+* ui: an uploaded `ssh` session recording can be played in the web UI and downloaded as an asciicast file, with the `download` action on the recording. ([#670](https://github.com/paktek123/hadd/issues/670)) ([PR #1343](https://github.com/paktek123/hadd/pull/1343))
+* Downloading the recording of an `rdp` session needs the new action `download-rdp`, which neither `actions=*` nor `download` includes. `rdp` recordings can not be downloaded yet; the grant is checked first (#39). ([PR #1348](https://github.com/paktek123/hadd/pull/1348))
+* feat: the web UI manages SAML managed groups. You can set the groups attribute when you create a SAML auth method, and create, edit and delete its managed groups. Members are shown by ID. Refs #45, #670. ([PR #1347](https://github.com/paktek123/hadd/pull/1347))
+* ui: a scope has a **Masking rules** screen to create, list, edit and delete
+  stored masking rules
+  ([#670](https://github.com/paktek123/hadd/issues/670)). ([PR #1349](https://github.com/paktek123/hadd/pull/1349))
+* SCIM: the endpoint is checked by tests against RFC 7643 and 7644.
+  It serves single `Schemas` and `ResourceTypes` documents, takes `attributes`
+  and `excludedAttributes`, accepts names with their schema URN and group
+  `PATCH` without a path (as Okta renames groups) or of `externalId`, and
+  answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
+  `User` schema now says `userName` and `emails` are immutable.
+  ([#42](https://github.com/paktek123/hadd/issues/42)) ([PR #1357](https://github.com/paktek123/hadd/pull/1357))
+* ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670)) ([PR #1353](https://github.com/paktek123/hadd/pull/1353))
+* Session recordings show which masking rule sets their session was given, in
+  the API, the Go SDK (`MaskingRuleSetHashes`) and
+  `hadd session-recordings read`. An empty value means no rule set and no value
+  means unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263)) ([PR #1359](https://github.com/paktek123/hadd/pull/1359))
+* ui: guardrail command reviews can be listed, read, approved and denied in the web UI, under **Command Reviews** in a project. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222)) ([PR #1370](https://github.com/paktek123/hadd/pull/1370))
+* ui: the page of a session recording shows which masking rule sets its session
+  was given, or that this is unknown.
+  ([#1263](https://github.com/paktek123/hadd/issues/1263)) ([PR #1369](https://github.com/paktek123/hadd/pull/1369))
+* Approvers can be told that a command waits for review: a `notifier`
+  destination whose `events` name `review_requested` gets the review and project
+  ids when a guardrail or analyzer rule holds a new command. The command is never
+  sent, and there are no chat buttons for reviews
+  ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1391](https://github.com/paktek123/hadd/pull/1391))
+* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`. ([PR #1386](https://github.com/paktek123/hadd/pull/1386))
+* ui: the guardrail rule screens of the web UI can create and edit `require_review` rules, and show the action of each rule. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222)) ([PR #1392](https://github.com/paktek123/hadd/pull/1392))
+* The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default. ([PR #1393](https://github.com/paktek123/hadd/pull/1393))
+* ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220). ([PR #1390](https://github.com/paktek123/hadd/pull/1390))
+* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402). ([PR #1406](https://github.com/paktek123/hadd/pull/1406))
+* ui: the sessions page offers **Watch** on a live `ssh` session, which shows the
+  command that watches or moderates it.
+  ([#1407](https://github.com/paktek123/hadd/issues/1407)) ([PR #1414](https://github.com/paktek123/hadd/pull/1414))
+* web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670). ([PR #1422](https://github.com/paktek123/hadd/pull/1422))
+* controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39. ([PR #1416](https://github.com/paktek123/hadd/pull/1416))
+* web UI: a project's navigation lists Targets, Sessions and Access Requests first and groups the other links under Admin (#670). ([PR #1428](https://github.com/paktek123/hadd/pull/1428))
+* Guardrails: `deny` rules of the controller configuration now apply to the statements of `postgres` and `mysql` sessions. Upgrade the workers that serve those targets first. A rule with `all_targets = true` written for `ssh` commands applies to database statements too ([#1401](https://github.com/paktek123/hadd/issues/1401)). ([PR #1426](https://github.com/paktek123/hadd/pull/1426))
+* ui: the page of an `rdp` session recording downloads it, for a user with
+  `download-rdp`. `authorized_actions` of an `rdp` recording now lists
+  `download-rdp` when the caller has it.
+  ([#1423](https://github.com/paktek123/hadd/issues/1423)) ([PR #1425](https://github.com/paktek123/hadd/pull/1425))
+* `hadd connect redis -- COMMAND` runs the command against the session: the
+  address and port are now given to `redis-cli` before it, not after.
+  ([#1375](https://github.com/paktek123/hadd/issues/1375)) ([PR #1412](https://github.com/paktek123/hadd/pull/1412))
+* Guardrails: stored rules (API, `hadd guardrail-rules` and the web UI) can name `postgres` and `mysql` targets, to `deny` statements ([#1401](https://github.com/paktek123/hadd/issues/1401)). ([PR #1432](https://github.com/paktek123/hadd/pull/1432))
+* web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
+- AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173. ([PR #1434](https://github.com/paktek123/hadd/pull/1434))
+* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378. ([PR #1431](https://github.com/paktek123/hadd/pull/1431))
+* runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218). ([PR #1418](https://github.com/paktek123/hadd/pull/1418))
+
+### Internal
+
+* Storage buckets: the controller can now create a bucket and store its secret encrypted. The storage bucket API still answers that it is not implemented. Part of #1183. ([PR #1204](https://github.com/paktek123/hadd/pull/1204))
+* RDP worker library: the handshake now passes the server's Connect Response to the client and returns the channels the relay allows, and the FreeRDP test in CI joins the two legs with the relay. Nothing calls it yet (Refs #37). ([PR #1230](https://github.com/paktek123/hadd/pull/1230))
+* Storage buckets: the controller can now list, update and delete buckets. A bucket that a target or a session recording uses can not be deleted. The storage bucket API still answers that it is not implemented. Part of #1183. ([PR #1219](https://github.com/paktek123/hadd/pull/1219))
+* test: an end to end test runs the README's CLI features against a local controller and worker, and `readme-e2e` runs it in CI (#1127). ([PR #1136](https://github.com/paktek123/hadd/pull/1136))
+* docs: `docs/policy-engine.md` shows how to run the policy engine with Open Policy Agent and gives five example policies, which `readme-e2e` runs on a real OPA (#1127). ([PR #1136](https://github.com/paktek123/hadd/pull/1136))
+* Guardrails: sessions now enforce stored guardrail rules alongside the
+  configured ones. Nothing can create a stored rule yet. ([PR #1233](https://github.com/paktek123/hadd/pull/1233))
+* test: `TestSpeedyOrphanedConnectionCleanup` logs the cleanup job's runs, the workers' last reports and the connections when it fails, to find the cause of its timeout (#1138). ([PR #1206](https://github.com/paktek123/hadd/pull/1206))
 * Workers now copy the terminal output of recorded ssh sessions to a bounded
   in-memory broadcaster, ready for live observation (part of #72). Nobody can
-  watch a session yet: the worker serves no observer endpoint.
-* Storage buckets: the API creates, reads, lists, updates and deletes them in the global scope and orgs, using the `aws` plugin (which also serves S3-compatible stores). Only a static `access_key_id` and `secret_access_key` pair is accepted, not `role_arn`. The controller itself calls the store, whatever the bucket's worker filter says, and the plugin rotates the key unless `disable_credential_rotation` is set. Nothing records into a bucket yet. ([#1183](https://github.com/paktek123/hadd/issues/1183))
-* feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet.
-* web UI: create, view and edit `http` targets, filter the target list by them and add their injected credentials. Closes #1192.
+  watch a session yet: the worker serves no observer endpoint. ([PR #1208](https://github.com/paktek123/hadd/pull/1208))
+* feat: the controller builds the session input of postgres and mysql sessions, with the injected credential encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#30). Nothing can create these targets yet. ([PR #1229](https://github.com/paktek123/hadd/pull/1229))
 * test: the check of what anonymous users can be granted covers the SCIM token
-  actions.
+  actions. ([PR #1239](https://github.com/paktek123/hadd/pull/1239))
 * Workers have an observer endpoint, `/v1/observe` on the proxy listener, with
   its own TLS protocol name and no client certificate. It stays off until the
   controller can issue observer tokens, so nobody can watch a session yet. The
   session proxy now refuses connections without a client certificate itself.
-  Part of #72.
+  Part of #72. ([PR #1240](https://github.com/paktek123/hadd/pull/1240))
 * Runbooks: a definition can name a `runbook_repository` from the controller
   configuration (`-repository`, or the field in the web UI). The controller then
   fetches the pinned script, checks it and records its SHA-256. Running runbooks
-  is still not supported.
-* Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183))
-* ui: `rdp` targets can be created in the web UI. Injected application
-  credentials are not offered on them, because the server refuses them
-  ([#1216](https://github.com/paktek123/hadd/issues/1216)).
-* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49.
-* feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before.
-* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183))
+  is still not supported. ([PR #1227](https://github.com/paktek123/hadd/pull/1227))
+* Docs: [storage buckets](docs/storage-buckets.md). The controller connects to whatever `endpoint_url` the caller of the storage bucket API gives, and that address is not restricted. ([#1183](https://github.com/paktek123/hadd/issues/1183)) ([PR #1241](https://github.com/paktek123/hadd/pull/1241))
+* SAML auth method storage can change the state of a method and records versions, update times and deletions (migration 142). No API or CLI uses it yet. Refs #49. ([PR #1234](https://github.com/paktek123/hadd/pull/1234))
+* feat: the controller builds the session input of rdp sessions that inject a credential, encrypted to the worker, from the target's TLS trust as it was when the session was authorized (#37). Nothing can create such a target yet, and brokered rdp sessions are relayed as before. ([PR #1249](https://github.com/paktek123/hadd/pull/1249))
+* Docs: storage buckets now say that a refused create or update can lose a key that the plugin had already rotated, and which changes make the controller call the store. ([#1183](https://github.com/paktek123/hadd/issues/1183)) ([PR #1245](https://github.com/paktek123/hadd/pull/1245))
 * Live sessions: `POST /v1/sessions/{id}:observe` now gives a user with the
   `observe` grant action a token for the worker that serves the session, and
   workers confirm it with the controller every 15 seconds. The watched user sees
@@ -76,279 +257,124 @@ fork, which is independent of HashiCorp.
   refused attempts are limited. Only recorded sessions can be observed, and ssh
   targets do not accept recording yet, so no session can be observed in a
   deployment for now. New database migration
-  ([#72](https://github.com/paktek123/hadd/issues/72)).
-* `postgres` and `mysql` targets can be created with the API, CLI and SDK. The worker logs in to the database with an injected user name and password over verified TLS and writes an audit event for each statement. Sessions are refused while audit events are disabled unless the worker sets `allow_unaudited_database_sessions`. See docs/database-targets.md (#30, #33).
-* AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252.
-* security: the worker install commands and the desktop downloader refuse a release whose `SHA256SUMS` is not signed by a hadd release key. Refs #1035.
-* Guardrail deny rules can be stored through the API, the Go SDK and
-  `hadd guardrail-rules`, and apply to `ssh` sessions with injected credentials
-  without a configuration change. A rule names its ssh targets. It needs a grant
-  that names `type=guardrail-rule` (`type=*` does not cover it), and a user who
-  could connect to a covered target cannot weaken it. `require_review` and
-  other selectors are refused. Adds migration 145.
-  See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md).
+  ([#72](https://github.com/paktek123/hadd/issues/72)). ([PR #1243](https://github.com/paktek123/hadd/pull/1243))
+* AI analyzer: a refused shell, subsystem or malformed exec request is now recorded, and every `statement_analyzed` event names the principal, rule and rule set hash. Closes #1252. ([PR #1258](https://github.com/paktek123/hadd/pull/1258))
 * A `runbook_repository` block now needs a `ref`, a branch or tag, and a
   runbook is only verified when its pinned commit is in the history of that
   ref, so commits that were never merged are refused. The server has to allow
-  partial clone filters.
-* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet.
-* ui: create, view and edit `postgres` and `mysql` targets in the web UI, and
-  give each one injected user name and password credential. Nothing can be
-  brokered on them
-  ([#1246](https://github.com/paktek123/hadd/issues/1246)).
-* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)).
-* fix: SCIM requests with an active token have their own rate limit, so
-  requests without one cannot use it up and hold back provisioning or
-  deactivation. Closes #1238.
+  partial clone filters. ([PR #1248](https://github.com/paktek123/hadd/pull/1248))
+* feat: the worker has a handler for rdp sessions with an injected credential: it signs in to the server with NLA over verified TLS and relays without the redirection channels (#37). Nothing can create such a target yet. ([PR #1265](https://github.com/paktek123/hadd/pull/1265))
+* A worker can now be given the storage bucket key of a recorded session: it must hold all of the session's connections and match the bucket's `worker_filter`, and no report may say that the bucket can not be written. Before, the controller waited for a bucket report that no worker sends, so no recorded session could start ([#1242](https://github.com/paktek123/hadd/issues/1242)). ([PR #1267](https://github.com/paktek123/hadd/pull/1267))
 * Moderated sessions, first part: `POST /v1/sessions/{id}:moderate` lets a user
   with the `moderate` grant action watch a live session as its moderator, and
   such a user can cancel it without the `cancel` action, never their own. Both
   need a recorded session, so neither works in a deployment until ssh targets
   accept recording. Targets can not require a moderator yet. New database
-  migration ([#73](https://github.com/paktek123/hadd/issues/73)).
-* `masking_rules` now apply to `http` targets: the worker masks response bodies
-  and refuses what it can not scan. Such a target used to get no session when it
-  was named in `required_for`
-  ([#1251](https://github.com/paktek123/hadd/issues/1251)).
-* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256.
-* Adding a second injected application credential source to an `http`, `postgres` or `mysql` target is now refused; sessions on such a target were already refused ([#1269](https://github.com/paktek123/hadd/issues/1269)).
-* New command `hadd sessions watch -id <session>` shows the terminal output of
-  another user's live session. Only text, colors, cursor movement and screen
-  editing reach the watcher's terminal. No target accepts session recording yet,
-  so no session can be watched for now
-  ([#74](https://github.com/paktek123/hadd/issues/74)).
-* `rdp` targets accept one injected `username_password` or `username_password_domain` credential, and store the CA certificate and TLS server name that verify the server. The worker signs in to the server; the user never sees the password. Not yet tried against Windows or `mstsc` ([#36](https://github.com/paktek123/hadd/issues/36)).
-* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md); the web UI cannot use them yet. Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
-* ui: muted and success text in the light theme are darker, so that they meet
-  WCAG AA contrast on hover and pressed backgrounds, and the current page in the
-  scope navigation has an accent bar. Refs #670.
-* Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8).
-* The controller now calls a storage bucket's `endpoint_url` only if the operator lists it in the new `storage_bucket_allowed_endpoints` setting of the configuration file. With no list, every custom `endpoint_url` is refused; the default AWS endpoints still work. **If you have buckets for an S3-compatible store, list their addresses before you upgrade** ([#1266](https://github.com/paktek123/hadd/issues/1266)).
-* ui: stored guardrail rules can be listed, created, edited, disabled and
-  deleted in the web UI ([#1221](https://github.com/paktek123/hadd/issues/1221)).
-* feat: SAML auth methods can be created, read, listed, activated, made primary and deleted with the API, SDK and CLI, and `hadd authenticate saml` signs in. See [docs/saml.md](docs/saml.md). Users whose primary account is a SAML one now have a login name, and an account without a user is refused at sign-in as such (migration 146). Refs #49.
-* ui: the admin UI creates, shows, activates, makes primary and deletes SAML auth methods, and the admin UI and desktop client sign in with them, showing the code to type on the confirmation page. The API does not list or read SAML accounts, so a user's SAML accounts are shown by ID only and can be removed. Refs #1272.
-* The controller gives the storage bucket key of a recorded session only to the worker that the connection is authenticated as. A worker that reaches the controller through another worker gets no key. The controller now checks a worker certificate's key id against its own key ([#1242](https://github.com/paktek123/hadd/issues/1242)).
+  migration ([#73](https://github.com/paktek123/hadd/issues/73)). ([PR #1264](https://github.com/paktek123/hadd/pull/1264))
+* deploy: add a Docker Compose file in `deploy/compose/` that runs a controller, a worker and PostgreSQL from an image built from the checkout. A script generates the keys, database password and a local TLS certificate; nothing has a default secret, and the ports listen on `127.0.0.1` unless `HADD_BIND_ADDR` is set. See [docs/docker-compose.md](docs/docker-compose.md). Refs #1256. ([PR #1278](https://github.com/paktek123/hadd/pull/1278))
+* Tests: authorizing a session on an `ssh` target with a Vault SSH certificate credential library as the injected source is now tested against a real Vault (#8). ([PR #1280](https://github.com/paktek123/hadd/pull/1280))
 * Storage for reviews of commands matched by `require_review` guardrail rules
-  (migration 149). Nothing uses it yet: `require_review` is still refused.
-* New command `hadd sessions moderate -id <session>` joins another user's live
-  session as its moderator and shows its output; `hadd sessions cancel` ends it.
-  Documented in [docs/live-sessions.md](docs/live-sessions.md). No target accepts
-  session recording yet, so no session can be moderated for now
-  ([#74](https://github.com/paktek123/hadd/issues/74)).
-* The controller signs a worker connection's server certificate with the cluster's roots only for a request that a registered worker's signature proves. Requests made while a worker is enrolling get certificates that nothing trusts, and requests that name a node id are refused.
-* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218).
+  (migration 149). Nothing uses it yet: `require_review` is still refused. ([PR #1275](https://github.com/paktek123/hadd/pull/1275))
+* worker: the ssh handler can enforce a runbook run session: one session channel and one approved script with its `RB_` parameters, with no client input or other requests reaching the target. No controller sends such a session yet, so runbooks still cannot be run (Refs #1218). ([PR #1279](https://github.com/paktek123/hadd/pull/1279))
 * The controller and workers can now require an attached moderator for a
   session: no connection is made until one is watching, and connections end when
   the last one leaves. No API sets this requirement yet
-  ([#73](https://github.com/paktek123/hadd/issues/73)).
-* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222).
-* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers.
-* `masking_rules` now apply to `postgres` and `mysql` targets. A masked
-  connection takes text results only: binary results, prepared statements on
-  `mysql`, `COPY ... TO STDOUT` and function calls are refused
-  ([#1260](https://github.com/paktek123/hadd/issues/1260)).
-* security: a worker is no longer given the key of a storage bucket whose `endpoint_url` is not in the controller's `storage_bucket_allowed_endpoints`. Closes #1289.
-* controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218).
-* fix: `database init`, `database migrate` and `hadd dev` no longer print the
-  database password. Connection errors show the URL with the password replaced,
-  or no URL if it cannot be read safely. A connection string the PostgreSQL
-  driver cannot parse is now refused without repeating it.
-* Controller and worker listeners accept a worker connection only with a certificate issued for client use.
+  ([#73](https://github.com/paktek123/hadd/issues/73)). ([PR #1284](https://github.com/paktek123/hadd/pull/1284))
+* controller: the controller can answer a worker that asks whether a command a `require_review` guardrail rule matched is approved, recording a pending review when it is not. No worker asks yet and `require_review` rules are still refused (Refs #1222). ([PR #1288](https://github.com/paktek123/hadd/pull/1288))
+* Worker connections are tracked by their key, not by the worker id the worker states. The controller decides by key which downstream connections stay open, and says which worker a key belongs to, so a connection survives credential rotation. Upgrade the controller before workers that have downstream workers. ([PR #1286](https://github.com/paktek123/hadd/pull/1286))
+* controller: add the code that checks an approved runbook run again and builds its encrypted ssh session input. Nothing calls it yet, so runbooks still cannot be run (Refs #1218). ([PR #1296](https://github.com/paktek123/hadd/pull/1296))
 * A connection of a session that requires a moderator now waits for one instead
   of being refused. Such a session carries only what the moderator is shown:
   commands without a terminal, file transfers, forwarding and session types that
   can not be observed are refused. No API sets the requirement yet
-  ([#73](https://github.com/paktek123/hadd/issues/73)).
-* SCIM: an auth method with a provisioning source now admits only the users
-  SCIM provisioned. This also applies to sources that already exist: people who
-  were not provisioned, administrators included, can no longer sign in with that
-  auth method until `hadd auth-methods update-scim-source
-  -require-provisioned-users=false` turns it off. The command needs a grant that
-  names `update-scim-source`. ([#1237](https://github.com/paktek123/hadd/issues/1237))
-* **Upgrade note:** the controller checks that a worker's call comes from the worker it names. A worker behind another worker is refused until it and the workers in between are upgraded; upgrade controllers first. See docs/worker-identity.md.
+  ([#73](https://github.com/paktek123/hadd/issues/73)). ([PR #1300](https://github.com/paktek123/hadd/pull/1300))
 * Tightened when a moderator counts as attached to a session
-  ([#73](https://github.com/paktek123/hadd/issues/73)).
-* test: fixed a timing failure in the test of what session observers see.
-* SSH session recording: a session that must be recorded was always refused,
-  because the worker did not know the injected credential to name in the
-  recording, and it refused a storage bucket without a prefix. A finished
-  recording could also never be uploaded. The settings are still not accepted
-  on a target.
+  ([#73](https://github.com/paktek123/hadd/issues/73)). ([PR #1301](https://github.com/paktek123/hadd/pull/1301))
+* test: fixed a timing failure in the test of what session observers see. ([PR #1308](https://github.com/paktek123/hadd/pull/1308))
 * A connection of a session that requires a moderator is checked before it is
-  held ([#73](https://github.com/paktek123/hadd/issues/73)).
-* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet, and recording records stay `started` ([#1307](https://github.com/paktek123/hadd/issues/1307)). **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
-* An RDP recording protocol and a capture point in the RDP relay, which records a packet before passing it on and ends the connection if it cannot. Nothing uses them yet: session recording is still refused on `rdp` targets ([#1312](https://github.com/paktek123/hadd/issues/1312)).
-* worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222).
-* feat: `ssh` targets accept `enable_session_recording` and `storage_bucket_id`, so sessions with an injected credential are recorded and uploaded to the storage bucket. Both are set by update, and need a host key policy and one injected application credential source, which can then not be removed while the target records. A session that should be recorded but has no injected credential is refused. There is no playback yet. **Upgrade all controllers, then all workers, before you turn recording on.** ([#11](https://github.com/paktek123/hadd/issues/11))
-* feat: a session recording record moves from `started` to `available` once the worker that recorded the session reports a verified upload. Controllers have to be upgraded before workers; a record whose upload is not reported stays `started`. ([#1307](https://github.com/paktek123/hadd/issues/1307))
-* ui: keyboard users can move out of the code editor with Tab, which now moves
-  focus instead of indenting, and out of the desktop session shell with
-  Ctrl+Shift+Tab, as the shell tab says
-  ([#670](https://github.com/paktek123/hadd/issues/670)).
-* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222).
-* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38).
-* security: the controller refuses a session recording registration or upload report that carries a field it does not know. ([#1307](https://github.com/paktek123/hadd/issues/1307))
-* fix: on Windows, copying a selection in the desktop session shell with Ctrl+C
-  no longer also sends Ctrl+C to the running command
-  ([#1321](https://github.com/paktek123/hadd/issues/1321)).
-* deploy: add Kubernetes manifests in `deploy/kubernetes/` for a controller and a worker, with database init and migration Jobs. They use an existing PostgreSQL database and Secrets that you create; a script generates the keys. See [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). Refs #1256.
-* CI connects `psql` and `mysql` to real PostgreSQL and MySQL containers through sessions with an injected password ([#31](https://github.com/paktek123/hadd/issues/31), [#33](https://github.com/paktek123/hadd/issues/33)).
-* ci: the Go test job allows 500 database connections, so parallel tests no longer fail with "too many clients already". Refs #1303.
+  held ([#73](https://github.com/paktek123/hadd/issues/73)). ([PR #1309](https://github.com/paktek123/hadd/pull/1309))
+* An RDP recording protocol and a capture point in the RDP relay, which records a packet before passing it on and ends the connection if it cannot. Nothing uses them yet: session recording is still refused on `rdp` targets ([#1312](https://github.com/paktek123/hadd/issues/1312)). ([PR #1314](https://github.com/paktek123/hadd/pull/1314))
+* worker: the ssh handler can ask the controller whether a command a `require_review` guardrail rule matched is approved, and runs it only then. The check is answered once and only while recent. `require_review` rules are still refused (Refs #1222). ([PR #1315](https://github.com/paktek123/hadd/pull/1315))
+* guardrails: with an allow list, a command outside it is blocked also when a `require_review` rule matches it (Refs #1222). ([PR #1316](https://github.com/paktek123/hadd/pull/1316))
+* Encrypted recording of RDP packets: a recorder that writes the packets of an rdp connection into a BSR recording with their bytes encrypted with AES-256-GCM, under a key derived from the recording's KMS wrapped key. The worker does not use it yet and rdp targets still refuse the session recording settings (#38). ([PR #1319](https://github.com/paktek123/hadd/pull/1319))
+* deploy: add Kubernetes manifests in `deploy/kubernetes/` for a controller and a worker, with database init and migration Jobs. They use an existing PostgreSQL database and Secrets that you create; a script generates the keys. See [docs/kubernetes-deploy.md](docs/kubernetes-deploy.md). Refs #1256. ([PR #1292](https://github.com/paktek123/hadd/pull/1292))
+* CI connects `psql` and `mysql` to real PostgreSQL and MySQL containers through sessions with an injected password ([#31](https://github.com/paktek123/hadd/issues/31), [#33](https://github.com/paktek123/hadd/issues/33)). ([PR #1293](https://github.com/paktek123/hadd/pull/1293))
+* ci: the Go test job allows 500 database connections, so parallel tests no longer fail with "too many clients already". Refs #1303. ([PR #1304](https://github.com/paktek123/hadd/pull/1304))
 * Masking: the controller adds stored masking rules to the rule sets of a
   session. They only add redactions, and a session is refused if they cannot be
   read or applied. There is no API or CLI to create them yet. Adds a database
-  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261))
-* Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not.
-* deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256.
-* kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
-* security: the channel data and SSH requests of new SSH session recordings are encrypted with AES-256-GCM under the recording key, in the recording directory and in the storage bucket; a worker without that key does not record, and recordings made earlier are not changed (docs/ssh-session-recording.md). Refs #14.
-* guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222).
-* runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218).
+  migration. ([Issue #1261](https://github.com/paktek123/hadd/issues/1261)) ([PR #1298](https://github.com/paktek123/hadd/pull/1298))
+* Docs: the database targets page no longer says that masking does not apply to `postgres` and `mysql` sessions; only command guardrails do not. ([PR #1325](https://github.com/paktek123/hadd/pull/1325))
+* deploy: add a Helm chart in `deploy/helm/hadd` for a controller and a worker. It requires an existing PostgreSQL database and Secrets that you create, and it takes no secret values. See [docs/kubernetes-helm.md](docs/kubernetes-helm.md). Refs #1256. ([PR #1327](https://github.com/paktek123/hadd/pull/1327))
+* kms: add encrypted storage for the parameter values of a requested runbook run, with key rewrapping. Nothing stores a value yet and runbooks still cannot be run (Refs #1218). ([PR #1302](https://github.com/paktek123/hadd/pull/1302))
+* guardrails: a command review check is answered once across all controllers, a runbook run is not released by a review, and the block limit is checked again after a review check. `require_review` rules are still refused (Refs #1222). ([PR #1317](https://github.com/paktek123/hadd/pull/1317))
+* runbooks: the controller deletes the stored parameter values of lapsed approvals, and the parameter store refuses variation selectors and more than 64 parameters. Nothing stores a value yet and runbooks still cannot be run (Refs #1218). ([PR #1329](https://github.com/paktek123/hadd/pull/1329))
 * Docs: the SSH session recording page now says that masking covers what the
-  target sends back, not what the user types or sends.
-* feat: `hadd session-recordings download` returns an uploaded `ssh` session recording as an asciicast, by recording id or session id, after checking the objects it reads against its signatures. It needs the `download` action, which existing `actions=*` grants include, and every controller needs the same `bsr` kms as the workers. The id of a recorded session is now kept after the session is deleted; recordings of sessions deleted before this upgrade cannot be downloaded. ([#14](https://github.com/paktek123/hadd/issues/14))
-* fix: reading a session recording no longer fails its checksum when a JSON file of the recording is delivered in pieces that end just before its final newline. Refs #14.
-* ci: deploy the Kubernetes manifests and the Helm chart to a kind cluster, open a session, upgrade and open one again. Refs #1256.
-* Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38).
-* Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* ui: the web UI shows session recording for `ssh` targets: the enable form, storage buckets and the list of recordings. It does not offer what hadd does not serve (storage policies, the MinIO provider, role ARN credentials), and saving a target that stopped recording no longer sends its old storage bucket. There is no playback or download in the web UI yet. ([#670](https://github.com/paktek123/hadd/issues/670))
-* ui: an OIDC or LDAP auth method has a SCIM tab to create, list and revoke
-  tokens and to set whether only provisioned users can sign in, for users
-  granted those actions
-  ([#670](https://github.com/paktek123/hadd/issues/670)).
-* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* Guardrails: add the access rules for command reviews: only reviewers of the target's project see them, nobody decides their own, and a review whose command is missing or partly masked cannot be approved. No API uses them and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* runbooks: add the access rules for a requested run, so that only the requester and deciders can see its parameter values, each once and audited, and nobody can decide their own run. Adds a database migration. No API uses them and runbooks still cannot be run (Refs #1218).
-* Workers can record an rdp session that requires it: an encrypted recording of the packets, refused before the server is reached when it can not be started, and ended when a packet can not be written. Such a session is sent as its own message, so a worker that can not record refuses it. The controller does not send it yet and rdp targets still refuse the session recording settings (#38).
+  target sends back, not what the user types or sends. ([PR #1331](https://github.com/paktek123/hadd/pull/1331))
+* ci: deploy the Kubernetes manifests and the Helm chart to a kind cluster, open a session, upgrade and open one again. Refs #1256. ([PR #1332](https://github.com/paktek123/hadd/pull/1332))
+* Session recording records can be of rdp targets as well as ssh targets (migration 157), and a recording names a username, password and domain credential. Nothing records an rdp session yet, and rdp targets still refuse the session recording settings (#38). ([PR #1323](https://github.com/paktek123/hadd/pull/1323))
+* Guardrails: add the encrypted, masked store of the command an approver of a `require_review` review is shown. Nothing stores a command yet, and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1324](https://github.com/paktek123/hadd/pull/1324))
+* Guardrails: a review check now keeps the command of a pending review, encrypted and masked, for an approver to be shown, and lapsed commands are deleted. No API shows it yet and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1337](https://github.com/paktek123/hadd/pull/1337))
+* Guardrails: add the access rules for command reviews: only reviewers of the target's project see them, nobody decides their own, and a review whose command is missing or partly masked cannot be approved. No API uses them and `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)). ([PR #1340](https://github.com/paktek123/hadd/pull/1340))
+* runbooks: add the access rules for a requested run, so that only the requester and deciders can see its parameter values, each once and audited, and nobody can decide their own run. Adds a database migration. No API uses them and runbooks still cannot be run (Refs #1218). ([PR #1330](https://github.com/paktek123/hadd/pull/1330))
+* Workers can record an rdp session that requires it: an encrypted recording of the packets, refused before the server is reached when it can not be started, and ended when a packet can not be written. Such a session is sent as its own message, so a worker that can not record refuses it. The controller does not send it yet and rdp targets still refuse the session recording settings (#38). ([PR #1338](https://github.com/paktek123/hadd/pull/1338))
 * Masking: the database now keeps, for each session recording, the hash of
   every masking rule set its session was given, or that it was given none. The
   built-in detectors of recordings apply in either case. The API does not show
   it yet. Adds a database migration.
-  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263))
-* An `ssh` target that records sessions can require a moderator
-  (`require_moderator`, `hadd targets update ssh -require-moderator true`): no
-  connection is made unless a moderator is watching. A required moderator who is
-  more than 5 seconds behind the session is dropped and no longer counts.
-  ([#73](https://github.com/paktek123/hadd/issues/73))
-* An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38).
-* RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38).
-* ui: require a moderator on an `ssh` target that records sessions, and see on the target that one is required ([#670](https://github.com/paktek123/hadd/issues/670)).
-* feat: SAML managed groups. A SAML auth method can name the assertion attribute holding a user's groups, and managed groups filter it at each sign-in to grant roles (migration 162). See [docs/saml.md](docs/saml.md). The web UI can add them to roles and lists them there. Refs #45, #49.
-* ui: an uploaded `ssh` session recording can be played in the web UI and downloaded as an asciicast file, with the `download` action on the recording. ([#670](https://github.com/paktek123/hadd/issues/670))
-* `rdp` targets with an injected credential can record their sessions: set `enable_session_recording` and `storage_bucket_id` with an update. The credential can then be replaced but not removed, and a session that can not be recorded is refused. An `rdp` recording can not be played back or downloaded yet (#38).
-* Downloading the recording of an `rdp` session needs the new action `download-rdp`, which neither `actions=*` nor `download` includes. `rdp` recordings can not be downloaded yet; the grant is checked first (#39).
-* feat: the web UI manages SAML managed groups. You can set the groups attribute when you create a SAML auth method, and create, edit and delete its managed groups. Members are shown by ID. Refs #45, #670.
-* Masking rules can be stored through the API, the Go SDK and `hadd masking-rules`. They name targets, only add redactions and need an explicit `masking-rule` grant, which `type=*` does not cover. Run `hadd database migrate`. Closes #1261.
-* Guardrails: add the API to list, read, approve and deny command reviews (`/v1/guardrail-reviews`), with a new `guardrail-review` grant type that `type=*` does not cover. Adds a database migration. `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* ui: a scope has a **Masking rules** screen to create, list, edit and delete
-  stored masking rules
-  ([#670](https://github.com/paktek123/hadd/issues/670)).
-* deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256.
-* Guardrails: add `hadd guardrail-reviews` (`list`, `read`, `approve`, `deny`) and the Go SDK package `api/guardrailreviews` for command reviews. No review is created yet, as `require_review` is still refused ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* docs: a page on multi-factor authentication for password accounts: enrolment, login, recovery codes, lockout, removal and reset (docs/mfa.md). Refs #53.
-* SCIM: the endpoint is checked by tests against RFC 7643 and 7644.
-  It serves single `Schemas` and `ResourceTypes` documents, takes `attributes`
-  and `excludedAttributes`, accepts names with their schema URN and group
-  `PATCH` without a path (as Okta renames groups) or of `externalId`, and
-  answers `invalidSyntax` and `noTarget` where the RFC asks for them. The
-  `User` schema now says `userName` and `emails` are immutable.
-  ([#42](https://github.com/paktek123/hadd/issues/42))
-* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked.
-* runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218).
-* Guardrails: a `require_review` rule of the controller configuration is now accepted. A matched `ssh` command is refused and a review is recorded; once another user approves it (`hadd guardrail-reviews`), the same command runs one time. Workers that cannot ask for approvals refuse such sessions, so upgrade workers first. Stored guardrail rules still refuse `require_review` ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* AI analyzer rules can use `require_approval`: the command is refused until another user approves it with `hadd guardrail-reviews`, then runs once. Upgrade controllers and workers before adding such a rule. Closes #1253.
-* ui: users of password accounts can set up and remove a second factor in the web UI, with the recovery codes shown once, and an administrator with the `reset-mfa` grant can reset one. ([#670](https://github.com/paktek123/hadd/issues/670))
-* Session recordings show which masking rule sets their session was given, in
-  the API, the Go SDK (`MaskingRuleSetHashes`) and
-  `hadd session-recordings read`. An empty value means no rule set and no value
-  means unknown.
-  ([#1263](https://github.com/paktek123/hadd/issues/1263))
-* Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363).
-* Add decoders for uncompressed, Interleaved RLE and RDP 6.0 planar RDP bitmaps, written from Microsoft's Open Specifications, for playing `rdp` recordings back (#39). Nothing uses them yet.
-* feat: step-up MFA. A target can set `mfa_max_age_seconds` (`-mfa-max-age-seconds`, at most 12h) so that authorizing a session needs a sign-in with a second factor no older than that (migration 166). See [docs/mfa.md](docs/mfa.md). Refs #50.
-* runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218).
-* Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53).
-* Add the sandbox that the rdp bitmap decoders run in (WebAssembly, with `wazero`, a new dependency). `scripts/build.sh` now builds the decoder into the binary first, and `make rdp-decoder` builds it alone. Nothing uses it yet (#39).
+  (Refs [#1263](https://github.com/paktek123/hadd/issues/1263)) ([PR #1326](https://github.com/paktek123/hadd/pull/1326))
+* An rdp session recording that a packet could not be written to is marked incomplete, so it is not uploaded as a whole one (#38). ([PR #1341](https://github.com/paktek123/hadd/pull/1341))
+* RDP recordings are now encrypted the same way as SSH session recordings (chunk files marked AES-256-GCM, opened with the recording's key), replacing the RDP-only scheme. Nothing outside tests has recorded an rdp session, so there is no old recording to read. rdp targets still refuse the session recording settings (#38). ([PR #1342](https://github.com/paktek123/hadd/pull/1342))
+* deploy: the Helm chart now carries the hadd version, set in a release by `scripts/sync-chart-version.sh`, and the docs say what CI runs on kind. Refs #1256. ([PR #1354](https://github.com/paktek123/hadd/pull/1354))
+* docs: a page on multi-factor authentication for password accounts: enrolment, login, recovery codes, lockout, removal and reset (docs/mfa.md). Refs #53. ([PR #1356](https://github.com/paktek123/hadd/pull/1356))
+* worker: on a recorded `rdp` connection the client is made to offer no drawing orders, bulk compression, surface commands or lossy bitmaps, and a server that sends compressed data, drawing orders, surface commands or another graphics update all the same is disconnected, so that the recording can be played back (#39). The bitmap data itself is not checked. ([PR #1352](https://github.com/paktek123/hadd/pull/1352))
+* runbooks: Add `internal/runbook/runrequest`, which takes a run from request to approval and start on one ssh session: it works out what was approved again from the stored values and the current definition and script, keeps only a keyed hash of it, and uses an approval up once. Migration 165 records the runbook and session of a run; a session carries at most one. No API uses it yet, so runbooks still cannot be run (Refs #1218). ([PR #1360](https://github.com/paktek123/hadd/pull/1360))
+* Test helper: a test worker added with `AddClusterWorkerMember` now reports at the same interval as the worker it joins, so `TestMultiControllerMultiWorkerConnections` no longer times out waiting for a 10 second report to reach each controller (#1363). ([PR #1364](https://github.com/paktek123/hadd/pull/1364))
+* Add decoders for uncompressed, Interleaved RLE and RDP 6.0 planar RDP bitmaps, written from Microsoft's Open Specifications, for playing `rdp` recordings back (#39). Nothing uses them yet. ([PR #1355](https://github.com/paktek123/hadd/pull/1355))
+* runbooks: A worker asking to authorize a connection of an ssh session with a runbook run now gets that run, encrypted to it, or a refusal; it never gets an ordinary session. The run must be approved and unchanged, happens once, needs audit events on and a target with a host key policy or injected credential, and its start and refusals are audited. No API can request a run yet, so runbooks still cannot be run (Refs #1218). ([PR #1365](https://github.com/paktek123/hadd/pull/1365))
+* Docs: `docs/mfa.md` and the README now say a second factor can be set up, removed and reset in the web UI (#53). ([PR #1367](https://github.com/paktek123/hadd/pull/1367))
+* Add the sandbox that the rdp bitmap decoders run in (WebAssembly, with `wazero`, a new dependency). `scripts/build.sh` now builds the decoder into the binary first, and `make rdp-decoder` builds it alone. Nothing uses it yet (#39). ([PR #1383](https://github.com/paktek123/hadd/pull/1383))
 * A worker relay for Redis sessions: it signs in over verified TLS with an
   injected password, passes only listed commands, refuses scripts and
   administrative commands and audits each command without its arguments. No
   target type accepts Redis yet.
-  ([#1374](https://github.com/paktek123/hadd/issues/1374))
-* release: a release now also publishes a container image, `ghcr.io/paktek123/hadd:<version>`, for `linux/amd64` and `linux/arm64`, built from the release's signed binaries. It ships no configuration file. See [docs/release-process.md](docs/release-process.md). Refs #1256.
-* ui: guardrail command reviews can be listed, read, approved and denied in the web UI, under **Command Reviews** in a project. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
-* docs: a proposed design for Kubernetes request audit and session recording, in [docs/rfc/kubernetes-recording.md](docs/rfc/kubernetes-recording.md). Nothing is built yet. Refs #1379, #1350.
-* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. The CLI and web UI have no run support yet, and a run's exit status is not recorded (Refs #1218).
-* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule. The web UI creates `deny` rules only ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* database targets: add the design and worker relay for MongoDB (`docs/rfc/mongodb-targets.md`): it signs in with an injected SCRAM-SHA-256 credential over verified TLS, passes on an allow-list of commands and writes an audit record for each. There is no `mongodb` target type yet, so nothing uses it ([#1376](https://github.com/paktek123/hadd/issues/1376)).
-* ui: the page of a session recording shows which masking rule sets its session
-  was given, or that this is unknown.
-  ([#1263](https://github.com/paktek123/hadd/issues/1263))
-* cli: `hadd runbooks run` asks for a runbook run with `-param name=value`, and `list-runs`, `read-run`, `approve-run` and `deny-run` let another user decide it. The Go SDK has `RequestRun`, `ListRuns`, `ReadRun` and `DecideRun` (Refs #1220).
-* Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53).
-* Approvers can be told that a command waits for review: a `notifier`
-  destination whose `events` name `review_requested` gets the review and project
-  ids when a guardrail or analyzer rule holds a new command. The command is never
-  sent, and there are no chat buttons for reviews
-  ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* An approved AI analyzer command that is rated `block` when it is run again is now refused, unless the approver passed `hadd guardrail-reviews approve -run-even-if-blocked` (Run even though it's blocked). One that cannot be rated still runs, now with a warning to the user and an `approved_unrated` event. Upgrade controllers and workers together, and run `hadd database migrate`.
-* Guardrails: rules stored through the API or `hadd guardrail-rules` (new `-action` flag) can be `require_review`. Run `hadd database migrate`, and upgrade workers before adding such a rule ([#1222](https://github.com/paktek123/hadd/issues/1222)).
-* ui: the guardrail rule screens of the web UI can create and edit `require_review` rules, and show the action of each rule. ([#670](https://github.com/paktek123/hadd/issues/670), [#1222](https://github.com/paktek123/hadd/issues/1222))
-* The web UI's command review approval has a **Run even though it's blocked** box for reviews of AI analyzer rules, off by default.
-* runbooks: Runbooks can be run over an `ssh` session through the HTTP API: ask with `POST /v1/runbooks/{id}:execute`, list runs with `GET /v1/runbooks/runs`, and another user reads and approves at `/v1/runbooks/runs/{id}:read` and `:approve`; the requester then sends `hadd-runbook-run` over that session. Asking needs the `execute` action and deciding the `approve` action on the runbook, named in the grant: `actions=*` and `type=*` include neither. Audit events must be on. A run's exit status is not recorded (Refs #1218).
-* ui: a project's Runbook Runs page lists runbook runs, and another user reads and approves or denies a pending one there (Refs #1220).
-* feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371.
+  ([#1374](https://github.com/paktek123/hadd/issues/1374)) ([PR #1380](https://github.com/paktek123/hadd/pull/1380))
+* release: a release now also publishes a container image, `ghcr.io/paktek123/hadd:<version>`, for `linux/amd64` and `linux/arm64`, built from the release's signed binaries. It ships no configuration file. See [docs/release-process.md](docs/release-process.md). Refs #1256. ([PR #1373](https://github.com/paktek123/hadd/pull/1373))
+* docs: a proposed design for Kubernetes request audit and session recording, in [docs/rfc/kubernetes-recording.md](docs/rfc/kubernetes-recording.md). Nothing is built yet. Refs #1379, #1350. ([PR #1387](https://github.com/paktek123/hadd/pull/1387))
+* database targets: add the design and worker relay for MongoDB (`docs/rfc/mongodb-targets.md`): it signs in with an injected SCRAM-SHA-256 credential over verified TLS, passes on an allow-list of commands and writes an audit record for each. There is no `mongodb` target type yet, so nothing uses it ([#1376](https://github.com/paktek123/hadd/issues/1376)). ([PR #1385](https://github.com/paktek123/hadd/pull/1385))
+* Docs: the README work in progress list no longer has duplicated or finished items, and the README mentions step-up MFA on targets (#53). ([PR #1384](https://github.com/paktek123/hadd/pull/1384))
+* feat: design of SQL Server targets and the worker relay that signs in with an injected password and records each command ([docs/rfc/mssql-targets.md](docs/rfc/mssql-targets.md)). No target type accepts SQL Server yet. Refs #28, #1371. ([PR #1382](https://github.com/paktek123/hadd/pull/1382))
 * Fix a build failure: the Redis and MongoDB query audit records declared the
-  same names.
-* controller: the recording of an `rdp` session downloads as a zip of PNG pictures of the screen (`hadd session-recordings download -mime-type application/zip`), with the `download-rdp` grant. Only what the server drew is read, not what the user typed, and bitmaps are decoded in the WebAssembly sandbox. Not yet tried with a recording of a Windows server. There is no video playback. Refs #39.
+  same names. ([PR #1400](https://github.com/paktek123/hadd/pull/1400))
 * docs: an accepted design for watching a live session from the web UI
   ([docs/rfc/live-sessions-web-ui.md](docs/rfc/live-sessions-web-ui.md)).
-  Nothing is built yet. Refs #70.
-* docs: proposed design for moderating a live session from the web UI ([docs/rfc/live-sessions-web-moderation.md](docs/rfc/live-sessions-web-moderation.md)); nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
-* web UI: the target form sets `-mfa-max-age-seconds`, which makes authorizing a session need a recent second factor, on targets of every type (#1402).
-* ui: the sessions page offers **Watch** on a live `ssh` session, which shows the
-  command that watches or moderates it.
-  ([#1407](https://github.com/paktek123/hadd/issues/1407))
-* docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)).
-* web UI: each target card has Connect, which gives the `hadd connect` command to run, or Request access for a user who may not connect (#670).
-* controller: the zip that an `rdp` session recording downloads as now holds `player.html`, which plays the pictures in a web browser at the recorded speed or faster, once the zip is unpacked. There is no video file. Refs #39.
-* live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)).
-* web UI: a project's navigation lists Targets, Sessions and Access Requests first and groups the other links under Admin (#670).
+  Nothing is built yet. Refs #70. ([PR #1405](https://github.com/paktek123/hadd/pull/1405))
+* docs: proposed design for moderating a live session from the web UI ([docs/rfc/live-sessions-web-moderation.md](docs/rfc/live-sessions-web-moderation.md)); nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)). ([PR #1421](https://github.com/paktek123/hadd/pull/1421))
+* docs: design for guardrails on database sessions ([docs/rfc/database-guardrails.md](docs/rfc/database-guardrails.md)); nothing is built yet ([#1401](https://github.com/paktek123/hadd/issues/1401)). ([PR #1404](https://github.com/paktek123/hadd/pull/1404))
+* live sessions: the terminal output filter of `hadd sessions watch` moved to `internal/termfilter`, so that the worker can use it too; no change of behaviour ([#1408](https://github.com/paktek123/hadd/issues/1408)). ([PR #1415](https://github.com/paktek123/hadd/pull/1415))
 * worker: the handler for watching a live session from a web browser. It is not
   served yet: no listener or setting turns it on.
-  ([#1409](https://github.com/paktek123/hadd/issues/1409))
-* Guardrails: `deny` rules of the controller configuration now apply to the statements of `postgres` and `mysql` sessions. Upgrade the workers that serve those targets first. A rule with `all_targets = true` written for `ssh` commands applies to database statements too ([#1401](https://github.com/paktek123/hadd/issues/1401)).
-* MongoDB targets (`mongodb`): the worker signs in with an injected user name and
-  password and audits each command. Create them with `hadd targets create
-  mongodb` and connect with `hadd connect mongo`. The relay also refuses
-  transaction fields and NUL bytes in database and collection names (#1377).
-* ui: the page of an `rdp` session recording downloads it, for a user with
-  `download-rdp`. `authorized_actions` of an `rdp` recording now lists
-  `download-rdp` when the caller has it.
-  ([#1423](https://github.com/paktek123/hadd/issues/1423))
-* docs: the design for moderating a live session from the web UI is accepted; nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)).
-* A `redis` target type, in the API, SDK and CLI: the worker signs in to the
-  server with an injected password, audits each command without its arguments
-  and refuses scripts and administrative commands, now including `FLUSHALL`
-  and `FLUSHDB`. A session given masking or guardrail rules is refused. See
-  [database targets](docs/database-targets.md#redis).
-  ([#1375](https://github.com/paktek123/hadd/issues/1375))
-* `hadd connect redis -- COMMAND` runs the command against the session: the
-  address and port are now given to `redis-cli` before it, not after.
-  ([#1375](https://github.com/paktek123/hadd/issues/1375))
-* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429))
-* Guardrails: stored rules (API, `hadd guardrail-rules` and the web UI) can name `postgres` and `mysql` targets, to `deny` statements ([#1401](https://github.com/paktek123/hadd/issues/1401)).
-* feat: a `kubernetes` target can inject a bearer token at the worker, so that the user never receives the cluster credential. These sessions are not audited or recorded yet. See [docs/kubernetes-targets.md](docs/kubernetes-targets.md#inject-the-credential). Refs #1394, #1350.
-* web UI: Cmd or Ctrl K opens the target search from any page of a project, not only from the target list (#670).
-- AI analyzer: the controller applies analyzer rules stored in its database, on top of the configured ones and never weaker than either, when the new controller setting `analyzer_api_rules` is on (off by default). While it is off, a target that a stored rule names gets no session. Nothing writes these rules yet; the API, SDK, CLI and web UI follow (#252). Adds migration 173.
-* web UI: create, view and edit `mongodb` targets and add their injected user name and password credential. Refs #1378.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409)) ([PR #1427](https://github.com/paktek123/hadd/pull/1427))
+* docs: the design for moderating a live session from the web UI is accepted; nothing is built yet ([#1411](https://github.com/paktek123/hadd/issues/1411)). ([PR #1435](https://github.com/paktek123/hadd/pull/1435))
+* ui: the test of the session recordings time filter no longer fails at random. It dated one recording with a random past date, which could fall inside the last 3 days. ([#1429](https://github.com/paktek123/hadd/issues/1429)) ([PR #1430](https://github.com/paktek123/hadd/pull/1430))
 * worker: an opt-in `browser_observer` listener on which web browsers can watch
   a live session, and `web_addresses` in the response of `:observe`. The web UI
   page that uses it is not built yet. Run the database migration.
+  ([#1409](https://github.com/paktek123/hadd/issues/1409)) ([PR #1433](https://github.com/paktek123/hadd/pull/1433))
   ([#1409](https://github.com/paktek123/hadd/issues/1409))
 * runbooks: How a run ended is recorded: the worker reports it when the run's connection ends, and a `runbook.run_finished` audit event holds `success`, `failure`, `unknown` or `not_run`. Run `hadd database migrate` and upgrade the workers (Refs #1218).
 * feat: `mssql` targets. The worker signs in to SQL Server with an injected user name and password and writes an audit record for each command (migration 175). SQL text is not filtered: user switching is bounded by the permissions of the injected login. See [docs/database-targets.md](docs/database-targets.md). Not yet tried against a real SQL Server. Closes #1372.
 * ui: a runbook page can ask for a run (parameters, TTL, and a session you authorized or one the page authorizes on a target, whose token is never shown or stored; the web UI still cannot start a run). The runbook API now returns `authorized_actions`. (#1444)
+* docs: a proposed design for WebAuthn security keys and passkeys as a second factor (`docs/rfc/webauthn.md`). Nothing is implemented. (#1446)
+* web UI: create, view and edit `mssql` targets and add their injected user name and password credential. Refs #1378.
+* `kubernetes` targets can inject a client certificate and key, from a `json`
+  credential or a Vault generic library that returns `client-certificate-data`
+  and `client-key-data`. Upgrade workers with the controllers: an older worker
+  refuses such a session.
+  ([#1439](https://github.com/paktek123/hadd/issues/1439))
+* worker: `postgres` and `mysql` statements that match a `require_review` rule with `all_targets = true` are now held until a second user approves them (`hadd guardrail-reviews`) instead of always being refused. Only a plain query of at most 8 KiB can be approved; prepared statements and parameters are refused. Rules that name a database target with `require_review` are still not accepted. (#1440)
+* feat: guardrail `deny` rules from the controller configuration apply to `redis` sessions: each command is matched as its name and quoted arguments before it is sent. A rule with `all_targets = true` now applies to Redis commands, where those sessions were refused before. A `require_review` rule that names a `redis` target stops the controller from starting. Upgrade the workers first. Stored rules, `hadd guardrail-rules` and the web UI do not take `redis` targets. See [docs/masking-and-guardrails.md](docs/masking-and-guardrails.md#guardrails-on-redis) (Refs #1443).
+* worker: add the recorder of `kubectl exec` and `attach` streams with masked terminal output (`internal/bsr/kube`). Nothing uses it yet, and `enable_session_recording` is still refused on `kubernetes` targets. (Refs #1396)
 
 ## 0.23.0 (2026/12/29)
 

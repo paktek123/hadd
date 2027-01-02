@@ -173,7 +173,7 @@ func TestRun_Guardrails(t *testing.T) {
 			cfg: Config{
 				SessionId: "s_1", ConnectionId: "sc_1",
 				Audit: func(context.Context, queryaudit.Record) error { records++; return nil },
-				Check: func(_ context.Context, statement []byte) (string, bool) {
+				Check: func(_ context.Context, statement []byte, _ bool) (string, bool) {
 					inspected = string(statement)
 					return "Do not drop.", true
 				},
@@ -190,5 +190,35 @@ func TestRun_Guardrails(t *testing.T) {
 		require.Greater(t, len(reply), 13, name)
 		assert.Equal(t, "\x01\xff\xcb\x04#42000", reply[3:13], name)
 		assert.NotContains(t, reply, "CANARY")
+	}
+}
+
+// A prepared statement is marked as one, so that one approval never covers
+// many executions.
+func TestRun_GuardrailsPreparedFlag(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		command  byte
+		prepared bool
+	}{
+		"query":   {0x03, false},
+		"prepare": {0x16, true},
+	} {
+		var got []bool
+		s := &session{
+			cfg: Config{
+				SessionId: "s_1", ConnectionId: "sc_1",
+				Audit: func(context.Context, queryaudit.Record) error { return nil },
+				Check: func(_ context.Context, _ []byte, prepared bool) (string, bool) {
+					got = append(got, prepared)
+					return "Do not drop.", true
+				},
+				Uninspected: func(context.Context) {},
+			},
+			client: &side{Reader: bytes.NewReader(cmd(tc.command, "drop table t"))},
+			server: &side{Reader: bytes.NewReader(nil)}, statements: map[uint32]queryaudit.Record{},
+		}
+		assert.ErrorIs(t, s.run(context.Background()), ErrBlocked, name)
+		assert.Equal(t, []bool{tc.prepared}, got, name)
 	}
 }

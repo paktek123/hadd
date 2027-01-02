@@ -8,7 +8,15 @@
   @defaultPort={{if
     (eq @model.type 'mysql')
     '3306'
-    (if (eq @model.type 'mongodb') '27017' '5432')
+    (if
+      (eq @model.type 'mongodb')
+      '27017'
+      (if
+        (eq @model.type 'mssql')
+        '1433'
+        (if (eq @model.type 'redis') '6379' '5432')
+      )
+    )
   }}
   @submit={{@submit}}
   @cancel={{@cancel}}
