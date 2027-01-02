@@ -1,7 +1,37 @@
 # Storage buckets
 
 A storage bucket tells hadd where an object store is and which key to use with
-it. It is where [SSH session recordings](ssh-session-recording.md) go.
+it. It is where [SSH session recordings](ssh-session-recording.md) and
+[RDP session recordings](rdp-credential-injection.md#session-recording) go.
+
+## Business case
+
+A recording is only useful if it is kept somewhere the recorded person can not
+edit and an operator can back up, restrict and expire. A storage bucket keeps
+recordings in an object store you already run, under your retention and access
+rules, and hadd holds the key so that users never need one.
+
+* **Security and compliance teams** keep session evidence in a store they
+  control. This supports activity-review and evidence-retention controls; it
+  does not by itself make you compliant with any standard.
+* **Platform teams** manage one key per bucket and can keep regions or
+  organisations apart.
+* **Auditors** get recordings through hadd permissions, not bucket access.
+
+## What an organisation uses it for
+
+1. **First recording setup.** A small team creates one bucket in `global` and
+   points its `ssh` targets at it.
+2. **Data residency.** A company creates one bucket per region and sets a
+   worker filter, so that only workers in that region get each key.
+3. **Separate organisations.** A provider creates a bucket in each org, so one
+   customer's targets can not use another's.
+4. **An on-premises store.** A team without AWS lists its S3-compatible
+   endpoint in the controller configuration and creates a bucket on it.
+5. **Key hygiene.** With rotation on, the key typed during setup stops working
+   as soon as the bucket is accepted.
+6. **Responding to a leaked key.** An administrator sends a new pair with
+   `storage-buckets update`.
 
 ## Before you start
 
@@ -99,6 +129,25 @@ For an S3-compatible store that the controller lists, add for example
 `-attr endpoint_url=https://s3.example.com` and, because such stores usually
 have no AWS IAM, `-bool-attr disable_credential_rotation=true`.
 
+The API takes the same values:
+
+```bash
+curl -X POST "$HADD_ADDR/v1/storage-buckets?plugin_name=aws" \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"scope_id": "global", "name": "recordings",
+       "bucket_name": "my-recordings",
+       "worker_filter": "\"recorder\" in \"/tags/type\"",
+       "attributes": {"region": "eu-west-1"},
+       "secrets": {"access_key_id": "<id>", "secret_access_key": "<secret>"}}'
+```
+
+Then use the bucket on a target that has an injected credential:
+
+```bash
+hadd targets update ssh -id tssh_1234567890 \
+  -enable-session-recording=true -storage-bucket-id sb_1234567890
+```
+
 ## Key rotation
 
 Unless `disable_credential_rotation` is `true`, the plugin replaces your access
@@ -151,3 +200,26 @@ changes when the key does.
 A bucket that a target or a session recording uses can not be deleted. The
 plugin has to accept a delete: if it replaced the key and that key no longer
 works at AWS, the delete is refused.
+
+## Configuration reference
+
+| Key | Where | Default | Limits | Example |
+|---|---|---|---|---|
+| `storage_bucket_allowed_endpoints` | controller configuration | empty: every `endpoint_url` is refused | `http` or `https` scheme, host and optional port | `["https://s3.example.com"]` |
+| `scope_id` | bucket | none | `global` or an org | `global` |
+| `bucket_name` | bucket | none | fixed after create | `my-recordings` |
+| `bucket_prefix` | bucket | none | fixed after create | `hadd/` |
+| `worker_filter` | bucket | none | required | `"recorder" in "/tags/type"` |
+| `attributes.region` | bucket | none | required | `eu-west-1` |
+| `attributes.endpoint_url` | bucket | AWS endpoints | listed, no path | `https://s3.example.com` |
+| `attributes.disable_credential_rotation` | bucket | `false` | boolean | `true` |
+| `attributes.dual_stack` | bucket | `false` | boolean | `true` |
+
+## Security and audit
+
+* The keys are encrypted in the database and never returned; a read shows an
+  HMAC of the secret.
+* A worker gets a bucket's key only for a session it must record, and only while
+  it matches the worker filter.
+* Creating, changing and deleting a bucket are API requests and appear in the
+  controller's audit events.
