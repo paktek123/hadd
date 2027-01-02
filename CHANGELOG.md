@@ -10,6 +10,7 @@ fork, which is independent of HashiCorp.
 * web UI: create, view and edit `redis` targets and add their injected user name and password credential. Refs #1378.
 * guardrails: `deny` rules now apply to `mssql` targets, from the controller configuration, the API, `hadd guardrail-rules` and the web UI. Where a rule applies, the worker also refuses requests it cannot inspect, including `sp_execute`, cursors and other procedure calls. An `all_targets` rule written for `ssh` now applies to SQL Server statements. Upgrade the workers that serve `mssql` targets first: an older one gets no connection to a target with rules. (#1442)
 * guardrails: a `redis` session that has guardrail rules is refused a connection from a worker that does not report that it applies them to Redis commands. Upgrade the workers that serve `redis` targets with rules. (#1443)
+* fix: `redis` sessions with guardrail `deny` rules are now relayed with the rules applied. The worker refused every such session. (#1443)
 
 ## 0.24.0 (2027/01/01)
 
