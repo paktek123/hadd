@@ -435,8 +435,18 @@ if [ -z "$local_pg" ]; then
   sed '/^guardrail_rules {/,/^}/d' "$work/server.hcl" > "$work/server-without-rules.hcl"
   kill "$server_pid"
   wait "$server_pid" 2>/dev/null || true
+  restarted=$(date -u +%Y-%m-%dT%H:%M:%S)
   "$HADD_BIN" server -config="$work/server-without-rules.hcl" >> "$work/server.log" 2>&1 &
   server_pid=$!
+  # The worker must report to the new controller: the time it reported to the old
+  # one expires during the checks below.
+  for i in $(seq 1 120); do
+    kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
+    if hadd workers list -format=json 2>/dev/null |
+      jq -e --arg since "$restarted" 'any(.items[]?; (.last_status_time // "") > $since)' >/dev/null; then break; fi
+    [ "$i" -lt 120 ] || fail "no worker reported to the restarted controller"
+    sleep 1
+  done
   for i in $(seq 1 90); do
     kill -0 "$server_pid" 2>/dev/null || fail "hadd server stopped"
     out=$(redis_in_session ACL WHOAMI) && grep -qxF app <<<"$out" && break
