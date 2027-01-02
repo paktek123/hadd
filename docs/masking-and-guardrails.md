@@ -136,11 +136,13 @@ that limit.
   not inspected. An execution of a statement the worker did not see prepared is
   refused, and on record like a blocked one. After a `DEALLOCATE` or `DISCARD
   ALL` sent by the client the names it discards must be prepared again.
-- A `postgres` or `mysql` statement that matches a `require_review` rule with `all_targets = true` is
-  held for [review](#reviews-of-database-statements). A `require_review` rule
-  that names a database target stops the controller from starting, and a stored
-  one that names it is refused. SQL Server statements are not held: such a
-  rule refuses the ones it matches.
+- A `postgres` or `mysql` statement that matches a `require_review` rule is
+  held for [review](#reviews-of-database-statements). The rule may name the
+  target or be `all_targets = true`. A `require_review` rule that names an
+  `mssql` target stops the controller from starting, and a stored one that names
+  it is refused; an `all_targets` one refuses the SQL Server statements it
+  matches. A `postgres` or `mysql` session that such a rule may apply to gets no
+  connection from a worker that cannot hold statements: upgrade it.
 - On SQL Server, where a rule applies the only procedure calls passed on are a
   single `sp_executesql`, `sp_prepare` or `sp_prepexec` per request. Executing a
   prepared handle (`sp_execute`), `sp_unprepare`, cursors, any other procedure
@@ -149,7 +151,8 @@ that limit.
   clients. `EXEC` inside a SQL batch is matched as text only. Without a rule,
   nothing changes.
 - A rule [stored through the API](#guardrail-rules-stored-through-the-api) may
-  name these targets too, with `deny` only.
+  name these targets too. `postgres` and `mysql` take `deny` and
+  `require_review`, `mssql` takes `deny` only.
 - Upgrade every worker that serves these targets first. An older worker gets no
   connection.
 
@@ -171,6 +174,14 @@ request that cannot be inspected gets `the command cannot be inspected and
 guardrail rules apply to this target`.
 
 ### Reviews of database statements
+
+To hold the `delete` statements of one PostgreSQL target with a stored rule:
+
+```sh
+hadd guardrail-rules create -scope-id p_1234567890 -name review-delete \
+  -match-kind regexp -pattern '(?i)\bdelete\b' -action require_review \
+  -target-id tpg_1234567890
+```
 
 A matching statement is not sent. The client is refused, the connection is
 closed, and a pending review is recorded. After another user approves it (see
@@ -402,8 +413,10 @@ A stored guardrail rule is narrower than a configured one:
   also matches, the command is denied.
 - It names its targets (`-target-id`, up to 100). Each is an `ssh` target with
   an injected credential, or a `postgres`, `mysql` or `mssql` target, in the
-  scope that owns the rule or below it. A rule that names a database target can
-  only `deny`. Selecting all targets, a scope, a role or a user is refused.
+  scope that owns the rule or below it. A rule that names an `mssql` target can
+  only `deny` (`a rule that names an mssql target can only deny; require_review
+  is not yet supported for it`). Selecting all targets, a scope, a role or a user
+  is refused.
   See [guardrails on database targets](#guardrails-on-database-targets).
 - A target with a stored rule gets no session unless the worker can apply it.
 

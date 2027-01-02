@@ -178,7 +178,8 @@ failed write when audit events are enabled: that still ends the session.
 ## Limits
 
 - Sessions are not recorded.
-- Guardrail `deny` rules apply to PostgreSQL, MySQL, Redis and SQL Server, and
+- Guardrail `deny` rules apply to PostgreSQL, MySQL, Redis and SQL Server,
+  `require_review` rules can hold PostgreSQL and MySQL statements, and
   masking to PostgreSQL and MySQL, see [Guardrails](#guardrails) and
   [Masking](#masking).
 - PostgreSQL `replication` connections and MySQL `LOAD DATA LOCAL` and
@@ -214,7 +215,9 @@ results only. See
 
 ## Guardrails
 
-A `deny` rule can stop statements. It is written in the controller
+A `deny` rule can stop statements, and on `postgres` and `mysql` a
+`require_review` rule holds them until a second user approves (see
+[reviews of database statements](masking-and-guardrails.md#reviews-of-database-statements)). A rule is written in the controller
 configuration, or stored with `hadd guardrail-rules`, and names the target as it
 names an `ssh` target:
 

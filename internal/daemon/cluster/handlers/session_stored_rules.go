@@ -121,8 +121,9 @@ func (ws *workerServiceServer) addStoredRules(ctx context.Context, sets *service
 
 // requireStoredRuleSupport refuses a connection that stored rules apply to from
 // a worker that does not say it enforces rule sets, or, for a database target,
-// that it applies guardrails to database statements.
-func (ws *workerServiceServer) requireStoredRuleSupport(ctx context.Context, targetId, projectId, userId string, ruleSets, databaseGuardrails bool) error {
+// that it applies guardrails to database statements and, for a require_review
+// rule, holds them for review.
+func (ws *workerServiceServer) requireStoredRuleSupport(ctx context.Context, targetId, projectId, userId string, ruleSets, databaseGuardrails, databaseReviews bool) error {
 	const op = "handlers.(workerServiceServer).requireStoredRuleSupport"
 	stored, err := ws.applicableStoredRules(ctx, targetId, projectId, userId)
 	if err != nil {
@@ -130,6 +131,10 @@ func (ws *workerServiceServer) requireStoredRuleSupport(ctx context.Context, tar
 	}
 	if len(stored) > 0 && (!ruleSets || (isDatabaseTarget(targetId) && !databaseGuardrails)) {
 		return errors.New(ctx, errors.InvalidParameter, op, "the worker does not support the rule sets this target requires")
+	}
+	// The stored rules returned above all apply to this session.
+	if !databaseReviews && holdsStatements(targetId) && reviewRuleMayApply(stored, targetId) {
+		return errors.New(ctx, errors.InvalidParameter, op, msgNoReviews)
 	}
 	return nil
 }
