@@ -451,7 +451,7 @@ func TestServe_Refused(t *testing.T) {
 func TestServe_Guardrails(t *testing.T) {
 	t.Parallel()
 	check := func(c *Config) {
-		c.Check = func(_ context.Context, statement []byte) (string, bool) {
+		c.Check = func(_ context.Context, statement []byte, _ bool) (string, bool) {
 			return "Do not drop.", strings.Contains(string(statement), "drop")
 		}
 	}
@@ -488,6 +488,37 @@ func TestServe_Guardrails(t *testing.T) {
 	}
 }
 
+// A prepared statement is marked as one, so that one approval never covers
+// many executions.
+func TestServe_GuardrailsPreparedFlag(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		message  pgproto3.FrontendMessage
+		prepared bool
+	}{
+		"query": {&pgproto3.Query{String: "drop table t"}, false},
+		"parse": {&pgproto3.Parse{Name: "s", Query: "drop table t"}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := make(chan bool, 1)
+			fe, client, done := start(t, &records{}, func(pgproto3.FrontendMessage) []pgproto3.BackendMessage { return nil },
+				func(c *Config) {
+					c.Check = func(_ context.Context, _ []byte, prepared bool) (string, bool) {
+						got <- prepared
+						return "Do not drop.", true
+					}
+				})
+			fe.Send(tc.message)
+			require.NoError(t, fe.Flush())
+			_, err := fe.Receive()
+			require.NoError(t, err)
+			assert.ErrorIs(t, <-done, ErrBlocked)
+			_ = client.Close()
+			assert.Equal(t, tc.prepared, <-got)
+		})
+	}
+}
+
 // Only what the server discards has to be inspected again.
 func TestTracker_Discarded(t *testing.T) {
 	t.Parallel()
@@ -509,10 +540,10 @@ func TestTracker_Discarded(t *testing.T) {
 		"deallocate /* x */ a":       nil,
 	} {
 		tr := &tracker{
-			cfg:     Config{Check: func(context.Context, []byte) (string, bool) { return "", false }},
+			cfg:     Config{Check: func(context.Context, []byte, bool) (string, bool) { return "", false }},
 			checked: map[string]bool{"a": true, "b": true, "Mixed": true},
 		}
-		require.NoError(t, tr.inspect(context.Background(), []byte(statement)), statement)
+		require.NoError(t, tr.inspect(context.Background(), []byte(statement), false), statement)
 		assert.ElementsMatch(t, want, slices.Collect(maps.Keys(tr.checked)), statement)
 	}
 	// The completion of a statement that keeps others on the server keeps them.

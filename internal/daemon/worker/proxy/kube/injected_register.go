@@ -75,12 +75,14 @@ func handleInjectedProxy(controlCtx context.Context, dataCtx context.Context, df
 	opts := proxy.GetOpts(popts...)
 	d := &dialer{pd: pd}
 	inj, err := newInjector(injectedConfig{
-		Config:      cfg.Config,
-		Certificate: opts.WithSessionCertificate,
-		PrivateKey:  opts.WithSessionPrivateKey,
-		Token:       credential.GetToken(),
-		Expiration:  in.GetExpiration().AsTime(),
-		Dial:        d.dial,
+		Config:            cfg.Config,
+		Certificate:       opts.WithSessionCertificate,
+		PrivateKey:        opts.WithSessionPrivateKey,
+		Token:             credential.GetToken(),
+		ClientCertificate: []byte(credential.GetClientCertificate()),
+		ClientKey:         []byte(credential.GetClientKey()),
+		Expiration:        in.GetExpiration().AsTime(),
+		Dial:              d.dial,
 	})
 	if err != nil {
 		return refuse(errors.Wrap(controlCtx, err, op, errors.WithCode(errors.InvalidParameter)))

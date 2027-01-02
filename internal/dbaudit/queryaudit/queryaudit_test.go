@@ -79,3 +79,9 @@ func TestNewRedisCommand(t *testing.T) {
 	_, err = NewRedisCommand("s_1", "sc_1", "get secret-key", 20, "")
 	assert.ErrorIs(t, err, ErrInvalid)
 }
+
+func TestNewBlocked_redis(t *testing.T) {
+	r, err := NewBlocked("s_1", "sc_1", Redis, "no-del")
+	require.NoError(t, err)
+	assert.Equal(t, Record{SessionId: "s_1", ConnectionId: "sc_1", Protocol: Redis, Outcome: OutcomeRefused, RuleId: "no-del"}, r)
+}

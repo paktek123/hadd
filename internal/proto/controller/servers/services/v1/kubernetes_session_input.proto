@@ -50,5 +50,12 @@ message KubernetesInjectedSessionInput {
 // KubernetesInjectedSessionInput.injected_credential. It is only decrypted
 // inside the worker and must never be logged.
 message KubernetesInjectedCredential {
+  // token is set for a bearer token credential. Exactly one of token and the
+  // client certificate pair is set.
   string token = 10; // @gotags: `class:"secret"`
+  // client_certificate and client_key are the PEM pair of a client
+  // certificate credential. A worker that does not know them sees no token and
+  // refuses the session.
+  string client_certificate = 20; // @gotags: `class:"public"`
+  string client_key = 30; // @gotags: `class:"secret"`
 }

@@ -143,7 +143,7 @@ func TestRequireStoredRuleSupport_Database(t *testing.T) {
 	ctx := context.Background()
 	ws := &workerServiceServer{}
 	ws.SetStoredRuleSource(fakeStoredRules{rules: []guardrails.Rule{storedRule("gr_all", guardrails.Selectors{AllTargets: true})}})
-	for _, id := range []string{"tpg_1234567890", "tmy_1234567890"} {
+	for _, id := range []string{"tpg_1234567890", "tmy_1234567890", "tms_1234567890"} {
 		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, false), id)
 		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, false, true), id)
 		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true), id)

@@ -5,9 +5,9 @@
 // worker (docs/rfc/mssql-targets.md): it signs in to the server with the
 // injected credential over verified TLS, passes the allowed commands on one at
 // a time and writes a query audit record before each is sent and another with
-// its result. It is not registered as a protocol handler, so nothing calls it
-// yet. It applies no guardrails or masking, so a handler must refuse a session
-// that requires either.
+// its result. With Config.Check set, each command is inspected before it is
+// recorded as sent (docs/rfc/database-guardrails.md). It applies no masking, so
+// a handler must refuse a session that requires it.
 //
 // It fails closed: the connection ends when the login cannot be made, when a
 // message is not understood or not allowed, and when an audit record cannot be
@@ -57,6 +57,12 @@ type Config struct {
 	Dial func(context.Context) (net.Conn, error)
 	// Audit writes a record. An error ends the connection.
 	Audit func(context.Context, queryaudit.Record) error
+	// Check decides whether a statement may be sent, and what a client is told
+	// when not. Nil for a session without guardrail rules.
+	Check func(ctx context.Context, statement []byte) (refusal string, blocked bool)
+	// Uninspected records the refusal of a command that cannot be inspected. It
+	// is required with Check.
+	Uninspected func(ctx context.Context)
 	// loginTimeout replaces defaultLoginTimeout in tests.
 	loginTimeout time.Duration
 }
@@ -68,7 +74,8 @@ func Serve(ctx context.Context, client net.Conn, cfg Config) error {
 		return fmt.Errorf("%w: no client connection", ErrRefused)
 	}
 	defer client.Close()
-	if cfg.Dial == nil || cfg.Audit == nil || cfg.User == "" || cfg.Password == "" {
+	if cfg.Dial == nil || cfg.Audit == nil || cfg.User == "" || cfg.Password == "" ||
+		(cfg.Check != nil && cfg.Uninspected == nil) {
 		return fmt.Errorf("%w: a dialer, an auditor and a credential are required", ErrRefused)
 	}
 	if _, err := queryaudit.New(cfg.SessionId, cfg.ConnectionId, queryaudit.MSSQL, queryaudit.CommandQuery, "", ""); err != nil {
@@ -262,6 +269,10 @@ func run(ctx context.Context, cfg Config, client, server net.Conn, packetSize in
 			}
 			if answering {
 				return fmt.Errorf("%w: a command before the response to the last one", ErrRefused)
+			}
+			// Before the command is recorded as sent.
+			if err := inspect(ctx, cfg, client, m, packetSize); err != nil {
+				return err
 			}
 			record, err := newRecord(cfg, m)
 			if err != nil {
