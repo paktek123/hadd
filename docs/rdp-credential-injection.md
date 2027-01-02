@@ -2,8 +2,39 @@
 
 On an `rdp` target with an injected credential, the worker signs in to the
 Windows server with Network Level Authentication (NTLMv2). The user never sees
-the password. The design is in
-[rfc/rdp-injection-recording.md](rfc/rdp-injection-recording.md).
+the password. Sessions of such a target can be recorded and downloaded as
+pictures of the screen.
+
+## Business case
+
+Windows administrator and service passwords that people know are hard to take
+back: they are reused, written down and left unchanged because changing them
+affects everyone. With injection the password stays in hadd or Vault, so access
+to a server follows hadd roles.
+
+* **Security teams** stop handing out Windows passwords and can require a
+  recent second factor on the target.
+* **IT and platform teams** change a password in one place.
+* **Auditors** can see who may open a session and, where recording is on, what
+  was shown on the screen. This supports access-control and activity-review
+  controls; it does not by itself make you compliant with any standard.
+
+## What an organisation uses it for
+
+1. **A shared administrator account.** A small business has one administrator
+   password for its file server. It is stored in hadd; two staff get
+   `authorize-session` and neither learns it.
+2. **Vendor support.** A software vendor needs to fix an application server for
+   a day. The administrator grants their user access to that one target and
+   removes it the next day. No password has to be changed.
+3. **Domain accounts.** A company injects a domain user and password for a pool
+   of application servers, and rotates it in one place.
+4. **Activity review.** A finance team turns on recording for the server that
+   runs payroll. A reviewer downloads a recording as pictures and plays them.
+5. **After an incident.** A team suspects misuse. They cancel the session,
+   remove the role grant, and download the session's recording.
+6. **Step-up for sensitive servers.** A target requires a second factor no
+   older than an hour (`-mfa-max-age-seconds 3600`).
 
 ## Set up
 
@@ -23,6 +54,50 @@ The credential is one user name and password, with or without a domain, stored
 in hadd or read from a Vault generic credential library of type
 `username_password` or `username_password_domain`. A target takes one injected
 source. Brokered sources can be added next to it.
+
+Store the credential with one of these:
+
+```bash
+hadd credentials create username-password -credential-store-id csst_1234567890 \
+  -username Administrator -password env://RDP_PASSWORD
+
+hadd credential-libraries create vault-generic \
+  -credential-store-id csvlt_1234567890 \
+  -vault-path secret/data/windows/app -credential-type username_password_domain
+```
+
+Change or remove the injected source:
+
+```bash
+hadd targets remove-credential-sources -id trdp_1234567890 \
+  -injected-application-credential-source credup_1234567890
+```
+
+The user who connects needs `authorize-session`:
+
+```bash
+hadd roles add-grants -id r_1234567890 \
+  -grant 'ids=trdp_1234567890;actions=read,authorize-session'
+```
+
+`hadd connect rdp` starts `mstsc` on Windows and opens an `rdp://` link on
+macOS (`-style mstsc` or `-style open`). Use `-exec` to run another client:
+
+```bash
+hadd connect rdp -target-id trdp_1234567890 \
+  -exec xfreerdp -- '/v:{{boundary.addr}}'
+```
+
+The API creates the same target:
+
+```bash
+curl -X POST "$HADD_ADDR/v1/targets" \
+  -H "Authorization: Bearer <token>" -H 'Content-Type: application/json' \
+  -d '{"type": "rdp", "scope_id": "p_1234567890", "name": "win",
+       "address": "win.internal.example.com",
+       "attributes": {"ca_certificate": "<PEM>",
+                      "tls_server_name": "win.internal.example.com"}}'
+```
 
 Set both TLS settings. A session with an injected credential and no CA
 certificate or server name is refused. The API attributes are `ca_certificate`
@@ -52,7 +127,19 @@ hadd targets update rdp -id <target id> \
 
 Both settings are given by update, after the injected credential source was
 added. While a target records, its storage bucket and injected credential source
-can be replaced but not removed. To stop recording:
+can be replaced but not removed.
+
+These updates are refused:
+
+| What was tried | Refusal |
+|---|---|
+| A storage bucket on a target that does not record | `A storage bucket can only be set on a target that records sessions.` |
+| Recording without a bucket | `A storage bucket is required while sessions are recorded.` |
+| Recording without one injected source | `Session recording needs one injected application credential source.` |
+| A second injected source | `Targets of this type support one injected application credential source.` |
+| Removing the source of a recorded target | `Disable session recording before removing the injected credential source.` |
+
+To stop recording:
 
 ```bash
 hadd targets update rdp -id <target id> -enable-session-recording=false
@@ -108,6 +195,24 @@ zip to a user who has `download-rdp`.
 - A controller built with plain `go build` has no decoder. `make` and
   `scripts/build.sh` include it.
 - **It has not been tried with a recording of a Windows server.**
+
+## Configuration reference
+
+| Key | Type | Default | Limits | Example |
+|---|---|---|---|---|
+| `attributes.default_port` | number | `3389` | a port | `3389` |
+| `attributes.ca_certificate` | PEM string | none | required for injection | `<PEM>` |
+| `attributes.tls_server_name` | string | none | required for injection | `win.internal.example.com` |
+| `attributes.enable_session_recording` | boolean | `false` | needs one injected source and a bucket | `true` |
+| `attributes.storage_bucket_id` | id | none | only while recording | `sb_1234567890` |
+
+## Security and audit
+
+* The password is given to the worker, not to the client.
+* The server is verified against the CA certificate and server name of the
+  target; there is no option to skip the check.
+* Session authorization, cancellation and recording downloads are API requests
+  and appear in the controller's audit events like other requests.
 
 ## Limits
 

@@ -1,0 +1,28 @@
+{{!
+  Copyright hadd contributors 2026
+  SPDX-License-Identifier: MIT
+}}
+
+{{page-title (t 'resources.session.live.title')}}
+
+<Rose::Layout::Page as |page|>
+  <page.header>
+    <Hds::PageHeader as |PH|>
+      <PH.Title>{{t 'resources.session.live.title'}}</PH.Title>
+      <PH.Subtitle>{{@model.id}}</PH.Subtitle>
+      <PH.Description>
+        {{t 'resources.session.live.description'}}
+      </PH.Description>
+    </Hds::PageHeader>
+  </page.header>
+
+  <page.body>
+    <Hds::Link::Standalone
+      @icon='arrow-left'
+      @text={{t 'resources.session.live.back'}}
+      @route='scopes.scope.sessions'
+      data-test-session-live-back
+    />
+    <Sessions::Live @session={{@model}} />
+  </page.body>
+</Rose::Layout::Page>
