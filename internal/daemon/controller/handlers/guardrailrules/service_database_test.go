@@ -25,3 +25,14 @@ func TestFromPB_Mssql(t *testing.T) {
 	_, err = fromPB(in)
 	assert.ErrorContains(t, err, "require_review is not yet supported")
 }
+
+func TestFromPB_DatabaseReview(t *testing.T) {
+	for _, id := range []string{"tpg_1234567890", "tmy_1234567890"} {
+		r, err := fromPB(&pb.GuardrailRule{
+			ScopeId: "global", Name: "n", MatchKind: "prefix", Pattern: "drop table",
+			Action: string(guardrails.ActionRequireReview), TargetIds: []string{id},
+		})
+		require.NoError(t, err, id)
+		assert.Equal(t, guardrails.ActionRequireReview, r.Action)
+	}
+}

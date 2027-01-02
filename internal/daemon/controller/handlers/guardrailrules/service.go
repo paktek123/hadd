@@ -46,7 +46,8 @@ type Target struct {
 	// credential, the only kind a session enforces guardrails on.
 	InjectedSsh bool
 	// Database is true for a postgres, mysql or mssql target, whose statements a
-	// session enforces deny rules on.
+	// session enforces deny rules on, and, for postgres and mysql,
+	// require_review rules.
 	Database bool
 }
 
@@ -171,10 +172,10 @@ func fromPB(in *pb.GuardrailRule) (guardrails.Rule, error) {
 	}) {
 		return guardrails.Rule{}, invalidArg("target_ids must name from 1 to 100 ssh, postgres, mysql or mssql targets")
 	}
-	// There is no approval for a database statement yet. A disabled rule is
+	// The SQL Server relay holds no statement for review. A disabled rule is
 	// refused too, so that enabling one never needs a second look here.
-	if guardrails.Action(in.GetAction()) != guardrails.ActionDeny && slices.ContainsFunc(ids, isDatabaseId) {
-		return guardrails.Rule{}, invalidArg("a rule that names a postgres, mysql or mssql target can only deny; require_review is not yet supported for them")
+	if guardrails.Action(in.GetAction()) != guardrails.ActionDeny && slices.ContainsFunc(ids, isMssqlId) {
+		return guardrails.Rule{}, invalidArg("a rule that names an mssql target can only deny; require_review is not yet supported for it")
 	}
 	return guardrails.Rule{
 		ScopeID: in.GetScopeId(), Name: in.GetName(), Description: in.GetDescription(),
@@ -189,7 +190,11 @@ const maxTargets = 100
 
 func isDatabaseId(id string) bool {
 	return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_") ||
-		strings.HasPrefix(id, globals.MssqlTargetPrefix+"_")
+		isMssqlId(id)
+}
+
+func isMssqlId(id string) bool {
+	return strings.HasPrefix(id, globals.MssqlTargetPrefix+"_")
 }
 
 func oneLine(s string, limit int) bool {
@@ -211,7 +216,7 @@ func (s *Service) enforceable(ctx context.Context, r guardrails.Rule) error {
 			return refused
 		case err != nil:
 			return errInternal
-		case (!t.InjectedSsh && (!t.Database || r.Action != guardrails.ActionDeny)) || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
+		case (!t.InjectedSsh && !t.Database) || (r.ScopeID != "global" && r.ScopeID != t.ProjectId && r.ScopeID != t.OrgId):
 			return refused
 		}
 		stored, _, err := s.c.Store.ListForProject(ctx, t.ProjectId)

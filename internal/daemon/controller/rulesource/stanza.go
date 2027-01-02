@@ -122,13 +122,12 @@ func GuardrailSource(stanzas []GuardrailStanza, requiredFor any) ([]byte, Requir
 			},
 		})
 	}
-	// There is no approval yet for a database statement, so a review rule that
-	// names a database target is not accepted. One for all targets refuses the
-	// database statements it matches.
+	// Only the postgres and mysql relays hold a statement for review, so a
+	// review rule that names another database target is not accepted. One for
+	// all targets refuses the mssql and redis statements it matches.
 	for _, r := range rules {
 		if r.Action == guardrails.ActionRequireReview && slices.ContainsFunc(r.Selectors.TargetIDs, func(id string) bool {
-			return strings.HasPrefix(id, globals.PostgresTargetPrefix+"_") || strings.HasPrefix(id, globals.MysqlTargetPrefix+"_") ||
-				strings.HasPrefix(id, globals.MssqlTargetPrefix+"_") ||
+			return strings.HasPrefix(id, globals.MssqlTargetPrefix+"_") ||
 				strings.HasPrefix(id, globals.RedisTargetPrefix+"_")
 		}) {
 			return nil, RequiredFor{}, ErrInvalidStanza

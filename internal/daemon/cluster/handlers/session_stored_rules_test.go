@@ -128,7 +128,7 @@ func TestRequireStoredRuleSupport(t *testing.T) {
 	ctx := context.Background()
 	ws := &workerServiceServer{}
 	require := func(supported bool) error {
-		return ws.requireStoredRuleSupport(ctx, storedTarget, storedProject, storedUser, supported, false)
+		return ws.requireStoredRuleSupport(ctx, storedTarget, storedProject, storedUser, supported, false, false)
 	}
 	assert.NoError(t, require(false), "no store")
 	ws.SetStoredRuleSource(fakeStoredRules{})
@@ -144,8 +144,42 @@ func TestRequireStoredRuleSupport_Database(t *testing.T) {
 	ws := &workerServiceServer{}
 	ws.SetStoredRuleSource(fakeStoredRules{rules: []guardrails.Rule{storedRule("gr_all", guardrails.Selectors{AllTargets: true})}})
 	for _, id := range []string{"tpg_1234567890", "tmy_1234567890", "tms_1234567890"} {
-		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, false), id)
-		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, false, true), id)
-		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true), id)
+		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, false, false), id)
+		assert.Error(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, false, true, true), id)
+		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true, true), id)
 	}
+}
+
+// A require_review rule on a postgres or mysql target needs a worker that says
+// it holds statements for review.
+func TestRequireStoredRuleSupport_DatabaseReview(t *testing.T) {
+	ctx := context.Background()
+	ws := &workerServiceServer{}
+	review := storedRule("gr_review", guardrails.Selectors{AllTargets: true})
+	review.Action = guardrails.ActionRequireReview
+	ws.SetStoredRuleSource(fakeStoredRules{rules: []guardrails.Rule{review}})
+	for _, id := range []string{"tpg_1234567890", "tmy_1234567890"} {
+		err := ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true, false)
+		assert.ErrorContains(t, err, "cannot hold database statements for review", id)
+		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true, true), id)
+	}
+	// The other relays and ssh do not depend on the review capability.
+	for _, id := range []string{"tms_1234567890", storedTarget} {
+		assert.NoError(t, ws.requireStoredRuleSupport(ctx, id, storedProject, storedUser, true, true, false), id)
+	}
+}
+
+func TestReviewRuleMayApply(t *testing.T) {
+	rule := func(a guardrails.Action, sel guardrails.Selectors) []guardrails.Rule {
+		r := storedRule("gr_1", sel)
+		r.Action = a
+		return []guardrails.Rule{r}
+	}
+	const target = "tpg_1234567890"
+	review := guardrails.ActionRequireReview
+	assert.True(t, reviewRuleMayApply(rule(review, guardrails.Selectors{AllTargets: true}), target))
+	assert.True(t, reviewRuleMayApply(rule(review, guardrails.Selectors{TargetIDs: []string{target}}), target))
+	assert.True(t, reviewRuleMayApply(rule(review, guardrails.Selectors{ScopeIDs: []string{"p_1234567890"}}), target))
+	assert.False(t, reviewRuleMayApply(rule(review, guardrails.Selectors{TargetIDs: []string{"tpg_0000000000"}}), target))
+	assert.False(t, reviewRuleMayApply(rule(guardrails.ActionDeny, guardrails.Selectors{AllTargets: true}), target))
 }
